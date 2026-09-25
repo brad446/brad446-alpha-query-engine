@@ -86,15 +86,19 @@ for p in openp:
     t = ts(m.get("asof"))
     lim = timedelta(minutes=50) if RTH else timedelta(hours=20)
     if t and NOW - t > lim and WEEKDAY: stale.append(f"{p['id']} ({m.get('asof','')[:16]})")
+entry_mm = [f"{p['id']} ({float(marks[p['id']]['entry']):g} vs {float(p['entry_prem']):g})" for p in openp
+            if marks.get(p["id"], {}).get("entry") is not None and float(p.get("entry_prem") or 0)
+            and abs(float(marks[p["id"]]["entry"]) / float(p["entry_prem"]) - 1) > 0.002]            # the P&L reads the marks entry (SPHB/SPLV, 2026-09-25)
 closed_qty = [p["id"] for p in pos if p.get("closed") and ((p.get("contracts") or 0) if p.get("asset_class") == "future" else (p.get("shares") or 0)) > 0
               and p.get("structure") in ("long_equity", "short_index")]
-st = "FAIL" if (zero or nomark) else ("WARN" if (stale or closed_qty) else "OK")
+st = "FAIL" if (zero or nomark or entry_mm) else ("WARN" if (stale or closed_qty) else "OK")
 add("Desk book", st, "; ".join(x for x in (
     f"{len(openp)} open positions",
     f"STALE marks: {', '.join(stale[:8])}" if stale else "",
     f"NO mark: {', '.join(nomark)}" if nomark else "",
     f"open with ZERO quantity: {', '.join(zero)}" if zero else "",
-    f"closed but still holding shares: {', '.join(closed_qty[:6])}" if closed_qty else "") if x))
+    f"closed but still holding shares: {', '.join(closed_qty[:6])}" if closed_qty else "",
+    f"marks ENTRY differs from the book entry (P&L wrong): {', '.join(entry_mm)}" if entry_mm else "") if x))
 
 # 4) Auto Zone ledger
 Z = jl(DATA / "zone/zone_ledger.json")

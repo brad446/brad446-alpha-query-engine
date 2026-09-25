@@ -73,6 +73,7 @@ pp.write_text(json.dumps(pos, ensure_ascii=False, indent=1), encoding="utf-8")
 _mp = D / "web/data/option_marks.json"; _mk = json.loads(_mp.read_text(encoding="utf-8"))
 for _pid, _px in _fills.items():
     _m = _mk.setdefault(_pid, {}); _m["run_hi"] = _m["run_lo"] = round(_px, 4); _m["rebased"] = f"{TS} {a.tag}"
+    _m["entry"] = by[_pid]["entry_prem"]          # the BLENDED entry - the book's P&L reads the marks entry (it kept the 1st tranche's before 2026-09-25)
 _mp.write_text(json.dumps(_mk, indent=1), encoding="utf-8")
 if not a.no_rebuild:
     for s in ("remark_options.py", "live_protocol.py", "risk_model.py", "pnl_history.py", "aqi_trading.py"):
