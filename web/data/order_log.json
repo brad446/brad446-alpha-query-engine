@@ -19470,37 +19470,5 @@
   "usd": 62452,
   "realized": null,
   "status": "filled"
- },
- {
-  "ts": "2026-09-25 13:00",
-  "date": "2026-09-25",
-  "id": "sphb_splv_sphb",
-  "sym": "SPHB long - SPHB/SPLV ratio (10% gross)",
-  "action": "trim",
-  "side": "Long",
-  "qty": 163,
-  "unit": "sh",
-  "px": 153.31,
-  "kind": "equity",
-  "detail": "SPHB/SPLV ratio troughed -3.1% <= L1 (-3%): cut 20% both legs @ mkt",
-  "usd": 24990,
-  "realized": 42,
-  "status": "filled"
- },
- {
-  "ts": "2026-09-25 13:00",
-  "date": "2026-09-25",
-  "id": "sphb_splv_splv",
-  "sym": "SPLV short - SPHB/SPLV ratio (10% gross)",
-  "action": "trim",
-  "side": "Short",
-  "qty": 349,
-  "unit": "sh",
-  "px": 71.11,
-  "kind": "index",
-  "detail": "SPHB/SPLV ratio troughed -3.1% <= L1 (-3%): cut 20% both legs @ mkt",
-  "usd": 24817,
-  "realized": 173,
-  "status": "filled"
  }
 ]

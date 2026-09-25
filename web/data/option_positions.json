@@ -5284,14 +5284,14 @@
   "sym": "SPHB long - SPHB/SPLV ratio (10% gross)",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 651,
+  "shares": 814,
   "contracts": null,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 153.0548,
   "open_dt": "2026-09-22",
   "status": "filled",
-  "realized": 42,
+  "realized": 0,
   "orig_qty": 814,
   "tp_fired": [],
   "cl_fired": [],
@@ -5305,14 +5305,12 @@
    "4/4",
    "2x-0925"
   ],
-  "note": "SPHB/SPLV pair (Brad 2026-09-22, Advisor ratio-spread model: long SPHB / short SPLV), 10-day edge. 10% gross = ~$62,500 per leg in 4 x 25% tranches; ratio ladder via tripwires; 10-session horizon. | T1/4 2026-09-22 09:35: bought 205 @ 152.18 (print) -> 205 sh, avg 152.18 | RESIZED to 10% gross (Brad): T1/4 = 102 sh @ 152.18 | T2/4 2026-09-22 10:05: bought 102 @ 152.90 (print) -> 204 sh, avg 152.54 | T3/4 2026-09-22 12:05: bought 102 @ 152.70 (print) -> 306 sh, avg 152.59 | T4/4 2026-09-22 15:58: bought 101 @ 153.37 (print) -> 407 sh, avg 152.79 | T2x-0925 2026-09-25 12:58: bought 407 @ 153.32 (print) -> 814 sh, avg 153.05",
+  "note": "SPHB/SPLV pair (Brad 2026-09-22, Advisor ratio-spread model: long SPHB / short SPLV), 10-day edge. 10% gross = ~$62,500 per leg in 4 x 25% tranches; ratio ladder via tripwires; 10-session horizon. | T1/4 2026-09-22 09:35: bought 205 @ 152.18 (print) -> 205 sh, avg 152.18 | RESIZED to 10% gross (Brad): T1/4 = 102 sh @ 152.18 | T2/4 2026-09-22 10:05: bought 102 @ 152.90 (print) -> 204 sh, avg 152.54 | T3/4 2026-09-22 12:05: bought 102 @ 152.70 (print) -> 306 sh, avg 152.59 | T4/4 2026-09-22 15:58: bought 101 @ 153.37 (print) -> 407 sh, avg 152.79 | T2x-0925 2026-09-25 12:58: bought 407 @ 153.32 (print) -> 814 sh, avg 153.05 | REVERSED 2026-09-25 13:06: the 13:00 L1 cut (163 sh @ 153.31, +42) was FALSE - a Sep 22 trough re-measured against the post-2x blended entry after the 12:58 add. Restored; water marks re-based at the 12:58 fills (pair_tranche now does this on every add).",
   "days_on": 4,
   "pair_ladder": "SPHB/SPLV",
   "feed": "Spread Lab",
   "pair_tp_fired": [],
-  "pair_cl_fired": [
-   0
-  ]
+  "pair_cl_fired": []
  },
  {
   "id": "sphb_splv_splv",
@@ -5320,14 +5318,14 @@
   "sym": "SPLV short - SPHB/SPLV ratio (10% gross)",
   "side": "Short",
   "structure": "short_index",
-  "shares": 1394,
+  "shares": 1743,
   "contracts": null,
   "mult": 1,
   "premium_kind": "credit",
   "entry_prem": 71.6045,
   "open_dt": "2026-09-22",
   "status": "filled",
-  "realized": 173,
+  "realized": 0,
   "orig_qty": 1743,
   "tp_fired": [],
   "cl_fired": [],
@@ -5341,7 +5339,7 @@
    "4/4",
    "2x-0925"
   ],
-  "note": "SPHB/SPLV pair (Brad 2026-09-22, Advisor ratio-spread model: long SPHB / short SPLV), 10-day edge. 10% gross = ~$62,500 per leg in 4 x 25% tranches; ratio ladder via tripwires; 10-session horizon. | T1/4 2026-09-22 09:35: shorted 433 @ 72.11 (print) -> 433 sh, avg 72.11 | RESIZED to 10% gross (Brad): T1/4 = 216 sh @ 72.11 | T2/4 2026-09-22 10:05: shorted 216 @ 72.21 (print) -> 432 sh, avg 72.16 | T3/4 2026-09-22 12:05: shorted 216 @ 72.08 (print) -> 648 sh, avg 72.14 | T4/4 2026-09-22 15:58: shorted 217 @ 71.94 (print) -> 865 sh, avg 72.09 | T2x-0925 2026-09-25 12:58: shorted 878 @ 71.13 (print) -> 1743 sh, avg 71.60",
+  "note": "SPHB/SPLV pair (Brad 2026-09-22, Advisor ratio-spread model: long SPHB / short SPLV), 10-day edge. 10% gross = ~$62,500 per leg in 4 x 25% tranches; ratio ladder via tripwires; 10-session horizon. | T1/4 2026-09-22 09:35: shorted 433 @ 72.11 (print) -> 433 sh, avg 72.11 | RESIZED to 10% gross (Brad): T1/4 = 216 sh @ 72.11 | T2/4 2026-09-22 10:05: shorted 216 @ 72.21 (print) -> 432 sh, avg 72.16 | T3/4 2026-09-22 12:05: shorted 216 @ 72.08 (print) -> 648 sh, avg 72.14 | T4/4 2026-09-22 15:58: shorted 217 @ 71.94 (print) -> 865 sh, avg 72.09 | T2x-0925 2026-09-25 12:58: shorted 878 @ 71.13 (print) -> 1743 sh, avg 71.60 | REVERSED 2026-09-25 13:06: the 13:00 L1 cut (349 sh @ 71.11, +173) was FALSE - a Sep 22 trough re-measured against the post-2x blended entry after the 12:58 add. Restored; water marks re-based at the 12:58 fills (pair_tranche now does this on every add).",
   "days_on": 4,
   "pair_ladder": "SPHB/SPLV",
   "feed": "Spread Lab"

@@ -46,8 +46,9 @@ _lp, _sp = by.get(ids[a.long], {}), by.get(ids[a.short], {})
 if _lp.get("closed") or _sp.get("closed") or _lp.get("pair_tp_fired") or _lp.get("pair_cl_fired"):
     log(f"{a.stem} {a.tag}: NO ADD - the pair has exited or its ratio ladder has fired"); sys.exit(0)
 usd = a.usd * a.frac
+_fills = {}
 for tk, side, px in ((a.long, "Long", pl_), (a.short, "Short", ps_)):
-    pid = ids[tk]; q = int(usd // px)
+    pid = ids[tk]; q = int(usd // px); _fills[pid] = px
     p = by.get(pid)
     if p is None:
         p = {"id": pid, "ticker": tk, "sym": f"{tk} {side.lower()} - {pair} ratio ({a.usd * 2 / 12500:.0f}% gross)", "side": side,
@@ -66,6 +67,13 @@ for tk, side, px in ((a.long, "Long", pl_), (a.short, "Short", ps_)):
                  usd=round(px * q), realized=None, status="filled")
     log(f"{a.stem} {a.tag}: {'BUY' if side == 'Long' else 'SHORT'} {q} {tk} @ {px:.2f} ({how}) -> {new} sh avg {p['entry_prem']:.2f}")
 pp.write_text(json.dumps(pos, ensure_ascii=False, indent=1), encoding="utf-8")
+# RE-BASE THE WATER MARKS (2026-09-25): an add moves the blended entry, and tripwires judges the pair ladder's trough/peak (each leg's
+# run_lo/run_hi) against that entry. Left alone, a PRE-add extreme is measured against a POST-add entry it never traded against - the
+# SPHB/SPLV 2x add turned a Sep 22 low (-2.3% vs the old entry) into a false -3.1% L1 cut. Extremes restart at this fill.
+_mp = D / "web/data/option_marks.json"; _mk = json.loads(_mp.read_text(encoding="utf-8"))
+for _pid, _px in _fills.items():
+    _m = _mk.setdefault(_pid, {}); _m["run_hi"] = _m["run_lo"] = round(_px, 4); _m["rebased"] = f"{TS} {a.tag}"
+_mp.write_text(json.dumps(_mk, indent=1), encoding="utf-8")
 if not a.no_rebuild:
     for s in ("remark_options.py", "live_protocol.py", "risk_model.py", "pnl_history.py", "aqi_trading.py"):
         subprocess.run([r"C:\Python314\python.exe", s], cwd=str(D), capture_output=True)
