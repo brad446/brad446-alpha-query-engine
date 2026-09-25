@@ -29,18 +29,18 @@
    "MBB: Kelly f -0.040 <= 0 (win 86% n112 med +0.74%)",
    "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
    "AIRISK/SMH: no IBKR price for AIRISK",
-   "MRVL: MRVL last traded 09-24 15:59 (1031 min ago)",
+   "MRVL: no IBKR price for MRVL",
    "SPY/TLT: Kelly f -2.838 <= 0 (win 56% n45 med +0.41%)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "AXP: AXP last traded 09-24 15:59 (1031 min ago)",
-   "SPY/XLE: SPY last traded 09-24 15:59 (1031 min ago)",
-   "AMD: AMD last traded 09-24 15:59 (1031 min ago)",
+   "AXP: no IBKR price for AXP",
+   "SPY/XLE: no IBKR price for SPY",
+   "AMD: no IBKR price for AMD",
    "KDP: Kelly f -0.281 <= 0 (win 63% n19 med +1.59%)",
    "CT=F: Kelly f -0.329 <= 0 (win 61% n31 med +1.48%)",
    "PSCE/IJR: Kelly f -0.052 <= 0 (win 59% n83 med +2.08%)",
-   "MU: MU last traded 09-24 15:59 (1031 min ago)",
+   "MU: no IBKR price for MU",
    "HO=F: Kelly f -0.119 <= 0 (win 55% n109 med +2.09%)",
-   "BMY: BMY last traded 09-24 15:59 (1031 min ago)"
+   "BMY: no IBKR price for BMY"
   ],
   "bt": [
    "VLO: Short straddle (ATM) - neutral, naked short vol (not a directional trade)",
@@ -62,109 +62,109 @@
    "XOM: option chain not quoted - Long put (ATM)"
   ],
   "ens": [
-   "MU: MU last traded 09-24 15:59 (1032 min ago)",
-   "AMD: AMD last traded 09-24 15:59 (1032 min ago)",
+   "MU: no IBKR price for MU",
+   "AMD: no IBKR price for AMD",
    "MBB: Kelly f -0.040 <= 0 (win 86% n112 med +0.74%)",
    "BND: Kelly f -0.266 <= 0 (win 80% n116 med +0.75%)",
    "AGG: Kelly f -0.810 <= 0 (win 73% n119 med +0.62%)",
-   "VZ: VZ last traded 09-24 15:59 (1032 min ago)",
+   "VZ: no IBKR price for VZ",
    "LQD: Kelly f -0.201 <= 0 (win 75% n119 med +0.97%)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "AXP: AXP last traded 09-24 15:59 (1032 min ago)",
+   "AXP: no IBKR price for AXP",
    "AIRISK/SMH: no IBKR price for AIRISK",
-   "DUK: DUK last traded 09-24 15:59 (1032 min ago)",
+   "DUK: no IBKR price for DUK",
    "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "SOXX: SOXX last traded 09-24 15:59 (1032 min ago)",
-   "KLAC: KLAC last traded 09-24 15:59 (1032 min ago)",
-   "SCHW: SCHW last traded 09-24 15:59 (1032 min ago)",
-   "NFLX: NFLX last traded 09-24 15:59 (1032 min ago)",
-   "VYM: VYM last traded 09-24 15:59 (1032 min ago)",
-   "XLK/XLE: XLK last traded 09-24 15:59 (1032 min ago)",
+   "SOXX: no IBKR price for SOXX",
+   "KLAC: no IBKR price for KLAC",
+   "SCHW: no IBKR price for SCHW",
+   "NFLX: no IBKR price for NFLX",
+   "VYM: no IBKR price for VYM",
+   "XLK/XLE: no IBKR price for XLK",
    "LQD: Kelly f -12.864 <= 0 (win 62% n101 med +0.09%)",
-   "SMH/SPYV: SMH last traded 09-24 15:59 (1032 min ago)",
-   "INTU: INTU last traded 09-24 15:59 (1032 min ago)",
-   "BMY: BMY last traded 09-24 15:59 (1032 min ago)",
-   "ADP: ADP last traded 09-24 15:59 (1032 min ago)",
+   "SMH/SPYV: no IBKR price for SMH",
+   "INTU: no IBKR price for INTU",
+   "BMY: no IBKR price for BMY",
+   "ADP: no IBKR price for ADP",
    "SPY/TLT: Kelly f -2.838 <= 0 (win 56% n45 med +0.41%)",
-   "PGR: PGR last traded 09-24 15:59 (1032 min ago)"
+   "PGR: no IBKR price for PGR"
   ],
   "storm50": [
-   "MU: MU last traded 09-24 15:59 (1032 min ago)",
-   "AMD: AMD last traded 09-24 15:59 (1032 min ago)",
-   "SOXX: SOXX last traded 09-24 15:59 (1032 min ago)",
+   "MU: no IBKR price for MU",
+   "AMD: no IBKR price for AMD",
+   "SOXX: no IBKR price for SOXX",
    "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "VXX/VXZ: VXX last traded 09-24 15:59 (1032 min ago)",
-   "INTC: INTC last traded 09-24 15:59 (1032 min ago)",
-   "INTU: INTU last traded 09-24 15:59 (1032 min ago)",
-   "AXP: AXP last traded 09-24 15:59 (1032 min ago)",
-   "SCHW: SCHW last traded 09-24 15:59 (1032 min ago)",
-   "BMY: BMY last traded 09-24 15:59 (1032 min ago)",
-   "CRWD: CRWD last traded 09-24 15:59 (1032 min ago)",
-   "XLK: XLK last traded 09-24 15:59 (1032 min ago)",
-   "DGRO: DGRO last traded 09-24 15:59 (1032 min ago)",
-   "JEPQ: JEPQ last traded 09-24 15:59 (1032 min ago)",
-   "GOOGL: GOOGL last traded 09-24 15:59 (1032 min ago)",
-   "XLF: XLF last traded 09-24 15:59 (1032 min ago)",
-   "APH: APH last traded 09-24 15:59 (1032 min ago)",
-   "KLAC: KLAC last traded 09-24 15:59 (1032 min ago)",
-   "VYM: VYM last traded 09-24 15:59 (1032 min ago)",
-   "PANW: PANW last traded 09-24 15:59 (1032 min ago)",
+   "VXX/VXZ: no IBKR price for VXX",
+   "INTC: no IBKR price for INTC",
+   "INTU: no IBKR price for INTU",
+   "AXP: no IBKR price for AXP",
+   "SCHW: no IBKR price for SCHW",
+   "BMY: no IBKR price for BMY",
+   "CRWD: no IBKR price for CRWD",
+   "XLK: no IBKR price for XLK",
+   "DGRO: no IBKR price for DGRO",
+   "JEPQ: no IBKR price for JEPQ",
+   "GOOGL: no IBKR price for GOOGL",
+   "XLF: no IBKR price for XLF",
+   "APH: no IBKR price for APH",
+   "KLAC: no IBKR price for KLAC",
+   "VYM: no IBKR price for VYM",
+   "PANW: no IBKR price for PANW",
    "^SKEW/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "JPM: JPM last traded 09-24 15:59 (1032 min ago)",
-   "RTX: RTX last traded 09-24 15:59 (1032 min ago)",
-   "VUG: VUG last traded 09-24 15:59 (1032 min ago)",
-   "USMV: USMV last traded 09-24 15:59 (1032 min ago)",
+   "JPM: no IBKR price for JPM",
+   "RTX: no IBKR price for RTX",
+   "VUG: no IBKR price for VUG",
+   "USMV: no IBKR price for USMV",
    "Bond vol vs equity vol: not a tradeable symbol (index / synthetic basket)",
-   "BKNG: BKNG last traded 09-24 15:59 (1032 min ago)",
+   "BKNG: no IBKR price for BKNG",
    "SMHEW/SPY: Kelly f -0.033 <= 0 (win 64% n67 med +1.88%)",
-   "VZ: VZ last traded 09-24 15:59 (1032 min ago)",
-   "AAPL: AAPL last traded 09-24 15:59 (1032 min ago)",
-   "DHR: DHR last traded 09-24 15:59 (1032 min ago)",
-   "UNP: UNP last traded 09-24 15:59 (1032 min ago)",
-   "SCHD: SCHD last traded 09-24 15:59 (1032 min ago)",
-   "SPGI: SPGI last traded 09-24 15:59 (1032 min ago)",
-   "AMZN: AMZN last traded 09-24 15:59 (1032 min ago)",
-   "META: META last traded 09-24 15:59 (1032 min ago)",
+   "VZ: no IBKR price for VZ",
+   "AAPL: no IBKR price for AAPL",
+   "DHR: no IBKR price for DHR",
+   "UNP: no IBKR price for UNP",
+   "SCHD: no IBKR price for SCHD",
+   "SPGI: no IBKR price for SPGI",
+   "AMZN: no IBKR price for AMZN",
+   "META: no IBKR price for META",
    "C: Kelly f -0.072 <= 0 (win 60% n192 med +1.87%)",
-   "NEE: NEE last traded 09-24 15:59 (1032 min ago)",
-   "NFLX: NFLX last traded 09-24 15:59 (1032 min ago)",
+   "NEE: no IBKR price for NEE",
+   "NFLX: no IBKR price for NFLX",
    "MS: Kelly f -0.049 <= 0 (win 57% n129 med +2.18%)",
-   "ADP: ADP last traded 09-24 15:59 (1032 min ago)",
+   "ADP: no IBKR price for ADP",
    "SMH/SPYV: Kelly f -0.191 <= 0 (win 60% n45 med +1.73%)",
-   "ADBE: ADBE last traded 09-24 15:59 (1032 min ago)",
+   "ADBE: no IBKR price for ADBE",
    "QQQ: Kelly f -0.016 <= 0 (win 66% n101 med +1.73%)",
-   "CRM: CRM last traded 09-24 15:59 (1032 min ago)",
-   "VGT: VGT last traded 09-24 15:59 (1032 min ago)",
-   "MA: MA last traded 09-24 15:59 (1032 min ago)",
-   "PGR: PGR last traded 09-24 15:59 (1032 min ago)",
+   "CRM: no IBKR price for CRM",
+   "VGT: no IBKR price for VGT",
+   "MA: no IBKR price for MA",
+   "PGR: no IBKR price for PGR",
    "WFC: Kelly f -0.130 <= 0 (win 61% n122 med +1.70%)"
   ],
   "stormbook": [
-   "VXX/VXZ: VXX last traded 09-24 15:59 (1032 min ago)",
+   "VXX/VXZ: no IBKR price for VXX",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "MU: MU last traded 09-24 15:59 (1032 min ago)",
-   "AXP: AXP last traded 09-24 15:59 (1032 min ago)",
-   "INTU: INTU last traded 09-24 15:59 (1032 min ago)",
-   "BKNG: BKNG last traded 09-24 15:59 (1032 min ago)",
-   "CRWD: CRWD last traded 09-24 15:59 (1032 min ago)",
-   "XLF: XLF last traded 09-24 15:59 (1032 min ago)",
-   "VZ: VZ last traded 09-24 15:59 (1032 min ago)",
-   "BMY: BMY last traded 09-24 15:59 (1032 min ago)"
+   "MU: no IBKR price for MU",
+   "AXP: no IBKR price for AXP",
+   "INTU: no IBKR price for INTU",
+   "BKNG: no IBKR price for BKNG",
+   "CRWD: no IBKR price for CRWD",
+   "XLF: no IBKR price for XLF",
+   "VZ: no IBKR price for VZ",
+   "BMY: no IBKR price for BMY"
   ],
   "dt": [
-   "MU: MU last traded 09-24 15:59 (1032 min ago)",
-   "MRVL: MRVL last traded 09-24 15:59 (1032 min ago)",
-   "AMAT: AMAT last traded 09-24 15:59 (1032 min ago)",
-   "INTC: INTC last traded 09-24 15:59 (1032 min ago)",
-   "LRCX: LRCX last traded 09-24 15:59 (1032 min ago)",
-   "KLAC: KLAC last traded 09-24 15:59 (1032 min ago)",
-   "GEV: GEV last traded 09-24 15:59 (1032 min ago)",
-   "SOXX: SOXX last traded 09-24 15:59 (1032 min ago)",
-   "CDNS: CDNS last traded 09-24 15:59 (1032 min ago)",
-   "ETN: ETN last traded 09-24 15:59 (1032 min ago)",
-   "APH: APH last traded 09-24 15:59 (1032 min ago)",
-   "KEYS: KEYS last traded 09-24 15:59 (1032 min ago)",
+   "MU: no IBKR price for MU",
+   "MRVL: no IBKR price for MRVL",
+   "AMAT: no IBKR price for AMAT",
+   "INTC: no IBKR price for INTC",
+   "LRCX: no IBKR price for LRCX",
+   "KLAC: no IBKR price for KLAC",
+   "GEV: no IBKR price for GEV",
+   "SOXX: no IBKR price for SOXX",
+   "CDNS: no IBKR price for CDNS",
+   "ETN: no IBKR price for ETN",
+   "APH: no IBKR price for APH",
+   "KEYS: no IBKR price for KEYS",
    "KDP: Kelly f -0.281 <= 0 (win 63% n19 med +1.59%)",
    "META: Kelly f -0.068 <= 0 (win 60% n40 med +2.09%)",
    "AMD: Kelly f -0.013 <= 0 (win 57% n419 med +2.25%)",
@@ -179,36 +179,36 @@
    "HE=F: Kelly f -2.912 <= 0 (win 54% n24 med +0.42%)"
   ],
   "wk": [
-   "WDC: WDC last traded 09-24 15:59 (1032 min ago)",
-   "MU: MU last traded 09-24 15:59 (1032 min ago)",
-   "STX: STX last traded 09-24 15:59 (1032 min ago)",
-   "MRVL: MRVL last traded 09-24 15:59 (1032 min ago)",
-   "MPC: MPC last traded 09-24 15:59 (1032 min ago)",
-   "INTC: INTC last traded 09-24 15:59 (1032 min ago)",
-   "AMAT: AMAT last traded 09-24 15:59 (1032 min ago)",
-   "AMD: AMD last traded 09-24 15:59 (1032 min ago)",
-   "GEV: GEV last traded 09-24 15:59 (1032 min ago)",
-   "PSX: PSX last traded 09-24 15:59 (1032 min ago)",
-   "CRWD: CRWD last traded 09-24 15:59 (1032 min ago)",
-   "SOXX: SOXX last traded 09-24 15:59 (1032 min ago)",
-   "LRCX: LRCX last traded 09-24 15:59 (1032 min ago)",
-   "VLO: VLO last traded 09-24 15:59 (1032 min ago)",
-   "COIN: COIN last traded 09-24 15:59 (1032 min ago)",
-   "SMH: SMH last traded 09-24 15:59 (1032 min ago)",
-   "DELL: DELL last traded 09-24 15:59 (1032 min ago)",
-   "OXY: OXY last traded 09-24 15:59 (1032 min ago)",
-   "AAPL: AAPL last traded 09-24 15:59 (1032 min ago)",
-   "NVDA: NVDA last traded 09-24 15:59 (1032 min ago)",
-   "URI: URI last traded 09-24 15:59 (1032 min ago)",
-   "KLAC: KLAC last traded 09-24 15:59 (1032 min ago)",
-   "INTU: INTU last traded 09-24 15:59 (1032 min ago)",
-   "ADI: ADI last traded 09-24 15:59 (1032 min ago)",
-   "ANET: ANET last traded 09-24 15:59 (1032 min ago)",
-   "AMZN: AMZN last traded 09-24 15:59 (1032 min ago)",
-   "TT: TT last traded 09-24 15:59 (1032 min ago)",
-   "QQQM: QQQM last traded 09-24 15:59 (1032 min ago)",
-   "JEPQ: JEPQ last traded 09-24 15:59 (1032 min ago)",
-   "NDAQ: NDAQ last traded 09-24 15:59 (1032 min ago)"
+   "WDC: no IBKR price for WDC",
+   "MU: no IBKR price for MU",
+   "STX: no IBKR price for STX",
+   "MRVL: no IBKR price for MRVL",
+   "MPC: no IBKR price for MPC",
+   "INTC: no IBKR price for INTC",
+   "AMAT: no IBKR price for AMAT",
+   "AMD: no IBKR price for AMD",
+   "GEV: no IBKR price for GEV",
+   "PSX: no IBKR price for PSX",
+   "CRWD: no IBKR price for CRWD",
+   "SOXX: no IBKR price for SOXX",
+   "LRCX: no IBKR price for LRCX",
+   "VLO: no IBKR price for VLO",
+   "COIN: no IBKR price for COIN",
+   "SMH: no IBKR price for SMH",
+   "DELL: no IBKR price for DELL",
+   "OXY: no IBKR price for OXY",
+   "AAPL: no IBKR price for AAPL",
+   "NVDA: no IBKR price for NVDA",
+   "URI: no IBKR price for URI",
+   "KLAC: no IBKR price for KLAC",
+   "INTU: no IBKR price for INTU",
+   "ADI: no IBKR price for ADI",
+   "ANET: no IBKR price for ANET",
+   "AMZN: no IBKR price for AMZN",
+   "TT: no IBKR price for TT",
+   "QQQM: no IBKR price for QQQM",
+   "JEPQ: no IBKR price for JEPQ",
+   "NDAQ: no IBKR price for NDAQ"
   ],
   "wks": [
    "HO=F: Kelly f -0.080 <= 0 (win 55% n109 med +2.22%)",
@@ -222,31 +222,31 @@
    "SB=F: Kelly f -1.477 <= 0 (win 57% n132 med +0.65%)",
    "ZL=F: Kelly f -1.636 <= 0 (win 53% n115 med +0.66%)",
    "HG=F: Kelly f -2.005 <= 0 (win 55% n123 med +0.54%)",
-   "VXX/VXZ: VXX last traded 09-24 15:59 (1032 min ago)",
+   "VXX/VXZ: no IBKR price for VXX",
    "NQ=F/CL=F: no IBKR price for NQ=F",
-   "XLK/XLE: XLK last traded 09-24 15:59 (1032 min ago)",
-   "SMH/QQQE: SMH last traded 09-24 15:59 (1032 min ago)",
-   "SPY/XLE: SPY last traded 09-24 15:59 (1032 min ago)",
+   "XLK/XLE: no IBKR price for XLK",
+   "SMH/QQQE: no IBKR price for SMH",
+   "SPY/XLE: no IBKR price for SPY",
    "BTC-USD/MSTR: no IBKR price for BTC-USD",
-   "FXI/SPY: FXI last traded 09-24 15:59 (1032 min ago)",
-   "SMH/SPYV: SMH last traded 09-24 15:59 (1032 min ago)",
+   "FXI/SPY: no IBKR price for FXI",
+   "SMH/SPYV: no IBKR price for SMH",
    "ES=F/ZN=F: no IBKR price for ES=F",
-   "SOXX/SPYV: SOXX last traded 09-24 15:59 (1032 min ago)",
+   "SOXX/SPYV: no IBKR price for SOXX",
    "MSTR/IBIT: Kelly f -0.041 <= 0 (win 58% n43 med +2.28%)",
    "MSTR/BTC-USD: Kelly f -0.016 <= 0 (win 52% n33 med +2.78%)",
-   "SPY/TLT: SPY last traded 09-24 15:59 (1032 min ago)",
+   "SPY/TLT: no IBKR price for SPY",
    "PSCE/IJR: Kelly f -0.052 <= 0 (win 59% n83 med +2.08%)"
   ],
   "rc": [
-   "MU: MU last traded 09-24 15:59 (1032 min ago)",
-   "AMD: AMD last traded 09-24 15:59 (1032 min ago)",
-   "SOXX: SOXX last traded 09-24 15:59 (1032 min ago)",
-   "INTC: INTC last traded 09-24 15:59 (1032 min ago)",
-   "JEPQ: JEPQ last traded 09-24 15:59 (1032 min ago)",
-   "META: META last traded 09-24 15:59 (1032 min ago)",
-   "UNH: UNH last traded 09-24 15:59 (1032 min ago)",
-   "CDNS: CDNS last traded 09-24 15:59 (1032 min ago)",
-   "AME: Kelly f -0.057 <= 0 (win 63% n374 med +1.67%)",
+   "MU: no IBKR price for MU",
+   "AMD: no IBKR price for AMD",
+   "SOXX: no IBKR price for SOXX",
+   "INTC: no IBKR price for INTC",
+   "JEPQ: no IBKR price for JEPQ",
+   "META: no IBKR price for META",
+   "UNH: no IBKR price for UNH",
+   "CDNS: no IBKR price for CDNS",
+   "AME: Kelly f -0.049 <= 0 (win 63% n375 med +1.69%)",
    "CSCO: Kelly f -0.145 <= 0 (win 62% n331 med +1.54%)",
    "AXP: Kelly f -0.135 <= 0 (win 59% n305 med +1.74%)",
    "BMY: Kelly f -0.302 <= 0 (win 59% n328 med +1.41%)",
@@ -256,16 +256,16 @@
    "SNPS: Kelly f -0.581 <= 0 (win 56% n408 med +1.17%)",
    "EMR: Kelly f -0.792 <= 0 (win 56% n303 med +0.99%)",
    "KEYS: Kelly f -0.789 <= 0 (win 55% n301 med +1.02%)",
-   "PYPL: Kelly f -0.935 <= 0 (win 53% n243 med +0.97%)"
+   "PYPL: Kelly f -0.982 <= 0 (win 53% n244 med +0.94%)"
   ],
   "outrev": [
-   "CRM: CRM last traded 09-24 15:59 (1032 min ago)",
+   "CRM: no IBKR price for CRM",
    "Bond vol vs equity vol: not a tradeable symbol (index / synthetic basket)",
-   "DHR: DHR last traded 09-24 15:59 (1032 min ago)",
-   "XLK: XLK last traded 09-24 15:59 (1032 min ago)",
-   "VUG: VUG last traded 09-24 15:59 (1032 min ago)",
-   "VGT: VGT last traded 09-24 15:59 (1032 min ago)",
-   "TMUS: TMUS last traded 09-24 15:59 (1032 min ago)",
+   "DHR: no IBKR price for DHR",
+   "XLK: no IBKR price for XLK",
+   "VUG: no IBKR price for VUG",
+   "VGT: no IBKR price for VGT",
+   "TMUS: no IBKR price for TMUS",
    "SOXX vs SPYV: not a tradeable symbol (index / synthetic basket)",
    "Vol-of-vol vs VIX: not a tradeable symbol (index / synthetic basket)",
    "AXP: Kelly f -0.400 <= 0 (win 56% n36 med +1.49%)",
@@ -294,7 +294,7 @@
    "FXI vs SPY: not a tradeable symbol (index / synthetic basket)",
    "MTUM vs S&P500 EW: not a tradeable symbol (index / synthetic basket)",
    "IWF vs IWD: not a tradeable symbol (index / synthetic basket)",
-   "NFLX: NFLX last traded 09-24 15:59 (1032 min ago)",
+   "NFLX: no IBKR price for NFLX",
    "AMD: Kelly f -0.050 <= 0 (win 59% n27 med +2.28%)",
    "Semis EW vs S&P: not a tradeable symbol (index / synthetic basket)",
    "SCHW: Kelly f -0.014 <= 0 (win 62% n24 med +2.31%)",
@@ -316,58 +316,64 @@
   "hilo": [
    "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "INTU: INTU last traded 09-24 15:59 (1032 min ago)",
-   "META: META last traded 09-24 15:59 (1032 min ago)",
+   "INTU: no IBKR price for INTU",
+   "META: no IBKR price for META",
    "ORCL: Kelly f -0.189 <= 0 (win 59% n71 med +1.72%)",
    "META/QQQ: Kelly f -1.758 <= 0 (win 54% n56 med +0.62%)"
   ],
   "board": [
-   "MU: MU last traded 09-24 15:59 (1032 min ago)",
-   "AMD: AMD last traded 09-24 15:59 (1032 min ago)",
-   "SOXX: SOXX last traded 09-24 15:59 (1032 min ago)",
+   "MU: no IBKR price for MU",
+   "AMD: no IBKR price for AMD",
+   "SOXX: no IBKR price for SOXX",
    "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "AXP: AXP last traded 09-24 15:59 (1032 min ago)",
-   "INTU: INTU last traded 09-24 15:59 (1032 min ago)",
-   "INTC: INTC last traded 09-24 15:59 (1032 min ago)",
-   "VZ: VZ last traded 09-24 15:59 (1032 min ago)",
-   "SCHW: SCHW last traded 09-24 15:59 (1032 min ago)",
-   "BMY: BMY last traded 09-24 15:59 (1032 min ago)",
-   "BKNG: BKNG last traded 09-24 15:59 (1032 min ago)",
-   "CRWD: CRWD last traded 09-24 15:59 (1032 min ago)",
-   "XLF: XLF last traded 09-24 15:59 (1032 min ago)",
-   "XLK: XLK last traded 09-24 15:59 (1032 min ago)",
-   "KLAC: KLAC last traded 09-24 15:59 (1032 min ago)",
-   "NEE: NEE last traded 09-24 15:59 (1032 min ago)",
-   "GOOGL: GOOGL last traded 09-24 15:59 (1032 min ago)",
-   "DHR: DHR last traded 09-24 15:59 (1032 min ago)",
-   "VYM: VYM last traded 09-24 15:59 (1032 min ago)",
-   "ADP: ADP last traded 09-24 15:59 (1032 min ago)",
-   "PANW: PANW last traded 09-24 15:59 (1032 min ago)",
-   "ADBE: ADBE last traded 09-24 15:59 (1032 min ago)",
-   "APH: APH last traded 09-24 15:59 (1032 min ago)",
-   "MA: MA last traded 09-24 15:59 (1032 min ago)",
-   "DGRO: DGRO last traded 09-24 15:59 (1032 min ago)",
-   "PGR: PGR last traded 09-24 15:59 (1032 min ago)",
-   "JPM: JPM last traded 09-24 15:59 (1032 min ago)",
-   "SPGI: SPGI last traded 09-24 15:59 (1032 min ago)",
-   "RTX: RTX last traded 09-24 15:59 (1032 min ago)",
-   "SYK: SYK last traded 09-24 15:59 (1032 min ago)",
-   "UNP: UNP last traded 09-24 15:59 (1032 min ago)",
-   "DUK: DUK last traded 09-24 15:59 (1032 min ago)",
-   "USMV: USMV last traded 09-24 15:59 (1032 min ago)",
+   "AXP: no IBKR price for AXP",
+   "INTU: no IBKR price for INTU",
+   "INTC: no IBKR price for INTC",
+   "VZ: no IBKR price for VZ",
+   "SCHW: no IBKR price for SCHW",
+   "BMY: no IBKR price for BMY",
+   "BKNG: no IBKR price for BKNG",
+   "CRWD: no IBKR price for CRWD",
+   "XLF: no IBKR price for XLF",
+   "XLK: no IBKR price for XLK",
+   "KLAC: no IBKR price for KLAC",
+   "NEE: no IBKR price for NEE",
+   "GOOGL: no IBKR price for GOOGL",
+   "DHR: no IBKR price for DHR",
+   "VYM: no IBKR price for VYM",
+   "ADP: no IBKR price for ADP",
+   "PANW: no IBKR price for PANW",
+   "ADBE: no IBKR price for ADBE",
+   "APH: no IBKR price for APH",
+   "MA: no IBKR price for MA",
+   "DGRO: no IBKR price for DGRO",
+   "PGR: no IBKR price for PGR",
+   "JPM: no IBKR price for JPM",
+   "SPGI: no IBKR price for SPGI",
+   "RTX: no IBKR price for RTX",
+   "SYK: no IBKR price for SYK",
+   "UNP: no IBKR price for UNP",
+   "DUK: no IBKR price for DUK",
+   "USMV: no IBKR price for USMV",
    "Bond vol vs equity vol: not a tradeable symbol (index / synthetic basket)",
-   "AMZN: AMZN last traded 09-24 15:59 (1032 min ago)",
+   "AMZN: no IBKR price for AMZN",
    "MS: Kelly f -0.049 <= 0 (win 57% n129 med +2.18%)",
-   "AAPL: AAPL last traded 09-24 15:59 (1032 min ago)",
-   "SCHD: SCHD last traded 09-24 15:59 (1032 min ago)",
-   "TMUS: TMUS last traded 09-24 15:59 (1032 min ago)",
-   "MCD: MCD last traded 09-24 15:59 (1032 min ago)",
-   "JEPQ: JEPQ last traded 09-24 15:59 (1032 min ago)",
-   "XLE/TAN: XLE last traded 09-24 15:59 (1032 min ago)",
-   "CRM: CRM last traded 09-24 15:59 (1032 min ago)",
-   "VUG: VUG last traded 09-24 15:59 (1032 min ago)",
-   "UNH: UNH last traded 09-24 15:59 (1032 min ago)",
+   "AAPL: no IBKR price for AAPL",
+   "SCHD: no IBKR price for SCHD",
+   "TMUS: no IBKR price for TMUS",
+   "MCD: no IBKR price for MCD",
+   "JEPQ: no IBKR price for JEPQ",
+   "XLE/TAN: no IBKR price for XLE",
+   "CRM: no IBKR price for CRM",
+   "VUG: no IBKR price for VUG",
+   "UNH: no IBKR price for UNH",
    "WFC: Kelly f -0.130 <= 0 (win 61% n122 med +1.70%)"
+  ],
+  "gap": [],
+  "semi5": [],
+  "revband": [],
+  "stretch": [
+   "GD: no IBKR price for GD"
   ]
  },
  "books": {
@@ -379,6 +385,12 @@
    "curve": [
     {
      "t": "2026-09-25 09:10",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
@@ -396,6 +408,12 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
     }
    ]
   },
@@ -407,6 +425,12 @@
    "curve": [
     {
      "t": "2026-09-25 09:10",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
@@ -424,6 +448,12 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
     }
    ]
   },
@@ -435,6 +465,12 @@
    "curve": [
     {
      "t": "2026-09-25 09:10",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
@@ -455,7 +491,7 @@
        "sym": "CL=F",
        "side": 1,
        "qty": 741.7031,
-       "mark": 92.47,
+       "mark": 92.8,
        "entry": 92.488494
       }
      ],
@@ -468,7 +504,8 @@
      "med": 4.11,
      "kelly_f": 0.274,
      "q": 0.0686,
-     "why": "\ud83d\udd28 Hammer"
+     "why": "\ud83d\udd28 Hammer",
+     "marked": "2026-09-25 09:32"
     }
    ],
    "closed": [],
@@ -476,6 +513,12 @@
     {
      "t": "2026-09-25 09:10",
      "equity": 999986.28,
+     "open": 1,
+     "gross": 6.9
+    },
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000231.04,
      "open": 1,
      "gross": 6.9
     }
@@ -489,6 +532,12 @@
    "curve": [
     {
      "t": "2026-09-25 09:10",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
@@ -509,7 +558,7 @@
        "sym": "RB=F",
        "side": 1,
        "qty": 10905.805,
-       "mark": 3.2093,
+       "mark": 3.198,
        "entry": 3.20994186
       }
      ],
@@ -522,7 +571,8 @@
      "med": 2.6,
      "kelly_f": 0.086,
      "q": 0.035,
-     "why": "Weekly Hammer"
+     "why": "Weekly Hammer",
+     "marked": "2026-09-25 09:32"
     }
    ],
    "closed": [],
@@ -530,6 +580,12 @@
     {
      "t": "2026-09-25 09:10",
      "equity": 999993.0,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 999869.76,
      "open": 1,
      "gross": 3.5
     }
@@ -543,6 +599,12 @@
    "curve": [
     {
      "t": "2026-09-25 09:10",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
@@ -560,6 +622,12 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
     }
    ]
   },
@@ -571,6 +639,12 @@
    "curve": [
     {
      "t": "2026-09-25 09:10",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
@@ -588,6 +662,12 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
     }
    ]
   },
@@ -602,9 +682,75 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
     }
    ]
+  },
+  "gap": {
+   "name": "Gap Study",
+   "color": "#56d4dd",
+   "positions": [],
+   "closed": [],
+   "curve": [
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    }
+   ],
+   "joined": "2026-09-25 09:32"
+  },
+  "semi5": {
+   "name": "Semi Top-5",
+   "color": "#d2a8ff",
+   "positions": [],
+   "closed": [],
+   "curve": [
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    }
+   ],
+   "joined": "2026-09-25 09:32"
+  },
+  "revband": {
+   "name": "Reversal Band",
+   "color": "#f0883e",
+   "positions": [],
+   "closed": [],
+   "curve": [
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    }
+   ],
+   "joined": "2026-09-25 09:32"
+  },
+  "stretch": {
+   "name": "Stretch Model",
+   "color": "#7ee787",
+   "positions": [],
+   "closed": [],
+   "curve": [
+    {
+     "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    }
+   ],
+   "joined": "2026-09-25 09:32"
   }
  },
- "updated": "2026-09-25 09:10"
+ "updated": "2026-09-25 09:32"
 }

@@ -5344,7 +5344,7 @@
   "sym": "RBOB Nov26 (RBX26) - 2 long - down-gap bounce",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 1,
+  "shares": 0,
   "mult": 42000,
   "premium_kind": "debit",
   "entry_prem": 3.216,
@@ -5949,10 +5949,10 @@
    "armed": "2026-09-24 10:00",
    "tp": [],
    "sl": [],
-   "last": -0.1,
+   "last": -3.0,
    "margin": 1100,
    "stop_R": null,
-   "last_ts": "2026-09-25 09:00"
+   "last_ts": "2026-09-25 09:47"
   },
   "days_on": 2
  },
@@ -5991,10 +5991,10 @@
    "armed": "2026-09-24 10:00",
    "tp": [],
    "sl": [],
-   "last": -1.8,
+   "last": -1.7,
    "margin": 4500,
    "stop_R": null,
-   "last_ts": "2026-09-25 09:00"
+   "last_ts": "2026-09-25 09:47"
   },
   "days_on": 2
  },
@@ -6033,11 +6033,47 @@
    "armed": "2026-09-24 10:00",
    "tp": [],
    "sl": [],
-   "last": 0.0,
+   "last": 0.1,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-09-25 09:00"
+   "last_ts": "2026-09-25 09:47"
   },
   "days_on": 2
+ },
+ {
+  "id": "gap_rbx26_0925",
+  "ticker": "RB=F",
+  "sym": "RBOB Nov26 (RBX26) - 1 long - down-gap bounce",
+  "side": "Long",
+  "structure": "long_equity",
+  "shares": 1,
+  "contracts": 1,
+  "mult": 42000,
+  "premium_kind": "debit",
+  "entry_prem": 3.222,
+  "open_dt": "2026-09-25",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 1,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": true,
+  "horizon_d": 10,
+  "horizon_src": "manual",
+  "asset_class": "future",
+  "contract": "RBX26",
+  "fm_margin": 6500,
+  "feed": "Gap Study",
+  "note": "Gap Study - energy futures gap-DOWN bounce (mirror lens, regime Mar 1 2026). RB=F gapped -3.46% (Sep 24 RTH close 3.3279 -> Sep 25 first RTH print 3.2128, same Yahoo series; IBKR RBX26 -3.8% vs settle). Own record: 9 events, 67% up, median +2.64% over 10 sessions. Brad 2026-09-25: 1 contract. Fill = IBKR RBX26 09:36 1-min print 3.222 (feed ~10 min delayed), booked 2026-09-25 09:47. Exits: futures margin ladder on $6,500 margin (exit_guard 1b) + 10-session horizon.",
+  "fm_ladder": {
+   "base_qty": 1,
+   "armed": "2026-09-25 09:47",
+   "tp": [],
+   "sl": [],
+   "last": 1.4,
+   "margin": 6500,
+   "stop_R": null,
+   "last_ts": "2026-09-25 09:47"
+  }
  }
 ]

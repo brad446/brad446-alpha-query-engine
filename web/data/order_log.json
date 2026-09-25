@@ -19262,5 +19262,21 @@
   "usd": 505735,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-09-25 09:47",
+  "date": "2026-09-25",
+  "id": "gap_rbx26_0925",
+  "sym": "RBOB Nov26 (RBX26) - 1 long - down-gap bounce",
+  "action": "open",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 3.222,
+  "kind": "future",
+  "detail": "OPEN 1 RBX26 @ 3.222 (IBKR 09:36 print) - Gap Study down-gap bounce, RB=F -3.46%; margin ladder + 10-session horizon (Brad)",
+  "usd": 135324,
+  "realized": null,
+  "status": "filled"
  }
 ]
