@@ -1,0 +1,401 @@
+{
+ "nav": 1000000,
+ "method": "board top10; half-Kelly proportional; 20-30-30-20 long ladder",
+ "book": [
+  {
+   "rank": 1,
+   "inst": "TSLA",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "21d High ? +5.1%",
+   "srcs": [
+    "hilo",
+    "movers"
+   ],
+   "w21": 60,
+   "m21": 6.2,
+   "n": 154,
+   "p_star": 0.586,
+   "payoff_b": 2.07,
+   "kelly_f": 0.386,
+   "half_kelly": 0.193,
+   "wt_pct": 9.71,
+   "usd": 97100,
+   "px": 362.86,
+   "shares": 268,
+   "ladder_tp": [
+    377.37,
+    391.89,
+    406.4,
+    420.92
+   ],
+   "ladder_cl": [
+    351.97,
+    341.09,
+    330.2,
+    319.32
+   ],
+   "tranches": [
+    54,
+    80,
+    80,
+    54
+   ]
+  },
+  {
+   "rank": 2,
+   "inst": "MS",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "65d Touch ? +0.2% vs 65d",
+   "srcs": [
+    "portal",
+    "touch"
+   ],
+   "w21": 73,
+   "m21": 4.94,
+   "n": 60,
+   "p_star": 0.662,
+   "payoff_b": 1.65,
+   "kelly_f": 0.457,
+   "half_kelly": 0.229,
+   "wt_pct": 11.52,
+   "usd": 115200,
+   "px": 214.2,
+   "shares": 538,
+   "ladder_tp": [
+    222.77,
+    231.34,
+    239.9,
+    248.47
+   ],
+   "ladder_cl": [
+    207.77,
+    201.35,
+    194.92,
+    188.5
+   ],
+   "tranches": [
+    108,
+    161,
+    161,
+    108
+   ]
+  },
+  {
+   "rank": 3,
+   "inst": "AVGO",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "Decile extreme ? -6.8% vs 21d ? bottom 10%",
+   "srcs": [
+    "portal"
+   ],
+   "w21": 75,
+   "m21": 5.75,
+   "n": 130,
+   "p_star": 0.71,
+   "payoff_b": 1.92,
+   "kelly_f": 0.558,
+   "half_kelly": 0.279,
+   "wt_pct": 14.06,
+   "usd": 140600,
+   "px": 368.45,
+   "shares": 382,
+   "ladder_tp": [
+    383.19,
+    397.93,
+    412.66,
+    427.4
+   ],
+   "ladder_cl": [
+    357.4,
+    346.34,
+    335.29,
+    324.24
+   ],
+   "tranches": [
+    76,
+    115,
+    115,
+    76
+   ]
+  },
+  {
+   "rank": 4,
+   "inst": "RTX",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "-6.9% / 3d ? -2.7?",
+   "srcs": [
+    "movers",
+    "outrev",
+    "portal"
+   ],
+   "w21": 66,
+   "m21": 3.85,
+   "n": 67,
+   "p_star": 0.617,
+   "payoff_b": 1.28,
+   "kelly_f": 0.318,
+   "half_kelly": 0.159,
+   "wt_pct": 8.0,
+   "usd": 80000,
+   "px": 209.91,
+   "shares": 381,
+   "ladder_tp": [
+    218.31,
+    226.7,
+    235.1,
+    243.5
+   ],
+   "ladder_cl": [
+    203.61,
+    197.32,
+    191.02,
+    184.72
+   ],
+   "tranches": [
+    76,
+    114,
+    114,
+    77
+   ]
+  },
+  {
+   "rank": 5,
+   "inst": "UNH",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "Decile extreme ? -4.1% vs 21d ? bottom 10%",
+   "srcs": [
+    "portal"
+   ],
+   "w21": 75,
+   "m21": 4.25,
+   "n": 123,
+   "p_star": 0.708,
+   "payoff_b": 1.42,
+   "kelly_f": 0.501,
+   "half_kelly": 0.251,
+   "wt_pct": 12.63,
+   "usd": 126300,
+   "px": 390.11,
+   "shares": 324,
+   "ladder_tp": [
+    405.71,
+    421.32,
+    436.92,
+    452.53
+   ],
+   "ladder_cl": [
+    378.41,
+    366.7,
+    355.0,
+    343.3
+   ],
+   "tranches": [
+    65,
+    97,
+    97,
+    65
+   ]
+  },
+  {
+   "rank": 6,
+   "inst": "MU",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "65d Reclaim ? +1.3% vs 65d",
+   "srcs": [
+    "touch"
+   ],
+   "w21": 68,
+   "m21": 4.63,
+   "n": 53,
+   "p_star": 0.622,
+   "payoff_b": 1.54,
+   "kelly_f": 0.378,
+   "half_kelly": 0.189,
+   "wt_pct": 9.51,
+   "usd": 95100,
+   "px": 966.78,
+   "shares": 98,
+   "ladder_tp": [
+    1005.45,
+    1044.12,
+    1082.79,
+    1121.46
+   ],
+   "ladder_cl": [
+    937.78,
+    908.77,
+    879.77,
+    850.77
+   ],
+   "tranches": [
+    20,
+    29,
+    29,
+    20
+   ]
+  },
+  {
+   "rank": 7,
+   "inst": "ANET",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "21d Alignment cross ? crossed 0d ago",
+   "srcs": [
+    "portal"
+   ],
+   "w21": 62,
+   "m21": 4.97,
+   "n": 60,
+   "p_star": 0.585,
+   "payoff_b": 1.66,
+   "kelly_f": 0.334,
+   "half_kelly": 0.167,
+   "wt_pct": 8.41,
+   "usd": 84100,
+   "px": 188.65,
+   "shares": 446,
+   "ladder_tp": [
+    196.2,
+    203.74,
+    211.29,
+    218.83
+   ],
+   "ladder_cl": [
+    182.99,
+    177.33,
+    171.67,
+    166.01
+   ],
+   "tranches": [
+    89,
+    134,
+    134,
+    89
+   ]
+  },
+  {
+   "rank": 8,
+   "inst": "LLY",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "Bullish outside-reversal week (0.0w ago)",
+   "srcs": [
+    "outrev"
+   ],
+   "w21": 74,
+   "m21": 3.93,
+   "n": 39,
+   "p_star": 0.646,
+   "payoff_b": 1.31,
+   "kelly_f": 0.376,
+   "half_kelly": 0.188,
+   "wt_pct": 9.47,
+   "usd": 94700,
+   "px": 1255.4,
+   "shares": 75,
+   "ladder_tp": [
+    1305.62,
+    1355.83,
+    1406.05,
+    1456.26
+   ],
+   "ladder_cl": [
+    1217.74,
+    1180.08,
+    1142.41,
+    1104.75
+   ],
+   "tranches": [
+    15,
+    22,
+    22,
+    16
+   ]
+  },
+  {
+   "rank": 9,
+   "inst": "PANW",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "21d Alignment cross ? crossed 0d ago",
+   "srcs": [
+    "portal"
+   ],
+   "w21": 62,
+   "m21": 4.53,
+   "n": 66,
+   "p_star": 0.587,
+   "payoff_b": 1.51,
+   "kelly_f": 0.314,
+   "half_kelly": 0.157,
+   "wt_pct": 7.9,
+   "usd": 79000,
+   "px": 357.87,
+   "shares": 221,
+   "ladder_tp": [
+    372.18,
+    386.5,
+    400.81,
+    415.13
+   ],
+   "ladder_cl": [
+    347.13,
+    336.4,
+    325.66,
+    314.93
+   ],
+   "tranches": [
+    44,
+    66,
+    66,
+    45
+   ]
+  },
+  {
+   "rank": 10,
+   "inst": "NEE",
+   "cls": "Stock",
+   "trade": "long",
+   "signal": "Decile extreme ? -3.2% vs 21d ? bottom 10%",
+   "srcs": [
+    "movers",
+    "portal"
+   ],
+   "w21": 70,
+   "m21": 3.14,
+   "n": 128,
+   "p_star": 0.667,
+   "payoff_b": 1.05,
+   "kelly_f": 0.349,
+   "half_kelly": 0.175,
+   "wt_pct": 8.8,
+   "usd": 88000,
+   "px": 83.65,
+   "shares": 1052,
+   "ladder_tp": [
+    87.0,
+    90.34,
+    93.69,
+    97.03
+   ],
+   "ladder_cl": [
+    81.14,
+    78.63,
+    76.12,
+    73.61
+   ],
+   "tranches": [
+    210,
+    316,
+    316,
+    210
+   ]
+  }
+ ]
+}

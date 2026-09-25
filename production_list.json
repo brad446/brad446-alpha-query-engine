@@ -1,0 +1,766 @@
+{
+ "nav": 500000,
+ "positions": {
+  "meta": {
+   "size": "6%",
+   "since": "2026-07-22",
+   "note": "capitulation reversal, 50% in + retest"
+  },
+  "mu": {
+   "size": "5%",
+   "since": "2026-07-22",
+   "note": "65-day reclaim, quarter-Kelly starter"
+  },
+  "panw": {
+   "size": "7%",
+   "since": "2026-07-20",
+   "note": "exhaustion fade at record +67% 200d ext; short Aug21 355/385 call spread from the study close $348.66"
+  },
+  "mtum65": {
+   "size": "5%",
+   "since": "2026-07-16",
+   "note": "65d-MA break in a rising-MA (benign) regime; event-study long from the $303.41 signal close, one-quarter hold"
+  },
+  "usdjpy": {
+   "size": "2%",
+   "since": "2026-06-30",
+   "note": "36yr structural breakout above 160.75; defined-risk 12mo 165/185 call spread, small premium clip on an n=1 macro thesis"
+  },
+  "spcx": {
+   "size": "7%",
+   "since": "2026-07-16",
+   "note": "IPO par-breach short from the $131.11 close below $135; base-rate target -52% (~$65), invalidation reclaim >$135; 911M Aug unlock catalyst"
+  },
+  "tsla": {
+   "size": "5%",
+   "since": "2026-07-24",
+   "note": "capitulation-below-65d split (short put spread core + long call satellite); tranche 1 of quarter-Kelly, tranche 2 (+5%) on 65d reclaim by ~Aug 6; invalidation close <$291.72"
+  },
+  "soybean": {
+   "size": "5%",
+   "since": "2026-07-08",
+   "note": "summer-thrust STORM long from the ~1,201 Jul-8 close; OFF-MANDATE momentum exception (user directive); T1 1,229 / T2 1,297 / runner 1,381, hard stop 1,141, time-stop ~s21"
+  },
+  "xph": {
+   "size": "6.5%",
+   "since": "2026-07-07",
+   "note": "decade-base breakout long from the $69.83 t+1 close; OFF-MANDATE momentum exception; 100% win wk5-8 (n=5), +11.8% wk26 mean; invalidation weekly close <~$57"
+  },
+  "spyrsp": {
+   "size": "5%",
+   "since": "2026-06-29",
+   "note": "LONG SPY/RSP ratio (breadth-shock snapback) from 3.4781 t+1; on-mandate L1 reversion BUT n=1/coin-toss - lowest conviction; time-boxed 12wk, stop -2.2%, target +7.95%"
+  },
+  "cat": {
+   "size": "5%",
+   "since": "2026-07-17",
+   "note": "65-day break tactical short (AQI-ES-2026-002) from the $878.65 t+1 close after the 7/16 break of the ~$903 line; 30-day bearish playbook - fade the d5-9 bounce, cover d25-30 into the -4.4/-7% trough, then flip long on the 3-6mo base rate (+12-15%); 20/30/30/20 rungs -3/-4.5/-5.8/-7% (all hit by s8), stop +12% (65d reclaim); N=8 thin cohort, quarter-Kelly"
+  },
+  "pltr": {
+   "size": "2%",
+   "since": "2026-07-14",
+   "note": "washout-reversal tactical long (75 sh from the $133.72 signal close, 7/14); DISCRETIONARY FORCE-RETIRE 7/29 - defended the $122.64 stop on a closing basis (low close 122.92) but the turn stalled, booked out by hand at the mark; filed to Library"
+  },
+  "iwfiwd": {
+   "size": "7%",
+   "since": "2026-07-07",
+   "note": "Growth Factor Unwind (AQI-RN-2026-0707) - SHORT IWF / LONG IWD ratio, dollar-neutral, from the 0.4898 Jul-7 close at the Nov-2023 shelf; staged: tranche 2 completes on a confirmed daily close <0.4675; ~150bp carry tailwind (IWD 2.0% vs IWF 0.5%); 20/30/30/20 rungs -4.4/-7.9/-10.8/-14.2% (targets 0.4682/0.4511/0.4369/0.4203), stop +2% (~0.4996, 65d reclaim); study sizing 3-5% NAV, sized UP to 7% per user directive"
+  },
+  "googl_straddle": {
+   "size": "closed",
+   "since": "2026-08-01",
+   "note": "5× Aug21 355 straddle (C 12.12 / P 10.22) · $11,170 debit ≈ 2.2% NAV · breakevens 332.66/377.34 (±6.3%) · long premium, capped risk · marked at premiu"
+  },
+  "tsla_callspread": {
+   "size": "0.7%",
+   "since": "2026-08-01",
+   "note": "6× Sep18 310/360 bull call spread (L 310c 21.80 / S 360c 6.28) · $9,312 debit ≈ 1.9% NAV · breakeven 325.52 (+4.6%), max value $50 at 360 (+15.7%), R:"
+  },
+  "qqq_short": {
+   "size": "closed",
+   "since": "2026-08-01",
+   "note": "QQQ short STOPPED OUT at the 708.31 open print (buy 40 to cover); realized -714."
+  },
+  "spy_ironfly": {
+   "size": "closed",
+   "since": "2026-08-01",
+   "note": "SPY iron fly EXITED (6 on open + 7 first update); realized -2,829 (spot-est, true up on IBKR option recovery)."
+  },
+  "ma_straddle": {
+   "size": "6.2%",
+   "since": "2026-08-03",
+   "note": "3× Sep18 580 SHORT straddle (sell 580c + 580p) · FILLED $41.50 = $12,450 collected · breakevens 538.50/621.50 (±7.2%) · NAKED — undefined risk (user d"
+  },
+  "ibm_callspread": {
+   "size": "closed",
+   "since": "2026-08-03",
+   "note": "IBM MA-oversold BOUNCE (stretch screen #1) — 25× Sep18 225/255 bull call spread (L 225c 14.07 / S 255c 4.47 = $9.60 debit/contract, $24,000 ≈ 4.8% NAV"
+  },
+  "lly_bullput": {
+   "size": "closed",
+   "since": "2026-08-03",
+   "note": "LLY MA-oversold BOUNCE (Action Basket fresh, E2.8) — 5× Sep18 1070/1010 bull put spread CREDIT (S 1070p 40.58 / L 1010p 21.25 = $19.33 credit/contract"
+  },
+  "smh_bullput": {
+   "size": "closed",
+   "since": "2026-08-03",
+   "note": "SMH semis-washout BOUNCE (parked idea, now flagged) — 6× Sep18 510/470 bull put spread CREDIT (S 510p 23.38 / L 470p 12.47 = $10.91 credit/contract, $"
+  },
+  "anet_dipbuy": {
+   "size": "closed",
+   "since": "2026-08-04",
+   "note": "ANET dip-buy — FULL ladder trims 2026-08-05 (gap open 212.91, high 214.89): R1 20% (26) @ 212.91 (gap open print) = +606; R2 30% (40) @ 204.77 (static"
+  },
+  "aph_dipbuy": {
+   "size": "closed",
+   "since": "2026-08-04",
+   "note": "APH DIP-BUY long stock (buy-write core) — averaging in over 3 tranches today (9:58/10:28/13:58 ET), target 3.5% NAV (conviction-tilted, within the 3.5"
+  },
+  "panw_dipbuy": {
+   "size": "closed",
+   "since": "2026-08-04",
+   "note": "PANW DIP-BUY long stock (buy-write core) — averaging in over 3 tranches today (9:58/10:28/13:58 ET), target 7.0% NAV (conviction-tilted, within the 3."
+  },
+  "meta_stock": {
+   "size": "9.3%",
+   "since": "2026-08-04",
+   "note": "META buy-write core — 80 sh avg 581.76 (IBKR); short 580 call overwrite; 20 sh of the call uncovered."
+  },
+  "meta_shortcall": {
+   "size": "overlay",
+   "since": "2026-08-04",
+   "note": "META covered-call overwrite — short 1x Sep18 580 call @ 34.17 (Yahoo mid; IBKR option feed down). Caps the buy-write at 580. Marked at the call value."
+  },
+  "unp_stock": {
+   "size": "closed",
+   "since": "2026-08-04",
+   "note": "UNP COVERED-PUT — short 93 sh @ 294.92 (IBKR, 5.5% NAV) + short 1x Sep18 295 put. Restructured from the 300/320 bear-call. Bearish w/ premium income, "
+  },
+  "unp_shortput": {
+   "size": "closed",
+   "since": "2026-08-04",
+   "note": "UNP covered-put overwrite — short 1x Sep18 295 put @ 10.3 (Yahoo mid). Income + assignment floor at 295. Marked at the put value. | CLOSED 2026-08-07 "
+  },
+  "gdx_stock": {
+   "size": "closed",
+   "since": "2026-08-04",
+   "note": "GDX gold-miners WASHOUT — LONG STOCK (was the call spread). Tranche 1/2: 160 sh FILLED in the Aug-4 aftermarket @ 78.06 (77.92 close +0.14). Tranche 2"
+  },
+  "kre_short": {
+   "size": "closed",
+   "since": "2026-08-05",
+   "note": "KRE regional-banks FADE (short ETF) — FULL 5% target 320 sh short: buckets 1-2 160 @ 77.81 (Aug-5 IBKR) + buckets 3-4 160 @ 77.34 (Aug-5 CLOSE — compl"
+  },
+  "lin_bullput": {
+   "size": "closed",
+   "since": "",
+   "note": "LIN board oversold bounce (score 2.12) — 10× Sep18 470/445 bull put spread CREDIT (S 470p 6.75 / L 445p 2.55 = $4.20 credit/ct, $4,200 collected; max "
+  },
+  "spy_short_pair": {
+   "size": "closed",
+   "since": "",
+   "note": "SPY/XLU RATIO-REVERSION pair (AQI-ES-2026-SPYXLU-01, Option B: short the thrust, defined risk) — SHORT LEG. Short 45 SPY @ 770.94 ($34,692 = 6.9% NAV)"
+  },
+  "xlu_long_pair": {
+   "size": "closed",
+   "since": "",
+   "note": "SPY/XLU RATIO-REVERSION pair (Option B) — LONG LEG. Long 796 XLU @ 43.95 ($34,984 = 7.0% NAV) vs short 45 SPY, dollar-neutral. RATIO stop 17.8921 (+2%"
+  },
+  "anet_long": {
+   "size": "closed",
+   "since": "",
+   "note": "Tech · bullish outside-reversal (78% / +5.3%) — FILLED 2026-08-11 10:28 at the 10:28 ET print: long 154 sh @ 194.24 = $29,913 ≈ 6.0% NAV. 6% diversifi"
+  },
+  "spgi_bullput": {
+   "size": "closed",
+   "since": "",
+   "note": "SPGI board oversold bounce (score 2.38) — 16× Sep18 400/380 bull put spread CREDIT (S 400p 12.30 / L 380p 6.15 = $6.15 credit/ct, $9,840 collected; ma"
+  },
+  "lrcx_long": {
+   "size": "closed",
+   "since": "",
+   "note": "Board top-20 idea (Fresh 21d cross · crossed 1d ago) — STAGED 326.11 ref: 10-tranche TWAP entry tomorrow, 10% (72sh target) at 9:58/10:58/11:58/12:58/"
+  },
+  "kkr_long": {
+   "size": "2.4%",
+   "since": "",
+   "note": "Board top-20 idea (Decile extreme · +8.5% vs 21d · top 10%) — STAGED 110.9 ref: 10-tranche TWAP entry tomorrow, 10% (135sh target) at 9:58/10:58/11:58"
+  },
+  "vrtx_long": {
+   "size": "4.9%",
+   "since": "",
+   "note": ""
+  },
+  "gs_bullput": {
+   "size": "hold",
+   "since": "",
+   "note": "ON HOLD — off active book"
+  },
+  "klac_long": {
+   "size": "1.0%",
+   "since": "",
+   "note": ""
+  },
+  "cme_long": {
+   "size": "closed",
+   "since": "",
+   "note": "Financials · bullish weekly reversal — FILLED 2026-08-11 10:28 at the actual 10:28 ET print: long 115 sh @ 260.46 = $29,953 ≈ 6.0% NAV. 6% diversified"
+  },
+  "orcl_long": {
+   "size": "0.7%",
+   "since": "",
+   "note": ""
+  },
+  "panw_long": {
+   "size": "2.3%",
+   "since": "",
+   "note": ""
+  },
+  "amzn_long": {
+   "size": "2.7%",
+   "since": "",
+   "note": ""
+  },
+  "xle_long_pair": {
+   "size": "closed",
+   "since": "",
+   "note": "XLE long leg of XLE/TAN ratio pair - ADDED a full leg (+377sh) on the 8/14 close @ 61.91; now 566sh @ blended 61.61. 20-30-30-20 ratio ladder re-basel"
+  },
+  "tan_short_pair": {
+   "size": "closed",
+   "since": "",
+   "note": "TAN short leg of XLE/TAN ratio pair - ADDED a full leg (+440sh) on the 8/14 close @ 51.97; now 660sh @ blended 52.1. Managed with XLE by the ratio lad"
+  },
+  "cop_long": {
+   "size": "closed",
+   "since": "",
+   "note": "Energy · 21d-high breakout — FILLED 2026-08-11 10:28 at the actual 10:28 ET print: long 242 sh @ 124.03 = $30,015 ≈ 6.0% NAV. 6% diversified basket (1"
+  },
+  "tjx_long": {
+   "size": "1.5%",
+   "since": "",
+   "note": ""
+  },
+  "regn_long": {
+   "size": "closed",
+   "since": "",
+   "note": "Board top-20 idea (Decile extreme · +11.5% vs 21d · top 10%) — STAGED 797.99 ref: 10-tranche TWAP entry tomorrow, 10% (28sh target) at 9:58/10:58/11:5"
+  },
+  "aapl_long": {
+   "size": "closed",
+   "since": "",
+   "note": "Board top-20 idea (Decile extreme · -5.9% vs 21d · bottom 10%) — STAGED 302.25 ref: 10-tranche TWAP entry tomorrow, 10% (61sh target) at 9:58/10:58/11"
+  },
+  "mtum_short": {
+   "size": "closed",
+   "since": "",
+   "note": "Straight SHORT MTUM (momentum factor ETF) on the 65-day MA BREACH — thesis-driven bearish. 7% position ($70k on $1mm base) = 226 sh @ 310.19, FILLED 9"
+  },
+  "c_long": {
+   "size": "3.5%",
+   "since": "",
+   "note": ""
+  },
+  "nvda_storm_cs": {
+   "size": "0.3%",
+   "since": "",
+   "note": ""
+  },
+  "schw_storm_bp": {
+   "size": "0.2%",
+   "since": "",
+   "note": ""
+  },
+  "rtx_storm_cs": {
+   "size": "0.6%",
+   "since": "",
+   "note": ""
+  },
+  "bkng_storm_cs": {
+   "size": "0.5%",
+   "since": "",
+   "note": ""
+  },
+  "tjx_storm_bp": {
+   "size": "0.2%",
+   "since": "",
+   "note": ""
+  },
+  "qqq_storm_bp": {
+   "size": "closed",
+   "since": "",
+   "note": "STORM 50 PASS launch 2026-08-28 · SHORT 700/645 bull put spread (width 55) @ ~16.5 credit · 1 spreads, max risk $3,850 (0.75% NAV). Odds 68% / n37, ed"
+  },
+  "wmt_storm_bp": {
+   "size": "0.2%",
+   "since": "",
+   "note": ""
+  },
+  "wfc_storm_bp": {
+   "size": "closed",
+   "since": "",
+   "note": "STORM 50 PASS launch 2026-08-28 · SHORT 82/77 bull put spread (width 5) @ ~1.5 credit · 10 spreads, max risk $3,500 (0.75% NAV). Odds 60% / n332, edge"
+  },
+  "ms_storm_cs": {
+   "size": "0.4%",
+   "since": "",
+   "note": ""
+  },
+  "bac_storm_bp": {
+   "size": "0.3%",
+   "since": "",
+   "note": ""
+  },
+  "slv_dep": {
+   "size": "6.2%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 1285 SLV in 10 tranches. Ratio leg of SLV/SIL."
+  },
+  "sil_dep": {
+   "size": "6.0%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: short 778 SIL in 10 tranches. Ratio leg of SLV/SIL."
+  },
+  "smh_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 131 SMH in 10 tranches. Ratio leg of SMH/QQQE. | SMH/QQQE RATCHET STOP: ratio back to +3.7% <= +4% (2 TP banked, stop at "
+  },
+  "qqqe_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: short 591 QQQE in 10 tranches. Ratio leg of SMH/QQQE. | SMH/QQQE RATCHET STOP: ratio back to +3.7% <= +4% (2 TP banked, stop a"
+  },
+  "coin_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: short 557 COIN in 10 tranches. | BUY-STOP 188: cover the ENTIRE short if COIN >= 188. | TRIPWIRE COIN buy-stop: 189.26 >= 188."
+  },
+  "panw_dep": {
+   "size": "7.8%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 257 PANW in 10 tranches."
+  },
+  "dvn_dep": {
+   "size": "7.8%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 2020 DVN in 10 tranches."
+  },
+  "intu_dep": {
+   "size": "4.4%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 152 INTU in 10 tranches."
+  },
+  "lly_dep": {
+   "size": "3.5%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 38 LLY in 10 tranches."
+  },
+  "mtum_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 75 MTUM in 10 tranches. Ratio leg of MTUM/RSP. | MTUM/RSP RATCHET STOP: ratio back to +3.7% <= +4% (2 TP banked, stop at "
+  },
+  "rsp_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: short 102 RSP in 10 tranches. Ratio leg of MTUM/RSP. | MTUM/RSP RATCHET STOP: ratio back to +3.7% <= +4% (2 TP banked, stop at"
+  },
+  "carr_dep": {
+   "size": "3.4%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 720 CARR in 10 tranches."
+  },
+  "mrk_dep": {
+   "size": "4.8%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 205 MRK in 10 tranches."
+  },
+  "wday_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 144 WDAY in 10 tranches. | breakeven stop 2026-09-04 09:45."
+  },
+  "mu_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 32 MU in 10 tranches. | breakeven stop 2026-09-04 09:45."
+  },
+  "dhr_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 89 DHR in 10 tranches. | L2-FULL-STOP: full liquidation (100% of remaining) if DHR hits the cut-2 level 201.03 (-6% from "
+  },
+  "adbe_dep": {
+   "size": "0.7%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 62 ADBE in 10 tranches."
+  },
+  "de_dep": {
+   "size": "closed",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: long 26 DE in 10 tranches. | breakeven stop 2026-09-09 13:02."
+  },
+  "snow_dep": {
+   "size": "1.2%",
+   "since": "2026-08-31",
+   "note": "TWAP deploy 2026-08-31: short 46 SNOW in 10 tranches."
+  },
+  "si_deploy": {
+   "size": "closed",
+   "since": "",
+   "note": "1 SHORT Silver futures @ 67.6 on the 9pm globex open (2026-08-30). $5000/pt per contract. Outright, rides its own stop. ladder_exempt. | BUY-STOP 65.5"
+  },
+  "gev_dep": {
+   "size": "closed",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: long 70 GEV in 10 tranches. | breakeven stop 2026-09-03 15:39."
+  },
+  "abt_dep": {
+   "size": "closed",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: short 574 ABT in 10 tranches. | breakeven stop 2026-09-04 10:46."
+  },
+  "spy_short_sx": {
+   "size": "2.5%",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: short 41 SPY in 10 tranches. Ratio leg of SPY/XLI."
+  },
+  "xli_long_sx": {
+   "size": "2.5%",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: long 181 XLI in 10 tranches. Ratio leg of SPY/XLI."
+  },
+  "xle_short_xt": {
+   "size": "closed",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: short 482 XLE in 10 tranches. Ratio leg of XLE/TAN. | XLE/TAN RATCHET STOP: ratio back to -1.7% <= +0.2% (1 TP banked, stop at"
+  },
+  "tan_long_xt": {
+   "size": "closed",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: long 666 TAN in 10 tranches. Ratio leg of XLE/TAN. | XLE/TAN RATCHET STOP: ratio back to -1.7% <= +0.2% (1 TP banked, stop at "
+  },
+  "gld_long_gg": {
+   "size": "2.5%",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: long 79 GLD in 10 tranches. Ratio leg of GLD/GDX."
+  },
+  "gdx_short_gg": {
+   "size": "2.6%",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: short 330 GDX in 10 tranches. Ratio leg of GLD/GDX."
+  },
+  "xhb_long_xs": {
+   "size": "2.5%",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: long 311 XHB in 10 tranches. Ratio leg of XHB/SPY."
+  },
+  "spy_short_xs": {
+   "size": "2.5%",
+   "since": "2026-09-02",
+   "note": "TWAP deploy 2026-09-02: short 41 SPY in 10 tranches. Ratio leg of XHB/SPY."
+  },
+  "zl_deploy": {
+   "size": "closed",
+   "since": "",
+   "note": "5 LONG Soybean Oil futures @ 72.3500 (night session, at market). $600/pt. Outright, rides its stop. | HARD STOP 72.00 (all 5 contracts). | ZL=F sell-s"
+  },
+  "he_deploy": {
+   "size": "closed",
+   "since": "",
+   "note": "3 LONG Lean Hogs futures @ 83.38 at the Mon 8/31 open (whole contracts). $400/pt. Outright, rides its stop. | TRAILING SELL-STOP: start 83.5, trails 0"
+  },
+  "kd_jepi": {
+   "size": "closed",
+   "since": "",
+   "note": "short 52.0 / long 49.0 put spread (credit, bullish) | breakeven stop 2026-09-10 10:14."
+  },
+  "dell_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "AQI Sep-3 deploy: Daily Testing long (2%/5% reversal, 60% win, +3.7% med 21d). Bull put spread = best-probability bullish expression. SELL 440p / BUY "
+  },
+  "keys_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "AQI Sep-3 deploy: Daily Testing long (hammer, 59% win, +2.3% med 21d). Bull put spread, SELL 290p / BUY 280p Oct-16 (short ~9% OTM, POP ~87%). Low-vol"
+  },
+  "pwr_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "AQI Sep-3: SHORT PWR Oct-16 610/580 put spread (bull put, credit) @ 11.10. Full 5% allocation: 33 spreads, max risk ~$62,370 (~5.0% NAV), credit ~$36,"
+  },
+  "anet_cs": {
+   "size": "closed",
+   "since": "",
+   "note": "Radar #1 ANET long (66% odds, +7.3% med, ~1mo). High-vol/convex -> call spread (STORM pref). Long 195 (~ATM) / short 220 (~12% OTM). 2% NAV. Ladder-ex"
+  },
+  "mrvl_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "Radar #4 MRVL long (65% odds, +2.9% med). Bull put spread, short 190 / long 185. 2% NAV. Ladder-exempt. | mrvl_bps EXHAUSTION-OUT: peaked +32% past P1"
+  },
+  "intc_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "Radar #5 INTC long (67% odds, +2.9% med). Bull put spread, short 85 / long 80. 2% NAV. Ladder-exempt. | intc_bps EXHAUSTION-OUT: peaked +58% past P2 ("
+  },
+  "dash_wps": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly #3 DASH SHORT (4%/10% weekly reversal, 62%, +5.0%). Long put spread (bearish). 2% NAV. | dash_wps EXHAUSTION-OUT: peaked +31% past P1 (25%) the"
+  },
+  "dell_wcs": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly #5 DELL long (weekly hammer, 70%, +3.7%). Long call spread. 2% NAV. | dell_wcs EXHAUSTION-OUT: peaked +40% past P1 (25%) then failed back to -1"
+  },
+  "glw_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "Radar #6 GLW long (61% odds, +3.8% med). Long-stock basis -> standardized to a bull put spread (STORM pref), short 135 / long 130. 2% NAV. Ladder-exem"
+  },
+  "nikkei_ewj_ps": {
+   "size": "closed",
+   "since": "",
+   "note": "Nikkei 225 bearish view via EWJ debit put spread (proxy). Backdated to Sep-9 close; priced 2.27 off the pre-market chain (~=Sep-9 close). 110 spreads,"
+  },
+  "gev_wcs": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly #1 GEV long (weekly hammer, 72% win, +5.8% med). Long call spread (Radar structure). 2% NAV. | STOP-LIQUIDATION 2026-09-10 13:16: -$4,000 loss "
+  },
+  "vst_wcs": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly #2 VST long (4%/10% weekly reversal, 64%, +7.8%). Long call spread. 2% NAV. | STOP-LIQUIDATION 2026-09-10 13:16: -$4,000 loss stop enforced, so"
+  },
+  "klac_wcs": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly #6 KLAC long (4%/10% weekly reversal, 61%, +3.6%). Long call spread. 2% NAV. | STOP-LIQUIDATION 2026-09-10 13:16: -$4,000 loss stop enforced, s"
+  },
+  "kd_vig": {
+   "size": "closed",
+   "since": "",
+   "note": "short 220.0 / long 210.0 put spread (credit, bullish) | breakeven stop 2026-09-11 09:01."
+  },
+  "kd_rsp": {
+   "size": "closed",
+   "since": "",
+   "note": "short 195.0 / long 185.0 put spread (credit, bullish) | AUTO-LADDER fully exited 2026-09-10 22:46."
+  },
+  "kd_hca": {
+   "size": "closed",
+   "since": "",
+   "note": "short 390.0 / long 370.0 put spread (credit, bullish) | breakeven stop 2026-09-11 09:01."
+  },
+  "kd_amp": {
+   "size": "closed",
+   "since": "",
+   "note": "short 520.0 / long 490.0 put spread (credit, bullish) | breakeven stop 2026-09-11 09:01."
+  },
+  "sa40_alsi_putspread": {
+   "size": "closed",
+   "since": "",
+   "note": "AQI-ES-2026-SA40-01 'Quieter, Not Higher'. SOLD 28 Sep-26 ALSI (FTSE/JSE Top 40) 105,000/100,000 put spreads @ 1000 pts credit (floor 800; width 5000)"
+  },
+  "orcl_wcs": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly #4 ORCL long (4%/10% weekly reversal, 70%, +6.9%). Long call spread. 2% NAV. | STOP 2026-09-10 22:58: ORCL weekly call spread: -$4,000 loss sto"
+  },
+  "kd_trv": {
+   "size": "closed",
+   "since": "",
+   "note": "short 340.0 / long 320.0 put spread (credit, bullish) | breakeven stop 2026-09-11 10:29."
+  },
+  "kd_dia": {
+   "size": "closed",
+   "since": "",
+   "note": "short 480.0 / long 460.0 put spread (credit, bullish) | breakeven stop 2026-09-14 11:10."
+  },
+  "abbv_callspread": {
+   "size": "closed",
+   "since": "",
+   "note": "AQI-ES-2026-ABBV-01 'Ten Taps at the Top'. SHORT 20-Nov-26 275/295 call spread @ ~5.65 credit (5% of $1mm = 33 spreads over 3 tranches). Max loss 14.3"
+  },
+  "kd_gev": {
+   "size": "closed",
+   "since": "",
+   "note": "long 940.0 / short 1040.0 call spread (debit, convex) | kd_gev EXHAUSTION-OUT: peaked +28% past P1 (25%) then failed back to +23% - flatten balance @ "
+  },
+  "zsx_long_nov": {
+   "size": "closed",
+   "since": "",
+   "note": "Straight LONG Nov soybeans (ZSX26), 11 contracts @ 1314.5 (study signal a few days ago). Mult $50/cent, notional $722,975. Marked off ZS=F (~= active "
+  },
+  "spyewc_ewc_long": {
+   "size": "closed",
+   "since": "",
+   "note": "LONG leg. SPY/EWC ratio SHORT (short the ratio) â€” AQI-ES-2026-SPYEWC-01. Entry ref 12.279 (21 Aug wkly close). STOP: weekly close of the ratio above"
+  },
+  "spyewc_spy_short": {
+   "size": "closed",
+   "since": "",
+   "note": "SHORT leg. SPY/EWC ratio SHORT (short the ratio) â€” AQI-ES-2026-SPYEWC-01. Entry ref 12.279 (21 Aug wkly close). STOP: weekly close of the ratio abov"
+  },
+  "kd_orcl": {
+   "size": "closed",
+   "since": "",
+   "note": "long 160.0 / short 180.0 call spread (debit, convex) | SOLD AT CLOSE 2026-09-11 16:51: 20 @ 4.93 (closing print) = $-4,360."
+  },
+  "kd_dell": {
+   "size": "closed",
+   "since": "",
+   "note": "long 520.0 / short 570.0 call spread (debit, convex) | breakeven stop 2026-09-11 11:30."
+  },
+  "mchp_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "Radar #2 MCHP long (77% odds, +4.5% med). Bull put spread, short 67.5 (~9% OTM) / long 62.5. 2% NAV. Ladder-exempt. | mchp_bps EXHAUSTION-OUT: peaked "
+  },
+  "kd_vst": {
+   "size": "closed",
+   "since": "",
+   "note": "long 150.0 / short 170.0 call spread (debit, convex) | SOLD AT CLOSE 2026-09-11 16:51: 29 @ 5.36 (closing print) = $-1,537."
+  },
+  "kd_nvda": {
+   "size": "closed",
+   "since": "",
+   "note": "long 230.0 / short 250.0 call spread (debit, convex) | SOLD AT CLOSE 2026-09-11 16:51: 20 @ 5.19 (closing print) = $-400."
+  },
+  "storm_bkng": {
+   "size": "closed",
+   "since": "",
+   "note": "STORM top-10 #8 (board rank 13) - decile extreme -13.6%. Straight long 359 sh @ 174.33 = $62,584 = 5% NAV equal weight (Sep-11 trade). 20-30-30-20 lon"
+  },
+  "storm_c": {
+   "size": "10.0%",
+   "since": "",
+   "note": ""
+  },
+  "storm_pltr": {
+   "size": "closed",
+   "since": "",
+   "note": "STORM top-10 #2 (board rank 5) - 21d alignment cross. Straight long 377 sh @ 165.86 = $62,529 = 5% NAV equal weight (Sep-11 trade). 20-30-30-20 long l"
+  },
+  "storm_ms": {
+   "size": "10.0%",
+   "since": "",
+   "note": ""
+  },
+  "amd_bullput_490": {
+   "size": "1.5%",
+   "since": "",
+   "note": ""
+  },
+  "kd_vxx_vxz_b": {
+   "size": "closed",
+   "since": "",
+   "note": "Kelly Radar ratio pair VXX/VXZ (short). Dollar-neutral $192,342/leg (risk $23,081 to -12% ratio). STORM PASS #1 - Fresh 21d cross · crossed 0d ago | V"
+  },
+  "kd_vxx_vxz_a": {
+   "size": "closed",
+   "since": "",
+   "note": "Kelly Radar ratio pair VXX/VXZ (short). Dollar-neutral $192,342/leg (risk $23,081 to -12% ratio). STORM PASS #1 - Fresh 21d cross · crossed 0d ago | V"
+  },
+  "nflx_ensemble_short": {
+   "size": "0.0%",
+   "since": "",
+   "note": ""
+  },
+  "smci_bearcall_37": {
+   "size": "closed",
+   "since": "",
+   "note": "Sold 37/40 call spread (bear call, credit) 9/25 @ 1.16 net credit x15. SMCI ~37.90 at entry (gap laggard). 2026-09-14. | breakeven stop 2026-09-16 10:"
+  },
+  "dk_kelly": {
+   "size": "closed",
+   "since": "",
+   "note": "Outright LONG DK 661 sh @ 75.68 (energy +3%% gap continuation standout; today gap +4.42%%). QUARTER-KELLY size 4.01%% of $1.25M = $50,044 (w=62%% n=8 "
+  },
+  "pg_long": {
+   "size": "closed",
+   "since": "",
+   "note": "Staples · 21d alignment cross â€” FILLED 2026-08-11 10:28 at the actual 10:28 ET print: long 208 sh @ 144.08 = $29,969 â‰ˆ 6.0% NAV. 6% diversified ba"
+  },
+  "oih_ofs01_ps": {
+   "size": "closed",
+   "since": "",
+   "note": "AQI-ES-2026-OIH-01 tail hedge: buy Oct16 370P / sell 350P @ 3.00 debit x83 (2% of portfolio ~$24,900). STAGED for entry AM 2026-09-15. Work a 3.00 lim"
+  },
+  "iwm_gap": {
+   "size": "12.4%",
+   "since": "2026-09-17",
+   "note": "Gap-Open mirror standout Sep 17: index up-gap +1.42% (mirror lens): own analogs 69% / +1.9% over 10 sessions (n13), still -2.6% below its 65d. 5% NAV "
+  },
+  "xsd_gap": {
+   "size": "10.0%",
+   "since": "2026-09-17",
+   "note": "Gap-Open mirror standout Sep 17: semi-ETF up-gap +3.06% (mirror lens): own analogs 56% / +4.5% over 10 sessions (n18). 5% NAV = 126 sh target: 30% at "
+  },
+  "pltr_rc": {
+   "size": "closed",
+   "since": "2026-09-16",
+   "note": "Completed-reversal bucket #1 (Sep 16): reversal from the low, clr 93, net +1.0%; own analogs 54% / +2.68% at 21d (n134). 5% NAV = 358 sh target. 30% ("
+  },
+  "ew_rc": {
+   "size": "9.9%",
+   "since": "2026-09-16",
+   "note": "Completed-reversal bucket #2 (Sep 16): reversal from the low, clr 91, net +4.1%; own analogs 59% / +1.42% at 21d (n352). 5% NAV = 700 sh target. 30% ("
+  },
+  "mrk_rc": {
+   "size": "closed",
+   "since": "2026-09-16",
+   "note": "Completed-reversal bucket #3 (Sep 16): reversal from the low, clr 96, net +0.8%; own analogs 56% / +1.01% at 21d (n303). 5% NAV = 431 sh target. 30% ("
+  },
+  "kd_dash": {
+   "size": "closed",
+   "since": "",
+   "note": "long 210.0 / short 195.0 put spread (debit) | kd_dash EXHAUSTION-OUT: peaked +27% past P1 (25%) then failed back to +18% - flatten balance @ P1 7.0 20"
+  },
+  "psx_rent": {
+   "size": "6.2%",
+   "since": "2026-09-18",
+   "note": "Refiner RENT (Brad, Sep 18): PSX + VLO at a combined 10% NAV = 5% each (227 sh). Energy war-regime default: regime-blended 70% / +3.9% (completed reve"
+  },
+  "vlo_rent": {
+   "size": "6.3%",
+   "since": "2026-09-18",
+   "note": "Refiner RENT (Brad, Sep 18): PSX + VLO at a combined 10% NAV = 5% each (151 sh). Energy war-regime default: regime-blended 79% / +6.0% (completed reve"
+  },
+  "clz26_h27_cal_short": {
+   "size": "0.5%",
+   "since": "2026-09-18",
+   "note": "CL Dec26/Mar27 calendar spread (Brad, 2026-09-18 15:15): SOLD the spread = SHORT CLZ26 / LONG CLH27, 18 lots @ 8.62 (first keyed 9.42; Brad corrected "
+  },
+  "zsx26_short": {
+   "size": "2.4%",
+   "since": "2026-09-18",
+   "note": "Soybeans Nov26 (Brad, 2026-09-18 15:15): SHORT 10 ZSX26 @ 1305.00 cents/bu. $50 per cent per lot -> -10c = +$5,000; +10c = -$5,000. Marks = IBKR ZSX26"
+  },
+  "btc_cme_long": {
+   "size": "9.8%",
+   "since": "2026-09-21",
+   "note": "CME Bitcoin futures (Brad): BOUGHT 2 BTCU26 @ 82,000 in the Sunday-night session (CME trade date 2026-09-21); fill time not supplied. Standard contrac"
+  },
+  "vym_t15": {
+   "size": "7.5%",
+   "since": "2026-09-21",
+   "note": "Testing 15 deploy (Brad): BOUGHT 587 VYM @ 159.5 ~$93,626 (7.5% cap; quarter-Kelly 10.3%). Ensemble #8 decile extreme -2.4% vs 21d; study 77% win vs 6"
+  },
+  "bt_rmbs_bull_put_spread": {
+   "size": "closed",
+   "since": "",
+   "note": "Best Trades 2026-09-22 09:58: Top-5 Days edge +5, POP 74.3%, EV +21.6% of risk, g 4.44 (engine's best was Short put g 5.4; defined-risk swap) | Adds S"
+  },
+  "bt_amd_stk": {
+   "size": "14.8%",
+   "since": "",
+   "note": ""
+  }
+ },
+ "updated": "2026-09-24 16:00"
+}

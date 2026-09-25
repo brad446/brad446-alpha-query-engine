@@ -1,0 +1,409 @@
+// AlphaQuery Advisor — MULTI-TENANT access gate. Cloudflare Pages advanced-mode Worker.
+// Gated: advisor.html + advisor_*.html + sector_compass.html. Everything else stays PUBLIC.
+//
+// Each advisor firm ("client") gets its own username + password and its own branding.
+// Credentials live in a D1 database (binding: CLIENTS_DB), table `clients`:
+//   username(PK) TEXT, salt TEXT, hash TEXT, firm_name TEXT, logo TEXT, accent TEXT, brand_mode TEXT, active INTEGER
+// Passwords are stored ONLY as PBKDF2-SHA256 hashes (100k iters) — never plaintext, never in git.
+// Provision with provision_client.py (you type the password; it is hashed locally; only the hash reaches D1).
+//
+// Sessions are stateless: an HMAC-signed cookie (secret in env.SESSION_SECRET, an encrypted Pages var).
+// env.ACCESS_CODE stays as a MASTER fallback (your own access) so nothing locks out during rollout.
+// For LOCAL testing without KV, the worker also reads a CLIENTS_JSON env var (same record shape, keyed by username).
+
+const COOKIE = "aqr_sess";
+const MAXAGE = 604800;            // 7 days
+const HOME = "/advisor_sectors.html";   // firms land on the Sector Compass after login
+const PBKDF2_ITERS = 100000;
+const PBKDF2_LEN = 32;
+// One-time browser setup key: lets /__admin?setup=<this> reach the "Manage firms" form
+// WITHOUT the master code — used to bootstrap the first firm from a browser. Bearer token,
+// not the gate password. DISABLED (empty) now that setup is done — re-set to a fresh value
+// and redeploy only if you need the tokenless setup path again.
+const SETUP_TOKEN = "";
+
+// ---- encoding helpers -------------------------------------------------------
+function bytesToHex(b){ return [...b].map(x => x.toString(16).padStart(2,"0")).join(""); }
+function hexToBytes(h){ const o = new Uint8Array(h.length/2); for(let i=0;i<o.length;i++) o[i]=parseInt(h.substr(i*2,2),16); return o; }
+function b64url(bytes){ let s=""; for(const b of bytes) s+=String.fromCharCode(b); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function b64urlToBytes(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4)s+="="; const bin=atob(s); const o=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)o[i]=bin.charCodeAt(i); return o; }
+function timingSafeEq(a,b){ if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length) return false; let r=0; for(let i=0;i<a.length;i++) r|=a.charCodeAt(i)^b.charCodeAt(i); return r===0; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// ---- crypto -----------------------------------------------------------------
+async function pbkdf2Hex(password, saltHex){
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), {name:"PBKDF2"}, false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2", salt:hexToBytes(saltHex), iterations:PBKDF2_ITERS, hash:"SHA-256"}, key, PBKDF2_LEN*8);
+  return bytesToHex(new Uint8Array(bits));
+}
+async function hmac(secret, msg){
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret||""), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return b64url(new Uint8Array(sig));
+}
+async function signSession(env, obj){
+  const payload = b64url(new TextEncoder().encode(JSON.stringify(obj)));
+  return payload + "." + await hmac(env.SESSION_SECRET, payload);
+}
+async function readSession(env, token){
+  if(!token || token.indexOf(".") < 0) return null;
+  const dot = token.lastIndexOf(".");
+  const payload = token.slice(0, dot), sig = token.slice(dot+1);
+  if(!timingSafeEq(sig, await hmac(env.SESSION_SECRET, payload))) return null;
+  let obj; try { obj = JSON.parse(new TextDecoder().decode(b64urlToBytes(payload))); } catch(e){ return null; }
+  if(!obj || !obj.exp || obj.exp < Math.floor(Date.now()/1000)) return null;
+  return obj;
+}
+
+// ---- client store (D1, with CLIENTS_JSON fallback for local dev) ------------
+async function getClient(env, username){
+  const u = (username||"").toLowerCase();
+  if(!u) return null;
+  if(env.CLIENTS_DB && env.CLIENTS_DB.prepare){
+    try {
+      const row = await env.CLIENTS_DB
+        .prepare("SELECT salt, hash, firm_name AS firmName, logo, accent, brand_mode AS brandMode, active FROM clients WHERE username = ?1")
+        .bind(u).first();
+      if(row) return { salt:row.salt, hash:row.hash, firmName:row.firmName, logo:row.logo, accent:row.accent, brandMode:row.brandMode, active: row.active !== 0 };
+    } catch(e){}
+  }
+  if(env.CLIENTS_JSON){
+    try { const map = JSON.parse(env.CLIENTS_JSON); if(map && map[u]) return map[u]; } catch(e){}
+  }
+  return null;
+}
+
+// All active firms (username + credential only) — used to match a login code to its firm.
+async function getAllClients(env){
+  const out = [];
+  if(env.CLIENTS_DB && env.CLIENTS_DB.prepare){
+    try {
+      const rs = await env.CLIENTS_DB.prepare("SELECT username, salt, hash FROM clients WHERE active = 1").all();
+      if(rs && rs.results) for(const r of rs.results) out.push({ username:r.username, salt:r.salt, hash:r.hash });
+    } catch(e){}
+  }
+  if(!out.length && env.CLIENTS_JSON){
+    try { const map = JSON.parse(env.CLIENTS_JSON); for(const u in map){ const r = map[u]; if(r && r.active !== false) out.push({ username:u, salt:r.salt, hash:r.hash }); } } catch(e){}
+  }
+  return out;
+}
+
+// ---- routing ----------------------------------------------------------------
+function isGated(pathname){
+  const base = pathname.replace(/^\/+/, "").toLowerCase().split("/").pop();
+  const name = base.replace(/\.html?$/, "");
+  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass";
+}
+function safeNext(next){
+  return (typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && isGated(next)) ? next : HOME;
+}
+function getCookie(request, name){
+  const raw = request.headers.get("cookie") || "";
+  for(const part of raw.split(";")){ const c = part.trim(); if(c.startsWith(name+"=")) return c.slice(name.length+1); }
+  return "";
+}
+
+// ---- login page -------------------------------------------------------------
+function gatePage(msg, next){
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AlphaQuery for Advisors</title>
+<style>
+ html,body{height:100%;margin:0;background:#0E2340;color:#FAF7F0;font-family:"Inter",-apple-system,system-ui,sans-serif}
+ .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+ .card{width:100%;max-width:370px;background:#122c4f;border:1px solid #23406b;border-radius:16px;padding:36px 32px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+ .brand{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#B8935A;font-weight:800;margin-bottom:6px}
+ h1{font-size:18px;margin:0 0 3px;font-weight:700}
+ .sub{font-size:12.5px;color:#9fb3d0;margin-bottom:24px;line-height:1.5}
+ label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:#9fb3d0;margin:14px 0 7px}
+ input{width:100%;box-sizing:border-box;background:#0b1d38;border:1px solid #2a4870;border-radius:9px;color:#FAF7F0;font-size:15px;padding:12px 13px;outline:none}
+ input:focus{border-color:#B8935A}
+ button{width:100%;margin-top:22px;background:#B8935A;border:0;border-radius:9px;color:#0E2340;font-size:14px;font-weight:800;padding:12px;cursor:pointer}
+ button:hover{background:#c9a56c}
+ .err{color:#f2a5a0;font-size:12px;margin-top:14px;min-height:14px}
+ .foot{margin-top:20px;font-size:10.5px;color:#6f86a8;line-height:1.5}
+</style></head><body>
+<div class="wrap"><form class="card" method="POST" action="/__gate">
+ <div class="brand">AlphaQuery</div>
+ <h1>For Advisors</h1>
+ <div class="sub">Private research &amp; advisory. Enter the access code issued to your firm.</div>
+ <label for="c">Access code</label>
+ <input id="c" name="code" type="password" autocomplete="current-password" autofocus>
+ <input type="hidden" name="next" value="${esc(safeNext(next))}">
+ <button type="submit">Enter</button>
+ <div class="err">${esc(msg)}</div>
+ <div class="foot">Authorized viewers only · for informational use, not investment advice.</div>
+</form></div></body></html>`;
+  return new Response(html, { status: msg ? 401 : 200,
+    headers: { "content-type":"text/html;charset=utf-8", "cache-control":"no-store" } });
+}
+
+function sessionCookie(value, maxAge){
+  return `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+// ---- admin page: add/update a firm (master session only) --------------------
+async function adminPage(env, opts){
+  opts = opts || {};
+  let firms = [];
+  try {
+    const rs = await env.CLIENTS_DB.prepare("SELECT firm_name, accent, brand_mode FROM clients WHERE active = 1 AND username NOT LIKE '\\_%' ESCAPE '\\' ORDER BY firm_name").all();
+    if(rs && rs.results) firms = rs.results;
+  } catch(e){}
+  let hasMaster = false, hasDemo = false;
+  try {
+    const mr = await env.CLIENTS_DB.prepare("SELECT username FROM clients WHERE username IN ('_master','_demo')").all();
+    if(mr && mr.results){ hasMaster = mr.results.some(r => r.username === '_master'); hasDemo = mr.results.some(r => r.username === '_demo'); }
+  } catch(e){}
+  const rows = firms.length
+    ? firms.map(f => `<li><span class="sw" style="background:${esc(f.accent||'#B8935A')}"></span><b>${esc(f.firm_name)}</b> <span class="h">${esc(f.brand_mode)}</span></li>`).join("")
+    : '<li class="none">No firms yet — add your first one above.</li>';
+  const banner = opts.ok ? `<div class="ok">${opts.ok}</div>` : (opts.err ? `<div class="err">${esc(opts.err)}</div>` : "");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>AQ Advisor · Manage firms</title>
+<style>
+ html,body{margin:0;background:#0E2340;color:#FAF7F0;font-family:"Inter",-apple-system,system-ui,sans-serif}
+ .wrap{max-width:560px;margin:0 auto;padding:38px 20px}
+ .card{background:#122c4f;border:1px solid #23406b;border-radius:16px;padding:30px 28px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+ .brand{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#B8935A;font-weight:800;margin-bottom:6px}
+ h1{font-size:21px;margin:0 0 4px} .sub{font-size:13px;color:#9fb3d0;margin-bottom:20px;line-height:1.5}
+ label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#9fb3d0;margin:16px 0 6px}
+ input[type=text],select{width:100%;box-sizing:border-box;background:#0b1d38;border:1px solid #2a4870;border-radius:9px;color:#FAF7F0;font-size:15px;padding:11px 12px;outline:none}
+ input:focus,select:focus{border-color:#B8935A}
+ input[type=color]{width:100%;height:44px;background:#0b1d38;border:1px solid #2a4870;border-radius:9px;padding:3px;cursor:pointer}
+ .row{display:flex;gap:14px} .row>div{flex:1}
+ button{margin-top:24px;width:100%;background:#B8935A;border:0;border-radius:9px;color:#0E2340;font-size:15px;font-weight:800;padding:13px;cursor:pointer} button:hover{background:#c9a56c}
+ .ok{background:#0f3d2e;border:1px solid #17714f;color:#a7f3cf;border-radius:10px;padding:13px 15px;font-size:13.5px;margin-bottom:18px;line-height:1.6;white-space:pre-line}
+ .ok code{background:#08301f;color:#e8c98a;padding:2px 7px;border-radius:5px;font-size:13px}
+ .err{background:#4a1414;border:1px solid #7a2020;color:#f2a5a0;border-radius:10px;padding:12px 15px;font-size:13.5px;margin-bottom:18px}
+ .firms{margin-top:28px;border-top:1px solid #23406b;padding-top:16px}
+ .firms h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9fb3d0;margin-bottom:10px}
+ .firms ul{list-style:none;padding:0;margin:0} .firms li{padding:8px 0;font-size:14px;border-bottom:1px solid #1a3457;display:flex;align-items:center;gap:9px}
+ .firms .sw{width:14px;height:14px;border-radius:4px;display:inline-block;flex:0 0 auto} .firms .h{color:#6f86a8;font-size:11.5px;margin-left:auto;text-transform:uppercase;letter-spacing:.05em}
+ .firms .none{color:#6f86a8;justify-content:flex-start}
+ .foot{margin-top:18px;font-size:11px;color:#6f86a8;line-height:1.5}
+ .foot a{color:#B8935A}
+</style></head><body><div class="wrap"><div class="card">
+ <div class="brand">AlphaQuery</div>
+ <h1>Manage firms</h1>
+ <div class="sub">Add or update a firm login. You choose the access code — it is hashed and stored, and you give that same code to the firm. Re-adding a firm with the same name updates it (and resets its code).</div>
+ ${banner}
+ <form method="POST" action="/__admin">
+  <input type="hidden" name="setup" value="${esc(opts.setup||"")}">
+  <label>Firm name</label>
+  <input type="text" name="firm" placeholder="Financial Health" value="${esc(opts.firm||"")}" autofocus required>
+  <label>Access code — what they type to log in (make it unique &amp; hard to guess)</label>
+  <input type="text" name="code" placeholder="e.g. FinHealth-Ridge-2026" required>
+  <div class="row">
+   <div><label>Accent color</label><input type="color" name="accent" value="${esc(opts.accent||"#0FA968")}"></div>
+   <div><label>Branding</label><select name="mode">
+     <option value="cobrand"${opts.mode!=="whitelabel"?" selected":""}>Co-brand · powered by AlphaQuery</option>
+     <option value="whitelabel"${opts.mode==="whitelabel"?" selected":""}>White-label · their brand only</option>
+   </select></div>
+  </div>
+  <button type="submit">Save firm</button>
+ </form>
+ <div class="firms"><h2>Current firms (${firms.length})</h2><ul>${rows}</ul></div>
+ <div class="firms"><h2>Your master code ${hasMaster ? "· set ✓" : "· not set yet"}</h2>
+  <div class="sub" style="margin:0 0 10px">This is <b>your own</b> code — it signs you into the plain (unbranded) site and lets you reach this Manage-firms page anytime. It is separate from any firm's code.</div>
+  <form method="POST" action="/__admin">
+   <input type="hidden" name="setup" value="${esc(opts.setup||"")}">
+   <input type="text" name="mastercode" placeholder="Choose your master code (8+ characters)">
+   <button type="submit">${hasMaster ? "Update my master code" : "Set my master code"}</button>
+  </form>
+ </div>
+ <div class="firms"><h2>Free-look code ${hasDemo ? "· set ✓" : "· not set yet"}</h2>
+  <div class="sub" style="margin:0 0 10px">One <b>shared</b> code you can hand to prospects. It lets them into the full platform to look around — <b>unbranded</b> (plain AlphaQuery), no firm identity, and it can&rsquo;t reach this page. Update or rotate it anytime.</div>
+  <form method="POST" action="/__admin">
+   <input type="hidden" name="setup" value="${esc(opts.setup||"")}">
+   <input type="text" name="democode" placeholder="Choose a free-look code for prospects (8+ characters)">
+   <button type="submit">${hasDemo ? "Update the free-look code" : "Set the free-look code"}</button>
+  </form>
+ </div>
+ <div class="foot"><a href="${HOME}">← Back to the advisor site</a> &nbsp;·&nbsp; <a href="/__logout">Sign out</a></div>
+</div></div></body></html>`;
+  return new Response(html, { headers:{ "content-type":"text/html;charset=utf-8", "cache-control":"no-store" } });
+}
+
+// ---- co-brand injection -----------------------------------------------------
+class HeadInject {
+  constructor(snippet){ this.snippet = snippet; }
+  element(el){ el.append(this.snippet, { html: true }); }
+}
+function brandSnippet(client){
+  const t = {
+    firm: client ? (client.firmName || "") : "",
+    accent: client ? (client.accent || "") : "",
+    mode: client ? (client.brandMode || "cobrand") : "master",
+    logo: client ? (client.logo || "") : ""
+  };
+  // apply the accent immediately (in <head>) to avoid a flash of the default gold before TENANT_JS runs
+  return `<script>window.__TENANT=${JSON.stringify(t)};try{if(window.__TENANT.accent)document.documentElement.style.setProperty('--accent',window.__TENANT.accent);}catch(e){}</script>`;
+}
+
+export default {
+  async fetch(request, env){
+    const url = new URL(request.url);
+
+    // ---- login submission -------------------------------------------------
+    if(request.method === "POST" && url.pathname === "/__gate"){
+      const form = await request.formData();
+      const code = (form.get("code")||"").toString();
+      const next = safeNext((form.get("next")||"").toString());
+
+      // 1) the code itself identifies the firm — match it against each firm's stored hash
+      if(code){
+        const clients = await getAllClients(env);
+        for(const c of clients){
+          if(c.salt && c.hash){
+            const got = await pbkdf2Hex(code, c.salt);
+            if(timingSafeEq(got, c.hash)){
+              const token = await signSession(env, { u: c.username, exp: Math.floor(Date.now()/1000)+MAXAGE });
+              return new Response(null, { status:302, headers:{ "location":next, "set-cookie":sessionCookie(token, MAXAGE), "cache-control":"no-store" } });
+            }
+          }
+        }
+      }
+      // 2) master fallback (your own access) — the master code, unbranded session
+      const master = (env.ACCESS_CODE||"").trim();
+      if(master && code === master){
+        const token = await signSession(env, { u: "_master", exp: Math.floor(Date.now()/1000)+MAXAGE });
+        return new Response(null, { status:302, headers:{ "location":next, "set-cookie":sessionCookie(token, MAXAGE), "cache-control":"no-store" } });
+      }
+      return gatePage("Incorrect access code.", next);
+    }
+
+    // ---- logout -----------------------------------------------------------
+    if(url.pathname === "/__logout"){
+      return new Response(null, { status:302, headers:{ "location":HOME, "set-cookie":`${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`, "cache-control":"no-store" } });
+    }
+
+    // ---- admin: add/update a firm (master session OR one-time setup token) --
+    if(url.pathname === "/__admin"){
+      const s = await readSession(env, getCookie(request, COOKIE));
+      const form = (request.method === "POST") ? await request.formData() : null;
+      const setupGiven = (url.searchParams.get("setup") || (form && form.get("setup")) || "").toString();
+      const bySetup = !!SETUP_TOKEN && setupGiven === SETUP_TOKEN;
+      const authed = (s && s.u === "_master") || bySetup;
+      if(!authed){
+        return gatePage("Enter your master access code to manage firms.", "/__admin");
+      }
+      const setupTok = bySetup ? SETUP_TOKEN : "";   // keep the form authorized on submit
+      if(request.method === "POST"){
+        // set/reset the master code (Brad's own login) — stored as the special "_master" row
+        const mastercode = (form.get("mastercode")||"").toString();
+        if(mastercode){
+          if(mastercode.length < 8) return adminPage(env, { err:"Master code must be at least 8 characters.", setup:setupTok });
+          const msalt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+          const mhash = await pbkdf2Hex(mastercode, msalt);
+          try {
+            await env.CLIENTS_DB
+              .prepare("INSERT OR REPLACE INTO clients (username, salt, hash, firm_name, logo, accent, brand_mode, active) VALUES ('_master', ?1, ?2, '(master)', '', '#B8935A', 'cobrand', 1)")
+              .bind(msalt, mhash).run();
+          } catch(e){
+            return adminPage(env, { err:"Could not save the master code — " + (e.message||e), setup:setupTok });
+          }
+          return adminPage(env, { ok:"✓ Your master code is set. Use it to sign in to the site, and to open this Manage-firms page anytime (no setup link needed).", setup:setupTok });
+        }
+        // set/reset the shared free-look code (prospects) — stored as "_demo", UNBRANDED (empty firm), no admin access
+        const democode = (form.get("democode")||"").toString();
+        if(democode){
+          if(democode.length < 8) return adminPage(env, { err:"Free-look code must be at least 8 characters.", setup:setupTok });
+          const dsalt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+          const dhash = await pbkdf2Hex(democode, dsalt);
+          try {
+            await env.CLIENTS_DB
+              .prepare("INSERT OR REPLACE INTO clients (username, salt, hash, firm_name, logo, accent, brand_mode, active) VALUES ('_demo', ?1, ?2, '', '', '', 'cobrand', 1)")
+              .bind(dsalt, dhash).run();
+          } catch(e){
+            return adminPage(env, { err:"Could not save the free-look code — " + (e.message||e), setup:setupTok });
+          }
+          return adminPage(env, { ok:`✓ Free-look code set. Hand it to prospects with the link ${url.origin}${HOME} — they'll see the full platform, unbranded.`, setup:setupTok });
+        }
+        const firm = (form.get("firm")||"").toString().trim();
+        const code = (form.get("code")||"").toString();
+        const accent = (form.get("accent")||"#0FA968").toString().trim();
+        const mode = ((form.get("mode")||"cobrand").toString() === "whitelabel") ? "whitelabel" : "cobrand";
+        let err = "";
+        if(!firm) err = "Enter a firm name.";
+        else if(code.length < 8) err = "Access code must be at least 8 characters.";
+        if(err) return adminPage(env, { err, firm, accent, mode, setup:setupTok });
+        const username = (firm.toLowerCase().replace(/[^a-z0-9]+/g, "") || ("firm" + Date.now())).slice(0, 40);
+        const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+        const hash = await pbkdf2Hex(code, salt);
+        try {
+          await env.CLIENTS_DB
+            .prepare("INSERT OR REPLACE INTO clients (username, salt, hash, firm_name, logo, accent, brand_mode, active) VALUES (?1, ?2, ?3, ?4, '', ?5, ?6, 1)")
+            .bind(username, salt, hash, firm, accent, mode).run();
+        } catch(e){
+          return adminPage(env, { err: "Could not save — is the database connected? " + (e.message||e), firm, accent, mode, setup:setupTok });
+        }
+        const ok = `✓ “${esc(firm)}” is live. Send them these two things:\nLink:  ${url.origin}${HOME}\nAccess code:  <code>${esc(code)}</code>`;
+        return adminPage(env, { ok, setup:setupTok });
+      }
+      return adminPage(env, { setup:setupTok });
+    }
+
+    // ---- whoami (debug/health; any authenticated session) -----------------
+    if(url.pathname === "/__whoami"){
+      const s = await readSession(env, getCookie(request, COOKIE));
+      if(!s) return new Response(JSON.stringify({ auth:false }), { status:401, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      const c = s.u === "_master" ? null : await getClient(env, s.u);
+      return new Response(JSON.stringify({ auth:true, user:s.u, firm:c&&c.firmName||null, mode:c?(c.brandMode||"cobrand"):"master", accent:c&&c.accent||null }, null, 2),
+        { headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+    }
+
+    // ---- price proxy for the Spread Lab custom-pair lookup (auth required) --
+    // Off-universe tickers: the browser asks the worker for daily closes, which
+    // it fetches from Yahoo (same source yfinance uses for the nightly build),
+    // adjusted-close, ~6y, cached ~12h at the edge. Session required so it is
+    // not an open proxy; ticker is sanitized to block SSRF/abuse.
+    if(url.pathname === "/__series" || url.pathname === "/__px"){
+      const s = await readSession(env, getCookie(request, COOKIE));
+      if(!s) return new Response(JSON.stringify({ error:"auth" }), { status:401, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      const t = (url.searchParams.get("t")||"").toUpperCase().replace(/[^A-Z0-9.\-=^]/g,"").slice(0,12);
+      if(!t) return new Response(JSON.stringify({ error:"bad ticker" }), { status:400, headers:{ "content-type":"application/json" } });
+      const useCache = (typeof caches !== "undefined") && caches.default;
+      const ckey = new Request(url.origin + "/__series?t=" + t);
+      if(useCache){ const hit = await caches.default.match(ckey); if(hit) return hit; }
+      try{
+        const y = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(t) + "?range=6y&interval=1d",
+          { headers:{ "User-Agent":"Mozilla/5.0" }, cf:{ cacheTtl:43200, cacheEverything:true } });
+        if(!y.ok) throw new Error("upstream " + y.status);
+        const j = await y.json();
+        const r = j && j.chart && j.chart.result && j.chart.result[0];
+        if(!r || !r.timestamp) throw new Error("no data for " + t);
+        const q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {};
+        const adj = r.indicators && r.indicators.adjclose && r.indicators.adjclose[0] && r.indicators.adjclose[0].adjclose;
+        const cl = adj || q.close || [];
+        const dates = [], close = [];
+        for(let i=0;i<r.timestamp.length;i++){
+          const c = cl[i]; if(c == null) continue;
+          dates.push(new Date(r.timestamp[i]*1000).toISOString().slice(0,10));
+          close.push(Math.round(c*1e4)/1e4);
+        }
+        if(!close.length) throw new Error("empty series for " + t);
+        const out = new Response(JSON.stringify({ t, dates, close }), { headers:{ "content-type":"application/json", "cache-control":"max-age=43200" } });
+        if(useCache) await caches.default.put(ckey, out.clone());
+        return out;
+      }catch(e){
+        return new Response(JSON.stringify({ error:String((e&&e.message)||e), t }), { status:502, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      }
+    }
+
+    // ---- public pages pass straight through -------------------------------
+    if(!isGated(url.pathname)) return env.ASSETS.fetch(request);
+
+    // ---- gated: require a valid session -----------------------------------
+    const session = await readSession(env, getCookie(request, COOKIE));
+    if(!session){ return gatePage("", url.pathname); }
+
+    // resolve branding (master = unbranded); always current from the store
+    const client = session.u === "_master" ? null : await getClient(env, session.u);
+
+    const res = await env.ASSETS.fetch(request);
+    const ct = res.headers.get("content-type") || "";
+    if(!ct.includes("text/html")) return res;                 // only rewrite HTML
+    return new HTMLRewriter().on("head", new HeadInject(brandSnippet(client))).transform(res);
+  }
+};

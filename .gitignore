@@ -1,0 +1,43 @@
+# ── secrets / local config: NEVER tracked ──
+.dev.vars
+.aqr_d1
+.env*
+.claude/settings.local.json
+# advisor client password salts/hashes
+clients.local.json
+
+# ── tool state ──
+.wrangler/
+.netlify/
+**/.netlify/
+__pycache__/
+cache/
+logs/
+*.log
+*.out
+
+# ── hand backups (git history replaces these) ──
+*.bak
+*.bak_*
+*.bak[0-9]*
+
+# ── generated pages + bulk data (every pipeline rebuilds them) ──
+data/
+web_trading/
+studies/
+_archive_breadth/
+*.pdf
+*.csv
+*.parquet
+*.xlsx
+
+# web/: generated, EXCEPT the hand-written auth worker and the ledgers of record
+web/*
+!web/_worker.js
+!web/data/
+web/data/*
+!web/data/option_positions.json
+!web/data/order_log.json
+!web/data/zone/
+web/data/zone/*
+!web/data/zone/zone_ledger.json

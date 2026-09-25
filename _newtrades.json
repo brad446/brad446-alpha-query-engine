@@ -1,0 +1,36 @@
+{
+ "nvda": {
+  "structure": "call_spread",
+  "long_strike": 220.0,
+  "short_strike": 245.0,
+  "contracts": 33,
+  "entry": 8.4,
+  "premium_kind": "debit",
+  "spot": 219.22
+ },
+ "spgi": {
+  "structure": "bull_put_spread",
+  "short_strike": 400.0,
+  "long_strike": 380.0,
+  "contracts": 16,
+  "entry": 6.15,
+  "premium_kind": "credit",
+  "spot": 410.03
+ },
+ "lin": {
+  "structure": "bull_put_spread",
+  "short_strike": 470.0,
+  "long_strike": 445.0,
+  "contracts": 10,
+  "entry": 4.2,
+  "premium_kind": "credit",
+  "spot": 491.05
+ },
+ "cme": {
+  "structure": "long_equity",
+  "shares": 76,
+  "call_strike": 280.0,
+  "call_mid": 4.3,
+  "spot": 264.78
+ }
+}

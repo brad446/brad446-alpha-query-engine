@@ -1,0 +1,125 @@
+@echo off
+cd /d "C:\Users\bsul\Documents\weighted_ad"
+
+:: ============================================================================
+:: Alpha Query -- full daily build & deploy (Task Scheduler: Mon-Fri, evening ET)
+:: Deploys to Cloudflare Pages (project alphaquery-research) via wrangler.
+::
+:: ROOT-CAUSE FIX (July 2026): the old batch ran "%WRANGLER% pages deploy" for
+:: deploy #1 directly. wrangler.cmd is itself a .cmd, and calling one .cmd from
+:: another WITHOUT "call" hands control over and never returns -- so run_daily.bat
+:: terminated the instant the (successful) deploy #1 finished, and Step 4 (the
+:: study rebuilds) never ran. The studies silently froze for a week.
+:: Fixes here: (1) the deploy runs via PowerShell Start-Process, which spawns
+:: wrangler as a child, WAITS for it, and returns control (also giving us a 10-min
+:: timeout guard); (2) BUILD-FIRST, DEPLOY-LAST -- every page is built before the
+:: single deploy, so the deploy can never block a rebuild again; (3) CI/notifier
+:: env vars keep wrangler strictly non-interactive under Task Scheduler.
+:: ============================================================================
+set CI=true
+set WRANGLER_SEND_METRICS=false
+set NO_UPDATE_NOTIFIER=1
+set PY=C:\Python314\python.exe
+set LOG=logs\daily_run.log
+set WRANGLER=C:\Users\bsul\AppData\Roaming\npm\wrangler.cmd
+set CF_PROJECT=alphaquery-research
+set WEBDIR=C:\Users\bsul\Documents\weighted_ad\web
+set WROUT=C:\Users\bsul\Documents\weighted_ad\logs\wrangler_out.txt
+set WRERR=C:\Users\bsul\Documents\weighted_ad\logs\wrangler_err.txt
+
+:: -- Step 1: Research analytics pages + landing ------------------------------
+:: (macro / squeeze / hedge / space / news, then the research-home landing that
+::  writes both research.html and the root index.html)
+echo [%date% %time%] Building research analytics pages + landing >> %LOG%
+%PY% build_research_pages.py >> %LOG% 2>&1
+%PY% research_home.py >> %LOG% 2>&1
+%PY% studies.py >> %LOG% 2>&1
+%PY% thesis.py >> %LOG% 2>&1
+%PY% sector_compass.py >> %LOG% 2>&1
+%PY% factor_weekly.py >> %LOG% 2>&1
+%PY% hyperscaler_credit.py >> %LOG% 2>&1
+%PY% analog_regime.py >> %LOG% 2>&1
+%PY% advisor.py >> %LOG% 2>&1
+
+:: -- Step 3: Research studies + scanners + portfolio (each fetches its own) ---
+:: (one failing does not block the rest; scanners emit candidate JSON that the
+::  STORM Book consumes, so they must run before storm_book.py)
+for %%S in (meta_qqq lly_echo psce_ijr spmo_spyv mdy_spy rareearth spy_rsp dollar_regime rl pairs ma_stretch) do (
+  echo [%date% %time%] Building %%S_study.py >> %LOG%
+  %PY% %%S_study.py >> %LOG% 2>&1
+)
+echo [%date% %time%] Building scanners + portfolio >> %LOG%
+%PY% trigger_portal.py >> %LOG% 2>&1
+%PY% large_movers.py >> %LOG% 2>&1
+%PY% range_close.py >> %LOG% 2>&1
+%PY% range_close.py --commodities >> %LOG% 2>&1
+%PY% build_rc_history.py >> %LOG% 2>&1
+:: stretch model - universe-wide MA-stretch reverts with measured odds (Auto Zone book, 2026-09-25)
+%PY% stretch_model.py >> %LOG% 2>&1
+%PY% daily_testing.py >> %LOG% 2>&1
+%PY% daily_testing.py --commodities >> %LOG% 2>&1
+%PY% weekly_testing.py >> %LOG% 2>&1
+%PY% weekly_spreads.py >> %LOG% 2>&1
+%PY% smh_ew.py >> %LOG% 2>&1
+%PY% ai_degross.py >> %LOG% 2>&1
+%PY% high_low_breaks.py >> %LOG% 2>&1
+%PY% touch_go.py >> %LOG% 2>&1
+%PY% outside_reversal.py >> %LOG% 2>&1
+%PY% outside_reversal_day.py >> %LOG% 2>&1
+%PY% reversal_trend.py >> %LOG% 2>&1
+%PY% dip_buy.py >> %LOG% 2>&1
+%PY% squeeze_shorts.py >> %LOG% 2>&1
+%PY% soybean_storm.py >> %LOG% 2>&1
+%PY% iwd_island.py >> %LOG% 2>&1
+%PY% pltr_washout.py >> %LOG% 2>&1
+%PY% rvx_duration.py >> %LOG% 2>&1
+%PY% macro_divergence.py >> %LOG% 2>&1
+%PY% storm_book.py >> %LOG% 2>&1
+%PY% storm50.py >> %LOG% 2>&1
+:: ensemble 25 — pool every feed, rank the daily best 25 by edge-over-base x confluence
+%PY% ensemble.py >> %LOG% 2>&1
+:: gap-open regime study — forward intraday paths after significant gaps, by group/regime
+%PY% gap_regime.py >> %LOG% 2>&1
+:: reversal band — bearish reversal-at-highs forward returns, regime-tested by group
+%PY% reversal_band.py >> %LOG% 2>&1
+%PY% copper_event.py >> %LOG% 2>&1
+%PY% the_board.py >> %LOG% 2>&1
+:: fire the 20-30-30-20 auto-ladder off session high/low prints (after marks, before the export)
+%PY% ladder_exec.py >> %LOG% 2>&1
+:: tripwire guardrails (spot-level stops: RUT floor close<295.4, MA band, pairs)
+%PY% tripwires.py >> %LOG% 2>&1
+:: mark futures positions off IBKR (=F; remark_options skips them) before the book export
+%PY% mark_futures_ibkr.py >> %LOG% 2>&1
+%PY% live_protocol.py >> %LOG% 2>&1
+%PY% risk_model.py >> %LOG% 2>&1
+%PY% pnl_history.py >> %LOG% 2>&1
+%PY% risk_report.py >> %LOG% 2>&1
+
+:: -- Testing Hub: reads every bucket's JSON export, so it runs after all of them ---
+%PY% rates_universe.py >> %LOG% 2>&1
+%PY% semi_top5.py >> %LOG% 2>&1
+%PY% regime_protocol.py >> %LOG% 2>&1
+%PY% testing15.py >> %LOG% 2>&1
+%PY% trade_types.py >> %LOG% 2>&1
+%PY% testing_hub.py >> %LOG% 2>&1
+
+:: -- Step 4: Patch nav across every page (source of truth, runs last) ---------
+%PY% patch_nav.py >> %LOG% 2>&1
+echo [%date% %time%] All builds complete >> %LOG%
+
+:: -- Step 5: Deploy the fully-built site to Cloudflare (timeout-guarded) ------
+:: Strip the Netlify CLI cache if present (exceeds Pages' 20k-file limit).
+if exist web\.netlify rmdir /s /q web\.netlify
+echo [%date% %time%] Cloudflare deploy >> %LOG%
+powershell -NoProfile -Command "$p=Start-Process -FilePath '%WRANGLER%' -ArgumentList 'pages','deploy','%WEBDIR%','--project-name=%CF_PROJECT%','--branch=main','--commit-dirty=true' -NoNewWindow -PassThru -RedirectStandardOutput '%WROUT%' -RedirectStandardError '%WRERR%'; if(-not $p.WaitForExit(600000)){ $p.Kill($true); Add-Content '%LOG%' '[deploy] TIMED OUT after 10 min - killed' } else { Add-Content '%LOG%' ('[deploy] exit ' + $p.ExitCode) }"
+type "%WROUT%" >> %LOG% 2>nul
+type "%WRERR%" >> %LOG% 2>nul
+echo [%date% %time%] Deploy step done >> %LOG%
+:: -- Step 6: Terminal Radar - rebuild the slate off TONIGHT'S ideas (it was only rebuilt by the intraday chain, so the
+::    Radar sat on the 16:00 slate until 08:00 next morning) and push the terminal.
+%PY% exit_suggest.py >> %LOG% 2>&1
+%PY% build_radar_slate.py >> %LOG% 2>&1
+%PY% aqi_trading.py >> %LOG% 2>&1
+if exist web_trading\.netlify rmdir /s /q web_trading\.netlify
+powershell -NoProfile -Command "$p=Start-Process -FilePath '%WRANGLER%' -ArgumentList 'pages','deploy','web_trading','--project-name=aqi-trading','--branch=main','--commit-dirty=true' -NoNewWindow -PassThru -RedirectStandardOutput '%WROUT%' -RedirectStandardError '%WRERR%'; if(-not $p.WaitForExit(600000)){ $p.Kill($true); Add-Content '%LOG%' '[deploy terminal] TIMED OUT - killed' } else { Add-Content '%LOG%' ('[deploy terminal] exit ' + $p.ExitCode) }"
+echo [%date% %time%] All done >> %LOG%

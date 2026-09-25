@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AQI Cross-Asset &amp; Factor Weekly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14161a;--paper:#f2f0ec;--rule:#c8c4bc;--dim:#6f6a63;--soft:#e9e6e0;
+--eq5:#7a1d1c;--eq4:#96302c;--eq3:#b0453f;--eq2:#c76a63;--eq1:#dd968f;
+--rt5:#1e2a35;--rt4:#2c3d4c;--rt3:#3d5266;--rt2:#546b80;--rt1:#748699;
+--cr:#41576b;--cm:#8b8a83;--gd:#c2c0b8;--bt:#0d0d0f;
+--fx5:#4a2340;--fx4:#5f3053;--fx3:#7b4269;--fx2:#96617f;--fx1:#b389a1;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+ font-family:'IBM Plex Sans Condensed',-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 18px 64px}
+
+header{border-top:5px solid var(--ink);padding-top:13px;margin-bottom:8px}
+.masthead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;
+ font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.15em;
+ text-transform:uppercase;color:var(--dim)}
+h1{font-family:'Zilla Slab',Georgia,serif;font-weight:700;font-size:clamp(26px,5vw,42px);
+ line-height:1.03;letter-spacing:-.018em;margin:12px 0 0}
+
+/* regime bar — the one number that frames the week */
+.regime{display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+ border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+ padding:13px 0;margin:22px 0 30px}
+.regime .big{font-family:'Zilla Slab',serif;font-size:34px;font-weight:600;line-height:1}
+.regime .lab{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.13em;
+ text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.regime .txt{font-size:14px;line-height:1.5;max-width:52ch;color:#3a3833}
+.regime .txt b{color:var(--ink);font-weight:600}
+.spark{display:flex;align-items:flex-end;gap:1.5px;height:38px;width:190px}
+.spark i{flex:1;background:var(--rt2);min-height:1px}.spark i.hot{background:var(--eq4)}
+.spark i.now{background:var(--ink)}
+
+.lede{font-family:'Zilla Slab',serif;font-size:clamp(18px,2.5vw,22px);line-height:1.4;
+ font-weight:500;margin:0 0 16px;max-width:60ch}
+p{font-size:14.5px;line-height:1.65;max-width:68ch;margin:0 0 13px;color:#33312d}
+p b{color:var(--ink);font-weight:600}
+
+h2{font-family:'Zilla Slab',serif;font-size:20px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+.sec{margin-top:40px;border-top:2px solid var(--ink);padding-top:12px}
+.kicker{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.note{font-size:12.5px;color:var(--dim);line-height:1.5;max-width:78ch;margin:0 0 15px}
+
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.grid{display:grid;gap:3px;min-width:900px}
+.colhead{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-align:center;
+ padding:0 0 7px;line-height:1.35;text-transform:uppercase}
+.colhead span{display:block;font-weight:400;color:var(--dim);letter-spacing:.02em;font-size:9px}
+.colhead.last{color:var(--ink)}
+.cell{padding:7px 5px;text-align:center;color:#fff;min-height:40px;
+ display:flex;flex-direction:column;justify-content:center;position:relative}
+.cell .n{font-size:9.5px;font-weight:700;line-height:1.16}
+.cell .v{font-family:'IBM Plex Mono',monospace;font-size:10.3px;margin-top:2px;opacity:.93}
+.sig{position:absolute;top:3px;right:4px;font-family:'IBM Plex Mono',monospace;
+ font-size:8.5px;font-weight:500;opacity:.95;letter-spacing:-.02em}
+.eq5{background:var(--eq5)}.eq4{background:var(--eq4)}.eq3{background:var(--eq3)}
+.eq2{background:var(--eq2)}.eq1{background:var(--eq1)}
+.rt5{background:var(--rt5)}.rt4{background:var(--rt4)}.rt3{background:var(--rt3)}
+.rt2{background:var(--rt2)}.rt1{background:var(--rt1)}
+.cr{background:var(--cr)}.cm{background:var(--cm)}.gd{background:var(--gd);color:#26241f}
+.bt{background:var(--bt)}
+.fx5{background:var(--fx5)}.fx4{background:var(--fx4)}.fx3{background:var(--fx3)}
+.fx2{background:var(--fx2)}.fx1{background:var(--fx1)}
+.legend{display:flex;flex-wrap:wrap;gap:13px;margin-top:12px;font-size:10.5px;color:var(--dim)}
+.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+
+/* scale check */
+.scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:4px}
+.sc{border:1.5px solid var(--ink);padding:12px 14px}
+.sc .nm{font-size:13px;font-weight:600;margin-bottom:5px}
+.sc .zz{font-family:'Zilla Slab',serif;font-size:27px;font-weight:600;line-height:1}
+.sc .sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--dim);margin-top:4px}
+
+/* ytd strip */
+.strip{margin-top:6px}
+.bar{display:grid;grid-template-columns:132px 1fr 56px;align-items:center;gap:9px;
+ padding:2.5px 0;font-size:12px}
+.bar .t{text-align:right;color:#3a3833}
+.bar .track{height:14px;background:#e2ded7;position:relative}
+.bar .fill{position:absolute;top:0;bottom:0}
+.bar .num{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim)}
+.zero{position:absolute;top:0;bottom:0;width:1px;background:var(--dim);opacity:.5}
+
+footer{margin-top:44px;border-top:1.5px solid var(--ink);padding-top:12px;
+ font-size:10.5px;color:var(--dim);line-height:1.62}
+footer b{color:var(--ink)}
+.gov{background:var(--soft);border-left:4px solid var(--dim);padding:11px 14px;
+ font-size:12px;line-height:1.55;color:#3a3833;margin:16px 0 0;max-width:78ch}
+@media(max-width:640px){.regime{gap:12px}.spark{width:100%}.bar{grid-template-columns:104px 1fr 48px}}
+</style></head><body><div class="wrap">
+
+<header>
+ <div class="masthead">
+  <span>AlphaQuery Intelligence</span>
+  <span id="mh-code"></span>
+ </div>
+ <h1>Cross-Asset &amp; Factor Weekly</h1>
+</header>
+
+<div class="regime">
+ <div>
+  <div class="lab">Dispersion</div>
+  <div class="big" id="r-disp"></div>
+ </div>
+ <div class="spark" id="r-spark"></div>
+ <div class="txt" id="r-txt"></div>
+</div>
+
+<div class="sec" style="border-top:none;padding-top:0;margin-top:0">
+ <div class="kicker">The driver</div>
+ <p class="lede" id="lede"></p>
+ <p id="d-body"></p>
+ <div class="scroll" style="margin-top:18px"><div class="grid" id="g-fac"></div></div>
+ <p class="note" style="margin-top:12px">Factor sleeve, weekly USD total returns. Sigma figures on the
+ latest column are the move divided by each line's own trailing 52-week weekly volatility.</p>
+</div>
+
+<style>
+.ftab{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
+.ftab th{text-align:right;padding:7px 10px;border-bottom:2px solid var(--line,#d8d2c4);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted,#6b665a)}
+.ftab td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line,#ece7dd);font-variant-numeric:tabular-nums}
+.ftab th:first-child,.ftab td.l{text-align:left;font-weight:700}
+.ftab tr:first-child td{font-weight:700}
+</style>
+<div class="sec" id="sec-axes">
+ <div class="kicker">The eight axes</div>
+ <h2>What the index concealed</h2>
+ <p class="note">Eight de-duplicated factor axes — momentum, value and low-vol average their two funds
+  (MTUM/SPMO, VLUE/SPYV, USMV/SPLV) so no style is double-weighted. Own-baseline percentile ranks this week's
+  excess over the S&amp;P 500 against that axis's full weekly history since 2016.</p>
+ <table class="ftab" id="t-axes"></table>
+</div>
+
+<div class="sec" id="sec-sleeve">
+ <div class="kicker">The client's account</div>
+ <h2>The same 60/40, six ways</h2>
+ <p id="sleeve-lede"></p>
+ <table class="ftab" id="t-sleeve"></table>
+ <p class="note" style="margin-top:8px">Each variant holds 60% of the named equity fund and an identical 40% US
+  aggregate bond sleeve (AGG), rebalanced weekly, gross of all costs. The only difference between the six lines is
+  the equity fund. The client conversation is not whether to own a 60/40 — it is which fund the 60 is.</p>
+</div>
+
+<div class="sec" id="sec-scale">
+ <div class="kicker">Scale check</div>
+ <h2>What was actually a big move</h2>
+ <p class="note">A red cell and a large move are different things. Measured against each line's own
+ volatility, only these cleared 1.5 standard deviations. Everything else in the grid, however
+ dramatic the shading, was an ordinary week.</p>
+ <div class="scale" id="scale"></div>
+</div>
+
+<div class="sec" id="sec-xa">
+ <div class="kicker">Supporting evidence</div>
+ <h2>Cross-asset sleeve</h2>
+ <p class="note">Six weeks, ranked. This is the context for the driver above, not the story itself —
+ the index-level lines conceal the rotation happening underneath them.</p>
+ <div class="scroll"><div class="grid" id="g-xa"></div></div>
+ <div class="legend">
+  <span><i style="background:var(--eq4)"></i>Equities</span>
+  <span><i style="background:var(--rt3)"></i>Rates &amp; govies</span>
+  <span><i style="background:var(--cr)"></i>Credit</span>
+  <span><i style="background:var(--cm)"></i>Commodities</span>
+  <span><i style="background:var(--gd)"></i>Gold</span>
+  <span><i style="background:var(--bt)"></i>Bitcoin</span>
+  <span><i style="background:var(--fx3)"></i>Factors</span>
+ </div>
+</div>
+
+<div class="sec" id="sec-ytd">
+ <div class="kicker">Different question</div>
+ <h2>Year to date</h2>
+ <p class="note">Deliberately separated from the weekly grid. A week is noise; a year is a trend, and
+ the two should not be read off the same ladder.</p>
+ <div class="strip" id="strip"></div>
+</div>
+
+<div class="gov">
+ <b>On reading the grid:</b> rank order carries no forward information. Testing the full
+ cross-section back to 2013 finds no relationship between one week's ranking and the next
+ (Spearman autocorrelation t &lt; 1.9 at every lag out to 26 weeks). The top cell this week is
+ not more likely to be the top cell next week. This grid is a record of what happened, not a
+ forecast of what comes next.
+</div>
+
+<footer>
+ <b>AlphaQuery Intelligence</b> · <span id="ft-code"></span> · Weekly USD total returns, Friday close
+ to Friday close, US-listed long-only ETFs, auto-adjusted for distributions and splits.<br>
+ Cross-asset: SPY, VGK, EWJ, IEMG, IWM, VTV, IWF, SGOV, IGOV, TIP, AGG, HYG, EMB, PDBC, GLD, IBIT.
+ Factor sleeve: MTUM, SPMO, QUAL, COWZ, PKW, VLUE, SPYV, VYM, RSP, SIZE, USMV, SPLV.
+ Dispersion is the cross-sectional standard deviation of weekly returns, measured ex-Bitcoin and
+ ex-cash. Grid layout after SG Cross Asset Research/ETF.<br>
+ Past performance is not indicative of future results. Research and information only — not
+ investment advice, not a recommendation, and not an offer to transact.
+</footer>
+</div>
+
+<script>
+const D=__DATA__;
+const ord=n=>{const t=n%100;if(t>=11&&t<=13)return n+'th';
+ return n+({1:'st',2:'nd',3:'rd'}[n%10]||'th');};
+const code=`AQI-RN-2026-XAW-${String(D.issue).padStart(2,'0')}`;
+document.getElementById('mh-code').textContent=code+' · week ending '+D.asof;
+document.getElementById('ft-code').textContent=code;
+
+const SH={eq:['eq1','eq2','eq3','eq4','eq5'],rates:['rt1','rt2','rt3','rt4','rt5'],
+ fac:['fx1','fx2','fx3','fx4','fx5']};
+const FLAT={credit:'cr',cmdty:'cm',gold:'gd',btc:'bt'};
+const cls=(f,v)=>FLAT[f]||SH[f][Math.abs(v)<0.35?0:Math.abs(v)<1?1:Math.abs(v)<2.5?2:Math.abs(v)<6?3:4];
+
+function draw(el,rows){
+ const g=document.getElementById(el);
+ g.style.gridTemplateColumns=`repeat(${rows.length},minmax(122px,1fr))`;
+ rows.forEach((r,i)=>{const p=r.label.split('|');const h=document.createElement('div');
+  h.className='colhead'+(i===rows.length-1?' last':'');
+  h.innerHTML=p[0]+(p[1]?`<span>${p[1]}</span>`:'<span>&nbsp;</span>');g.appendChild(h);});
+ const n=Math.max(...rows.map(r=>r.cells.length));
+ for(let i=0;i<n;i++) rows.forEach(r=>{
+  const c=r.cells[i],d=document.createElement('div');
+  if(!c){d.style.minHeight='40px';g.appendChild(d);return;}
+  d.className='cell '+cls(c.f,c.v);
+  d.innerHTML=`<div class="n">${c.n}</div><div class="v">${c.v>0?'+':''}${c.v.toFixed(1)}%</div>`
+   +(c.z!=null&&Math.abs(c.z)>=1.5?`<span class="sig">${c.z>0?'+':''}${c.z.toFixed(1)}σ</span>`:'');
+  g.appendChild(d);});
+}
+const wk=r=>r.filter(x=>x.label!=='YTD');
+draw('g-fac',wk(D.fac)); if(document.getElementById('g-xa')) draw('g-xa',wk(D.xa));
+
+// regime
+const R=D.regime;
+document.getElementById('r-disp').textContent=R.disp.toFixed(2)+'%';
+const mx=Math.max(...R.hist);
+document.getElementById('r-spark').innerHTML=R.hist.map((v,i)=>
+ `<i class="${i===R.hist.length-1?'now':(v>=R.med*1.6?'hot':'')}" style="height:${Math.max(2,v/mx*100)}%"></i>`).join('');
+const verdict = R.pct>=75?'Allocation mattered more than usual this week.'
+  : R.pct<=35?'Allocation barely mattered this week — almost everything moved together.'
+  : 'Allocation mattered about as much as usual.';
+document.getElementById('r-txt').innerHTML=
+ `<b>${verdict}</b> The spread across the cross-asset sleeve was ${R.disp.toFixed(2)}% against a
+  ${R.med.toFixed(2)}% median since 2013 — the <b>${ord(R.pct)} percentile</b>. Bars show the past year.`;
+
+// The lede branches on whether the week is worth a narrative. Everything below
+// stays identical, so a quiet week reads as disciplined rather than thin.
+const V=D.driver;
+if(D.quiet){
+ ['sec-scale','sec-ytd'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});
+ document.getElementById('lede').textContent=
+  'A quiet week. Nothing in the cross-section moved far enough from its own baseline to be worth '+
+  'a paragraph, and the factor sleeve was equally still.';
+ document.getElementById('d-body').innerHTML=
+  `Cross-asset dispersion came in at the ${ord(D.regime.pct)} percentile and the best-to-worst factor
+   spread at the ${ord(D.driver.pct)} percentile. Both grids are below and neither needs
+   interpreting. Weeks like this are the majority, and saying so is more useful than manufacturing
+   a narrative.`;
+} else {
+ const DA=D.driver_axis;
+ document.getElementById('lede').textContent=
+  `US equities closed the week ${V.index>0?'up':'down'} ${Math.abs(V.index).toFixed(1)}%. `+
+  `Underneath that single number, the ${DA.n.toLowerCase()} axis ran ${DA.exc>0?'+':''}${DA.exc.toFixed(2)} points `+
+  `${DA.exc>0?'ahead of':'behind'} the index — the ${ord(DA.pct)} percentile of everything that axis has done in a week since 2016.`;
+ document.getElementById('d-body').innerHTML=
+  `The lede is always the axis furthest from its own baseline, not the best-minus-worst pair — so a persistent laggard
+   cannot headline every issue simply by lagging. <b>${DA.n}</b> finished ${DA.wk>0?'+':''}${DA.wk.toFixed(2)}% against the
+   index's ${V.index>0?'+':''}${V.index.toFixed(1)}%, an excess of <b>${DA.exc>0?'+':''}${DA.exc.toFixed(2)} points</b>
+   (${ord(DA.pct)} percentile); year to date the axis stands at ${DA.ytd>0?'+':''}${DA.ytd.toFixed(1)}%. The best-to-worst
+   factor spread ran ${V.spread.toFixed(1)} points (${ord(V.pct)} percentile) — <b>${V.best}</b> +${V.bestv.toFixed(1)}%
+   against <b>${V.worst}</b> ${V.worstv.toFixed(1)}%. An investor reading only the headline saw a mildly soft tape; what
+   happened was a rotation, and which side of it a portfolio sat on mattered several times more than its equity weight did.`;
+}
+
+// the eight de-duplicated axes
+const axEl=document.getElementById('t-axes');
+if(axEl && D.axes){
+ axEl.innerHTML='<tr><th>Factor axis</th><th>Week</th><th>vs S&amp;P 500</th><th>Own-baseline</th><th>YTD</th></tr>'+
+  D.axes.map(a=>`<tr><td class="l">${a.n}</td><td>${a.wk>0?'+':''}${a.wk.toFixed(2)}%</td>`+
+   `<td>${a.exc>0?'+':''}${a.exc.toFixed(2)}pp</td><td>${ord(a.pct)}</td>`+
+   `<td>${a.ytd==null?'—':(a.ytd>0?'+':'')+a.ytd.toFixed(1)+'%'}</td></tr>`).join('');
+}
+// the same 60/40, six ways
+const S=D.sleeve, slEl=document.getElementById('t-sleeve');
+if(S && slEl){
+ document.getElementById('sleeve-lede').innerHTML=
+  `The six variants finished <b>${S.gap.toFixed(2)} points apart</b> — the ${ord(S.pct)} percentile against a
+   ${S.med.toFixed(2)}-point median — on a week the index itself moved ${V.index>0?'+':''}${V.index.toFixed(1)}%.
+   <b>${S.best}</b> was the best variant (${S.bestv>0?'+':''}${S.bestv.toFixed(2)}%) and <b>${S.worst}</b> the worst
+   (${S.worstv>0?'+':''}${S.worstv.toFixed(2)}%). What separates six otherwise identical portfolios is only which equity fund the 60 is.`;
+ slEl.innerHTML='<tr><th>Equity sleeve (60%)</th><th>Fund</th><th>Week</th><th>YTD</th></tr>'+
+  S.variants.map(v=>`<tr><td class="l">${v.n}</td><td>${v.eq}</td><td>${v.wk>0?'+':''}${v.wk.toFixed(2)}%</td>`+
+   `<td>${v.ytd==null?'—':(v.ytd>0?'+':'')+v.ytd.toFixed(1)+'%'}</td></tr>`).join('');
+}else if(document.getElementById('sec-sleeve')){document.getElementById('sec-sleeve').remove();}
+
+// scale check
+const scEl=document.getElementById('scale'); if(scEl) scEl.innerHTML = D.big.length
+ ? D.big.map(b=>`<div class="sc"><div class="nm">${b.n}</div>
+    <div class="zz">${b.z>0?'+':''}${b.z.toFixed(1)}σ</div>
+    <div class="sub">${b.v>0?'+':''}${b.v.toFixed(1)}% on the week</div></div>`).join('')
+ : `<div class="sc" style="grid-column:1/-1"><div class="nm">Nothing cleared 1.5σ</div>
+    <div class="sub">Every move this week was ordinary relative to its own volatility.</div></div>`;
+
+// ytd
+const m=Math.max(...D.ytd.map(x=>Math.abs(x.v)));
+const stEl=document.getElementById('strip'); if(stEl) stEl.innerHTML=D.ytd.map(x=>{
+ const w=Math.abs(x.v)/m*50, l=x.v>=0?50:50-w;
+ return `<div class="bar"><div class="t">${x.n}</div>
+  <div class="track"><div class="zero" style="left:50%"></div>
+  <div class="fill ${cls(x.f,x.v)}" style="left:${l}%;width:${w}%"></div></div>
+  <div class="num">${x.v>0?'+':''}${x.v.toFixed(1)}%</div></div>`;}).join('');
+</script></body></html>

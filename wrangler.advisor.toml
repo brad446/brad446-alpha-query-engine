@@ -1,0 +1,11 @@
+name = "alphaquery-research"
+pages_build_output_dir = "web"
+compatibility_date = "2024-11-01"
+
+# Per-client login store for the AQ Advisor gate (web/_worker.js).
+# Binding is read as env.CLIENTS_DB. SESSION_SECRET + ACCESS_CODE are SECRETS,
+# set separately via `wrangler pages secret put` or the dashboard (never in this file).
+[[d1_databases]]
+binding = "CLIENTS_DB"
+database_name = "aqr-clients"
+database_id = "a44bf1c9-4cc5-4ac9-946e-d414779e2b57"
