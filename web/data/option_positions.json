@@ -5929,13 +5929,13 @@
   "side": "Short",
   "structure": "short_index",
   "asset_class": "future",
-  "contracts": 24,
+  "contracts": 0,
   "mult": 2000,
   "premium_kind": "credit",
   "entry_prem": 101.6516,
   "open_dt": "2026-09-24",
   "status": "filled",
-  "realized": 0,
+  "realized": -2098,
   "orig_qty": 24,
   "tp_fired": [],
   "cl_fired": [],
@@ -5945,7 +5945,7 @@
   "feed": "Macro Studies",
   "horizon_d": 10,
   "horizon_src": "manual",
-  "note": "Day plan 2026-09-24 - front-end short (global_rates_study US2y_up__hi21): 2y at a 21-session high, 58.5% vs 48.2% base (+10.3 pts, n698, med +3.5bp/10d); since Mar-26 the base is already 67% (drift). Kelly p* 0.582 (b=1) q 4.1% -> risk capped $9,375 = 24 ct x DV01 $38.6 x 10bp. Futures margin ladder on $1,100/ct.",
+  "note": "Day plan 2026-09-24 - front-end short (global_rates_study US2y_up__hi21): 2y at a 21-session high, 58.5% vs 48.2% base (+10.3 pts, n698, med +3.5bp/10d); since Mar-26 the base is already 67% (drift). Kelly p* 0.582 (b=1) q 4.1% -> risk capped $9,375 = 24 ct x DV01 $38.6 x 10bp. Futures margin ladder on $1,100/ct. | EXIT 2026-09-25 12:48 (Brad: out of short 2-year notes with the energy/war de-risk). Covered 24 ZTZ26 @ 101.6953125 (IBKR 12:38 print, feed ~10 min delayed) -> -2,098.",
   "fm_ladder": {
    "base_qty": 24,
    "armed": "2026-09-24 10:00",
@@ -5956,7 +5956,11 @@
    "stop_R": null,
    "last_ts": "2026-09-25 12:33"
   },
-  "days_on": 2
+  "days_on": 2,
+  "shares": 0,
+  "closed": true,
+  "exit_px": 101.6953125,
+  "exit_dt": "2026-09-25 12:48"
  },
  {
   "id": "d24_btp_bund",

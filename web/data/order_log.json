@@ -19406,5 +19406,21 @@
   "usd": 5250,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-09-25 12:48",
+  "date": "2026-09-25",
+  "id": "d24_zt_short",
+  "sym": "US 2y T-note Dec26 (ZTZ26) short future",
+  "action": "cover",
+  "side": "Short",
+  "qty": 24,
+  "unit": "ct",
+  "px": 101.6953125,
+  "kind": "future",
+  "detail": "DESK close 100% (Brad: out of short 2-year notes) - bought back 24 ZTZ26 @ 101.6953125 (IBKR 12:38 print)",
+  "usd": 4881375,
+  "realized": -2098,
+  "status": "filled"
  }
 ]
