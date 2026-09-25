@@ -4738,13 +4738,13 @@
   "structure": "long_equity",
   "premium_kind": "debit",
   "sym": "ANET long (400 sh) - AI washout buy-write",
-  "shares": 300,
+  "shares": 200,
   "contracts": null,
   "entry_prem": 193.44,
   "mult": 1,
   "side": "Long",
   "status": "filled",
-  "realized": 483,
+  "realized": 2090,
   "open_dt": "2026-09-15",
   "orig_qty": 400,
   "asset_class": null,
@@ -4756,7 +4756,8 @@
   "days_on": 9,
   "bw_lots": 4,
   "tp_fired": [
-   0
+   0,
+   1
   ],
   "cl_fired": [],
   "feed": "AI Buy-Writes"
@@ -4770,13 +4771,13 @@
   "strike": 195.0,
   "short_strike": 195.0,
   "expiry": "2026-10-02",
-  "contracts": 3,
+  "contracts": 2,
   "shares": null,
   "entry_prem": 7.62,
   "mult": 100,
   "side": "Short",
   "status": "filled",
-  "realized": -110,
+  "realized": -1048,
   "open_dt": "2026-09-15",
   "orig_qty": 4,
   "asset_class": null,
@@ -4954,19 +4955,20 @@
   "premium_kind": "debit",
   "side": "Long",
   "sym": "XSD long (Gap standout, 5%)",
-  "shares": 101,
+  "shares": 63,
   "contracts": null,
   "entry_prem": 496.85,
   "mult": 1,
   "status": "filled",
-  "realized": 508,
+  "realized": 2018,
   "open_dt": "2026-09-17",
   "orig_qty": 126,
   "asset_class": null,
   "ladder_exempt": false,
   "cl_fired": [],
   "tp_fired": [
-   0
+   0,
+   1
   ],
   "horizon_d": 10,
   "horizon_src": "single",
@@ -4974,7 +4976,7 @@
   "horizon_ext": 0,
   "days_on": 7,
   "l1_price": 517.16,
-  "peak_pnl": 3939,
+  "peak_pnl": 4080,
   "feed": "Gap Study"
  },
  {
@@ -5793,7 +5795,7 @@
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 40
+  "peak_pnl": 1210
  },
  {
   "id": "d24_vz_t15",
@@ -5818,7 +5820,7 @@
   "horizon_src": "single",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 0
+  "peak_pnl": 753
  },
  {
   "id": "d24_duk_t15",
@@ -5843,7 +5845,7 @@
   "horizon_src": "single",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 0
+  "peak_pnl": 943
  },
  {
   "id": "d24_pgr_t15",
@@ -5868,7 +5870,7 @@
   "horizon_src": "single",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 0
+  "peak_pnl": 1466
  },
  {
   "id": "d24_adp_t15",
@@ -5893,7 +5895,7 @@
   "horizon_src": "single",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 135
+  "peak_pnl": 1826
  },
  {
   "id": "d24_schw_t15",
@@ -5918,7 +5920,7 @@
   "horizon_src": "single",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 631
+  "peak_pnl": 1733
  },
  {
   "id": "d24_zt_short",
@@ -5949,10 +5951,10 @@
    "armed": "2026-09-24 10:00",
    "tp": [],
    "sl": [],
-   "last": -3.0,
+   "last": -2.3,
    "margin": 1100,
    "stop_R": null,
-   "last_ts": "2026-09-25 09:47"
+   "last_ts": "2026-09-25 12:00"
   },
   "days_on": 2
  },
@@ -5968,14 +5970,14 @@
   "side": "Short",
   "structure": "short_index",
   "asset_class": "future",
-  "contracts": 10,
-  "shares": 10,
+  "contracts": 0,
+  "shares": 0,
   "mult": 1000.0,
   "premium_kind": "credit",
   "entry_prem": 17.433,
   "open_dt": "2026-09-24",
   "status": "filled",
-  "realized": 0,
+  "realized": -2952,
   "orig_qty": 10,
   "tp_fired": [],
   "cl_fired": [],
@@ -5985,18 +5987,21 @@
   "feed": "Macro Studies",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "note": "Day plan 2026-09-24 - global_rates_study IT-DE_10y_wider__washout: 62.1% vs 43.7% base (+18.4 pts, n66, med +4.82bp); Kelly p* 0.588 (b=1) q 4.4% -> risk capped $9,375 = 10 units x $92/bp x 10bp. Value = 1.1373 x BTPZ26 - 0.8 x 1.1373 x GBLZ26 (USD, FX fixed at build). Futures margin ladder on $4,500/unit. | CORRECTION 2026-09-25 (Brad): TWAP tranches 7-10 (13:28-15:58 ET Sep 24, 4 units @ 17.6031, 17.5849, 17.6941, 17.7123) were priced off a frozen Euro-BTP print after Eurex BTP closed at 13:00 ET - fills that could not have happened. Removed; position reset to 6 units @ 17.359 (tranches 1-6). The 4 units are re-bought on 2026-09-25 while both legs trade.",
+  "note": "Day plan 2026-09-24 - global_rates_study IT-DE_10y_wider__washout: 62.1% vs 43.7% base (+18.4 pts, n66, med +4.82bp); Kelly p* 0.588 (b=1) q 4.4% -> risk capped $9,375 = 10 units x $92/bp x 10bp. Value = 1.1373 x BTPZ26 - 0.8 x 1.1373 x GBLZ26 (USD, FX fixed at build). Futures margin ladder on $4,500/unit. | CORRECTION 2026-09-25 (Brad): TWAP tranches 7-10 (13:28-15:58 ET Sep 24, 4 units @ 17.6031, 17.5849, 17.6941, 17.7123) were priced off a frozen Euro-BTP print after Eurex BTP closed at 13:00 ET - fills that could not have happened. Removed; position reset to 6 units @ 17.359 (tranches 1-6). The 4 units are re-bought on 2026-09-25 while both legs trade. | EXIT 2026-09-25 12:21 (Brad): too much rates exposure across the short-duration ideas - removed the BTP/Bund curve trade. Covered all 10 units @ 17.7282 (BTPZ26 111.38 / GBLZ26 119.74, both legs traded 12:20 ET) -> -2,952.",
   "fm_ladder": {
    "base_qty": 10,
    "armed": "2026-09-24 10:00",
    "tp": [],
    "sl": [],
-   "last": -1.7,
+   "last": -5.6,
    "margin": 4500,
    "stop_R": null,
-   "last_ts": "2026-09-25 09:47"
+   "last_ts": "2026-09-25 12:00"
   },
-  "days_on": 2
+  "days_on": 2,
+  "closed": true,
+  "exit_px": 17.7282,
+  "exit_dt": "2026-09-25 12:21"
  },
  {
   "id": "d24_gilt_bund",
@@ -6033,10 +6038,10 @@
    "armed": "2026-09-24 10:00",
    "tp": [],
    "sl": [],
-   "last": 0.1,
+   "last": 5.6,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-09-25 09:47"
+   "last_ts": "2026-09-25 12:00"
   },
   "days_on": 2
  },
@@ -6070,10 +6075,11 @@
    "armed": "2026-09-25 09:47",
    "tp": [],
    "sl": [],
-   "last": 1.4,
+   "last": 1.6,
    "margin": 6500,
    "stop_R": null,
-   "last_ts": "2026-09-25 09:47"
-  }
+   "last_ts": "2026-09-25 12:00"
+  },
+  "days_on": 1
  }
 ]
