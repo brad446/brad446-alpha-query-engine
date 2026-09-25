@@ -151,7 +151,7 @@ if RTH:
                 import pandas as pd
                 t = pd.Timestamp(b[-1].date); t = (t.tz_convert("America/New_York") if t.tzinfo else t).tz_localize(None)
                 age = (NOW - t.to_pydatetime()).total_seconds() / 60
-                add("IBKR data", "WARN" if age > 10 else "OK", f"port {port}; SPY last 1-min print {t:%H:%M} ({age:.0f} min ago)")
+                add("IBKR data", "WARN" if age > 25 else "OK", f"port {port}; SPY last 1-min print {t:%H:%M} ({age:.0f} min ago - this account's IBKR bars run ~15 min delayed)")
             else:
                 add("IBKR data", "FAIL", f"port {port} connected but no SPY bars (TWS lost its data link?)")
         finally:

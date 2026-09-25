@@ -32,7 +32,7 @@ NAV0 = 1_000_000
 QMIN, QMAX, OPT_RISK_MAX, GROSS_MAX = 0.035, 0.075, 0.0075, 1.00
 COST = 0.0002                       # 2 bp each side, linear fills
 STOP = -0.25                        # disaster stop on a linear position's own move
-STALE_MIN = 15
+STALE_MIN = 25                      # IBKR stock/futures bars on this account arrive ~15 min delayed (checked 2026-09-25)
 
 BOOKS = [  # key, name, colour (terminal feed colours where they exist)
     ("t15", "Testing 15", "#f0b429"), ("bt", "Best Trades", "#c792ea"), ("ens", "Ensemble 25", "#2fd4c4"),
@@ -183,14 +183,22 @@ class Px:
                 root = sym[:-2]; exch = self.F._SPEC_EXCH.get(root)
                 c = ContFuture(root, exch, currency=self.F._CCY.get(exch, "USD")) if exch else None; rth = False
             else:
-                c = Stock(self.F._SYM_MAP.get(sym, sym), "SMART", "USD"); rth = True
+                c = Stock(self.F._SYM_MAP.get(sym, sym), "SMART", "USD"); rth = False   # RTH-only returns nothing early in the session;
+                                                                                        # the print is required to be >= 09:30 today below
             if c is not None and self.ib.qualifyContracts(c):
                 b = self.ib.reqHistoricalData(c, endDateTime="", durationStr="1 D", barSizeSetting="1 min", whatToShow="TRADES",
                                               useRTH=rth, formatDate=1, timeout=20)
                 if b:
                     t = pd.Timestamp(b[-1].date)
                     t = (t.tz_convert("America/New_York") if t.tzinfo else t).tz_localize(None)
-                    out = (float(b[-1].close), t)
+                    if not sym.endswith("=F"):                              # stocks/ETFs: regular-session prints only, never pre/post-market
+                        rs = [x for x in b if pd.Timestamp(x.date).tz_convert("America/New_York").tz_localize(None).strftime("%H:%M") >= "09:30"
+                              and pd.Timestamp(x.date).tz_convert("America/New_York").tz_localize(None).strftime("%H:%M") < "16:00"] if hasattr(pd.Timestamp(b[-1].date), "tz") and pd.Timestamp(b[-1].date).tzinfo else b
+                        if not rs: self.c[sym] = (None, None); return self.c[sym]
+                        t = pd.Timestamp(rs[-1].date); t = (t.tz_convert("America/New_York") if t.tzinfo else t).tz_localize(None)
+                        out = (float(rs[-1].close), t)
+                    else:
+                        out = (float(b[-1].close), t)
         except Exception:
             pass
         self.c[sym] = out; return out
@@ -203,6 +211,7 @@ class Px:
             age = (pd.Timestamp.now() - t).total_seconds() / 60
             if age > STALE_MIN: return None, f"{l} last traded {t:%m-%d %H:%M} ({age:.0f} min ago)"
             pxs.append(v)
+        self.last_ts = max(self.get(l)[1] for l in legs)
         return (pxs if len(pxs) > 1 else pxs[0]), None
 
 def opt_quote(tk, exp, right, strike):
@@ -373,7 +382,8 @@ def run(dry=False):
                      "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "why": x["why"],
                      **({"stop_px": x["stop_px"], "tgt_px": x["tgt_px"]} if x.get("stop_px") else {})}
                 if not dry: B["positions"].append(p); g += add_g; held.add(key)
-                order(bk, p, "enter", ", ".join(f"{'bought' if l['side'] > 0 else 'sold'} {l['qty']:.2f} {l['sym']} @ {l['entry']:.4g}" for l in legs))
+                p["px_ts"] = f"{px.last_ts:%Y-%m-%d %H:%M}"
+                order(bk, p, "enter", ", ".join(f"{'bought' if l['side'] > 0 else 'sold'} {l['qty']:.2f} {l['sym']} @ {l['entry']:.4g}" for l in legs) + f" (IBKR print {px.last_ts:%H:%M})")
                 log.append(f"  [{bk}] ENTER {x['dir']} {x['sym']} q {q*100:.1f}% (f {f:.3f}) h{x['h']}")
             L["skips"][bk] = skips[:60]
             B["curve"].append({"t": NOW, "equity": round(book_equity(B), 2), "open": len(B["positions"]), "gross": round(g * 100, 1)})
