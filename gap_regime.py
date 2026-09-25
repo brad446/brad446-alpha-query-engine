@@ -128,7 +128,21 @@ def fut_gap(tk, d=None):
         t_open = float(d["open"].iloc[-1])      # Yahoo publishes futures 1-min bars ~10-15 min late; today's DAILY row is already on
     else:                                        # the new contract month, so its open is like-for-like with the 1-min prior close
         return None
+    # ROLL GUARD (2026-09-25): Yahoo can switch contract months INSIDE its own 1-min series overnight - Brent printed one
+    # -6.62% bar at 03:30 and a fake -8.07% "gap" while WTI was -2.2%. A genuine overnight move builds over many bars; a single
+    # 1-min jump >= ROLL_JUMP% between yesterday's RTH close and now is a roll, so it is taken OUT of the gap (and logged).
+    seg = pd.Series(c.values, index=ci)
+    seg = seg[(seg.index >= prev.index[-1])]
+    if len(seg) > 2:
+        r = seg.pct_change().dropna()
+        jumps = r[r.abs() >= ROLL_JUMP / 100]
+        if len(jumps):
+            adj = float(np.prod(1 + jumps.values))
+            print(f"  [roll guard] {tk}: removed {len(jumps)} one-bar jump(s) " + ", ".join(f"{v*100:+.2f}% at {t:%m-%d %H:%M}" for t, v in jumps.items())
+                  + f" -> gap {((t_open / float(prev.iloc[-1])) - 1) * 100:+.2f}% becomes {((t_open / adj / float(prev.iloc[-1])) - 1) * 100:+.2f}%")
+            t_open = t_open / adj
     return (t_open / float(prev.iloc[-1]) - 1.0) * 100.0
+ROLL_JUMP = 1.5
 def today_open(tk):
     o = _col(M1, tk, "Open")
     if o is None or not len(o):
