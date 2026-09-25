@@ -5281,7 +5281,7 @@
  {
   "id": "sphb_splv_sphb",
   "ticker": "SPHB",
-  "sym": "SPHB long - SPHB/SPLV ratio (10% gross)",
+  "sym": "SPHB long - SPHB/SPLV ratio (20% gross, doubled Sep 25)",
   "side": "Long",
   "structure": "long_equity",
   "shares": 814,
@@ -5315,7 +5315,7 @@
  {
   "id": "sphb_splv_splv",
   "ticker": "SPLV",
-  "sym": "SPLV short - SPHB/SPLV ratio (10% gross)",
+  "sym": "SPLV short - SPHB/SPLV ratio (20% gross, doubled Sep 25)",
   "side": "Short",
   "structure": "short_index",
   "shares": 1743,
