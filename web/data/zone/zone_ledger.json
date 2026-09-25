@@ -22,193 +22,1383 @@
    "action": "enter",
    "detail": "bought 10905.81 RB=F @ 3.21",
    "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_MU_long_2026-09-25",
+   "sym": "MU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 68.90 MU @ 1089 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 118.58 AMD @ 632.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_MRVL_long_2026-09-25",
+   "sym": "MRVL",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 286.35 MRVL @ 262 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_XLE_long_2026-09-25",
+   "sym": "XLE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1211.83 XLE @ 61.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_AXP_long_2026-09-25",
+   "sym": "AXP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 246.03 AXP @ 304.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_SPY/XLE_long_2026-09-25",
+   "sym": "SPY/XLE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 52.65 SPY @ 769.6, sold 654.57 XLE @ 61.88 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_VYM_long_2026-09-25",
+   "sym": "VYM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 477.62 VYM @ 157.1 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "t15",
+   "id": "t15_BMY_long_2026-09-25",
+   "sym": "BMY",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 991.13 BMY @ 61.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "bt",
+   "id": "bt_MPC_long_2026-09-25",
+   "sym": "MPC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "Bull put spread (credit) x3: sold P390 @ 20.60, bought P360 @ 9.50",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "bt",
+   "id": "bt_MRVL_long_2026-09-25",
+   "sym": "MRVL",
+   "dir": "long",
+   "action": "enter",
+   "detail": "Bull put spread (credit) x5: sold P255 @ 14.30, bought P235 @ 7.30",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "bt",
+   "id": "bt_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "Long call (ATM) x2: bought C630 @ 26.60",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "bt",
+   "id": "bt_XOM_short_2026-09-25",
+   "sym": "XOM",
+   "dir": "short",
+   "action": "enter",
+   "detail": "Long put (ATM) x18: bought P162.5 @ 4.10",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_MU_long_2026-09-25",
+   "sym": "MU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 68.90 MU @ 1089 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 118.58 AMD @ 632.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_VZ_long_2026-09-25",
+   "sym": "VZ",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1593.03 VZ @ 47.09 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_AXP_long_2026-09-25",
+   "sym": "AXP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 246.03 AXP @ 304.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_DUK_long_2026-09-25",
+   "sym": "DUK",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 664.89 DUK @ 112.8 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_SOXX_long_2026-09-25",
+   "sym": "SOXX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 131.07 SOXX @ 572.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_KLAC_long_2026-09-25",
+   "sym": "KLAC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 397.35 KLAC @ 188.8 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_SCHW_long_2026-09-25",
+   "sym": "SCHW",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 750.15 SCHW @ 100 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_NFLX_short_2026-09-25",
+   "sym": "NFLX",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 512.67 NFLX @ 71.67 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_VYM_long_2026-09-25",
+   "sym": "VYM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 477.62 VYM @ 157.1 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_XLK/XLE_long_2026-09-25",
+   "sym": "XLK/XLE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 381.58 XLK @ 196.6, sold 1211.83 XLE @ 61.88 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_INTU_long_2026-09-25",
+   "sym": "INTU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 272.94 INTU @ 274.8 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "ens",
+   "id": "ens_BMY_long_2026-09-25",
+   "sym": "BMY",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 991.13 BMY @ 61.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_MU_long_2026-09-25",
+   "sym": "MU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 68.90 MU @ 1089 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 118.58 AMD @ 632.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_SOXX_long_2026-09-25",
+   "sym": "SOXX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 131.07 SOXX @ 572.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_VXX/VXZ_short_2026-09-25",
+   "sym": "VXX/VXZ",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 4278.38 VXX @ 17.53, bought 1658.19 VXZ @ 45.24 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_INTC_long_2026-09-25",
+   "sym": "INTC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 595.57 INTC @ 126 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_SCHW_long_2026-09-25",
+   "sym": "SCHW",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 750.15 SCHW @ 100 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_AXP_long_2026-09-25",
+   "sym": "AXP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 246.03 AXP @ 304.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_CRWD_long_2026-09-25",
+   "sym": "CRWD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 291.34 CRWD @ 257.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_DGRO_long_2026-09-25",
+   "sym": "DGRO",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 983.86 DGRO @ 76.25 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_JEPQ_long_2026-09-25",
+   "sym": "JEPQ",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1155.87 JEPQ @ 61.23 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_APH_long_2026-09-25",
+   "sym": "APH",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 635.01 APH @ 84.91 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_GOOGL_long_2026-09-25",
+   "sym": "GOOGL",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 183.99 GOOGL @ 344 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "storm50",
+   "id": "storm50_JPM_long_2026-09-25",
+   "sym": "JPM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 123.86 JPM @ 340.1 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_VXX/VXZ_short_2026-09-25",
+   "sym": "VXX/VXZ",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 4278.38 VXX @ 17.53, bought 1658.19 VXZ @ 45.24 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 118.58 AMD @ 632.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_AXP_long_2026-09-25",
+   "sym": "AXP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 246.03 AXP @ 304.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_BKNG_long_2026-09-25",
+   "sym": "BKNG",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 470.19 BKNG @ 159.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_CRWD_long_2026-09-25",
+   "sym": "CRWD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 291.34 CRWD @ 257.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_SCHW_long_2026-09-25",
+   "sym": "SCHW",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 750.15 SCHW @ 100 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_GDXJ/GLD_short_2026-09-25",
+   "sym": "GDXJ/GLD",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 627.14 GDXJ @ 119.6, bought 191.28 GLD @ 392.2 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stormbook",
+   "id": "stormbook_VZ_long_2026-09-25",
+   "sym": "VZ",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1593.03 VZ @ 47.09 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_PWR_long_2026-09-25",
+   "sym": "PWR",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 115.10 PWR @ 651.8 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_SLB_long_2026-09-25",
+   "sym": "SLB",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1455.46 SLB @ 51.54 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_TT_long_2026-09-25",
+   "sym": "TT",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 159.21 TT @ 447.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_FANG_long_2026-09-25",
+   "sym": "FANG",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 401.95 FANG @ 186.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_XLE_long_2026-09-25",
+   "sym": "XLE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1211.83 XLE @ 61.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_COP_long_2026-09-25",
+   "sym": "COP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 527.52 COP @ 127.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_COST_long_2026-09-25",
+   "sym": "COST",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 51.15 COST @ 914.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_XOM_long_2026-09-25",
+   "sym": "XOM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 319.10 XOM @ 160.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_BKR_long_2026-09-25",
+   "sym": "BKR",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1041.05 BKR @ 57.66 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_NOW_long_2026-09-25",
+   "sym": "NOW",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 418.66 NOW @ 139.2 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_IDXX_long_2026-09-25",
+   "sym": "IDXX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 72.53 IDXX @ 514 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_PH_long_2026-09-25",
+   "sym": "PH",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 35.95 PH @ 973.7 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "dt",
+   "id": "dt_HO=F_long_2026-09-25",
+   "sym": "HO=F",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 16504.19 HO=F @ 4.545 (IBKR print 09:51)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_WDC_long_2026-09-25",
+   "sym": "WDC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 164.12 WDC @ 457.1 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_MU_long_2026-09-25",
+   "sym": "MU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 68.90 MU @ 1089 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_STX_long_2026-09-25",
+   "sym": "STX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 81.78 STX @ 917.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_MRVL_long_2026-09-25",
+   "sym": "MRVL",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 286.35 MRVL @ 262 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_MPC_long_2026-09-25",
+   "sym": "MPC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 196.08 MPC @ 382.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_INTC_long_2026-09-25",
+   "sym": "INTC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 595.57 INTC @ 126 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_AMAT_long_2026-09-25",
+   "sym": "AMAT",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 155.47 AMAT @ 482.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 118.58 AMD @ 632.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_GEV_long_2026-09-25",
+   "sym": "GEV",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 78.45 GEV @ 956.2 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_PSX_long_2026-09-25",
+   "sym": "PSX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 298.90 PSX @ 251 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_CRWD_long_2026-09-25",
+   "sym": "CRWD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 291.34 CRWD @ 257.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_SOXX_long_2026-09-25",
+   "sym": "SOXX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 131.07 SOXX @ 572.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wk",
+   "id": "wk_LRCX_long_2026-09-25",
+   "sym": "LRCX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 240.74 LRCX @ 311.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_VXX/VXZ_short_2026-09-25",
+   "sym": "VXX/VXZ",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 4278.38 VXX @ 17.53, bought 1658.19 VXZ @ 45.24 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_XLK/XLE_long_2026-09-25",
+   "sym": "XLK/XLE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 271.40 XLK @ 196.6, sold 861.92 XLE @ 61.88 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_SMH/QQQE_long_2026-09-25",
+   "sym": "SMH/QQQE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 72.38 SMH @ 607.3, sold 363.09 QQQE @ 121 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_SPY/XLE_long_2026-09-25",
+   "sym": "SPY/XLE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 52.65 SPY @ 769.6, sold 654.57 XLE @ 61.88 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_FXI/SPY_short_2026-09-25",
+   "sym": "FXI/SPY",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 1133.70 FXI @ 33.97, bought 50.07 SPY @ 769.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_SMH/SPYV_long_2026-09-25",
+   "sym": "SMH/SPYV",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 57.65 SMH @ 607.3, sold 565.34 SPYV @ 61.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_SOXX/SPYV_long_2026-09-25",
+   "sym": "SOXX/SPYV",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 64.77 SOXX @ 572.3, sold 598.69 SPYV @ 61.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "wks",
+   "id": "wks_SPY/TLT_long_2026-09-25",
+   "sym": "SPY/TLT",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 45.49 SPY @ 769.6, sold 441.36 TLT @ 79.28 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_MU_long_2026-09-25",
+   "sym": "MU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 68.90 MU @ 1089 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 118.58 AMD @ 632.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_SOXX_long_2026-09-25",
+   "sym": "SOXX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 131.07 SOXX @ 572.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_INTC_long_2026-09-25",
+   "sym": "INTC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 595.57 INTC @ 126 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_JEPQ_long_2026-09-25",
+   "sym": "JEPQ",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1155.87 JEPQ @ 61.23 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_META_long_2026-09-25",
+   "sym": "META",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 51.43 META @ 756.2 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_UNH_long_2026-09-25",
+   "sym": "UNH",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 93.47 UNH @ 374.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "rc",
+   "id": "rc_CDNS_long_2026-09-25",
+   "sym": "CDNS",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 106.01 CDNS @ 330.2 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "outrev",
+   "id": "outrev_CRM_long_2026-09-25",
+   "sym": "CRM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 284.62 CRM @ 238.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "outrev",
+   "id": "outrev_DHR_long_2026-09-25",
+   "sym": "DHR",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 157.10 DHR @ 222.8 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "outrev",
+   "id": "outrev_XLK_long_2026-09-25",
+   "sym": "XLK",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 190.77 XLK @ 196.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "outrev",
+   "id": "outrev_NFLX_short_2026-09-25",
+   "sym": "NFLX",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 512.67 NFLX @ 71.67 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "outrev",
+   "id": "outrev_VUG_long_2026-09-25",
+   "sym": "VUG",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 385.17 VUG @ 90.89 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "outrev",
+   "id": "outrev_VGT_long_2026-09-25",
+   "sym": "VGT",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 278.59 VGT @ 126.4 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "outrev",
+   "id": "outrev_TMUS_long_2026-09-25",
+   "sym": "TMUS",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 213.45 TMUS @ 165.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "touch",
+   "id": "touch_LLY_long_2026-09-25",
+   "sym": "LLY",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 59.13 LLY @ 1178 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_MU_long_2026-09-25",
+   "sym": "MU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 68.90 MU @ 1089 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_AMD_long_2026-09-25",
+   "sym": "AMD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 118.58 AMD @ 632.6 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_SOXX_long_2026-09-25",
+   "sym": "SOXX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 131.07 SOXX @ 572.3 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_AXP_long_2026-09-25",
+   "sym": "AXP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 246.03 AXP @ 304.9 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_INTC_long_2026-09-25",
+   "sym": "INTC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 595.57 INTC @ 126 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_SCHW_long_2026-09-25",
+   "sym": "SCHW",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 750.15 SCHW @ 100 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_BKNG_long_2026-09-25",
+   "sym": "BKNG",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 470.19 BKNG @ 159.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_CRWD_long_2026-09-25",
+   "sym": "CRWD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 291.34 CRWD @ 257.5 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_VZ_long_2026-09-25",
+   "sym": "VZ",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1593.03 VZ @ 47.09 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_INTU_long_2026-09-25",
+   "sym": "INTU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 267.91 INTU @ 274.8 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_DHR_long_2026-09-25",
+   "sym": "DHR",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 157.10 DHR @ 222.8 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_NEE_long_2026-09-25",
+   "sym": "NEE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 968.21 NEE @ 75.53 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_VYM_long_2026-09-25",
+   "sym": "VYM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 477.62 VYM @ 157.1 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "board",
+   "id": "board_APH_long_2026-09-25",
+   "sym": "APH",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 635.01 APH @ 84.91 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "gap",
+   "id": "gap_RB=F_long_2026-09-25",
+   "sym": "RB=F",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 10829.21 RB=F @ 3.233 (IBKR print 09:51)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:01",
+   "book": "stretch",
+   "id": "stretch_GD_long_2026-09-25",
+   "sym": "GD",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 103.25 GD @ 339.1 (IBKR print 09:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:31",
+   "book": "bt",
+   "id": "bt_MU_long_2026-09-25",
+   "sym": "MU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "Bull call spread (16% wide) x1: bought C1090 @ 76.25, sold C1260 @ 24.65",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 10:31",
+   "book": "bt",
+   "id": "bt_COP_long_2026-09-25",
+   "sym": "COP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "Long call (ATM) x21: bought C128 @ 3.45",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "t15",
+   "id": "t15_XOM_long_2026-09-25",
+   "sym": "XOM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 316.61 XOM @ 161.6 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "t15",
+   "id": "t15_PSX_long_2026-09-25",
+   "sym": "PSX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 296.13 PSX @ 253.3 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "t15",
+   "id": "t15_OXY_short_2026-09-25",
+   "sym": "OXY",
+   "dir": "short",
+   "action": "enter",
+   "detail": "sold 610.82 OXY @ 57.29 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "stormbook",
+   "id": "stormbook_XLF_long_2026-09-25",
+   "sym": "XLF",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 1376.65 XLF @ 54.49 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "stormbook",
+   "id": "stormbook_VYM_long_2026-09-25",
+   "sym": "VYM",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 477.22 VYM @ 157.2 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "dt",
+   "id": "dt_MPC_long_2026-09-25",
+   "sym": "MPC",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 194.03 MPC @ 386.6 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "dt",
+   "id": "dt_INTU_long_2026-09-25",
+   "sym": "INTU",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 166.38 INTU @ 276.6 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "rc",
+   "id": "rc_CVX_long_2026-09-25",
+   "sym": "CVX",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 169.98 CVX @ 206 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 11:32",
+   "book": "outrev",
+   "id": "outrev_ORCL_long_2026-09-25",
+   "sym": "ORCL",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 253.18 ORCL @ 138.3 (IBKR print 11:16)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 12:01",
+   "book": "t15",
+   "id": "t15_COP_long_2026-09-25",
+   "sym": "COP",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 524.20 COP @ 128.4 (IBKR print 11:46)",
+   "pnl": null
+  },
+  {
+   "ts": "2026-09-25 12:01",
+   "book": "stormbook",
+   "id": "stormbook_NEE_long_2026-09-25",
+   "sym": "NEE",
+   "dir": "long",
+   "action": "enter",
+   "detail": "bought 906.70 NEE @ 75.54 (IBKR print 11:46)",
+   "pnl": null
   }
  ],
  "skips": {
   "t15": [
    "MBB: Kelly f -0.040 <= 0 (win 86% n112 med +0.74%)",
-   "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
    "AIRISK/SMH: no IBKR price for AIRISK",
-   "MRVL: no IBKR price for MRVL",
+   "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
    "SPY/TLT: Kelly f -2.838 <= 0 (win 56% n45 med +0.41%)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "AXP: no IBKR price for AXP",
-   "SPY/XLE: no IBKR price for SPY",
-   "AMD: no IBKR price for AMD",
-   "KDP: Kelly f -0.281 <= 0 (win 63% n19 med +1.59%)",
-   "CT=F: Kelly f -0.329 <= 0 (win 61% n31 med +1.48%)",
    "PSCE/IJR: Kelly f -0.052 <= 0 (win 59% n83 med +2.08%)",
-   "MU: no IBKR price for MU",
-   "HO=F: Kelly f -0.119 <= 0 (win 55% n109 med +2.09%)",
-   "BMY: no IBKR price for BMY"
+   "QCOM: Kelly f -0.111 <= 0 (win 67% n41 med +1.65%)"
   ],
   "bt": [
    "VLO: Short straddle (ATM) - neutral, naked short vol (not a directional trade)",
+   "MPC: Short put only works naked - as a bull put spread it has no edge",
+   "FANG: Short put only works naked - as a bull put spread it has no edge",
    "PSX: Short put only works naked - as a bull put spread it has no edge",
-   "OXY: Short call (naked) only works naked - as a bear call spread it has no edge",
-   "BMY: Short put only works naked - as a bull put spread it has no edge",
-   "AXP: growth 2.1 < 3",
-   "BND: growth 1.5 < 3",
-   "KDP: growth 0.8 < 3",
-   "JEPQ: growth 0.7 < 3",
-   "CRWD: growth 0.5 < 3",
-   "VYM: growth 0.4 < 3",
-   "AGG: growth 0.2 < 3",
-   "MBB: growth 0.2 < 3",
-   "MU: option chain not quoted - Long call (ATM)",
-   "MPC: option chain not quoted - Bull put spread (credit)",
-   "MRVL: option chain not quoted - Bull put spread (credit)",
-   "AMD: option chain not quoted - Long call (ATM)",
-   "XOM: option chain not quoted - Long put (ATM)"
+   "PWR: Short straddle (ATM) - neutral, naked short vol (not a directional trade)",
+   "XOM: Short put only works naked - as a bull put spread it has no edge",
+   "BKR: Short straddle (ATM) - neutral, naked short vol (not a directional trade)",
+   "XLE: Short put only works naked - as a bull put spread it has no edge",
+   "BND: growth 2.5 < 3",
+   "OXY: growth 2.4 < 3",
+   "MBB: growth 2.2 < 3",
+   "AGG: growth 2.0 < 3",
+   "BMY: growth 1.8 < 3",
+   "AXP: growth 1.3 < 3",
+   "VYM: growth 0.3 < 3",
+   "EMR: growth 0.0 < 3"
   ],
   "ens": [
-   "MU: no IBKR price for MU",
-   "AMD: no IBKR price for AMD",
    "MBB: Kelly f -0.040 <= 0 (win 86% n112 med +0.74%)",
    "BND: Kelly f -0.266 <= 0 (win 80% n116 med +0.75%)",
    "AGG: Kelly f -0.810 <= 0 (win 73% n119 med +0.62%)",
-   "VZ: no IBKR price for VZ",
    "LQD: Kelly f -0.201 <= 0 (win 75% n119 med +0.97%)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "AXP: no IBKR price for AXP",
-   "AIRISK/SMH: no IBKR price for AIRISK",
-   "DUK: no IBKR price for DUK",
+   "AIRISK/SMH: book full (gross 100% + 7.0% > 100%)",
    "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "SOXX: no IBKR price for SOXX",
-   "KLAC: no IBKR price for KLAC",
-   "SCHW: no IBKR price for SCHW",
-   "NFLX: no IBKR price for NFLX",
-   "VYM: no IBKR price for VYM",
-   "XLK/XLE: no IBKR price for XLK",
    "LQD: Kelly f -12.864 <= 0 (win 62% n101 med +0.09%)",
-   "SMH/SPYV: no IBKR price for SMH",
-   "INTU: no IBKR price for INTU",
-   "BMY: no IBKR price for BMY",
-   "ADP: no IBKR price for ADP",
+   "SMH/SPYV: book full (gross 100% + 15.0% > 100%)",
+   "ADP: book full (gross 100% + 7.5% > 100%)",
    "SPY/TLT: Kelly f -2.838 <= 0 (win 56% n45 med +0.41%)",
-   "PGR: no IBKR price for PGR"
+   "PGR: book full (gross 100% + 7.5% > 100%)"
   ],
   "storm50": [
-   "MU: no IBKR price for MU",
-   "AMD: no IBKR price for AMD",
-   "SOXX: no IBKR price for SOXX",
-   "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "VXX/VXZ: no IBKR price for VXX",
-   "INTC: no IBKR price for INTC",
-   "INTU: no IBKR price for INTU",
-   "AXP: no IBKR price for AXP",
-   "SCHW: no IBKR price for SCHW",
-   "BMY: no IBKR price for BMY",
-   "CRWD: no IBKR price for CRWD",
-   "XLK: no IBKR price for XLK",
-   "DGRO: no IBKR price for DGRO",
-   "JEPQ: no IBKR price for JEPQ",
-   "GOOGL: no IBKR price for GOOGL",
-   "XLF: no IBKR price for XLF",
-   "APH: no IBKR price for APH",
-   "KLAC: no IBKR price for KLAC",
-   "VYM: no IBKR price for VYM",
-   "PANW: no IBKR price for PANW",
+   "XLK: book full (gross 98% + 6.9% > 100%)",
+   "XLF: book full (gross 98% + 7.5% > 100%)",
+   "VYM: book full (gross 98% + 7.5% > 100%)",
+   "SCHD: book full (gross 98% + 7.5% > 100%)",
+   "GDXJ/GLD: book full (gross 98% + 15.0% > 100%)",
    "^SKEW/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "JPM: no IBKR price for JPM",
-   "RTX: no IBKR price for RTX",
-   "VUG: no IBKR price for VUG",
-   "USMV: no IBKR price for USMV",
+   "DHR: book full (gross 98% + 3.5% > 100%)",
    "Bond vol vs equity vol: not a tradeable symbol (index / synthetic basket)",
-   "BKNG: no IBKR price for BKNG",
-   "SMHEW/SPY: Kelly f -0.033 <= 0 (win 64% n67 med +1.88%)",
-   "VZ: no IBKR price for VZ",
-   "AAPL: no IBKR price for AAPL",
-   "DHR: no IBKR price for DHR",
-   "UNP: no IBKR price for UNP",
-   "SCHD: no IBKR price for SCHD",
-   "SPGI: no IBKR price for SPGI",
-   "AMZN: no IBKR price for AMZN",
-   "META: no IBKR price for META",
-   "C: Kelly f -0.072 <= 0 (win 60% n192 med +1.87%)",
-   "NEE: no IBKR price for NEE",
-   "NFLX: no IBKR price for NFLX",
-   "MS: Kelly f -0.049 <= 0 (win 57% n129 med +2.18%)",
-   "ADP: no IBKR price for ADP",
-   "SMH/SPYV: Kelly f -0.191 <= 0 (win 60% n45 med +1.73%)",
-   "ADBE: no IBKR price for ADBE",
-   "QQQ: Kelly f -0.016 <= 0 (win 66% n101 med +1.73%)",
-   "CRM: no IBKR price for CRM",
-   "VGT: no IBKR price for VGT",
-   "MA: no IBKR price for MA",
-   "PGR: no IBKR price for PGR",
-   "WFC: Kelly f -0.130 <= 0 (win 61% n122 med +1.70%)"
+   "IEMG: book full (gross 98% + 3.5% > 100%)",
+   "TJX: book full (gross 98% + 7.5% > 100%)",
+   "AAPL: book full (gross 98% + 7.4% > 100%)",
+   "UNP: book full (gross 98% + 6.5% > 100%)",
+   "INTU: book full (gross 98% + 7.4% > 100%)",
+   "VUG: book full (gross 98% + 3.5% > 100%)",
+   "RTX: book full (gross 98% + 4.2% > 100%)",
+   "AMZN: book full (gross 98% + 4.5% > 100%)",
+   "BKNG: book full (gross 98% + 7.5% > 100%)",
+   "MSFT: book full (gross 98% + 3.5% > 100%)",
+   "MS: Kelly f -0.026 <= 0 (win 58% n129 med +2.19%)",
+   "VZ: book full (gross 98% + 7.5% > 100%)",
+   "NEE: book full (gross 98% + 6.8% > 100%)",
+   "ADP: book full (gross 98% + 7.5% > 100%)",
+   "ADBE: book full (gross 98% + 6.9% > 100%)",
+   "CRM: book full (gross 98% + 6.8% > 100%)",
+   "VGT: book full (gross 98% + 3.5% > 100%)",
+   "MA: book full (gross 98% + 7.5% > 100%)",
+   "CVX: book full (gross 98% + 3.5% > 100%)",
+   "^NDX/^GSPC: not a tradeable symbol (index / synthetic basket)",
+   "XOM: book full (gross 98% + 3.5% > 100%)",
+   "ORCL: book full (gross 98% + 3.5% > 100%)",
+   "AVGO: book full (gross 98% + 7.5% > 100%)",
+   "SYK: book full (gross 98% + 7.0% > 100%)",
+   "XLE/TAN: book full (gross 98% + 9.9% > 100%)",
+   "US 10Y yield vs S&P 500: not a tradeable symbol (index / synthetic basket)",
+   "DUK: book full (gross 98% + 7.5% > 100%)",
+   "NFLX: book full (gross 98% + 3.7% > 100%)",
+   "CME: Kelly f -0.028 <= 0 (win 63% n142 med +1.83%)",
+   "VT: book full (gross 98% + 3.5% > 100%)",
+   "VEU: Kelly f -0.363 <= 0 (win 59% n90 med +1.38%)",
+   "COST: book full (gross 98% + 3.5% > 100%)",
+   "IXUS: Kelly f -0.129 <= 0 (win 67% n78 med +1.47%)",
+   "GLD vs GDX: not a tradeable symbol (index / synthetic basket)",
+   "WFC: Kelly f -0.130 <= 0 (win 61% n122 med +1.70%)",
+   "TMUS: book full (gross 98% + 3.5% > 100%)"
   ],
   "stormbook": [
-   "VXX/VXZ: no IBKR price for VXX",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "MU: no IBKR price for MU",
-   "AXP: no IBKR price for AXP",
-   "INTU: no IBKR price for INTU",
-   "BKNG: no IBKR price for BKNG",
-   "CRWD: no IBKR price for CRWD",
-   "XLF: no IBKR price for XLF",
-   "VZ: no IBKR price for VZ",
-   "BMY: no IBKR price for BMY"
+   "^SKEW/^VIX: not a tradeable symbol (index / synthetic basket)"
   ],
   "dt": [
-   "MU: no IBKR price for MU",
-   "MRVL: no IBKR price for MRVL",
-   "AMAT: no IBKR price for AMAT",
-   "INTC: no IBKR price for INTC",
-   "LRCX: no IBKR price for LRCX",
-   "KLAC: no IBKR price for KLAC",
-   "GEV: no IBKR price for GEV",
-   "SOXX: no IBKR price for SOXX",
-   "CDNS: no IBKR price for CDNS",
-   "ETN: no IBKR price for ETN",
-   "APH: no IBKR price for APH",
-   "KEYS: no IBKR price for KEYS",
-   "KDP: Kelly f -0.281 <= 0 (win 63% n19 med +1.59%)",
-   "META: Kelly f -0.068 <= 0 (win 60% n40 med +2.09%)",
-   "AMD: Kelly f -0.013 <= 0 (win 57% n419 med +2.25%)",
-   "ORCL: Kelly f -0.206 <= 0 (win 58% n299 med +1.64%)",
-   "GLW: Kelly f -0.357 <= 0 (win 56% n332 med +1.46%)",
-   "XOM: Kelly f -0.365 <= 0 (win 54% n323 med +1.54%)",
-   "INTU: Kelly f -0.937 <= 0 (win 56% n43 med +0.94%)",
-   "CT=F: Kelly f -0.329 <= 0 (win 61% n31 med +1.48%)",
-   "HG=F: Kelly f -0.901 <= 0 (win 63% n46 med +0.84%)",
-   "HO=F: Kelly f -0.682 <= 0 (win 55% n16 med +1.20%)",
+   "HUM: book full (gross 99% + 7.5% > 100%)",
+   "QCOM: Kelly f -0.111 <= 0 (win 67% n41 med +1.65%)",
+   "TJX: book full (gross 99% + 3.5% > 100%)",
+   "MELI: book full (gross 99% + 3.5% > 100%)",
+   "MNST: Kelly f -0.083 <= 0 (win 60% n300 med +1.81%)",
+   "ISRG: Kelly f -0.276 <= 0 (win 56% n366 med +1.60%)",
+   "A: Kelly f -0.737 <= 0 (win 55% n323 med +1.06%)",
+   "EOG: Kelly f -1.416 <= 0 (win 54% n384 med +0.71%)",
+   "PL=F: Kelly f -0.236 <= 0 (win 57% n60 med +1.72%)",
+   "ZL=F: Kelly f -0.969 <= 0 (win 57% n47 med +0.90%)",
    "LE=F: Kelly f -1.754 <= 0 (win 52% n23 med +0.65%)",
    "HE=F: Kelly f -2.912 <= 0 (win 54% n24 med +0.42%)"
   ],
   "wk": [
-   "WDC: no IBKR price for WDC",
-   "MU: no IBKR price for MU",
-   "STX: no IBKR price for STX",
-   "MRVL: no IBKR price for MRVL",
-   "MPC: no IBKR price for MPC",
-   "INTC: no IBKR price for INTC",
-   "AMAT: no IBKR price for AMAT",
-   "AMD: no IBKR price for AMD",
-   "GEV: no IBKR price for GEV",
-   "PSX: no IBKR price for PSX",
-   "CRWD: no IBKR price for CRWD",
-   "SOXX: no IBKR price for SOXX",
-   "LRCX: no IBKR price for LRCX",
-   "VLO: no IBKR price for VLO",
-   "COIN: no IBKR price for COIN",
-   "SMH: no IBKR price for SMH",
-   "DELL: no IBKR price for DELL",
-   "OXY: no IBKR price for OXY",
-   "AAPL: no IBKR price for AAPL",
-   "NVDA: no IBKR price for NVDA",
-   "URI: no IBKR price for URI",
-   "KLAC: no IBKR price for KLAC",
-   "INTU: no IBKR price for INTU",
-   "ADI: no IBKR price for ADI",
-   "ANET: no IBKR price for ANET",
-   "AMZN: no IBKR price for AMZN",
-   "TT: no IBKR price for TT",
-   "QQQM: no IBKR price for QQQM",
-   "JEPQ: no IBKR price for JEPQ",
-   "NDAQ: no IBKR price for NDAQ"
+   "VLO: book full (gross 98% + 7.5% > 100%)",
+   "COIN: book full (gross 98% + 5.4% > 100%)",
+   "SMH: book full (gross 98% + 7.5% > 100%)",
+   "DELL: book full (gross 98% + 7.5% > 100%)",
+   "OXY: book full (gross 98% + 3.5% > 100%)",
+   "AAPL: book full (gross 98% + 7.2% > 100%)",
+   "NVDA: book full (gross 98% + 4.6% > 100%)",
+   "URI: book full (gross 98% + 4.7% > 100%)",
+   "KLAC: book full (gross 98% + 3.5% > 100%)",
+   "INTU: book full (gross 98% + 7.5% > 100%)",
+   "ADI: book full (gross 98% + 3.5% > 100%)",
+   "ANET: book full (gross 98% + 3.7% > 100%)",
+   "AMZN: book full (gross 98% + 4.7% > 100%)",
+   "TT: book full (gross 98% + 4.2% > 100%)",
+   "QQQM: book full (gross 98% + 4.7% > 100%)",
+   "JEPQ: book full (gross 98% + 7.3% > 100%)",
+   "NDAQ: book full (gross 98% + 4.2% > 100%)"
   ],
   "wks": [
    "HO=F: Kelly f -0.080 <= 0 (win 55% n109 med +2.22%)",
@@ -222,56 +1412,38 @@
    "SB=F: Kelly f -1.477 <= 0 (win 57% n132 med +0.65%)",
    "ZL=F: Kelly f -1.636 <= 0 (win 53% n115 med +0.66%)",
    "HG=F: Kelly f -2.005 <= 0 (win 55% n123 med +0.54%)",
-   "VXX/VXZ: no IBKR price for VXX",
    "NQ=F/CL=F: no IBKR price for NQ=F",
-   "XLK/XLE: no IBKR price for XLK",
-   "SMH/QQQE: no IBKR price for SMH",
-   "SPY/XLE: no IBKR price for SPY",
    "BTC-USD/MSTR: no IBKR price for BTC-USD",
-   "FXI/SPY: no IBKR price for FXI",
-   "SMH/SPYV: no IBKR price for SMH",
    "ES=F/ZN=F: no IBKR price for ES=F",
-   "SOXX/SPYV: no IBKR price for SOXX",
    "MSTR/IBIT: Kelly f -0.041 <= 0 (win 58% n43 med +2.28%)",
    "MSTR/BTC-USD: Kelly f -0.016 <= 0 (win 52% n33 med +2.78%)",
-   "SPY/TLT: no IBKR price for SPY",
    "PSCE/IJR: Kelly f -0.052 <= 0 (win 59% n83 med +2.08%)"
   ],
   "rc": [
-   "MU: no IBKR price for MU",
-   "AMD: no IBKR price for AMD",
-   "SOXX: no IBKR price for SOXX",
-   "INTC: no IBKR price for INTC",
-   "JEPQ: no IBKR price for JEPQ",
-   "META: no IBKR price for META",
-   "UNH: no IBKR price for UNH",
-   "CDNS: no IBKR price for CDNS",
-   "AME: Kelly f -0.049 <= 0 (win 63% n375 med +1.69%)",
-   "CSCO: Kelly f -0.145 <= 0 (win 62% n331 med +1.54%)",
-   "AXP: Kelly f -0.135 <= 0 (win 59% n305 med +1.74%)",
-   "BMY: Kelly f -0.302 <= 0 (win 59% n328 med +1.41%)",
-   "BLK: Kelly f -0.233 <= 0 (win 58% n340 med +1.58%)",
-   "GRMN: Kelly f -0.430 <= 0 (win 57% n348 med +1.31%)",
-   "GOOG: Kelly f -0.389 <= 0 (win 56% n333 med +1.41%)",
-   "SNPS: Kelly f -0.581 <= 0 (win 56% n408 med +1.17%)",
-   "EMR: Kelly f -0.792 <= 0 (win 56% n303 med +0.99%)",
-   "KEYS: Kelly f -0.789 <= 0 (win 55% n301 med +1.02%)",
-   "PYPL: Kelly f -0.982 <= 0 (win 53% n244 med +0.94%)"
+   "ELV: Kelly f -0.156 <= 0 (win 58% n325 med +1.75%)",
+   "DHR: Kelly f -0.438 <= 0 (win 56% n338 med +1.34%)",
+   "CVS: Kelly f -0.691 <= 0 (win 56% n307 med +1.07%)",
+   "WAT: Kelly f -1.647 <= 0 (win 55% n349 med +0.62%)"
   ],
   "outrev": [
-   "CRM: no IBKR price for CRM",
+   "US 10Y yield vs S&P 500: not a tradeable symbol (index / synthetic basket)",
+   "GLD vs GDX: not a tradeable symbol (index / synthetic basket)",
+   "Gold vol vs equity vol: not a tradeable symbol (index / synthetic basket)",
+   "US big banks vs KRE (regionals): not a tradeable symbol (index / synthetic basket)",
    "Bond vol vs equity vol: not a tradeable symbol (index / synthetic basket)",
-   "DHR: no IBKR price for DHR",
-   "XLK: no IBKR price for XLK",
-   "VUG: no IBKR price for VUG",
-   "VGT: no IBKR price for VGT",
-   "TMUS: no IBKR price for TMUS",
    "SOXX vs SPYV: not a tradeable symbol (index / synthetic basket)",
+   "AMD: Kelly f -0.050 <= 0 (win 59% n27 med +2.28%)",
+   "Semis EW vs S&P: not a tradeable symbol (index / synthetic basket)",
+   "SCHW: Kelly f -0.014 <= 0 (win 62% n24 med +2.31%)",
+   "MCD: Kelly f -0.249 <= 0 (win 53% n33 med +1.89%)",
    "Vol-of-vol vs VIX: not a tradeable symbol (index / synthetic basket)",
    "AXP: Kelly f -0.400 <= 0 (win 56% n36 med +1.49%)",
    "PSCE vs IJR: not a tradeable symbol (index / synthetic basket)",
    "XLP vs SPY: not a tradeable symbol (index / synthetic basket)",
+   "KRE vs SPY: not a tradeable symbol (index / synthetic basket)",
    "WFC: Kelly f -0.288 <= 0 (win 54% n26 med +1.78%)",
+   "SPY vs XLE: not a tradeable symbol (index / synthetic basket)",
+   "KRE vs QQQ: not a tradeable symbol (index / synthetic basket)",
    "SMH vs IWD: not a tradeable symbol (index / synthetic basket)",
    "Semis vs Nasdaq EW: not a tradeable symbol (index / synthetic basket)",
    "SMH vs SPYV: not a tradeable symbol (index / synthetic basket)",
@@ -284,103 +1456,404 @@
    "Gold vs Dow: not a tradeable symbol (index / synthetic basket)",
    "High-beta vs Low-vol: not a tradeable symbol (index / synthetic basket)",
    "IBM: Kelly f -1.772 <= 0 (win 62% n45 med +0.54%)",
+   "MSTR vs IBIT: not a tradeable symbol (index / synthetic basket)",
    "QQQ vs IWV: not a tradeable symbol (index / synthetic basket)",
    "INTU: Kelly f -1.679 <= 0 (win 53% n32 med +0.66%)",
    "Nasdaq 100 vs S&P 500: not a tradeable symbol (index / synthetic basket)",
    "GDX vs GDXJ: not a tradeable symbol (index / synthetic basket)",
+   "QQQ vs SPY: not a tradeable symbol (index / synthetic basket)",
    "Value vs SPY: not a tradeable symbol (index / synthetic basket)",
    "COST: Kelly f -5.671 <= 0 (win 51% n35 med +0.24%)",
    "Bitcoin vs MSTR: not a tradeable symbol (index / synthetic basket)",
    "FXI vs SPY: not a tradeable symbol (index / synthetic basket)",
-   "MTUM vs S&P500 EW: not a tradeable symbol (index / synthetic basket)",
-   "IWF vs IWD: not a tradeable symbol (index / synthetic basket)",
-   "NFLX: no IBKR price for NFLX",
-   "AMD: Kelly f -0.050 <= 0 (win 59% n27 med +2.28%)",
-   "Semis EW vs S&P: not a tradeable symbol (index / synthetic basket)",
-   "SCHW: Kelly f -0.014 <= 0 (win 62% n24 med +2.31%)",
-   "MCD: Kelly f -0.249 <= 0 (win 53% n33 med +1.89%)",
-   "KRE vs SPY: not a tradeable symbol (index / synthetic basket)",
-   "SPY vs XLE: not a tradeable symbol (index / synthetic basket)",
-   "KRE vs QQQ: not a tradeable symbol (index / synthetic basket)",
-   "MSTR vs IBIT: not a tradeable symbol (index / synthetic basket)",
-   "QQQ vs SPY: not a tradeable symbol (index / synthetic basket)",
    "SPY vs XLF: not a tradeable symbol (index / synthetic basket)",
-   "VZ: Kelly f -15.776 <= 0 (win 52% n33 med +0.09%)"
+   "VZ: Kelly f -15.776 <= 0 (win 52% n33 med +0.09%)",
+   "MTUM vs S&P500 EW: not a tradeable symbol (index / synthetic basket)",
+   "IWF vs IWD: not a tradeable symbol (index / synthetic basket)"
   ],
   "touch": [
-   "APH: Kelly f -0.190 <= 0 (win 63% n83 med +1.52%)",
-   "V: Kelly f -0.934 <= 0 (win 57% n82 med +0.90%)",
-   "MO: Kelly f -1.229 <= 0 (win 54% n84 med +0.80%)",
-   "VZ: Kelly f -3.541 <= 0 (win 55% n77 med +0.34%)"
+   "VEU: Kelly f -0.363 <= 0 (win 59% n90 med +1.38%)",
+   "IXUS: Kelly f -0.441 <= 0 (win 59% n71 med +1.29%)"
   ],
   "hilo": [
-   "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
    "^MOVE/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "INTU: no IBKR price for INTU",
-   "META: no IBKR price for META",
-   "ORCL: Kelly f -0.189 <= 0 (win 59% n71 med +1.72%)",
-   "META/QQQ: Kelly f -1.758 <= 0 (win 54% n56 med +0.62%)"
+   "MSFT: Kelly f -0.001 <= 0 (win 62% n48 med +2.18%)",
+   "QCOM: Kelly f -0.940 <= 0 (win 57% n74 med +0.90%)"
   ],
   "board": [
-   "MU: no IBKR price for MU",
-   "AMD: no IBKR price for AMD",
-   "SOXX: no IBKR price for SOXX",
-   "^GVZ/^VIX: not a tradeable symbol (index / synthetic basket)",
-   "AXP: no IBKR price for AXP",
-   "INTU: no IBKR price for INTU",
-   "INTC: no IBKR price for INTC",
-   "VZ: no IBKR price for VZ",
-   "SCHW: no IBKR price for SCHW",
-   "BMY: no IBKR price for BMY",
-   "BKNG: no IBKR price for BKNG",
-   "CRWD: no IBKR price for CRWD",
-   "XLF: no IBKR price for XLF",
-   "XLK: no IBKR price for XLK",
-   "KLAC: no IBKR price for KLAC",
-   "NEE: no IBKR price for NEE",
-   "GOOGL: no IBKR price for GOOGL",
-   "DHR: no IBKR price for DHR",
-   "VYM: no IBKR price for VYM",
-   "ADP: no IBKR price for ADP",
-   "PANW: no IBKR price for PANW",
-   "ADBE: no IBKR price for ADBE",
-   "APH: no IBKR price for APH",
-   "MA: no IBKR price for MA",
-   "DGRO: no IBKR price for DGRO",
-   "PGR: no IBKR price for PGR",
-   "JPM: no IBKR price for JPM",
-   "SPGI: no IBKR price for SPGI",
-   "RTX: no IBKR price for RTX",
-   "SYK: no IBKR price for SYK",
-   "UNP: no IBKR price for UNP",
-   "DUK: no IBKR price for DUK",
-   "USMV: no IBKR price for USMV",
+   "XLF: book full (gross 99% + 7.5% > 100%)",
+   "ADP: book full (gross 99% + 7.5% > 100%)",
+   "ADBE: book full (gross 99% + 6.9% > 100%)",
+   "MA: book full (gross 99% + 7.5% > 100%)",
+   "SCHD: book full (gross 99% + 7.5% > 100%)",
+   "XLK: book full (gross 99% + 6.9% > 100%)",
+   "MSFT: book full (gross 99% + 3.5% > 100%)",
+   "UNP: book full (gross 99% + 6.5% > 100%)",
+   "SYK: book full (gross 99% + 7.0% > 100%)",
+   "DUK: book full (gross 99% + 7.5% > 100%)",
+   "QCOM: book full (gross 99% + 3.5% > 100%)",
+   "GOOGL: book full (gross 99% + 6.3% > 100%)",
+   "COST: book full (gross 99% + 3.5% > 100%)",
    "Bond vol vs equity vol: not a tradeable symbol (index / synthetic basket)",
-   "AMZN: no IBKR price for AMZN",
-   "MS: Kelly f -0.049 <= 0 (win 57% n129 med +2.18%)",
-   "AAPL: no IBKR price for AAPL",
-   "SCHD: no IBKR price for SCHD",
-   "TMUS: no IBKR price for TMUS",
-   "MCD: no IBKR price for MCD",
-   "JEPQ: no IBKR price for JEPQ",
-   "XLE/TAN: no IBKR price for XLE",
-   "CRM: no IBKR price for CRM",
-   "VUG: no IBKR price for VUG",
-   "UNH: no IBKR price for UNH",
-   "WFC: Kelly f -0.130 <= 0 (win 61% n122 med +1.70%)"
+   "AMZN: book full (gross 99% + 4.5% > 100%)",
+   "AAPL: book full (gross 99% + 7.4% > 100%)",
+   "TMUS: book full (gross 99% + 3.5% > 100%)",
+   "PGR: book full (gross 99% + 7.5% > 100%)",
+   "MCD: book full (gross 99% + 3.5% > 100%)",
+   "XLE/TAN: book full (gross 99% + 9.9% > 100%)",
+   "CRM: book full (gross 99% + 6.8% > 100%)",
+   "TJX: book full (gross 99% + 7.5% > 100%)",
+   "RTX: book full (gross 99% + 4.2% > 100%)",
+   "MS: Kelly f -0.026 <= 0 (win 58% n129 med +2.19%)",
+   "ORCL: book full (gross 99% + 3.5% > 100%)",
+   "LLY: book full (gross 99% + 3.5% > 100%)",
+   "VT: book full (gross 99% + 3.5% > 100%)",
+   "IEMG: book full (gross 99% + 3.5% > 100%)",
+   "KKR: book full (gross 99% + 3.5% > 100%)",
+   "VUG: book full (gross 99% + 3.5% > 100%)"
   ],
   "gap": [],
   "semi5": [],
   "revband": [],
-  "stretch": [
-   "GD: no IBKR price for GD"
-  ]
+  "stretch": []
  },
  "books": {
   "t15": {
    "name": "Testing 15",
    "color": "#f0b429",
-   "positions": [],
+   "positions": [
+    {
+     "id": "t15_MU_long_2026-09-25",
+     "sym": "MU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MU",
+       "side": 1,
+       "qty": 68.8952,
+       "mark": 1081.64,
+       "entry": 1088.8277219999998
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 78.0,
+     "n": 304,
+     "med": 17.51,
+     "kelly_f": 0.668,
+     "q": 0.075,
+     "why": "Completed reversal from the low clr 99 net +0.8% rng 3.5% rank #1 Aug-25 blend memory (regime 94%/+29.6% n16, all 59%)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMD",
+       "side": 1,
+       "qty": 118.5846,
+       "mark": 631.57,
+       "entry": 632.586492
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 311,
+     "med": 9.43,
+     "kelly_f": 0.529,
+     "q": 0.075,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_MRVL_long_2026-09-25",
+     "sym": "MRVL",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MRVL",
+       "side": 1,
+       "qty": 286.347,
+       "mark": 265.4,
+       "entry": 261.97238400000003
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 73.0,
+     "n": 340,
+     "med": 9.61,
+     "kelly_f": 0.607,
+     "q": 0.075,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_XLE_long_2026-09-25",
+     "sym": "XLE",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "XLE",
+       "side": 1,
+       "qty": 1211.8274,
+       "mark": 61.79,
+       "entry": 61.902378
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 70.0,
+     "n": 327,
+     "med": 2.68,
+     "kelly_f": 0.334,
+     "q": 0.075,
+     "why": "Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_AXP_long_2026-09-25",
+     "sym": "AXP",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AXP",
+       "side": 1,
+       "qty": 246.0307,
+       "mark": 309.05,
+       "entry": 304.900968
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 70.0,
+     "n": 127,
+     "med": 4.68,
+     "kelly_f": 0.454,
+     "q": 0.075,
+     "why": "Decile extreme -5.3% vs 21d bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_SPY/XLE_long_2026-09-25",
+     "sym": "SPY/XLE",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "SPY",
+       "side": 1,
+       "qty": 52.6521,
+       "mark": 771.61,
+       "entry": 769.5638819999999
+      },
+      {
+       "sym": "XLE",
+       "side": -1,
+       "qty": 654.566,
+       "mark": 61.79,
+       "entry": 61.877622
+      }
+     ],
+     "notional": 40511.09,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 60.0,
+     "n": 80,
+     "med": 3.07,
+     "kelly_f": 0.162,
+     "q": 0.0405,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_VYM_long_2026-09-25",
+     "sym": "VYM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VYM",
+       "side": 1,
+       "qty": 477.6157,
+       "mark": 157.61,
+       "entry": 157.061406
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 76.0,
+     "n": 127,
+     "med": 2.59,
+     "kelly_f": 0.39,
+     "q": 0.075,
+     "why": "Decile extreme -2.8% vs 21d bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_BMY_long_2026-09-25",
+     "sym": "BMY",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "BMY",
+       "side": 1,
+       "qty": 991.1302,
+       "mark": 61.92,
+       "entry": 61.602318000000004
+      }
+     ],
+     "notional": 61043.71,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 70,
+     "med": 2.95,
+     "kelly_f": 0.244,
+     "q": 0.061,
+     "why": "65d Touch -1.7% vs 65d",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_XOM_long_2026-09-25",
+     "sym": "XOM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "XOM",
+       "side": 1,
+       "qty": 316.6083,
+       "mark": 160.31,
+       "entry": 161.562306
+      }
+     ],
+     "notional": 51141.74,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 63.0,
+     "n": 310,
+     "med": 2.74,
+     "kelly_f": 0.205,
+     "q": 0.0511,
+     "why": "Hammer",
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_PSX_long_2026-09-25",
+     "sym": "PSX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "PSX",
+       "side": 1,
+       "qty": 296.1267,
+       "mark": 251.53,
+       "entry": 253.320654
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 15,
+     "due": "2026-10-16",
+     "win": 73.0,
+     "n": 300,
+     "med": 5.42,
+     "kelly_f": 0.553,
+     "q": 0.075,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_OXY_short_2026-09-25",
+     "sym": "OXY",
+     "dir": "short",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "OXY",
+       "side": -1,
+       "qty": 610.8202,
+       "mark": 56.8,
+       "entry": 57.28854
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 55.0,
+     "n": 303,
+     "med": 3.31,
+     "kelly_f": 0.135,
+     "q": 0.035,
+     "why": "Weekly Star",
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "t15_COP_long_2026-09-25",
+     "sym": "COP",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "COP",
+       "side": 1,
+       "qty": 524.1963,
+       "mark": 127.22,
+       "entry": 128.43568199999999
+      }
+     ],
+     "notional": 67312.05,
+     "entry_ts": "2026-09-25 12:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 67.0,
+     "n": 349,
+     "med": 2.63,
+     "kelly_f": 0.269,
+     "q": 0.0673,
+     "why": "Hammer",
+     "px_ts": "2026-09-25 11:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -394,13 +1867,260 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999881.59,
+     "open": 8,
+     "gross": 59.2
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 999435.93,
+     "open": 8,
+     "gross": 59.2
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999872.73,
+     "open": 8,
+     "gross": 59.2
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1000906.93,
+     "open": 11,
+     "gross": 75.5
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 999525.18,
+     "open": 12,
+     "gross": 82.1
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1000726.73,
+     "open": 12,
+     "gross": 82.1
     }
    ]
   },
   "bt": {
    "name": "Best Trades",
    "color": "#c792ea",
-   "positions": [],
+   "positions": [
+    {
+     "id": "bt_MPC_long_2026-09-25",
+     "sym": "MPC",
+     "dir": "long",
+     "kind": "option",
+     "und": "MPC",
+     "exp": "2026-10-16",
+     "struct": "Bull put spread (credit)",
+     "legs": [
+      {
+       "right": "P",
+       "strike": 390.0,
+       "side": -1,
+       "entry": 20.6,
+       "mark": 20.25,
+       "qty": 3
+      },
+      {
+       "right": "P",
+       "strike": 360.0,
+       "side": 1,
+       "entry": 9.5,
+       "mark": 7.55,
+       "qty": 3
+      }
+     ],
+     "risk": 5670.0,
+     "notional": 5670.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 15,
+     "due": "2026-10-16",
+     "win": 72.0,
+     "n": 332,
+     "med": 7.04,
+     "kelly_f": 0.69,
+     "q": 0.0075,
+     "why": "Bull put spread (credit) - Weekly Hammer",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "bt_MRVL_long_2026-09-25",
+     "sym": "MRVL",
+     "dir": "long",
+     "kind": "option",
+     "und": "MRVL",
+     "exp": "2026-10-23",
+     "struct": "Bull put spread (credit)",
+     "legs": [
+      {
+       "right": "P",
+       "strike": 255.0,
+       "side": -1,
+       "entry": 14.3,
+       "mark": 13.7,
+       "qty": 5
+      },
+      {
+       "right": "P",
+       "strike": 235.0,
+       "side": 1,
+       "entry": 7.3,
+       "mark": 6.65,
+       "qty": 5
+      }
+     ],
+     "risk": 6500.0,
+     "notional": 6500.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-23",
+     "win": 72.0,
+     "n": 427,
+     "med": 10.26,
+     "kelly_f": 0.59,
+     "q": 0.0075,
+     "why": "Bull put spread (credit) - Hammer",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "bt_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "option",
+     "und": "AMD",
+     "exp": "2026-10-09",
+     "struct": "Long call (ATM)",
+     "legs": [
+      {
+       "right": "C",
+       "strike": 630.0,
+       "side": 1,
+       "entry": 26.6,
+       "mark": 25.450000000000003,
+       "qty": 2
+      }
+     ],
+     "risk": 5320.0,
+     "notional": 5320.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 63.0,
+     "n": 419,
+     "med": 6.52,
+     "kelly_f": 0.31,
+     "q": 0.0075,
+     "why": "Long call (ATM) - Hammer",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "bt_XOM_short_2026-09-25",
+     "sym": "XOM",
+     "dir": "short",
+     "kind": "option",
+     "und": "XOM",
+     "exp": "2026-10-02",
+     "struct": "Long put (ATM)",
+     "legs": [
+      {
+       "right": "P",
+       "strike": 162.5,
+       "side": 1,
+       "entry": 4.1,
+       "mark": 3.725,
+       "qty": 18
+      }
+     ],
+     "risk": 7380.0,
+     "notional": 7380.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 5,
+     "due": "2026-10-02",
+     "win": 54.0,
+     "n": 323,
+     "med": 1.54,
+     "kelly_f": 0.28,
+     "q": 0.0075,
+     "why": "Long put (ATM) - Star",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "bt_MU_long_2026-09-25",
+     "sym": "MU",
+     "dir": "long",
+     "kind": "option",
+     "und": "MU",
+     "exp": "2026-10-23",
+     "struct": "Bull call spread (16% wide)",
+     "legs": [
+      {
+       "right": "C",
+       "strike": 1090.0,
+       "side": 1,
+       "entry": 76.25,
+       "mark": 68.775,
+       "qty": 1
+      },
+      {
+       "right": "C",
+       "strike": 1260.0,
+       "side": -1,
+       "entry": 24.65,
+       "mark": 22.125,
+       "qty": 1
+      }
+     ],
+     "risk": 5160.0,
+     "notional": 5160.0,
+     "entry_ts": "2026-09-25 10:31",
+     "h": 21,
+     "due": "2026-10-23",
+     "win": 78.0,
+     "n": 304,
+     "med": 17.51,
+     "kelly_f": 0.53,
+     "q": 0.0075,
+     "why": "Bull call spread (16% wide) - Completed reversal from the low clr 99 net +0.8% rng 3.5% rank #1 Aug-25 blend memory (regime 94%/+29.6% n16, all 59%)",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "bt_COP_long_2026-09-25",
+     "sym": "COP",
+     "dir": "long",
+     "kind": "option",
+     "und": "COP",
+     "exp": "2026-10-09",
+     "struct": "Long call (ATM)",
+     "legs": [
+      {
+       "right": "C",
+       "strike": 128.0,
+       "side": 1,
+       "entry": 3.45,
+       "mark": 3.035,
+       "qty": 21
+      }
+     ],
+     "risk": 7245.0,
+     "notional": 7245.0,
+     "entry_ts": "2026-09-25 10:31",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 67.0,
+     "n": 349,
+     "med": 2.63,
+     "kelly_f": 0.21,
+     "q": 0.0075,
+     "why": "Long call (ATM) - Hammer",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -414,13 +2134,408 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 998070.0,
+     "open": 4,
+     "gross": 2.5
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 996917.5,
+     "open": 6,
+     "gross": 3.7
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 996670.0,
+     "open": 6,
+     "gross": 3.7
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 996895.5,
+     "open": 6,
+     "gross": 3.7
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 995933.5,
+     "open": 6,
+     "gross": 3.7
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 997223.5,
+     "open": 6,
+     "gross": 3.7
     }
    ]
   },
   "ens": {
    "name": "Ensemble 25",
    "color": "#2fd4c4",
-   "positions": [],
+   "positions": [
+    {
+     "id": "ens_MU_long_2026-09-25",
+     "sym": "MU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MU",
+       "side": 1,
+       "qty": 68.8952,
+       "mark": 1081.64,
+       "entry": 1088.8277219999998
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 80.0,
+     "n": 304,
+     "med": 19.18,
+     "kelly_f": 0.694,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +0.8% \u00b7 rng 3.5% \u00b7 rank #1 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMD",
+       "side": 1,
+       "qty": 118.5846,
+       "mark": 631.57,
+       "entry": 632.586492
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 302,
+     "med": 12.82,
+     "kelly_f": 0.579,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +2.4% \u00b7 rng 5.1% \u00b7 rank #2 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_VZ_long_2026-09-25",
+     "sym": "VZ",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VZ",
+       "side": 1,
+       "qty": 1593.0331,
+       "mark": 47.02,
+       "entry": 47.089416
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 70.0,
+     "n": 130,
+     "med": 2.9,
+     "kelly_f": 0.324,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -4.3% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_AXP_long_2026-09-25",
+     "sym": "AXP",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AXP",
+       "side": 1,
+       "qty": 246.0307,
+       "mark": 309.05,
+       "entry": 304.900968
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 70.0,
+     "n": 127,
+     "med": 4.68,
+     "kelly_f": 0.454,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -5.3% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_DUK_long_2026-09-25",
+     "sym": "DUK",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "DUK",
+       "side": 1,
+       "qty": 664.8936,
+       "mark": 112.87,
+       "entry": 112.82256
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 82.0,
+     "n": 28,
+     "med": 3.56,
+     "kelly_f": 0.39,
+     "q": 0.075,
+     "why": "Stretch Z-extreme \u00b7 Z -2.4",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_SOXX_long_2026-09-25",
+     "sym": "SOXX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SOXX",
+       "side": 1,
+       "qty": 131.0662,
+       "mark": 574.99,
+       "entry": 572.3444460000001
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 79.0,
+     "n": 353,
+     "med": 8.57,
+     "kelly_f": 0.685,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +0.1% \u00b7 rng 2.4% \u00b7 rank #3 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_KLAC_long_2026-09-25",
+     "sym": "KLAC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "KLAC",
+       "side": 1,
+       "qty": 397.351,
+       "mark": 188.18,
+       "entry": 188.78775
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 79.0,
+     "n": 192,
+     "med": 4.81,
+     "kelly_f": 0.605,
+     "q": 0.075,
+     "why": "Fresh 21d cross \u00b7 crossed 2d ago",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_SCHW_long_2026-09-25",
+     "sym": "SCHW",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SCHW",
+       "side": 1,
+       "qty": 750.15,
+       "mark": 99.31,
+       "entry": 99.999996
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 128,
+     "med": 3.45,
+     "kelly_f": 0.347,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -6.6% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_NFLX_short_2026-09-25",
+     "sym": "NFLX",
+     "dir": "short",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "NFLX",
+       "side": -1,
+       "qty": 512.6736,
+       "mark": 71.22,
+       "entry": 71.665664
+      }
+     ],
+     "notional": 36748.44,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 61.0,
+     "n": 29,
+     "med": 3.21,
+     "kelly_f": 0.147,
+     "q": 0.0367,
+     "why": "Bearish outside-reversal week (0.8w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_VYM_long_2026-09-25",
+     "sym": "VYM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VYM",
+       "side": 1,
+       "qty": 477.6157,
+       "mark": 157.61,
+       "entry": 157.061406
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 76.0,
+     "n": 127,
+     "med": 2.59,
+     "kelly_f": 0.39,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -2.8% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_XLK/XLE_long_2026-09-25",
+     "sym": "XLK/XLE",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "XLK",
+       "side": 1,
+       "qty": 381.5823,
+       "mark": 196.84,
+       "entry": 196.58931
+      },
+      {
+       "sym": "XLE",
+       "side": -1,
+       "qty": 1211.8274,
+       "mark": 61.79,
+       "entry": 61.877622
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 70.0,
+     "n": 80,
+     "med": 3.99,
+     "kelly_f": 0.391,
+     "q": 0.075,
+     "why": "+11.8% / 5d \u00b7 +2.5\u03c3",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_INTU_long_2026-09-25",
+     "sym": "INTU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "INTU",
+       "side": 1,
+       "qty": 272.9357,
+       "mark": 275.96,
+       "entry": 274.844958
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 72.0,
+     "n": 40,
+     "med": 5.64,
+     "kelly_f": 0.441,
+     "q": 0.075,
+     "why": "-12.9% / 5d \u00b7 -2.1\u03c3",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "ens_BMY_long_2026-09-25",
+     "sym": "BMY",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "BMY",
+       "side": 1,
+       "qty": 991.1302,
+       "mark": 61.92,
+       "entry": 61.602318000000004
+      }
+     ],
+     "notional": 61043.71,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 70,
+     "med": 2.95,
+     "kelly_f": 0.244,
+     "q": 0.061,
+     "why": "65d Touch \u00b7 -1.7% vs 65d",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -434,13 +2549,408 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999800.44,
+     "open": 13,
+     "gross": 99.8
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 999091.48,
+     "open": 13,
+     "gross": 99.7
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999452.69,
+     "open": 13,
+     "gross": 99.7
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 999539.79,
+     "open": 13,
+     "gross": 99.8
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 996612.8,
+     "open": 13,
+     "gross": 99.5
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1001225.2,
+     "open": 13,
+     "gross": 99.9
     }
    ]
   },
   "storm50": {
    "name": "STORM 50",
    "color": "#ff9e64",
-   "positions": [],
+   "positions": [
+    {
+     "id": "storm50_MU_long_2026-09-25",
+     "sym": "MU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MU",
+       "side": 1,
+       "qty": 68.8952,
+       "mark": 1081.64,
+       "entry": 1088.8277219999998
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 81.0,
+     "n": 305,
+     "med": 19.53,
+     "kelly_f": 0.706,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +0.8% \u00b7 rng 3.5% \u00b7 rank #1 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMD",
+       "side": 1,
+       "qty": 118.5846,
+       "mark": 631.57,
+       "entry": 632.586492
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 302,
+     "med": 12.82,
+     "kelly_f": 0.579,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +2.4% \u00b7 rng 5.1% \u00b7 rank #2 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_SOXX_long_2026-09-25",
+     "sym": "SOXX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SOXX",
+       "side": 1,
+       "qty": 131.0662,
+       "mark": 574.99,
+       "entry": 572.3444460000001
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 79.0,
+     "n": 353,
+     "med": 8.57,
+     "kelly_f": 0.685,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +0.1% \u00b7 rng 2.4% \u00b7 rank #3 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_VXX/VXZ_short_2026-09-25",
+     "sym": "VXX/VXZ",
+     "dir": "short",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "VXX",
+       "side": -1,
+       "qty": 4278.3799,
+       "mark": 17.37,
+       "entry": 17.526494000000003
+      },
+      {
+       "sym": "VXZ",
+       "side": 1,
+       "qty": 1658.1915,
+       "mark": 45.67,
+       "entry": 45.239045999999995
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 77.0,
+     "n": 56,
+     "med": 7.75,
+     "kelly_f": 0.565,
+     "q": 0.075,
+     "why": "21d Alignment cross \u00b7 crossed 5d ago",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_INTC_long_2026-09-25",
+     "sym": "INTC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "INTC",
+       "side": 1,
+       "qty": 595.569,
+       "mark": 124.42,
+       "entry": 125.955186
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 356,
+     "med": 7.42,
+     "kelly_f": 0.521,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +3.9% \u00b7 rng 6.4% \u00b7 rank #4 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_SCHW_long_2026-09-25",
+     "sym": "SCHW",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SCHW",
+       "side": 1,
+       "qty": 750.15,
+       "mark": 99.31,
+       "entry": 99.999996
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 128,
+     "med": 3.45,
+     "kelly_f": 0.347,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -6.6% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_AXP_long_2026-09-25",
+     "sym": "AXP",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AXP",
+       "side": 1,
+       "qty": 246.0307,
+       "mark": 309.05,
+       "entry": 304.900968
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 126,
+     "med": 4.76,
+     "kelly_f": 0.471,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -4.9% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_CRWD_long_2026-09-25",
+     "sym": "CRWD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "CRWD",
+       "side": 1,
+       "qty": 291.3413,
+       "mark": 255.4,
+       "entry": 257.481486
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 58,
+     "med": 5.59,
+     "kelly_f": 0.382,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 +14.3% vs 21d \u00b7 top 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_DGRO_long_2026-09-25",
+     "sym": "DGRO",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "DGRO",
+       "side": 1,
+       "qty": 983.8646,
+       "mark": 76.47,
+       "entry": 76.24524600000001
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 74.0,
+     "n": 93,
+     "med": 3.11,
+     "kelly_f": 0.389,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -2.2% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_JEPQ_long_2026-09-25",
+     "sym": "JEPQ",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "JEPQ",
+       "side": 1,
+       "qty": 1155.8731,
+       "mark": 61.24,
+       "entry": 61.232243999999994
+      }
+     ],
+     "notional": 70762.55,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 73.0,
+     "n": 103,
+     "med": 2.35,
+     "kelly_f": 0.283,
+     "q": 0.0708,
+     "why": "Completed reversal from the low \u00b7 clr 93 \u00b7 net +0.0% \u00b7 rng 0.5% \u00b7 rank #5",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_APH_long_2026-09-25",
+     "sym": "APH",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "APH",
+       "side": 1,
+       "qty": 635.0142,
+       "mark": 84.54,
+       "entry": 84.906978
+      }
+     ],
+     "notional": 53906.35,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 99,
+     "med": 2.94,
+     "kelly_f": 0.216,
+     "q": 0.0539,
+     "why": "21d Alignment cross \u00b7 crossed 3d ago",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_GOOGL_long_2026-09-25",
+     "sym": "GOOGL",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "GOOGL",
+       "side": 1,
+       "qty": 183.9937,
+       "mark": 345.29,
+       "entry": 343.978782
+      }
+     ],
+     "notional": 63277.26,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 63.0,
+     "n": 193,
+     "med": 3.19,
+     "kelly_f": 0.253,
+     "q": 0.0633,
+     "why": "Fresh 21d cross \u00b7 crossed 0d ago",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "storm50_JPM_long_2026-09-25",
+     "sym": "JPM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "JPM",
+       "side": 1,
+       "qty": 123.8615,
+       "mark": 342.66,
+       "entry": 340.148016
+      }
+     ],
+     "notional": 42122.8,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 65.0,
+     "n": 62,
+     "med": 2.69,
+     "kelly_f": 0.168,
+     "q": 0.0421,
+     "why": "-3.8% / 3d \u00b7 -2.0\u03c3",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -454,13 +2964,383 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999803.99,
+     "open": 13,
+     "gross": 98.0
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 995770.01,
+     "open": 13,
+     "gross": 97.7
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 996812.22,
+     "open": 13,
+     "gross": 97.8
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 997902.84,
+     "open": 13,
+     "gross": 97.9
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 995121.81,
+     "open": 13,
+     "gross": 97.6
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1000647.05,
+     "open": 13,
+     "gross": 98.0
     }
    ]
   },
   "stormbook": {
    "name": "STORM Book",
    "color": "#ffb86c",
-   "positions": [],
+   "positions": [
+    {
+     "id": "stormbook_VXX/VXZ_short_2026-09-25",
+     "sym": "VXX/VXZ",
+     "dir": "short",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "VXX",
+       "side": -1,
+       "qty": 4278.3799,
+       "mark": 17.37,
+       "entry": 17.526494000000003
+      },
+      {
+       "sym": "VXZ",
+       "side": 1,
+       "qty": 1658.1915,
+       "mark": 45.67,
+       "entry": 45.239045999999995
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 77.0,
+     "n": 56,
+     "med": 7.75,
+     "kelly_f": 0.565,
+     "q": 0.075,
+     "why": "STORM book #1",
+     "stop_px": 0.4434,
+     "tgt_px": 0.3541,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMD",
+       "side": 1,
+       "qty": 118.5846,
+       "mark": 631.57,
+       "entry": 632.586492
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 63.0,
+     "n": 43,
+     "med": 6.07,
+     "kelly_f": 0.376,
+     "q": 0.075,
+     "why": "STORM book #3",
+     "stop_px": 555.4193,
+     "tgt_px": 670.5364,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_AXP_long_2026-09-25",
+     "sym": "AXP",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AXP",
+       "side": 1,
+       "qty": 246.0307,
+       "mark": 309.05,
+       "entry": 304.900968
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 126,
+     "med": 4.76,
+     "kelly_f": 0.471,
+     "q": 0.075,
+     "why": "STORM book #4",
+     "stop_px": 275.0321,
+     "tgt_px": 318.439,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_BKNG_long_2026-09-25",
+     "sym": "BKNG",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "BKNG",
+       "side": 1,
+       "qty": 470.19,
+       "mark": 163.14,
+       "entry": 159.541902
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 69.0,
+     "n": 123,
+     "med": 3.83,
+     "kelly_f": 0.39,
+     "q": 0.075,
+     "why": "STORM book #5",
+     "stop_px": 146.0819,
+     "tgt_px": 164.2591,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_CRWD_long_2026-09-25",
+     "sym": "CRWD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "CRWD",
+       "side": 1,
+       "qty": 291.3413,
+       "mark": 255.4,
+       "entry": 257.481486
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 58,
+     "med": 5.59,
+     "kelly_f": 0.382,
+     "q": 0.075,
+     "why": "STORM book #6",
+     "stop_px": 230.559,
+     "tgt_px": 274.0905,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_SCHW_long_2026-09-25",
+     "sym": "SCHW",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SCHW",
+       "side": 1,
+       "qty": 750.15,
+       "mark": 99.31,
+       "entry": 99.999996
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 128,
+     "med": 3.45,
+     "kelly_f": 0.347,
+     "q": 0.075,
+     "why": "STORM book #7",
+     "stop_px": 92.6997,
+     "tgt_px": 103.0052,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_GDXJ/GLD_short_2026-09-25",
+     "sym": "GDXJ/GLD",
+     "dir": "short",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "GDXJ",
+       "side": -1,
+       "qty": 627.1427,
+       "mark": 121.05,
+       "entry": 119.56608200000001
+      },
+      {
+       "sym": "GLD",
+       "side": 1,
+       "qty": 191.2826,
+       "mark": 393.26,
+       "entry": 392.168418
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 56,
+     "med": 3.82,
+     "kelly_f": 0.33,
+     "q": 0.075,
+     "why": "STORM book #8",
+     "stop_px": 0.3293,
+     "tgt_px": 0.2942,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_VZ_long_2026-09-25",
+     "sym": "VZ",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VZ",
+       "side": 1,
+       "qty": 1593.0331,
+       "mark": 47.02,
+       "entry": 47.089416
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 70.0,
+     "n": 130,
+     "med": 2.9,
+     "kelly_f": 0.324,
+     "q": 0.075,
+     "why": "STORM book #9",
+     "stop_px": 44.387,
+     "tgt_px": 48.4865,
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_XLF_long_2026-09-25",
+     "sym": "XLF",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "XLF",
+       "side": 1,
+       "qty": 1376.652,
+       "mark": 54.8,
+       "entry": 54.49089599999999
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 69.0,
+     "n": 130,
+     "med": 3.53,
+     "kelly_f": 0.37,
+     "q": 0.075,
+     "why": "STORM book #5",
+     "stop_px": 50.7243,
+     "tgt_px": 56.5041,
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_VYM_long_2026-09-25",
+     "sym": "VYM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VYM",
+       "side": 1,
+       "qty": 477.2207,
+       "mark": 157.61,
+       "entry": 157.191432
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 77.0,
+     "n": 126,
+     "med": 2.63,
+     "kelly_f": 0.412,
+     "q": 0.075,
+     "why": "STORM book #8",
+     "stop_px": 148.7228,
+     "tgt_px": 161.1086,
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "stormbook_NEE_long_2026-09-25",
+     "sym": "NEE",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "NEE",
+       "side": 1,
+       "qty": 906.7015,
+       "mark": 75.91,
+       "entry": 75.53510399999999
+      }
+     ],
+     "notional": 68474.1,
+     "entry_ts": "2026-09-25 12:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 126,
+     "med": 2.92,
+     "kelly_f": 0.274,
+     "q": 0.0685,
+     "why": "STORM book #10",
+     "stop_px": 71.2744,
+     "tgt_px": 77.9053,
+     "px_ts": "2026-09-25 11:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -474,6 +3354,42 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999850.0,
+     "open": 8,
+     "gross": 75.0
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 999626.62,
+     "open": 8,
+     "gross": 75.1
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 1000086.96,
+     "open": 8,
+     "gross": 75.2
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1000542.0,
+     "open": 10,
+     "gross": 90.2
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 999584.85,
+     "open": 11,
+     "gross": 96.9
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1002984.95,
+     "open": 11,
+     "gross": 97.2
     }
    ]
   },
@@ -491,7 +3407,7 @@
        "sym": "CL=F",
        "side": 1,
        "qty": 741.7031,
-       "mark": 92.8,
+       "mark": 92.05,
        "entry": 92.488494
       }
      ],
@@ -505,7 +3421,412 @@
      "kelly_f": 0.274,
      "q": 0.0686,
      "why": "\ud83d\udd28 Hammer",
-     "marked": "2026-09-25 09:32"
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_PWR_long_2026-09-25",
+     "sym": "PWR",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "PWR",
+       "side": 1,
+       "qty": 115.0978,
+       "mark": 651.83,
+       "entry": 651.750324
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 70.0,
+     "n": 37,
+     "med": 4.28,
+     "kelly_f": 0.353,
+     "q": 0.075,
+     "why": "\ud83d\ude80 Open & Go",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_SLB_long_2026-09-25",
+     "sym": "SLB",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SLB",
+       "side": 1,
+       "qty": 1455.4628,
+       "mark": 51.7,
+       "entry": 51.540306
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 394,
+     "med": 4.64,
+     "kelly_f": 0.44,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_TT_long_2026-09-25",
+     "sym": "TT",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "TT",
+       "side": 1,
+       "qty": 159.2108,
+       "mark": 454.65,
+       "entry": 447.60950399999996
+      }
+     ],
+     "notional": 71250.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 72.0,
+     "n": 25,
+     "med": 3.6,
+     "kelly_f": 0.285,
+     "q": 0.0712,
+     "why": "\ud83d\ude80 Open & Go",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_FANG_long_2026-09-25",
+     "sym": "FANG",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "FANG",
+       "side": 1,
+       "qty": 401.9508,
+       "mark": 186.19,
+       "entry": 186.627318
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 69.0,
+     "n": 423,
+     "med": 3.36,
+     "kelly_f": 0.393,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_XLE_long_2026-09-25",
+     "sym": "XLE",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "XLE",
+       "side": 1,
+       "qty": 1211.8274,
+       "mark": 61.79,
+       "entry": 61.902378
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 70.0,
+     "n": 327,
+     "med": 2.68,
+     "kelly_f": 0.334,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_COP_long_2026-09-25",
+     "sym": "COP",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "COP",
+       "side": 1,
+       "qty": 527.5239,
+       "mark": 127.22,
+       "entry": 127.62552
+      }
+     ],
+     "notional": 67312.05,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 67.0,
+     "n": 349,
+     "med": 2.63,
+     "kelly_f": 0.269,
+     "q": 0.0673,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_COST_long_2026-09-25",
+     "sym": "COST",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "COST",
+       "side": 1,
+       "qty": 51.1469,
+       "mark": 919.82,
+       "entry": 914.902944
+      }
+     ],
+     "notional": 46785.1,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 65.0,
+     "n": 232,
+     "med": 2.44,
+     "kelly_f": 0.187,
+     "q": 0.0468,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_XOM_long_2026-09-25",
+     "sym": "XOM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "XOM",
+       "side": 1,
+       "qty": 319.0974,
+       "mark": 160.31,
+       "entry": 160.302054
+      }
+     ],
+     "notional": 51141.74,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 63.0,
+     "n": 310,
+     "med": 2.74,
+     "kelly_f": 0.205,
+     "q": 0.0511,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_BKR_long_2026-09-25",
+     "sym": "BKR",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "BKR",
+       "side": 1,
+       "qty": 1041.0541,
+       "mark": 57.69,
+       "entry": 57.66153
+      }
+     ],
+     "notional": 60016.77,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 60.0,
+     "n": 440,
+     "med": 3.43,
+     "kelly_f": 0.24,
+     "q": 0.06,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_NOW_long_2026-09-25",
+     "sym": "NOW",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "NOW",
+       "side": 1,
+       "qty": 418.6589,
+       "mark": 136.63,
+       "entry": 139.17783
+      }
+     ],
+     "notional": 58256.38,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 61.0,
+     "n": 401,
+     "med": 3.21,
+     "kelly_f": 0.233,
+     "q": 0.0583,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_IDXX_long_2026-09-25",
+     "sym": "IDXX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "IDXX",
+       "side": 1,
+       "qty": 72.528,
+       "mark": 518.34,
+       "entry": 513.982776
+      }
+     ],
+     "notional": 37270.67,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 61.0,
+     "n": 386,
+     "med": 2.62,
+     "kelly_f": 0.149,
+     "q": 0.0373,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_PH_long_2026-09-25",
+     "sym": "PH",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "PH",
+       "side": 1,
+       "qty": 35.9524,
+       "mark": 978.95,
+       "entry": 973.704702
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 62.0,
+     "n": 352,
+     "med": 2.13,
+     "kelly_f": 0.066,
+     "q": 0.035,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_HO=F_long_2026-09-25",
+     "sym": "HO=F",
+     "dir": "long",
+     "kind": "future",
+     "legs": [
+      {
+       "sym": "HO=F",
+       "side": 1,
+       "qty": 16504.1921,
+       "mark": 4.4127,
+       "entry": 4.54520886
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 69.0,
+     "n": 56,
+     "med": 7.99,
+     "kelly_f": 0.493,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 09:51",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_MPC_long_2026-09-25",
+     "sym": "MPC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MPC",
+       "side": 1,
+       "qty": 194.0341,
+       "mark": 385.07,
+       "entry": 386.60730599999994
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 80.0,
+     "n": 378,
+     "med": 9.51,
+     "kelly_f": 0.699,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "dt_INTU_long_2026-09-25",
+     "sym": "INTU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "INTU",
+       "side": 1,
+       "qty": 166.3828,
+       "mark": 275.96,
+       "entry": 276.625314
+      }
+     ],
+     "notional": 46016.5,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 63.0,
+     "n": 379,
+     "med": 2.59,
+     "kelly_f": 0.184,
+     "q": 0.046,
+     "why": "\ud83d\udd28 Hammer",
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
     }
    ],
    "closed": [],
@@ -521,13 +3842,401 @@
      "equity": 1000231.04,
      "open": 1,
      "gross": 6.9
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 1000463.74,
+     "open": 14,
+     "gross": 87.1
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 1001185.08,
+     "open": 14,
+     "gross": 87.2
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 1001444.56,
+     "open": 14,
+     "gross": 87.2
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1001494.89,
+     "open": 16,
+     "gross": 99.3
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 1001867.06,
+     "open": 16,
+     "gross": 99.4
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 997637.06,
+     "open": 16,
+     "gross": 98.9
     }
    ]
   },
   "wk": {
    "name": "Weekly Ideas",
    "color": "#a371f7",
-   "positions": [],
+   "positions": [
+    {
+     "id": "wk_WDC_long_2026-09-25",
+     "sym": "WDC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "WDC",
+       "side": 1,
+       "qty": 164.1246,
+       "mark": 454.21,
+       "entry": 457.061394
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 77.0,
+     "n": 333,
+     "med": 15.75,
+     "kelly_f": 0.658,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_MU_long_2026-09-25",
+     "sym": "MU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MU",
+       "side": 1,
+       "qty": 68.8952,
+       "mark": 1081.64,
+       "entry": 1088.8277219999998
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 15,
+     "due": "2026-10-16",
+     "win": 74.0,
+     "n": 102,
+     "med": 12.52,
+     "kelly_f": 0.578,
+     "q": 0.075,
+     "why": "\u21a9 4%/10% Reversal",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_STX_long_2026-09-25",
+     "sym": "STX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "STX",
+       "side": 1,
+       "qty": 81.7751,
+       "mark": 916.98,
+       "entry": 917.3334299999999
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 72.0,
+     "n": 345,
+     "med": 10.88,
+     "kelly_f": 0.595,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_MRVL_long_2026-09-25",
+     "sym": "MRVL",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MRVL",
+       "side": 1,
+       "qty": 286.347,
+       "mark": 265.4,
+       "entry": 261.97238400000003
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 73.0,
+     "n": 340,
+     "med": 9.61,
+     "kelly_f": 0.607,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_MPC_long_2026-09-25",
+     "sym": "MPC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MPC",
+       "side": 1,
+       "qty": 196.0836,
+       "mark": 385.07,
+       "entry": 382.566498
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 15,
+     "due": "2026-10-16",
+     "win": 72.0,
+     "n": 332,
+     "med": 7.04,
+     "kelly_f": 0.579,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_INTC_long_2026-09-25",
+     "sym": "INTC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "INTC",
+       "side": 1,
+       "qty": 595.569,
+       "mark": 124.42,
+       "entry": 125.955186
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 60.0,
+     "n": 325,
+     "med": 7.19,
+     "kelly_f": 0.423,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_AMAT_long_2026-09-25",
+     "sym": "AMAT",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMAT",
+       "side": 1,
+       "qty": 155.4694,
+       "mark": 484.27,
+       "entry": 482.506482
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 69.0,
+     "n": 353,
+     "med": 6.23,
+     "kelly_f": 0.522,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMD",
+       "side": 1,
+       "qty": 118.5846,
+       "mark": 631.57,
+       "entry": 632.586492
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 64.0,
+     "n": 311,
+     "med": 6.14,
+     "kelly_f": 0.449,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_GEV_long_2026-09-25",
+     "sym": "GEV",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "GEV",
+       "side": 1,
+       "qty": 78.4519,
+       "mark": 955.75,
+       "entry": 956.1912
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 71.0,
+     "n": 59,
+     "med": 5.8,
+     "kelly_f": 0.465,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_PSX_long_2026-09-25",
+     "sym": "PSX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "PSX",
+       "side": 1,
+       "qty": 298.9,
+       "mark": 251.53,
+       "entry": 250.970184
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 15,
+     "due": "2026-10-16",
+     "win": 73.0,
+     "n": 300,
+     "med": 5.42,
+     "kelly_f": 0.553,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_CRWD_long_2026-09-25",
+     "sym": "CRWD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "CRWD",
+       "side": 1,
+       "qty": 291.3413,
+       "mark": 255.4,
+       "entry": 257.481486
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 68.0,
+     "n": 71,
+     "med": 5.53,
+     "kelly_f": 0.434,
+     "q": 0.075,
+     "why": "\u21a9 4%/10% Reversal",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_SOXX_long_2026-09-25",
+     "sym": "SOXX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SOXX",
+       "side": 1,
+       "qty": 131.0662,
+       "mark": 574.99,
+       "entry": 572.3444460000001
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 66.0,
+     "n": 377,
+     "med": 5.41,
+     "kelly_f": 0.456,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wk_LRCX_long_2026-09-25",
+     "sym": "LRCX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "LRCX",
+       "side": 1,
+       "qty": 240.7396,
+       "mark": 314.66,
+       "entry": 311.602308
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 66.0,
+     "n": 350,
+     "med": 4.94,
+     "kelly_f": 0.436,
+     "q": 0.075,
+     "why": "\ud83d\udd28 Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -541,6 +4250,42 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999805.0,
+     "open": 13,
+     "gross": 97.5
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 993877.43,
+     "open": 13,
+     "gross": 96.9
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 997982.03,
+     "open": 13,
+     "gross": 97.3
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 998375.11,
+     "open": 13,
+     "gross": 97.4
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 995658.53,
+     "open": 13,
+     "gross": 97.1
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1000328.77,
+     "open": 13,
+     "gross": 97.6
     }
    ]
   },
@@ -558,7 +4303,7 @@
        "sym": "RB=F",
        "side": 1,
        "qty": 10905.805,
-       "mark": 3.198,
+       "mark": 3.1835,
        "entry": 3.20994186
       }
      ],
@@ -572,7 +4317,279 @@
      "kelly_f": 0.086,
      "q": 0.035,
      "why": "Weekly Hammer",
-     "marked": "2026-09-25 09:32"
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_VXX/VXZ_short_2026-09-25",
+     "sym": "VXX/VXZ",
+     "dir": "short",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "VXX",
+       "side": -1,
+       "qty": 4278.3799,
+       "mark": 17.37,
+       "entry": 17.526494000000003
+      },
+      {
+       "sym": "VXZ",
+       "side": 1,
+       "qty": 1658.1915,
+       "mark": 45.67,
+       "entry": 45.239045999999995
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 79.0,
+     "n": 103,
+     "med": 4.8,
+     "kelly_f": 0.567,
+     "q": 0.075,
+     "why": "Weekly Star",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_XLK/XLE_long_2026-09-25",
+     "sym": "XLK/XLE",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "XLK",
+       "side": 1,
+       "qty": 271.4038,
+       "mark": 196.84,
+       "entry": 196.58931
+      },
+      {
+       "sym": "XLE",
+       "side": -1,
+       "qty": 861.923,
+       "mark": 61.79,
+       "entry": 61.877622
+      }
+     ],
+     "notional": 53344.42,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 5,
+     "due": "2026-10-02",
+     "win": 54.0,
+     "n": 86,
+     "med": 4.43,
+     "kelly_f": 0.213,
+     "q": 0.0533,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_SMH/QQQE_long_2026-09-25",
+     "sym": "SMH/QQQE",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "SMH",
+       "side": 1,
+       "qty": 72.3794,
+       "mark": 608.95,
+       "entry": 607.27143
+      },
+      {
+       "sym": "QQQE",
+       "side": -1,
+       "qty": 363.0929,
+       "mark": 121.27,
+       "entry": 121.00579400000001
+      }
+     ],
+     "notional": 43945.14,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 55.0,
+     "n": 93,
+     "med": 3.8,
+     "kelly_f": 0.176,
+     "q": 0.0439,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_SPY/XLE_long_2026-09-25",
+     "sym": "SPY/XLE",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "SPY",
+       "side": 1,
+       "qty": 52.6521,
+       "mark": 771.61,
+       "entry": 769.5638819999999
+      },
+      {
+       "sym": "XLE",
+       "side": -1,
+       "qty": 654.566,
+       "mark": 61.79,
+       "entry": 61.877622
+      }
+     ],
+     "notional": 40511.09,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 60.0,
+     "n": 80,
+     "med": 3.07,
+     "kelly_f": 0.162,
+     "q": 0.0405,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_FXI/SPY_short_2026-09-25",
+     "sym": "FXI/SPY",
+     "dir": "short",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "FXI",
+       "side": -1,
+       "qty": 1133.7024,
+       "mark": 34.04,
+       "entry": 33.973203999999996
+      },
+      {
+       "sym": "SPY",
+       "side": 1,
+       "qty": 50.0685,
+       "mark": 771.61,
+       "entry": 769.5638819999999
+      }
+     ],
+     "notional": 38523.21,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 66.0,
+     "n": 95,
+     "med": 2.37,
+     "kelly_f": 0.154,
+     "q": 0.0385,
+     "why": "Weekly Star",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_SMH/SPYV_long_2026-09-25",
+     "sym": "SMH/SPYV",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "SMH",
+       "side": 1,
+       "qty": 57.6464,
+       "mark": 608.95,
+       "entry": 607.27143
+      },
+      {
+       "sym": "SPYV",
+       "side": -1,
+       "qty": 565.3368,
+       "mark": 62.15,
+       "entry": 61.897618
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 62.0,
+     "n": 94,
+     "med": 2.4,
+     "kelly_f": 0.088,
+     "q": 0.035,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_SOXX/SPYV_long_2026-09-25",
+     "sym": "SOXX/SPYV",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "SOXX",
+       "side": 1,
+       "qty": 64.7731,
+       "mark": 574.99,
+       "entry": 572.3444460000001
+      },
+      {
+       "sym": "SPYV",
+       "side": -1,
+       "qty": 598.6931,
+       "mark": 62.15,
+       "entry": 61.897618
+      }
+     ],
+     "notional": 37065.09,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 68.0,
+     "n": 95,
+     "med": 2.17,
+     "kelly_f": 0.148,
+     "q": 0.0371,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "wks_SPY/TLT_long_2026-09-25",
+     "sym": "SPY/TLT",
+     "dir": "long",
+     "kind": "ratio",
+     "legs": [
+      {
+       "sym": "SPY",
+       "side": 1,
+       "qty": 45.4894,
+       "mark": 771.61,
+       "entry": 769.5638819999999
+      },
+      {
+       "sym": "TLT",
+       "side": -1,
+       "qty": 441.3619,
+       "mark": 79.25,
+       "entry": 79.28414
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 20,
+     "due": "2026-10-23",
+     "win": 66.0,
+     "n": 97,
+     "med": 2.01,
+     "kelly_f": 0.071,
+     "q": 0.035,
+     "why": "Weekly Hammer",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
     }
    ],
    "closed": [],
@@ -588,13 +4605,293 @@
      "equity": 999869.76,
      "open": 1,
      "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 1000097.21,
+     "open": 9,
+     "gross": 75.2
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 998917.05,
+     "open": 9,
+     "gross": 75.2
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999319.88,
+     "open": 9,
+     "gross": 75.2
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1000416.65,
+     "open": 9,
+     "gross": 75.3
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 999203.57,
+     "open": 9,
+     "gross": 75.2
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1001539.19,
+     "open": 9,
+     "gross": 75.3
     }
    ]
   },
   "rc": {
    "name": "Completed Reversals",
    "color": "#9ece6a",
-   "positions": [],
+   "positions": [
+    {
+     "id": "rc_MU_long_2026-09-25",
+     "sym": "MU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MU",
+       "side": 1,
+       "qty": 68.8952,
+       "mark": 1081.64,
+       "entry": 1088.8277219999998
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 81.0,
+     "n": 305,
+     "med": 19.53,
+     "kelly_f": 0.706,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +0.8% \u00b7 rng 3.5% \u00b7 rank #1 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMD",
+       "side": 1,
+       "qty": 118.5846,
+       "mark": 631.57,
+       "entry": 632.586492
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 302,
+     "med": 12.82,
+     "kelly_f": 0.579,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +2.4% \u00b7 rng 5.1% \u00b7 rank #2 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_SOXX_long_2026-09-25",
+     "sym": "SOXX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SOXX",
+       "side": 1,
+       "qty": 131.0662,
+       "mark": 574.99,
+       "entry": 572.3444460000001
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 79.0,
+     "n": 353,
+     "med": 8.57,
+     "kelly_f": 0.685,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +0.1% \u00b7 rng 2.4% \u00b7 rank #3 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_INTC_long_2026-09-25",
+     "sym": "INTC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "INTC",
+       "side": 1,
+       "qty": 595.569,
+       "mark": 124.42,
+       "entry": 125.955186
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 356,
+     "med": 7.42,
+     "kelly_f": 0.521,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +3.9% \u00b7 rng 6.4% \u00b7 rank #4 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_JEPQ_long_2026-09-25",
+     "sym": "JEPQ",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "JEPQ",
+       "side": 1,
+       "qty": 1155.8731,
+       "mark": 61.24,
+       "entry": 61.232243999999994
+      }
+     ],
+     "notional": 70762.55,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 73.0,
+     "n": 103,
+     "med": 2.35,
+     "kelly_f": 0.283,
+     "q": 0.0708,
+     "why": "Completed reversal from the low \u00b7 clr 93 \u00b7 net +0.0% \u00b7 rng 0.5% \u00b7 rank #5",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_META_long_2026-09-25",
+     "sym": "META",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "META",
+       "side": 1,
+       "qty": 51.4254,
+       "mark": 750.22,
+       "entry": 756.221214
+      }
+     ],
+     "notional": 38881.18,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 65.0,
+     "n": 316,
+     "med": 2.24,
+     "kelly_f": 0.156,
+     "q": 0.0389,
+     "why": "Completed reversal from the low \u00b7 clr 94 \u00b7 net +4.5% \u00b7 rng 4.9% \u00b7 rank #6",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_UNH_long_2026-09-25",
+     "sym": "UNH",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "UNH",
+       "side": 1,
+       "qty": 93.4729,
+       "mark": 377.92,
+       "entry": 374.514888
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 331,
+     "med": 2.13,
+     "kelly_f": 0.109,
+     "q": 0.035,
+     "why": "Completed reversal from the low \u00b7 clr 96 \u00b7 net +1.0% \u00b7 rng 1.8% \u00b7 rank #7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_CDNS_long_2026-09-25",
+     "sym": "CDNS",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "CDNS",
+       "side": 1,
+       "qty": 106.0092,
+       "mark": 326.18,
+       "entry": 330.22603200000003
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 60.0,
+     "n": 380,
+     "med": 2.21,
+     "kelly_f": 0.042,
+     "q": 0.035,
+     "why": "Completed reversal from the low \u00b7 clr 97 \u00b7 net +4.2% \u00b7 rng 5.6% \u00b7 rank #8",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "rc_CVX_long_2026-09-25",
+     "sym": "CVX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "CVX",
+       "side": 1,
+       "qty": 169.9772,
+       "mark": 204.43,
+       "entry": 205.951182
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 63.0,
+     "n": 311,
+     "med": 2.05,
+     "kelly_f": 0.065,
+     "q": 0.035,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +0.2% \u00b7 rng 1.3% \u00b7 rank #1 \u00b7 Mar-26 blend (",
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -608,13 +4905,266 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999904.07,
+     "open": 8,
+     "gross": 48.0
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 997511.86,
+     "open": 8,
+     "gross": 47.7
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 997041.44,
+     "open": 8,
+     "gross": 47.7
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 997983.14,
+     "open": 9,
+     "gross": 51.3
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 995645.72,
+     "open": 9,
+     "gross": 51.0
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 998147.85,
+     "open": 9,
+     "gross": 51.3
     }
    ]
   },
   "outrev": {
    "name": "Outside Reversal",
    "color": "#e0af68",
-   "positions": [],
+   "positions": [
+    {
+     "id": "outrev_CRM_long_2026-09-25",
+     "sym": "CRM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "CRM",
+       "side": 1,
+       "qty": 284.6193,
+       "mark": 235.15,
+       "entry": 238.507692
+      }
+     ],
+     "notional": 67870.32,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 31,
+     "med": 3.66,
+     "kelly_f": 0.271,
+     "q": 0.0679,
+     "why": "Bearish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "outrev_DHR_long_2026-09-25",
+     "sym": "DHR",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "DHR",
+       "side": 1,
+       "qty": 157.0986,
+       "mark": 224.46,
+       "entry": 222.834558
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 65.0,
+     "n": 40,
+     "med": 2.56,
+     "kelly_f": 0.115,
+     "q": 0.035,
+     "why": "Bullish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "outrev_XLK_long_2026-09-25",
+     "sym": "XLK",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "XLK",
+       "side": 1,
+       "qty": 190.7698,
+       "mark": 196.84,
+       "entry": 196.58931
+      }
+     ],
+     "notional": 37495.8,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 34,
+     "med": 2.62,
+     "kelly_f": 0.15,
+     "q": 0.0375,
+     "why": "Bullish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "outrev_NFLX_short_2026-09-25",
+     "sym": "NFLX",
+     "dir": "short",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "NFLX",
+       "side": -1,
+       "qty": 512.6736,
+       "mark": 71.22,
+       "entry": 71.665664
+      }
+     ],
+     "notional": 36748.44,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 61.0,
+     "n": 29,
+     "med": 3.21,
+     "kelly_f": 0.147,
+     "q": 0.0367,
+     "why": "Bearish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "outrev_VUG_long_2026-09-25",
+     "sym": "VUG",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VUG",
+       "side": 1,
+       "qty": 385.1656,
+       "mark": 91.04,
+       "entry": 90.888174
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 36,
+     "med": 2.34,
+     "kelly_f": 0.048,
+     "q": 0.035,
+     "why": "Bullish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "outrev_VGT_long_2026-09-25",
+     "sym": "VGT",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VGT",
+       "side": 1,
+       "qty": 278.5864,
+       "mark": 126.54,
+       "entry": 126.385272
+      }
+     ],
+     "notional": 35202.18,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 73.0,
+     "n": 26,
+     "med": 2.41,
+     "kelly_f": 0.141,
+     "q": 0.0352,
+     "why": "Bullish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "outrev_TMUS_long_2026-09-25",
+     "sym": "TMUS",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "TMUS",
+       "side": 1,
+       "qty": 213.4474,
+       "mark": 165.86,
+       "entry": 165.253044
+      }
+     ],
+     "notional": 35265.78,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 24,
+     "med": 2.58,
+     "kelly_f": 0.141,
+     "q": 0.0353,
+     "why": "Bearish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "outrev_ORCL_long_2026-09-25",
+     "sym": "ORCL",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "ORCL",
+       "side": 1,
+       "qty": 253.1829,
+       "mark": 138.46,
+       "entry": 138.267648
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 11:32",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 63.0,
+     "n": 38,
+     "med": 2.27,
+     "kelly_f": 0.021,
+     "q": 0.035,
+     "why": "Bearish outside-reversal week (0.0w ago)",
+     "px_ts": "2026-09-25 11:16",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -628,13 +5178,77 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999943.48,
+     "open": 7,
+     "gross": 28.3
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 999224.45,
+     "open": 7,
+     "gross": 28.1
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999305.11,
+     "open": 7,
+     "gross": 28.1
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 999662.5,
+     "open": 8,
+     "gross": 31.7
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 998722.27,
+     "open": 8,
+     "gross": 31.6
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 999855.83,
+     "open": 8,
+     "gross": 31.7
     }
    ]
   },
   "touch": {
    "name": "Touch & Go",
    "color": "#39c5cf",
-   "positions": [],
+   "positions": [
+    {
+     "id": "touch_LLY_long_2026-09-25",
+     "sym": "LLY",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "LLY",
+       "side": 1,
+       "qty": 59.128,
+       "mark": 1162.58,
+       "entry": 1177.805514
+      }
+     ],
+     "notional": 69627.33,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 69.0,
+     "n": 108,
+     "med": 2.76,
+     "kelly_f": 0.279,
+     "q": 0.0696,
+     "why": "65d Touch \u00b7 +0.1% vs 65d",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -648,6 +5262,42 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999986.07,
+     "open": 1,
+     "gross": 7.0
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 999343.94,
+     "open": 1,
+     "gross": 6.9
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999372.92,
+     "open": 1,
+     "gross": 6.9
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 999293.69,
+     "open": 1,
+     "gross": 6.9
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 999284.82,
+     "open": 1,
+     "gross": 6.9
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 999099.75,
+     "open": 1,
+     "gross": 6.9
     }
    ]
   },
@@ -668,13 +5318,428 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
     }
    ]
   },
   "board": {
    "name": "Research Board",
    "color": "#8b98a8",
-   "positions": [],
+   "positions": [
+    {
+     "id": "board_MU_long_2026-09-25",
+     "sym": "MU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "MU",
+       "side": 1,
+       "qty": 68.8952,
+       "mark": 1081.64,
+       "entry": 1088.8277219999998
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 81.0,
+     "n": 305,
+     "med": 19.53,
+     "kelly_f": 0.706,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +0.8% \u00b7 rng 3.5% \u00b7 rank #1 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_AMD_long_2026-09-25",
+     "sym": "AMD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AMD",
+       "side": 1,
+       "qty": 118.5846,
+       "mark": 631.57,
+       "entry": 632.586492
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 302,
+     "med": 12.82,
+     "kelly_f": 0.579,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +2.4% \u00b7 rng 5.1% \u00b7 rank #2 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_SOXX_long_2026-09-25",
+     "sym": "SOXX",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SOXX",
+       "side": 1,
+       "qty": 131.0662,
+       "mark": 574.99,
+       "entry": 572.3444460000001
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 79.0,
+     "n": 353,
+     "med": 8.57,
+     "kelly_f": 0.685,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 95 \u00b7 net +0.1% \u00b7 rng 2.4% \u00b7 rank #3 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_AXP_long_2026-09-25",
+     "sym": "AXP",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "AXP",
+       "side": 1,
+       "qty": 246.0307,
+       "mark": 309.05,
+       "entry": 304.900968
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 71.0,
+     "n": 126,
+     "med": 4.76,
+     "kelly_f": 0.471,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -4.9% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_INTC_long_2026-09-25",
+     "sym": "INTC",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "INTC",
+       "side": 1,
+       "qty": 595.569,
+       "mark": 124.42,
+       "entry": 125.955186
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 67.0,
+     "n": 356,
+     "med": 7.42,
+     "kelly_f": 0.521,
+     "q": 0.075,
+     "why": "Completed reversal from the low \u00b7 clr 99 \u00b7 net +3.9% \u00b7 rng 6.4% \u00b7 rank #4 \u00b7 Aug-25 blend \u00b7",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_SCHW_long_2026-09-25",
+     "sym": "SCHW",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "SCHW",
+       "side": 1,
+       "qty": 750.15,
+       "mark": 99.31,
+       "entry": 99.999996
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 128,
+     "med": 3.45,
+     "kelly_f": 0.347,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -6.6% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_BKNG_long_2026-09-25",
+     "sym": "BKNG",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "BKNG",
+       "side": 1,
+       "qty": 470.19,
+       "mark": 163.14,
+       "entry": 159.541902
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 69.0,
+     "n": 123,
+     "med": 3.83,
+     "kelly_f": 0.39,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -13.0% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_CRWD_long_2026-09-25",
+     "sym": "CRWD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "CRWD",
+       "side": 1,
+       "qty": 291.3413,
+       "mark": 255.4,
+       "entry": 257.481486
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 58,
+     "med": 5.59,
+     "kelly_f": 0.382,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 +14.3% vs 21d \u00b7 top 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_VZ_long_2026-09-25",
+     "sym": "VZ",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VZ",
+       "side": 1,
+       "qty": 1593.0331,
+       "mark": 47.02,
+       "entry": 47.089416
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 70.0,
+     "n": 130,
+     "med": 2.9,
+     "kelly_f": 0.324,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -4.3% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_INTU_long_2026-09-25",
+     "sym": "INTU",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "INTU",
+       "side": 1,
+       "qty": 267.9101,
+       "mark": 275.96,
+       "entry": 274.844958
+      }
+     ],
+     "notional": 73619.01,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 128,
+     "med": 3.56,
+     "kelly_f": 0.294,
+     "q": 0.0736,
+     "why": "Decile extreme \u00b7 -14.5% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_DHR_long_2026-09-25",
+     "sym": "DHR",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "DHR",
+       "side": 1,
+       "qty": 157.0986,
+       "mark": 224.46,
+       "entry": 222.834558
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 65.0,
+     "n": 40,
+     "med": 2.56,
+     "kelly_f": 0.115,
+     "q": 0.035,
+     "why": "Bullish outside-reversal week (1.0w ago)",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_NEE_long_2026-09-25",
+     "sym": "NEE",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "NEE",
+       "side": 1,
+       "qty": 968.2066,
+       "mark": 75.91,
+       "entry": 75.525102
+      }
+     ],
+     "notional": 73109.28,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 68.0,
+     "n": 127,
+     "med": 2.93,
+     "kelly_f": 0.292,
+     "q": 0.0731,
+     "why": "Decile extreme \u00b7 -7.2% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_VYM_long_2026-09-25",
+     "sym": "VYM",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "VYM",
+       "side": 1,
+       "qty": 477.6157,
+       "mark": 157.61,
+       "entry": 157.061406
+      }
+     ],
+     "notional": 75000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 76.0,
+     "n": 127,
+     "med": 2.59,
+     "kelly_f": 0.39,
+     "q": 0.075,
+     "why": "Decile extreme \u00b7 -2.7% vs 21d \u00b7 bottom 10%",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    },
+    {
+     "id": "board_APH_long_2026-09-25",
+     "sym": "APH",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "APH",
+       "side": 1,
+       "qty": 635.0142,
+       "mark": 84.54,
+       "entry": 84.906978
+      }
+     ],
+     "notional": 53906.35,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 21,
+     "due": "2026-10-26",
+     "win": 64.0,
+     "n": 99,
+     "med": 2.94,
+     "kelly_f": 0.216,
+     "q": 0.0539,
+     "why": "21d Alignment cross \u00b7 crossed 3d ago",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -688,13 +5753,77 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999802.87,
+     "open": 14,
+     "gross": 98.6
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 998002.16,
+     "open": 14,
+     "gross": 98.4
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999727.25,
+     "open": 14,
+     "gross": 98.6
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 999404.67,
+     "open": 14,
+     "gross": 98.5
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 996209.51,
+     "open": 14,
+     "gross": 98.2
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1001250.39,
+     "open": 14,
+     "gross": 98.7
     }
    ]
   },
   "gap": {
    "name": "Gap Study",
    "color": "#56d4dd",
-   "positions": [],
+   "positions": [
+    {
+     "id": "gap_RB=F_long_2026-09-25",
+     "sym": "RB=F",
+     "dir": "long",
+     "kind": "future",
+     "legs": [
+      {
+       "sym": "RB=F",
+       "side": 1,
+       "qty": 10829.2079,
+       "mark": 3.1835,
+       "entry": 3.2326464
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 67.0,
+     "n": 9,
+     "med": 2.64,
+     "kelly_f": 0.028,
+     "q": 0.035,
+     "why": "Energy futures (outright) \u00b7 mirror gap -3.46% (trigger -3.0%)",
+     "px_ts": "2026-09-25 09:51",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -702,6 +5831,42 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999993.0,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 999995.17,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999954.01,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1000167.35,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 999975.67,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 999467.78,
+     "open": 1,
+     "gross": 3.4
     }
    ],
    "joined": "2026-09-25 09:32"
@@ -714,6 +5879,42 @@
    "curve": [
     {
      "t": "2026-09-25 09:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 12:31",
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
@@ -732,6 +5933,42 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1000000,
+     "open": 0,
+     "gross": 0.0
     }
    ],
    "joined": "2026-09-25 09:32"
@@ -739,7 +5976,35 @@
   "stretch": {
    "name": "Stretch Model",
    "color": "#7ee787",
-   "positions": [],
+   "positions": [
+    {
+     "id": "stretch_GD_long_2026-09-25",
+     "sym": "GD",
+     "dir": "long",
+     "kind": "equity",
+     "legs": [
+      {
+       "sym": "GD",
+       "side": 1,
+       "qty": 103.2479,
+       "mark": 339.38,
+       "entry": 339.057798
+      }
+     ],
+     "notional": 35000.0,
+     "entry_ts": "2026-09-25 10:01",
+     "h": 10,
+     "due": "2026-10-09",
+     "win": 67.0,
+     "n": 18,
+     "med": 2.43,
+     "kelly_f": 0.042,
+     "q": 0.035,
+     "why": "stretched LOW on >=2 of 21/65/200d at the 95th pct -> revert up",
+     "px_ts": "2026-09-25 09:46",
+     "marked": "2026-09-25 12:31"
+    }
+   ],
    "closed": [],
    "curve": [
     {
@@ -747,10 +6012,46 @@
      "equity": 1000000,
      "open": 0,
      "gross": 0.0
+    },
+    {
+     "t": "2026-09-25 10:01",
+     "equity": 999993.0,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 10:31",
+     "equity": 999783.41,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 11:01",
+     "equity": 999890.78,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 11:32",
+     "equity": 999849.49,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 12:01",
+     "equity": 999886.65,
+     "open": 1,
+     "gross": 3.5
+    },
+    {
+     "t": "2026-09-25 12:31",
+     "equity": 1000033.27,
+     "open": 1,
+     "gross": 3.5
     }
    ],
    "joined": "2026-09-25 09:32"
   }
  },
- "updated": "2026-09-25 09:32"
+ "updated": "2026-09-25 12:31"
 }
