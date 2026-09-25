@@ -104,6 +104,19 @@ def main():
         return ""
 
     # ---- option verticals ----
+    def natural_price(leg):
+        """Natural price of a 2-leg vertical off the live chain (yfinance - IBKR's option feed is not wired): None without two-sided quotes."""
+        try:
+            ch = yf.Ticker(leg["ticker"]).option_chain(leg["expiry"])
+            df = ch.calls if leg["structure"] in ("bear_call_spread", "call_spread") else ch.puts
+            q = lambda k: df[(df["strike"] - float(k)).abs() < 1e-6].iloc[0]
+            sh, lo = q(leg["short_strike"]), q(leg["long_strike"])
+            if min(float(sh["bid"]), float(sh["ask"]), float(lo["bid"]), float(lo["ask"])) <= 0: return None
+            if leg["structure"] in CREDIT: return round(float(sh["bid"]) - float(lo["ask"]), 2)       # sell short leg at bid, buy long at ask
+            return round(float(lo["ask"]) - float(sh["bid"]), 2)                                        # buy long leg at ask, sell short at bid
+        except Exception:
+            return None
+
     def handle_option(leg):
         pid = leg["id"]; p = by_id.get(pid); cur = int(p.get("contracts", 0)) if p else 0
         if frozen(p):
@@ -116,6 +129,16 @@ def main():
         if not pr or pr.get("mark") is None:
             print(f"  {pid}: option chain unavailable — skip tranche {N}, will catch up"); return
         px = float(pr["mark"]); mult = leg.get("mult", 100)
+        fill_note = "mid"
+        if leg.get("fill") == "natural" and leg["structure"] in VERTICALS:
+            # AT MARKET (Brad 2026-09-25, META): a spread SOLD fills at the natural credit (short leg bid - long leg ask), a spread
+            # BOUGHT at the natural debit (long leg ask - short leg bid) - what the market pays now, not the mid
+            nat = natural_price(leg)
+            if nat is None:
+                print(f"  {pid}: no two-sided quote on both legs - skip tranche {N}, will catch up"); return
+            px, fill_note = nat, "natural (bid/ask)"
+        if leg.get("min_credit") is not None and leg["structure"] in CREDIT and px < float(leg["min_credit"]):
+            print(f"  {pid}: {N}/{TR} credit {px:.2f} is BELOW the {float(leg['min_credit']):.2f} floor - NOT sold; the next tranche catches up if it prices at or above the floor"); return
         if px <= 0.02:                                    # strikes not listed / unpriceable — never book a $0 spread
             print(f"  {pid}: priced {px:.2f} at {leg.get('short_strike')}/{leg.get('long_strike')} — strikes off-chain, SKIP (fix strikes)"); return
         width = 0 if single_ else abs(leg["short_strike"] - leg["long_strike"])
@@ -142,7 +165,7 @@ def main():
                       "detail": pr.get("detail", ""), "contracts": want, "mult": mult}
         _a, _s, _l = ("buy", "Long", "dr") if is_debit else ("sell", "Short", "cr")
         log(pid, p["sym"], _a, _s, add, "spread", px, "spread",
-            f"TWAP {N}/{TR} - {'bought' if is_debit else 'sold'} {add} @ {px:.2f} {_l} -> {want}/{target}",
+            f"TWAP {N}/{TR} - {'bought' if is_debit else 'sold'} {add} @ {px:.2f} {_l} ({fill_note}) -> {want}/{target}",
             round(add * px * mult))
         print(f"  {pid}: {N}/{TR} +{add} @ {px:.2f} {_l} = {want}/{target} (blended {p['entry_prem']})")
 
