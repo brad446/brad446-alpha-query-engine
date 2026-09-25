@@ -120,7 +120,7 @@ def main():
             print(f"  {pid}: priced {px:.2f} at {leg.get('short_strike')}/{leg.get('long_strike')} — strikes off-chain, SKIP (fix strikes)"); return
         width = 0 if single_ else abs(leg["short_strike"] - leg["long_strike"])
         ml = ((width - px) if leg["structure"] in CREDIT else px) * mult
-        target = max(1, int(leg["target_risk"] // max(ml, 1.0)))
+        target = int(leg["target_ct"]) if leg.get("target_ct") else max(1, int(leg["target_risk"] // max(ml, 1.0)))   # fixed count when the desk set one
         want = rhu(target * N / TR); add = want - cur
         if add <= 0:
             print(f"  {pid}: {N}/{TR} want {want} have {cur} (no add)"); return
@@ -132,7 +132,8 @@ def main():
                  "expiry": leg["expiry"], "mult": mult, "side": leg.get("side", "Short" if not is_debit else "Long"),
                  "contracts": 0, "entry_prem": 0.0, "status": "filled", "realized": 0, "open_dt": today,
                  "dyn_target": target, "ladder_exempt": leg.get("ladder_exempt", True), **({"feed": leg["feed"]} if leg.get("feed") else {}),
-                 "cl_fired": [], "tp_fired": [], "note": leg.get("note", leg.get("structure_label", ""))}
+                 "cl_fired": [], "tp_fired": [], "note": leg.get("note", leg.get("structure_label", "")),
+                 **({"brief_exits": leg["brief_exits"]} if leg.get("brief_exits") else {}), **({"horizon_d": leg["horizon_d"], "horizon_src": "manual"} if leg.get("horizon_d") else {})}
             positions.append(p); by_id[pid] = p
         old = float(p.get("entry_prem", 0.0))
         p["contracts"] = want; p["entry_prem"] = round((cur * old + add * px) / want, 2)

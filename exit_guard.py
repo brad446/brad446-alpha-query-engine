@@ -16,6 +16,7 @@ and nothing else was watching. Runs in the mark chain right AFTER ladder_exec.py
    python exit_guard.py [--dry]
 """
 import json, sys, re, argparse
+import numpy as np
 from math import floor
 from datetime import datetime
 from pathlib import Path
@@ -192,6 +193,43 @@ for p in pos:
         if n > 0: book(p, n, lv, "cover" if short else ("trim" if n < qty(p) else "sell"), f"TARGET {lv} (desk level) - to {cum}% of original out", kind, unit, mult)
         done.add(i)
         if not a.dry: p["xl_fired"] = sorted(done)
+
+# ---------- 2b. BRIEF EXITS on option spreads (Brad 2026-09-25, first: AQI-ES-2026-META-01) ----------
+#   p["brief_exits"] = {"tp_mark": 4.20, "und_close_above": 800, "und_close_below": None, "time_stop": "2026-10-14", "src": "..."}
+#   tp_mark      spread marks at/below it (credit) or at/above it (debit) -> close all at the current mark
+#   und_close_*  a DAILY CLOSE of the underlying through the level -> close. Judged at the 16:00 pass on the last print, or -
+#                if that pass was missed - at the next pass on the official close, filled at that pass's mark (never back-dated)
+#   time_stop    close at the 16:00 pass on that date, or the first pass after it
+def _session_close(tk, day):
+    try:
+        import yfinance as yf
+        h = yf.Ticker(tk).history(start=day, end=str(np.busday_offset(np.datetime64(day), 1, roll="forward")), auto_adjust=False)
+        return float(h["Close"].iloc[-1]) if len(h) else None
+    except Exception:
+        return None
+_now = datetime.now(); _today = _now.strftime("%Y-%m-%d"); _at_close = _now.strftime("%H:%M") >= "15:59"
+_last_sess = _today if (_at_close and _now.weekday() < 5) else str(np.busday_offset(np.datetime64(_today), -1, roll="backward"))
+for p in pos:
+    be = p.get("brief_exits")
+    if not be or not live(p) or not p.get("expiry"): continue
+    m = mk.get(p["id"], {}); mark = m.get("mark")
+    if mark is None: continue
+    credit = p.get("premium_kind") == "credit"; why = None
+    tp = be.get("tp_mark")
+    if tp is not None and ((mark <= tp) if credit else (mark >= tp)):
+        why = f"TAKE PROFIT - spread marks {mark:.2f} {'<=' if credit else '>='} {tp}"
+    if why is None and (be.get("und_close_above") is not None or be.get("und_close_below") is not None) and be.get("checked", "") < _last_sess \
+            and _last_sess >= str(p.get("open_dt", ""))[:10]:
+        c = m.get("spot") if _last_sess == _today else _session_close(p["ticker"], _last_sess)
+        if c is not None:
+            if be.get("und_close_above") is not None and c > be["und_close_above"]: why = f"STOP - {p['ticker']} closed {c:.2f} > {be['und_close_above']} on {_last_sess}"
+            if be.get("und_close_below") is not None and c < be["und_close_below"]: why = f"STOP - {p['ticker']} closed {c:.2f} < {be['und_close_below']} on {_last_sess}"
+            if not a.dry: be["checked"] = _last_sess
+    ts_ = be.get("time_stop")
+    if why is None and ts_ and (_today > ts_ or (_today == ts_ and _at_close)):
+        why = f"TIME STOP {ts_} close"
+    if why:
+        book(p, qty(p), round(float(mark), 2), "cover" if credit else "sell", f"{why} ({be.get('src', 'brief')}) - closed all at the mark", "spread", "spread", int(p.get("mult") or 100))
 
 # ---------- 3. audit ----------
 for p in pos:
