@@ -1,0 +1,70 @@
+# AlphaQuery / AQI — project handbook
+
+Brad's research + trading system: a public/gated **research site** and an internal **trading terminal**, both fed by
+Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, not broker fills), NAV **$1.25M**.
+
+## The ethos (non-negotiable)
+- **"We do NOT manufacture an edge."** Every claim is tested; small samples are said to be small; episode counts, not day counts.
+- **Complete truth and transparency.** Before reporting any number, check the count behind it (names with data per date,
+  fills per leg, marks' timestamps). A one-day extreme jump is a **data suspect first**. When something is wrong, say so up
+  front and name every earlier claim it invalidates. Never let a wrong number stand, never back-date a fill.
+- `integrity_check.py` runs every half-hour; read `web/data/integrity.json` before trusting a pass.
+
+## Two sites, two deploys (get this right)
+| Site | Project | Built by | Deploy |
+|---|---|---|---|
+| Research + AQ Advisor | `alphaquery-research` | `run_daily.bat` pages, `advisor.py` | **toml dance**: `mv wrangler.advisor.toml wrangler.toml` → `npx wrangler pages deploy web --project-name=alphaquery-research --branch=main --commit-dirty=true` → `mv wrangler.toml wrangler.advisor.toml` (the toml wires the advisor client-login D1 binding `CLIENTS_DB`) |
+| AQI Trading terminal | `aqi-trading` | `aqi_trading.py` → `web_trading/` | `rm -rf web_trading/.netlify` → `CI=true WRANGLER_SEND_METRICS=false NO_UPDATE_NOTIFIER=1 npx.cmd wrangler pages deploy web_trading --project-name=aqi-trading --branch=main --commit-dirty=true`. **`wrangler.toml` must NOT exist** during this deploy (it breaks the terminal's access gate). |
+
+Known gap: `run_daily.bat` and `hourly_update.ps1` deploy the research site WITHOUT the toml dance (unverified whether the
+D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
+
+## Schedule (Windows Task Scheduler, machine clock = ET)
+- `AQI_HourlyUpdate` — `hourly_update.ps1`, 17 fixed triggers 08:00–16:00 every :00/:30, Mon–Fri. Chain: remark_options →
+  mark_futures_ibkr → sa_mark → ladder_exec → exit_guard → time_rung → tripwires → cl_watch → live_protocol → risk_model →
+  pnl_history → stretch_book → gap_regime --live → testing15 → testing_hub → **zone_engine** → build_radar_slate →
+  **integrity_check** → aqi_trading → deploy terminal → deploy research.
+- `AQ_Daily_Build` — `run_daily.bat` 18:30 (takes ~10h; ends ~5–7 AM): research pages, studies, scanners, build_rc_history →
+  **stretch_model** → daily/weekly testing … storm50, ensemble, gap_regime, reversal_band, P&L chain, rates, semi_top5,
+  regime_protocol, testing15, trade_types, testing_hub → deploys.
+- `AQ_Advisor_Midday` 12:30 (`midday_advisor.ps1`), `AQI_TradeTypes_1540` (`trade_types.py`), `AQ_Intraday_Triggers`
+  (`intraday_run.bat`, ~every 30 min). One-shot tasks (`AQI_Day_*`, `AQI_BestTrades_*`, `AQI_BestIdeas_*`) carry a `-Day` guard.
+
+## Data sources — what to trust
+- **IBKR first** (`ib_fetch.py`; TWS on 7496). Stocks: `hist` (SMART). Dated futures: `hist_spec` / `_SPEC_EXCH`
+  (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
+  converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
+- **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
+  78 mark_futures spread sync · 79 tranche spread sync.
+- **Two-leg spreads** are valued at the last bar where BOTH legs traded (`ib_fetch.spread_sync`); Euro-BTP stops at 13:00 ET.
+- **yfinance**: allowed for option chains (IBKR's option feed isn't wired) and legacy study fetches; it has silently dropped
+  whole dates (2026-09-22) — never trust a cross-section from it without a per-date count. Pre-market option chains are blank.
+- **Twelve Data** connector: free plan (800 credits/day, 8/min) — spot checks only.
+- TWS can lose its account link (positions/executions time out) while market data still works; `exit_suggest.py` hangs on it.
+
+## Ledgers of record (tracked in git)
+- `web/data/option_positions.json` (positions), `web/data/order_log.json` (blotter), `web/data/option_marks.json` (marks),
+  `web/data/zone/zone_ledger.json` (Auto Zone). `trading_book.json` / `live_curve.json` / `pnl_history.json` are derived.
+- Desk deploy plans: `web/data/day_plan_<date>.json`, `bt_deploy_plan.json`; `deploy_kelly_tranche.py --plan` is RELATIVE to
+  `web/data` and refuses ("NOTHING DONE", exit 2) when the plan is missing.
+
+## House rules (the desk book)
+- Sizing: house Kelly `p* = (w·n+12.5)/(n+25)`, `b = min(med,8)/3`, `f = p* − (1−p*)/b`, `q = f/4`; stocks 3.5–7.5% NAV,
+  options risk ≤ 0.75% NAV, rates b=1 with risk = DV01×10bp ≤ 0.75%.
+- **No naked short options** (short put → bull put spread, naked short call → bear call spread); naked LONG calls/puts OK.
+  `bt_rules.py` is the single rulebook. Best Trades structures must agree with the idea's direction (`trade_types.py`).
+- Exits: L2 cut = stop the balance; R1 stage (ladder.r1_actions); futures margin ladder (exit_guard 1b, ratchet + tape
+  replay); time rung (time_rung.py); add-guard (no adds after any exit/rung).
+- Fills at real prints only; catch-ups fill at the current mark; never back-dated unless Brad explicitly says so.
+
+## Auto Zone (web_trading/zone.html)
+17 independent $1M books, one per model, quarter-Kelly, fixed rules, no discretion; `zone_engine.py` (rules in its docstring
++ the ledger's `rules` addendum), `zone_view.py`. Nothing reads across between the zone and the desk book.
+
+## Working conventions
+- `.ps1` files must be **ASCII-only** (PowerShell 5.1 silently fails to parse otherwise).
+- Git Bash: `TZ=America/New_York date` lies — use plain `date` (machine is ET). Use `PYTHONIOENCODING=ascii:replace`.
+- Python: `C:\Python314\python.exe`. Complex patches → a scratch .py, not heredoc sed.
+- **git**: this folder is a repo (local only). Commit after each change set; secrets (.dev.vars, .aqr_d1, clients.local.json)
+  are ignored — never force-add them. Hand `.bak` copies are no longer needed.
+- Memory notes live in `~/.claude/projects/C--Users-bsul/memory/` (MEMORY.md index).

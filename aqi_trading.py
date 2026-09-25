@@ -885,6 +885,32 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--info);outline-offse
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>"""
 
+def _integrity():
+    try: return json.loads((Path(__file__).parent / "web/data/integrity.json").read_text(encoding="utf-8"))
+    except Exception: return None
+
+def _integrity_badge():
+    """System health from integrity_check.py (every half-hour pass): green / amber / red, links to the Desk panel."""
+    I = _integrity()
+    if not I: return ""
+    col = {"OK": "#3fb950", "WARN": "#e3b341", "FAIL": "#f85149"}[I["status"]]
+    n = sum(1 for c in I["checks"] if c["status"] != "OK")
+    lbl = "system OK" if I["status"] == "OK" else f"{n} system issue{'s' if n != 1 else ''}"
+    tip = " | ".join(f"{c['status']} {c['name']}" for c in I["checks"] if c["status"] != "OK") or "all checks pass"
+    return (f'<a href="index.html#integrity" title="{tip}" style="margin-right:14px;font-size:12px;font-weight:700;'
+            f'text-decoration:none;color:{col};border:1px solid {col};border-radius:12px;padding:3px 10px">&#9679; {lbl}</a>')
+
+def _integrity_panel():
+    I = _integrity()
+    if not I: return ""
+    colr = {"OK": "#3fb950", "WARN": "#e3b341", "FAIL": "#f85149"}
+    rows = "".join(f'<tr><td style="color:{colr[c["status"]]};font-weight:800">{c["status"]}</td><td class="pos">{c["name"]}</td>'
+                   f'<td class="l dim" style="white-space:normal">{c["detail"]}</td></tr>' for c in I["checks"])
+    return (f'<div class="sec" id="integrity"><h2>System integrity <span class="dim" style="font-size:12px;font-weight:600">· checked {I["generated"]}</span></h2>'
+            f'<div class="d">Automatic checks every half-hour: passes ran, marks fresh, the book adds up, the nightly finished, model files rebuilt, data coverage, IBKR live.</div></div>'
+            f'<details{" open" if I["status"] != "OK" else ""}><summary class="dim" style="cursor:pointer;font-size:12px">{len(I["checks"])} checks - {I["status"]}</summary>'
+            f'<div class="tw"><table><tbody>{rows}</tbody></table></div></details>')
+
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
                        for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html")])
@@ -896,7 +922,7 @@ def chrome(active, body):
 <div class="top">
   <a href="index.html" class="brand">Alpha<span class="aq">Query</span> Intelligence <span class="t">· Trading</span></a>
   <div class="nav">{navlinks}</div>
-  <div class="asof">as of {asof}</div>
+  <div class="asof">{_integrity_badge()}as of {asof}</div>
 </div>
 <div class="wrap">{body}</div>
 <div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. Figures are a <b>mechanical / model ledger</b> on a ${NAVF:,.0f} NAV (the base every sizing rule uses), not audited broker fills. For internal use.</div>
@@ -1601,7 +1627,7 @@ else:
     risk_body = '<div class="empty">Risk model not built yet — run <b>risk_model.py</b>.</div>'
 
 (OUT / "risk.html").write_text(chrome("risk", risk_body), encoding="utf-8")
-(OUT / "index.html").write_text(chrome("desk", desk_body), encoding="utf-8")
+(OUT / "index.html").write_text(chrome("desk", desk_body + _integrity_panel()), encoding="utf-8")
 (OUT / "radar.html").write_text(chrome("radar", radar_body), encoding="utf-8")
 (OUT / "deployments.html").write_text(chrome("deploy", deploy_body), encoding="utf-8")
 (OUT / "exits.html").write_text(chrome("exits", exits_body), encoding="utf-8")

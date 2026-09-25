@@ -1,0 +1,167 @@
+"""
+integrity_check.py - automated "test for truth" on the system itself (Brad 2026-09-25).
+
+Every silent failure this system has had leaves a trace one of these checks reads: a whole date dropped by a data source,
+a spread priced off a closed market, a plan file that wasn't there while the runner said "done", a step hung on IBKR, a
+laptop asleep through the half-hour passes, a nightly that ran 10 hours. Runs at the end of every half-hour pass (before the
+terminal build, so the Desk shows the result) and on demand.
+
+  python integrity_check.py        -> web/data/integrity.json  {generated, status OK|WARN|FAIL, checks:[{name,status,detail}]}
+
+It never changes the book. Exit code is always 0 (a check must never break the pass that runs it).
+"""
+import json, re, subprocess, sys
+from datetime import datetime, timedelta
+from pathlib import Path
+import numpy as np
+
+D = Path(__file__).parent; DATA = D / "web/data"; sys.path.insert(0, str(D))
+NOW = datetime.now(); TODAY = NOW.strftime("%Y-%m-%d")
+WEEKDAY = NOW.weekday() < 5
+RTH = WEEKDAY and (NOW.replace(hour=9, minute=35) <= NOW <= NOW.replace(hour=16, minute=5))
+PASS_HOURS = WEEKDAY and (NOW.replace(hour=8, minute=5) <= NOW <= NOW.replace(hour=16, minute=40))
+checks = []
+
+def add(name, status, detail):
+    checks.append({"name": name, "status": status, "detail": detail})
+
+def jl(p, default=None):
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception: return default
+
+def ts(s):
+    m = re.match(r"(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})", str(s or ""))
+    return datetime.strptime(m.group(1) + " " + m.group(2), "%Y-%m-%d %H:%M") if m else None
+
+def last_session(d=None):
+    """The most recent weekday strictly before `d` (default today) - nightly builds should be from it or newer."""
+    return str(np.busday_offset(np.datetime64(d or TODAY), -1, roll="backward"))
+
+# 1) scheduled tasks
+try:
+    ps = ("Get-ScheduledTask | Where-Object { $_.TaskName -like 'AQ*' -and $_.State -ne 'Disabled' } | ForEach-Object { "
+          "$i = $_ | Get-ScheduledTaskInfo; '{0}|{1}|{2}|{3}' -f $_.TaskName, $i.LastTaskResult, $i.LastRunTime.ToString('yyyy-MM-dd HH:mm'), $_.State }")
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60).stdout
+    bad = []
+    for ln in out.splitlines():
+        p = ln.strip().split("|")
+        if len(p) != 4: continue
+        name, res, last, state = p
+        if last.startswith("1999"): continue                                         # never run (future one-shot)
+        if res not in ("0", "267009", "267011") and last >= (NOW - timedelta(days=3)).strftime("%Y-%m-%d"):
+            code = {"2147946720": "0x80070420 already running when triggered (overran its interval)", "267014": "terminated by the time limit",
+                    "1": "script error (a .ps1 that failed to parse?)"}.get(res, f"code {res}")
+            bad.append(f"{name}: last run {last} -> {code}")
+    add("Scheduled tasks", "WARN" if bad else "OK", "; ".join(bad) or "every AQ task's last run returned success")
+except Exception as e:
+    add("Scheduled tasks", "WARN", f"could not query Task Scheduler ({e})")
+
+# 2) half-hour pass cadence today
+try:
+    log = (D / "hourly_update.log").read_bytes().decode("utf-8", "ignore").replace("\x00", "")
+    runs = sorted(set(re.findall(rf"HOURLY mark\s+{TODAY} (\d\d:\d\d)", log)))
+    if PASS_HOURS:
+        slots, t = [], NOW.replace(hour=8, minute=0, second=0, microsecond=0)
+        while t <= NOW - timedelta(minutes=4) and t <= NOW.replace(hour=16, minute=0):
+            slots.append(t); t += timedelta(minutes=30)
+        got = [datetime.strptime(f"{TODAY} {r}", "%Y-%m-%d %H:%M") for r in runs]
+        missed = [s.strftime("%H:%M") for s in slots if not any(timedelta(0) <= g - s < timedelta(minutes=25) for g in got)]
+        add("Half-hour passes", "FAIL" if len(missed) >= 2 else ("WARN" if missed else "OK"),
+            (f"missed {', '.join(missed)} (laptop asleep or the task failed)" if missed else f"all {len(slots)} passes ran today"))
+    tail = log[log.rfind("HOURLY mark"):]
+    dep = re.search(r"deploy \(trading\) exit (\S+)", tail)
+    if dep and dep.group(1) != "0": add("Terminal deploy", "FAIL", f"last pass's terminal deploy exited {dep.group(1)}")
+except Exception as e:
+    add("Half-hour passes", "WARN", f"could not read hourly_update.log ({e})")
+
+# 3) open positions: marks fresh, quantities sane
+pos = jl(DATA / "option_positions.json", []) or []; marks = jl(DATA / "option_marks.json", {}) or {}
+openp = [p for p in pos if not p.get("closed") and not p.get("pending")]
+stale, nomark, zero = [], [], []
+for p in openp:
+    q = p.get("contracts") if p.get("contracts") not in (None, 0) else p.get("shares")
+    if not q: zero.append(p["id"])
+    m = marks.get(p["id"])
+    if not m: nomark.append(p["id"]); continue
+    t = ts(m.get("asof"))
+    lim = timedelta(minutes=50) if RTH else timedelta(hours=20)
+    if t and NOW - t > lim and WEEKDAY: stale.append(f"{p['id']} ({m.get('asof','')[:16]})")
+closed_qty = [p["id"] for p in pos if p.get("closed") and ((p.get("contracts") or 0) if p.get("asset_class") == "future" else (p.get("shares") or 0)) > 0
+              and p.get("structure") in ("long_equity", "short_index")]
+st = "FAIL" if (zero or nomark) else ("WARN" if (stale or closed_qty) else "OK")
+add("Desk book", st, "; ".join(x for x in (
+    f"{len(openp)} open positions",
+    f"STALE marks: {', '.join(stale[:8])}" if stale else "",
+    f"NO mark: {', '.join(nomark)}" if nomark else "",
+    f"open with ZERO quantity: {', '.join(zero)}" if zero else "",
+    f"closed but still holding shares: {', '.join(closed_qty[:6])}" if closed_qty else "") if x))
+
+# 4) Auto Zone ledger
+Z = jl(DATA / "zone/zone_ledger.json")
+if Z:
+    upd = ts(Z.get("updated")); nb = len(Z.get("books", {}))
+    over = [b["name"] for b in Z["books"].values() if b.get("curve") and b["curve"][-1].get("gross", 0) > 100.5]
+    old = [f"{b['name']}:{p['sym']}" for b in Z["books"].values() for p in b["positions"] if ts(p.get("marked") or p.get("entry_ts")) and NOW - ts(p.get("marked") or p.get("entry_ts")) > timedelta(days=4)]
+    zst = "FAIL" if (PASS_HOURS and upd and NOW - upd > timedelta(minutes=45)) else ("WARN" if (over or old) else "OK")
+    add("Auto Zone", zst, "; ".join(x for x in (f"{nb} books, updated {Z.get('updated')}",
+        f"over the 100% gross cap: {', '.join(over)}" if over else "", f"unmarked > 4 days: {', '.join(old[:8])}" if old else "") if x))
+else:
+    add("Auto Zone", "WARN", "no zone ledger")
+
+# 5) the nightly build
+try:
+    dl = (D / "logs/daily_run.log").read_bytes().decode("utf-8", "ignore")
+    starts = [m for m in re.finditer(r"\[\w{3} (\d\d/\d\d/\d{4})\s+(\d+:\d\d:\d\d)\.\d+\] Building research analytics", dl)]
+    if starts:
+        s = starts[-1]; t0 = datetime.strptime(s.group(1) + " " + s.group(2), "%m/%d/%Y %H:%M:%S"); seg = dl[s.start():]
+        done = re.search(r"\[\w{3} (\d\d/\d\d/\d{4})\s+(\d+:\d\d:\d\d)\.\d+\] All done", seg)
+        tb = seg.count("Traceback (most recent call last)")
+        if done:
+            t1 = datetime.strptime(done.group(1) + " " + done.group(2), "%m/%d/%Y %H:%M:%S"); hrs = (t1 - t0).total_seconds() / 3600
+            nst = "WARN" if (tb or hrs > 8) else "OK"
+            add("Nightly build", nst, f"started {t0:%m-%d %H:%M}, finished {t1:%m-%d %H:%M} ({hrs:.1f} h)" + (f"; {tb} traceback(s) in the run" if tb else ""))
+        else:
+            age = (NOW - t0).total_seconds() / 3600
+            add("Nightly build", "FAIL" if age > 14 else "OK", f"started {t0:%m-%d %H:%M}, not finished ({age:.1f} h in)" + (f"; {tb} traceback(s) so far" if tb else ""))
+except Exception as e:
+    add("Nightly build", "WARN", f"could not read logs/daily_run.log ({e})")
+
+# 6) model idea files refreshed by the last nightly
+MODELS = ["testing15", "best_trades", "ensemble25", "storm50", "storm_book", "dt_ideas", "dt_ideas_weekly", "dt_ideas_weekly_spreads",
+          "cand_rangeclose", "cand_outrev", "cand_touch", "cand_hilo", "board_ranked", "gap_regime", "dt_ideas_top5", "reversal_band", "stretch_model"]
+cut = last_session()
+stale_m = [m for m in MODELS if not (DATA / f"{m}.json").exists() or datetime.fromtimestamp((DATA / f"{m}.json").stat().st_mtime).strftime("%Y-%m-%d") < cut]
+add("Model files", "WARN" if stale_m else "OK", (f"not rebuilt since {cut}: {', '.join(stale_m)}" if stale_m else f"all {len(MODELS)} model files built {cut} or later"))
+
+# 7) price-history coverage (stretch model, daily testing, range-close)
+rc = list((DATA / "rc_hist").glob("*.json"))
+rc_new = datetime.fromtimestamp(max(p.stat().st_mtime for p in rc)).strftime("%Y-%m-%d") if rc else ""
+add("Price history (rc_hist)", "FAIL" if len(rc) < 300 else ("WARN" if rc_new < cut else "OK"), f"{len(rc)} files, newest {rc_new}")
+
+# 8) IBKR reachable with fresh prints (market hours only)
+if RTH:
+    try:
+        import ib_fetch
+        ib, port = ib_fetch.connect(client_id=45, retries=1, timeout=6)
+        try:
+            from ib_async import Stock
+            c = Stock("SPY", "SMART", "USD"); ib.qualifyContracts(c)
+            b = ib.reqHistoricalData(c, endDateTime="", durationStr="1800 S", barSizeSetting="1 min", whatToShow="TRADES", useRTH=True, formatDate=1, timeout=20)
+            if b:
+                import pandas as pd
+                t = pd.Timestamp(b[-1].date); t = (t.tz_convert("America/New_York") if t.tzinfo else t).tz_localize(None)
+                age = (NOW - t.to_pydatetime()).total_seconds() / 60
+                add("IBKR data", "WARN" if age > 10 else "OK", f"port {port}; SPY last 1-min print {t:%H:%M} ({age:.0f} min ago)")
+            else:
+                add("IBKR data", "FAIL", f"port {port} connected but no SPY bars (TWS lost its data link?)")
+        finally:
+            ib.disconnect()
+    except Exception as e:
+        add("IBKR data", "FAIL", f"not reachable ({str(e)[:120]})")
+
+rank = {"OK": 0, "WARN": 1, "FAIL": 2}
+status = max((c["status"] for c in checks), key=lambda s: rank[s]) if checks else "OK"
+(DATA / "integrity.json").write_text(json.dumps({"generated": NOW.strftime("%Y-%m-%d %H:%M"), "status": status, "checks": checks}, indent=1), encoding="utf-8")
+print(f"integrity {status} at {NOW:%H:%M}")
+for c in checks:
+    print(f"  [{c['status']:4}] {c['name']}: {c['detail']}")
