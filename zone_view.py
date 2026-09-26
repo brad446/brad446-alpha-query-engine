@@ -67,10 +67,12 @@ nothing here touches the desk book. Updated {E(L.get("updated",""))} (each half-
 Actual vs predicted is the test: a model whose actual win rate holds near its prediction over 30+ closed trades is telling the truth.</div></div>
 {_tbl(["Model", "Equity", "Return", "Open P&amp;L", "Realized", "Open", "Closed", "Win (actual)", "Win (predicted)", "Gross", "Equity curve"], "".join(rows))}"""
     # A/B: house Kelly vs the Brier twin, model by model (same ideas, entries, exits - only the size differs)
+    AB_SINCE = "2026-09-26"            # like-for-like: only trades ENTERED once all three arms existed (the Kelly books started Sep 25)
     def _stats(B):
-        cl = B["closed"]; real = sum(c["pnl"] for c in cl); opn = sum(_pv(p) for p in B["positions"])
+        cl = [c for c in B["closed"] if c["entry_ts"] >= AB_SINCE]; op = [p for p in B["positions"] if p["entry_ts"] >= AB_SINCE]
+        real = sum(c["pnl"] for c in cl); opn = sum(_pv(p) for p in op)
         w = sum(1 for c in cl if c["pnl"] > 0)
-        return N0 + real + opn, len(B["positions"]), len(cl), (f"{w/len(cl)*100:.0f}%" if cl else "—")
+        return N0 + real + opn, len(op), len(cl), (f"{w/len(cl)*100:.0f}%" if cl else "—")
     ab = ""
     for bk, B in books.items():
         if bk.endswith(("_brier", "_blend")) or (bk + "_brier") not in books: continue
@@ -83,7 +85,7 @@ Actual vs predicted is the test: a model whose actual win rate holds near its pr
     if ab:
         head += (f'<div class="sec"><h2>A/B/C · house Kelly vs Brier vs Blend sizing</h2><div class="d">Each model runs twice on the same ideas, entries, exits and fills - '
                  f'only the size differs. Kelly = the house quarter-Kelly. Brier = size on the edge over the base rate (the outcome\'s own probability), shrunk '
-                 f'for sample size and scaled by payoff (Gu, Kagan, Sun, Wu &amp; Xu, 2026). Blend = trade only when BOTH see an edge, sized at their average. '
+                 f'for sample size and scaled by payoff (Gu, Kagan, Sun, Wu &amp; Xu, 2026). Blend = trade only when BOTH see an edge, sized at their average. Like-for-like: only trades entered from Sep 26 (when all three arms existed) count here. '
                  f'Judge only after 30+ closed trades per book.</div></div>'
                  + _tbl(["Model", "Kelly equity", "open / closed · win", "Brier equity", "open / closed · win", "Brier − Kelly", "Blend equity", "open / closed · win", "Blend − Kelly"], ab))
     secs = []
