@@ -54,7 +54,11 @@ BOOKS = [  # key, name, colour (terminal feed colours where they exist)
 #    BRIER_C = 1.32 fixed 2026-09-26 (the median positive raw across that day's 204 ideas -> 5%). Options: risk <= min(size, 0.75%).
 BRIER_C, BMIN, BMAX = 1.32, 0.01, 0.075
 TWINS = [(k + "_brier", n + " \u00b7 Brier", c) for k, n, c in BOOKS]
-BOOKS_ALL = BOOKS + TWINS
+# -- BLEND twins (Brad 2026-09-26): a third arm. Trade only when BOTH rules see an edge (Kelly: payoff beats break-even; Brier: win
+#    beats the outcome's own base rate) and size at the AVERAGE of the two sizes. Filters each rule's typical miss - Kelly alone bets
+#    on drift, Brier alone takes tiny-payoff trades. Options: risk <= min(average, 0.75%).
+BLENDS = [(k + "_blend", n + " \u00b7 Blend", c) for k, n, c in BOOKS]
+BOOKS_ALL = BOOKS + TWINS + BLENDS
 _RC = {}
 
 def _closes(sym):
@@ -361,7 +365,8 @@ def run(dry=False):
             for c in B["closed"]: last_exit[(c["sym"], c["dir"])] = max(last_exit.get((c["sym"], c["dir"]), ""), c["exit_ts"])
             g = sum(gross(p) for p in B["positions"]) / NAV0
             skips = []
-            model = bk[:-6] if bk.endswith("_brier") else bk; twin = model != bk
+            sizing = "brier" if bk.endswith("_brier") else ("blend" if bk.endswith("_blend") else "kelly")
+            model = bk.rsplit("_", 1)[0] if sizing != "kelly" else bk; twin = sizing != "kelly"
             cands = I.get(model, []) if model != "bt" else []
             if model == "bt":
                 for r in bt_rows:
@@ -383,10 +388,14 @@ def run(dry=False):
                         skips.append(f"{x['sym']}: options enter only 09:45-15:55 on a weekday (quotes outside it are stale)"); continue   # 2026-09-26
                     r = x["bt"]; s = r["s"]; exp = r["exp"]
                     f = float(s.get("kelly") or 0)
-                    if twin:
+                    if sizing == "brier":
                         bq, _q0, bwhy = brier_q(x)
                         if bq <= 0: skips.append(f"{x['sym']}: {bwhy}"); continue
                         budget = min(bq, OPT_RISK_MAX) * NAV0
+                    elif sizing == "blend":
+                        bq, _q0, bwhy = brier_q(x)
+                        if f <= 0 or bq <= 0: skips.append(f"{x['sym']}: blend needs both - Kelly f {f:+.3f}, Brier {bq*100:.1f}% {bwhy}"); continue
+                        budget = min((min(f / 4, OPT_RISK_MAX) + min(bq, OPT_RISK_MAX)) / 2, OPT_RISK_MAX) * NAV0
                     else:
                         if f <= 0: skips.append(f"{x['sym']}: structure Kelly <= 0"); continue
                         budget = min(f / 4, OPT_RISK_MAX) * NAV0
@@ -414,9 +423,14 @@ def run(dry=False):
                     if not dry: B["positions"].append(p); g += p["risk"] / NAV0; held.add(key)
                     order(bk, p, "enter", f"{s['name']} x{qty}: " + ", ".join(f"{'bought' if l['side'] > 0 else 'sold'} {l['right']}{l['strike']:g} @ {l['entry']:.2f}" for l in legs))
                     log.append(f"  [{bk}] ENTER {x['sym']} {s['name']} x{qty} risk ${qty*per*100:,.0f}"); continue
-                if twin:
+                if sizing == "brier":
                     q, qbase, bwhy = brier_q(x); f = q
                     if q <= 0: skips.append(f"{x['sym']}: {bwhy}"); continue
+                elif sizing == "blend":
+                    kq, kf = kelly_q(x["win"], x["n"], x["med"]); bq, qbase, bwhy = brier_q(x)
+                    if kq <= 0 or bq <= 0:
+                        skips.append(f"{x['sym']}: blend needs both - Kelly {kq*100:.1f}% (f {kf:+.3f}), Brier {bq*100:.1f}%{' - ' + bwhy if bwhy else ''}"); continue
+                    q = (kq + bq) / 2; f = q
                 else:
                     q, f = kelly_q(x["win"], x["n"], x["med"])
                     if q <= 0: skips.append(f"{x['sym']}: Kelly f {f:+.3f} <= 0 (win {x['win']:.0f}% n{x['n']} med {x['med']:+.2f}%)"); continue
@@ -431,7 +445,7 @@ def run(dry=False):
                          "entry": vv * (1 + COST * sgn * (1 if i == 0 else -1))} for i, (s_, vv) in enumerate(zip(legs_sym, vs))]
                 p = {"id": f"{bk}_{x['sym']}_{x['dir']}_{TODAY}", "sym": x["sym"], "dir": x["dir"], "kind": "ratio" if len(legs) == 2 else ("future" if x["sym"].endswith("=F") else "equity"),
                      "legs": legs, "notional": round(q * NAV0, 2), "entry_ts": NOW, "h": x["h"], "due": exit_due(TODAY, x["h"]),
-                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": "brier" if twin else "kelly", "why": x["why"],
+                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": sizing, "why": x["why"],
                      **({"stop_px": x["stop_px"], "tgt_px": x["tgt_px"]} if x.get("stop_px") else {})}
                 if not dry: B["positions"].append(p); g += add_g; held.add(key)
                 p["px_ts"] = f"{px.last_ts:%Y-%m-%d %H:%M}"

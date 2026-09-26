@@ -1,7 +1,7 @@
 {
  "started": "2026-09-25 09:10",
  "nav0": 1000000,
- "rules": "zone_engine.py - the AUTO ZONE (Brad 2026-09-25): every model trades its own ideas, independently, with no discretion.\n\n  One $1,000,000 book per model. Quarter-Kelly sizing (the house formula). Fixed rules, written before day one:\n\n  ENTRY    each pass (the half-hour update), every idea the model currently shows that the book does not hold is entered\n           at the LIVE price - never back-dated. An idea is (symbol, direction); after an exit it is re-entered only when\n           the model re-issues it in a later build (a fresh signal), never on the same stale signal. Sources that mark a\n           signal `fresh` are only traded while fresh. Untradeable symbols (indices ^, synthetic baskets) are skipped and logged.\n  SIZE     p* = (w*n + 12.5)/(n + 25);  b = min(med, 8)/3;  f = p* - (1 - p*)/b;  q = f/4, clamped 3.5%..7.5% of the book.\n           f <= 0 -> no trade. Ratios: each leg q (dollar-neutral). Options (Best Trades): risk <= min(q, 0.75%) of the book.\n           Gross cap 100% of the book: ideas are taken in the model's own rank order until it is full.\n  FILLS    stocks / ETFs / futures (continuous, as notional exposure): the last IBKR 1-min print, which must be <= 15 min old,\n           plus 2 bp cost each side. Options: buy at the ask, sell at the bid (yfinance chain - IBKR's option feed is not wired).\n  EXIT     at the model's own horizon (the window its odds were measured on): the first pass on/after entry + h sessions.\n           Disaster stop: a -25% move against a linear position. STORM Book also uses its own stop and 2nd target.\n           Options: horizon, or the session before expiry.\n\n  ADDENDUM 2026-09-25 09:20 - four books join with fresh $1M each, same sizing / fill / exit rules:\n  GAP STUDY      a standout (a name that historically rose after its group's trigger gap, over the 10-session path from the gap-day\n                 open) is bought while its gap is LIVE today (refreshed from the first RTH prints each pass); 10-session horizon.\n  SEMI TOP-5     the nightly bucket (a top-5 up-day of the trailing year, edge-filtered); 10-session horizon; the last session's build only.\n  REVERSAL BAND  a reversal at the highs flagged by the nightly build; entered the NEXT session (the trigger is only final at the\n                 close). Direction follows the measured 30-session outcome (the name's own with >= 3 events, else its group's).\n  STRETCH MODEL  stretch_model.py - >= 2 of 21/65/200-day MA distances at their 95th pct (trailing 756 sessions) -> revert;\n                 10-session horizon; published only when the blended win beats the name's own drift base and the median is > 0.\n                 Kelly n = own episodes + the 10-episode pooled prior.\n\n  ADDENDUM 2026-09-26 - BRIER TWINS (A/B test of position sizing; Brad chose \"A/B test in the Auto Zone first\").\n  Every model gets a twin book (\"<model> \u00b7 Brier\", fresh $1M) trading the SAME ideas with the SAME entry / exit / fill rules; ONLY the\n  size differs. Brier (adapted proper-scoring sizing, after Gu, Kagan, Sun, Wu & Xu, 'When do prophets profit in prediction markets?', 2026):\n      q     = the outcome's own base rate: the name's unconditional win rate, same direction and horizon (rc_hist; else the model's own base;\n              no base -> no trade)\n      edge  = (win - q) x n/(n+25);   raw = edge x min(median, 8)/3;   size = 1.32 x raw, clamped 1%..7.5% of the book (options: risk\n              <= min(size, 0.75%)); edge <= 0 or median <= 0 -> no trade. The 1.32 constant is fixed (set 2026-09-26 so the median idea = 5%).\n  The desk stays on house Kelly until the twins prove out (30+ closed trades per book). Also from today: zone OPTION entries only\n  09:45-15:55 on weekdays (option quotes carry no timestamp).",
+ "rules": "zone_engine.py - the AUTO ZONE (Brad 2026-09-25): every model trades its own ideas, independently, with no discretion.\n\n  One $1,000,000 book per model. Quarter-Kelly sizing (the house formula). Fixed rules, written before day one:\n\n  ENTRY    each pass (the half-hour update), every idea the model currently shows that the book does not hold is entered\n           at the LIVE price - never back-dated. An idea is (symbol, direction); after an exit it is re-entered only when\n           the model re-issues it in a later build (a fresh signal), never on the same stale signal. Sources that mark a\n           signal `fresh` are only traded while fresh. Untradeable symbols (indices ^, synthetic baskets) are skipped and logged.\n  SIZE     p* = (w*n + 12.5)/(n + 25);  b = min(med, 8)/3;  f = p* - (1 - p*)/b;  q = f/4, clamped 3.5%..7.5% of the book.\n           f <= 0 -> no trade. Ratios: each leg q (dollar-neutral). Options (Best Trades): risk <= min(q, 0.75%) of the book.\n           Gross cap 100% of the book: ideas are taken in the model's own rank order until it is full.\n  FILLS    stocks / ETFs / futures (continuous, as notional exposure): the last IBKR 1-min print, which must be <= 15 min old,\n           plus 2 bp cost each side. Options: buy at the ask, sell at the bid (yfinance chain - IBKR's option feed is not wired).\n  EXIT     at the model's own horizon (the window its odds were measured on): the first pass on/after entry + h sessions.\n           Disaster stop: a -25% move against a linear position. STORM Book also uses its own stop and 2nd target.\n           Options: horizon, or the session before expiry.\n\n  ADDENDUM 2026-09-25 09:20 - four books join with fresh $1M each, same sizing / fill / exit rules:\n  GAP STUDY      a standout (a name that historically rose after its group's trigger gap, over the 10-session path from the gap-day\n                 open) is bought while its gap is LIVE today (refreshed from the first RTH prints each pass); 10-session horizon.\n  SEMI TOP-5     the nightly bucket (a top-5 up-day of the trailing year, edge-filtered); 10-session horizon; the last session's build only.\n  REVERSAL BAND  a reversal at the highs flagged by the nightly build; entered the NEXT session (the trigger is only final at the\n                 close). Direction follows the measured 30-session outcome (the name's own with >= 3 events, else its group's).\n  STRETCH MODEL  stretch_model.py - >= 2 of 21/65/200-day MA distances at their 95th pct (trailing 756 sessions) -> revert;\n                 10-session horizon; published only when the blended win beats the name's own drift base and the median is > 0.\n                 Kelly n = own episodes + the 10-episode pooled prior.\n\n  ADDENDUM 2026-09-26 - BRIER TWINS (A/B test of position sizing; Brad chose \"A/B test in the Auto Zone first\").\n  Every model gets a twin book (\"<model> \u00b7 Brier\", fresh $1M) trading the SAME ideas with the SAME entry / exit / fill rules; ONLY the\n  size differs. Brier (adapted proper-scoring sizing, after Gu, Kagan, Sun, Wu & Xu, 'When do prophets profit in prediction markets?', 2026):\n      q     = the outcome's own base rate: the name's unconditional win rate, same direction and horizon (rc_hist; else the model's own base;\n              no base -> no trade)\n      edge  = (win - q) x n/(n+25);   raw = edge x min(median, 8)/3;   size = 1.32 x raw, clamped 1%..7.5% of the book (options: risk\n              <= min(size, 0.75%)); edge <= 0 or median <= 0 -> no trade. The 1.32 constant is fixed (set 2026-09-26 so the median idea = 5%).\n  The desk stays on house Kelly until the twins prove out (30+ closed trades per book). Also from today: zone OPTION entries only\n  09:45-15:55 on weekdays (option quotes carry no timestamp).\n\n  ADDENDUM 2026-09-26 (b) - BLEND twins, a third arm (Brad: 'try a blend of the models, Kelly + Brier'). Every model gets a third book\n  (\"<model> \u00b7 Blend\", fresh $1M), same ideas / entries / exits / fills. Trade ONLY when both rules size the idea (Kelly f > 0 AND the\n  Brier edge over base > 0) and size at the AVERAGE of the two (stocks clamped by each rule's own range; options risk <= min(avg, 0.75%)).",
  "orders": [
   {
    "ts": "2026-09-25 09:10",
@@ -7595,6 +7595,142 @@
   },
   "stretch_brier": {
    "name": "Stretch Model \u00b7 Brier",
+   "color": "#7ee787",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "t15_blend": {
+   "name": "Testing 15 \u00b7 Blend",
+   "color": "#f0b429",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "bt_blend": {
+   "name": "Best Trades \u00b7 Blend",
+   "color": "#c792ea",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "ens_blend": {
+   "name": "Ensemble 25 \u00b7 Blend",
+   "color": "#2fd4c4",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "storm50_blend": {
+   "name": "STORM 50 \u00b7 Blend",
+   "color": "#ff9e64",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "stormbook_blend": {
+   "name": "STORM Book \u00b7 Blend",
+   "color": "#ffb86c",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "dt_blend": {
+   "name": "Daily Testing \u00b7 Blend",
+   "color": "#79c0ff",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "wk_blend": {
+   "name": "Weekly Ideas \u00b7 Blend",
+   "color": "#a371f7",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "wks_blend": {
+   "name": "Weekly Spreads \u00b7 Blend",
+   "color": "#ff8fb1",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "rc_blend": {
+   "name": "Completed Reversals \u00b7 Blend",
+   "color": "#9ece6a",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "outrev_blend": {
+   "name": "Outside Reversal \u00b7 Blend",
+   "color": "#e0af68",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "touch_blend": {
+   "name": "Touch & Go \u00b7 Blend",
+   "color": "#39c5cf",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "hilo_blend": {
+   "name": "High/Low Breaks \u00b7 Blend",
+   "color": "#58a6ff",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "board_blend": {
+   "name": "Research Board \u00b7 Blend",
+   "color": "#8b98a8",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "gap_blend": {
+   "name": "Gap Study \u00b7 Blend",
+   "color": "#56d4dd",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "semi5_blend": {
+   "name": "Semi Top-5 \u00b7 Blend",
+   "color": "#d2a8ff",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "revband_blend": {
+   "name": "Reversal Band \u00b7 Blend",
+   "color": "#f0883e",
+   "positions": [],
+   "closed": [],
+   "curve": [],
+   "joined": "2026-09-26"
+  },
+  "stretch_blend": {
+   "name": "Stretch Model \u00b7 Blend",
    "color": "#7ee787",
    "positions": [],
    "closed": [],

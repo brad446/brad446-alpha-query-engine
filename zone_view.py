@@ -41,7 +41,7 @@ def body():
     ranked = sorted(books.items(), key=lambda kv: -(N0 + sum(c["pnl"] for c in kv[1]["closed"]) + sum(_pv(p) for p in kv[1]["positions"])))
     for bk, B in ranked:
         real = sum(c["pnl"] for c in B["closed"]); opn = sum(_pv(p) for p in B["positions"]); eq = N0 + real + opn
-        if bk.endswith("_brier"):                                   # twins: counted in the totals, shown in the A/B table
+        if bk.endswith(("_brier", "_blend")):                       # twins: counted in the totals, shown in the A/B/C table
             tot_eq += eq; tot_open += len(B["positions"]); tot_closed += len(B["closed"]); continue
         tot_eq += eq; tot_open += len(B["positions"]); tot_closed += len(B["closed"])
         cl = B["closed"]; wins = sum(1 for c in cl if c["pnl"] > 0)
@@ -55,7 +55,7 @@ def body():
     nb = len(books); zret = (tot_eq / (N0 * nb) - 1) * 100
     head = f"""
 <div class="sec"><h2>Auto Zone · every model trades its own ideas</h2>
-<div class="d">{nb} independent ${N0/1e6:.0f}M paper books: every model twice - once sized by house quarter-Kelly, once by Brier (the A/B test below) - started {E(L.get("started",""))}. Fixed entry/exit rules, no discretion -
+<div class="d">{nb} independent ${N0/1e6:.0f}M paper books: every model three times - sized by house quarter-Kelly, by Brier and by a Kelly+Brier blend (the A/B/C test below) - started {E(L.get("started",""))}. Fixed entry/exit rules, no discretion -
 nothing here touches the desk book. Updated {E(L.get("updated",""))} (each half-hour update).</div></div>
 <div class="panel" style="display:flex;gap:28px;flex-wrap:wrap;padding:12px 16px">
  <div class="hstat"><span class="v">${tot_eq:,.0f}</span><span class="s">zone equity (of ${N0*nb/1e6:.0f}M)</span></div>
@@ -73,17 +73,19 @@ Actual vs predicted is the test: a model whose actual win rate holds near its pr
         return N0 + real + opn, len(B["positions"]), len(cl), (f"{w/len(cl)*100:.0f}%" if cl else "—")
     ab = ""
     for bk, B in books.items():
-        if bk.endswith("_brier") or (bk + "_brier") not in books: continue
+        if bk.endswith(("_brier", "_blend")) or (bk + "_brier") not in books: continue
         ke, ko, kc, kw = _stats(B); be, bo, bc, bw = _stats(books[bk + "_brier"]); d = be - ke
+        xe, xo, xc, xw = _stats(books[bk + "_blend"]) if (bk + "_blend") in books else (N0, 0, 0, "—"); dx = xe - ke
         ab += (f'<tr><td class="pos"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{B["color"]};margin-right:7px"></span>{E(B["name"])}</td>'
                f'<td class="num">${ke:,.0f}</td><td class="num dim">{ko} / {kc} · {kw}</td><td class="num">${be:,.0f}</td><td class="num dim">{bo} / {bc} · {bw}</td>'
-               f'<td class="num {_cls(d)}"><b>{_k(d)}</b></td></tr>')
+               f'<td class="num {_cls(d)}"><b>{_k(d)}</b></td><td class="num">${xe:,.0f}</td><td class="num dim">{xo} / {xc} · {xw}</td>'
+               f'<td class="num {_cls(dx)}"><b>{_k(dx)}</b></td></tr>')
     if ab:
-        head += (f'<div class="sec"><h2>A/B · house Kelly vs Brier sizing</h2><div class="d">Each model runs twice on the same ideas, entries, exits and fills - '
+        head += (f'<div class="sec"><h2>A/B/C · house Kelly vs Brier vs Blend sizing</h2><div class="d">Each model runs twice on the same ideas, entries, exits and fills - '
                  f'only the size differs. Kelly = the house quarter-Kelly. Brier = size on the edge over the base rate (the outcome\'s own probability), shrunk '
-                 f'for sample size and scaled by payoff (Gu, Kagan, Sun, Wu &amp; Xu, 2026). Brier − Kelly &gt; 0 means Brier sizing did better. '
+                 f'for sample size and scaled by payoff (Gu, Kagan, Sun, Wu &amp; Xu, 2026). Blend = trade only when BOTH see an edge, sized at their average. '
                  f'Judge only after 30+ closed trades per book.</div></div>'
-                 + _tbl(["Model", "Kelly equity", "open / closed · win", "Brier equity", "open / closed · win", "Brier − Kelly"], ab))
+                 + _tbl(["Model", "Kelly equity", "open / closed · win", "Brier equity", "open / closed · win", "Brier − Kelly", "Blend equity", "open / closed · win", "Blend − Kelly"], ab))
     secs = []
     for bk, B in ranked:
         prow = ""

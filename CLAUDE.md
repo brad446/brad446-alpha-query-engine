@@ -58,7 +58,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Fills at real prints only; catch-ups fill at the current mark; never back-dated unless Brad explicitly says so.
 
 ## Auto Zone (web_trading/zone.html)
-34 independent $1M books: each of 17 models twice - house quarter-Kelly and a Brier twin (A/B test of sizing since 2026-09-26; the desk stays on Kelly until the twins prove out over 30+ closed trades); fixed rules, no discretion; `zone_engine.py` (rules in its docstring
+51 independent $1M books: each of 17 models three times - house quarter-Kelly, a Brier twin and a Kelly+Brier Blend twin (A/B/C test of sizing since 2026-09-26; the desk stays on Kelly until the twins prove out over 30+ closed trades); fixed rules, no discretion; `zone_engine.py` (rules in its docstring
 + the ledger's `rules` addendum), `zone_view.py`. Nothing reads across between the zone and the desk book.
 
 ## Working conventions
