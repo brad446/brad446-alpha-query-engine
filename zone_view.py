@@ -41,6 +41,8 @@ def body():
     ranked = sorted(books.items(), key=lambda kv: -(N0 + sum(c["pnl"] for c in kv[1]["closed"]) + sum(_pv(p) for p in kv[1]["positions"])))
     for bk, B in ranked:
         real = sum(c["pnl"] for c in B["closed"]); opn = sum(_pv(p) for p in B["positions"]); eq = N0 + real + opn
+        if bk.endswith("_brier"):                                   # twins: counted in the totals, shown in the A/B table
+            tot_eq += eq; tot_open += len(B["positions"]); tot_closed += len(B["closed"]); continue
         tot_eq += eq; tot_open += len(B["positions"]); tot_closed += len(B["closed"])
         cl = B["closed"]; wins = sum(1 for c in cl if c["pnl"] > 0)
         act = f"{wins/len(cl)*100:.0f}%" if cl else "—"
@@ -53,7 +55,7 @@ def body():
     nb = len(books); zret = (tot_eq / (N0 * nb) - 1) * 100
     head = f"""
 <div class="sec"><h2>Auto Zone · every model trades its own ideas</h2>
-<div class="d">{nb} independent ${N0/1e6:.0f}M paper books, one per model, started {E(L.get("started",""))}. Quarter-Kelly sizing, fixed entry/exit rules, no discretion -
+<div class="d">{nb} independent ${N0/1e6:.0f}M paper books: every model twice - once sized by house quarter-Kelly, once by Brier (the A/B test below) - started {E(L.get("started",""))}. Fixed entry/exit rules, no discretion -
 nothing here touches the desk book. Updated {E(L.get("updated",""))} (each half-hour update).</div></div>
 <div class="panel" style="display:flex;gap:28px;flex-wrap:wrap;padding:12px 16px">
  <div class="hstat"><span class="v">${tot_eq:,.0f}</span><span class="s">zone equity (of ${N0*nb/1e6:.0f}M)</span></div>
@@ -64,6 +66,24 @@ nothing here touches the desk book. Updated {E(L.get("updated",""))} (each half-
 <div class="sec"><h2>Leaderboard</h2><div class="d">Predicted win = the model's own measured win rate for the trades it closed (* = open trades, nothing closed yet).
 Actual vs predicted is the test: a model whose actual win rate holds near its prediction over 30+ closed trades is telling the truth.</div></div>
 {_tbl(["Model", "Equity", "Return", "Open P&amp;L", "Realized", "Open", "Closed", "Win (actual)", "Win (predicted)", "Gross", "Equity curve"], "".join(rows))}"""
+    # A/B: house Kelly vs the Brier twin, model by model (same ideas, entries, exits - only the size differs)
+    def _stats(B):
+        cl = B["closed"]; real = sum(c["pnl"] for c in cl); opn = sum(_pv(p) for p in B["positions"])
+        w = sum(1 for c in cl if c["pnl"] > 0)
+        return N0 + real + opn, len(B["positions"]), len(cl), (f"{w/len(cl)*100:.0f}%" if cl else "—")
+    ab = ""
+    for bk, B in books.items():
+        if bk.endswith("_brier") or (bk + "_brier") not in books: continue
+        ke, ko, kc, kw = _stats(B); be, bo, bc, bw = _stats(books[bk + "_brier"]); d = be - ke
+        ab += (f'<tr><td class="pos"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{B["color"]};margin-right:7px"></span>{E(B["name"])}</td>'
+               f'<td class="num">${ke:,.0f}</td><td class="num dim">{ko} / {kc} · {kw}</td><td class="num">${be:,.0f}</td><td class="num dim">{bo} / {bc} · {bw}</td>'
+               f'<td class="num {_cls(d)}"><b>{_k(d)}</b></td></tr>')
+    if ab:
+        head += (f'<div class="sec"><h2>A/B · house Kelly vs Brier sizing</h2><div class="d">Each model runs twice on the same ideas, entries, exits and fills - '
+                 f'only the size differs. Kelly = the house quarter-Kelly. Brier = size on the edge over the base rate (the outcome\'s own probability), shrunk '
+                 f'for sample size and scaled by payoff (Gu, Kagan, Sun, Wu &amp; Xu, 2026). Brier − Kelly &gt; 0 means Brier sizing did better. '
+                 f'Judge only after 30+ closed trades per book.</div></div>'
+                 + _tbl(["Model", "Kelly equity", "open / closed · win", "Brier equity", "open / closed · win", "Brier − Kelly"], ab))
     secs = []
     for bk, B in ranked:
         prow = ""

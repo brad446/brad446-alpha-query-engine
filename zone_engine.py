@@ -43,6 +43,46 @@ BOOKS = [  # key, name, colour (terminal feed colours where they exist)
     ("revband", "Reversal Band", "#f0883e"), ("stretch", "Stretch Model", "#7ee787"),
 ]
 
+# -- BRIER TWINS (Brad 2026-09-26, A/B test of sizing; paper: Gu, Kagan, Sun, Wu, Xu - "When do prophets profit in prediction
+#    markets?", arXiv 2607.06166). Every model gets a twin book trading the SAME ideas with the SAME entries / exits / fills; ONLY the
+#    size differs. Adapted proper-(Brier) sizing: size on the edge over the BASE (the market's own probability of the outcome), not on
+#    the raw forecast, scaled by payoff because our payoffs are not $1 binaries:
+#        q     = the name's unconditional win rate for the same direction and horizon (rc_hist closes; else the model's own base)
+#        edge  = (win - q) x n/(n+25)          (shrunk toward zero for small samples)
+#        raw   = edge x min(median, 8)/3        (payoff scale, as in house Kelly's b)
+#        size  = BRIER_C x raw, clamped 1% .. 7.5% of the book; edge <= 0 or median <= 0 -> no trade
+#    BRIER_C = 1.32 fixed 2026-09-26 (the median positive raw across that day's 204 ideas -> 5%). Options: risk <= min(size, 0.75%).
+BRIER_C, BMIN, BMAX = 1.32, 0.01, 0.075
+TWINS = [(k + "_brier", n + " \u00b7 Brier", c) for k, n, c in BOOKS]
+BOOKS_ALL = BOOKS + TWINS
+_RC = {}
+
+def _closes(sym):
+    if sym not in _RC:
+        p = DATA / "rc_hist" / f"{sym}.json"; c = None
+        if p.exists():
+            d = json.loads(p.read_text(encoding="utf-8")); c = pd.Series(d["c"], index=pd.to_datetime(d["dates"]), dtype=float).dropna()
+        _RC[sym] = c
+    return _RC[sym]
+
+def base_rate(sym, d, h):
+    """The name's own unconditional chance of the idea's outcome (direction, h sessions) - the 'market price' q of the event."""
+    cs = [_closes(l) for l in sym.split("/")]
+    if any(c is None for c in cs): return None
+    c = cs[0] if len(cs) == 1 else (cs[0] / cs[1]).dropna()
+    f = (c.shift(-int(h)) / c - 1).dropna()
+    if len(f) < 250: return None
+    return float(((f > 0) if d == "long" else (f < 0)).mean() * 100)
+
+def brier_q(x):
+    q = base_rate(x["sym"], x["dir"], x["h"]); src = "rc_hist"
+    if q is None and x.get("base") is not None: q, src = float(x["base"]), "model"
+    if q is None: return 0.0, None, "no base rate for the outcome (not in rc_hist and the model reports none)"
+    edge = (x["win"] - q) / 100 * x["n"] / (x["n"] + 25); b = min(x["med"], 8) / 3
+    if edge <= 0 or b <= 0:
+        return 0.0, q, f"Brier edge {edge*100:+.1f} pts over base {q:.0f}% ({src}) / median {x['med']:+.2f}% - no trade"
+    return min(max(BRIER_C * edge * b, BMIN), BMAX), q, ""
+
 def fresh_asof(asof):
     """Nightly-signal models: only act on a build of the LAST session (never on a file left stale by a failed night)."""
     prev = str(np.busday_offset(np.datetime64(datetime.now().strftime("%Y-%m-%d")), -1, roll="backward"))
@@ -93,10 +133,10 @@ def raw_to_fav(x, d, w="w21", m="m21"):
 def load_ideas():
     I = {k: [] for k, _, _ in BOOKS}
     for x in (jl("testing15", {}) or {}).get("picks", []):
-        I["t15"].append(idea(x["sym"], x["dir"], x["win"], x["n"], x["med"], dur_sessions(x.get("dur")), x.get("lead", "")))
+        I["t15"].append(idea(x["sym"], x["dir"], x["win"], x["n"], x["med"], dur_sessions(x.get("dur")), x.get("lead", ""), {"base": x.get("base")}))
     for key, f in (("ens", "ensemble25"), ("storm50", "storm50")):
         for x in jl(f, []) or []:
-            I[key].append(idea(ticker_of(x), x["trade"], x.get("fav_w"), x.get("n"), x.get("fav_m"), 21, x.get("signal", "")[:90]))
+            I[key].append(idea(ticker_of(x), x["trade"], x.get("fav_w"), x.get("n"), x.get("fav_m"), 21, x.get("signal", "")[:90], {"base": x.get("base")}))
     for x in (jl("storm_book", {}) or {}).get("book", []):
         w, m = raw_to_fav(x, x["trade"])
         if w is None: continue
@@ -104,12 +144,12 @@ def load_ideas():
                                    {"stop_px": x.get("stop"), "tgt_px": x.get("t2")}))
     for f in ("dt_ideas", "dt_ideas_commodities"):
         for x in (jl(f, {}) or {}).get("ideas", []):
-            I["dt"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), int(x.get("h") or 21), x.get("lead", "")))
+            I["dt"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), int(x.get("h") or 21), x.get("lead", ""), {"base": x.get("base_favw")}))
     for x in (jl("dt_ideas_weekly", {}) or {}).get("ideas", []):
-        I["wk"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), 5 * int(x.get("h") or 4), x.get("lead", "")))
+        I["wk"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), 5 * int(x.get("h") or 4), x.get("lead", ""), {"base": x.get("base_favw")}))
     ws = jl("dt_ideas_weekly_spreads", {}) or {}
     for x in ws.get("commodities", []) + ws.get("ratios", []):
-        I["wks"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), 5 * int(x.get("h") or 4), x.get("lead", "")))
+        I["wks"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), 5 * int(x.get("h") or 4), x.get("lead", ""), {"base": x.get("base_favw")}))
     for key, f, sub in (("rc", "cand_rangeclose", None), ("outrev", "cand_outrev", None), ("touch", "cand_touch", None),
                         ("hilo", "cand_hilo", None), ("board", "board_ranked", "act")):
         d = jl(f, [] if sub is None else {}) or ([] if sub is None else {})
@@ -129,7 +169,7 @@ def load_ideas():
     st = jl("dt_ideas_top5", {}) or {}
     if fresh_asof(st.get("asof")):
         for x in st.get("ideas", []):
-            I["semi5"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), int(x.get("h") or 10), x.get("lead", "top-5 day")))
+            I["semi5"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n"), x.get("favm"), int(x.get("h") or 10), x.get("lead", "top-5 day"), {"base": x.get("base_favw")}))
     # REVERSAL BAND - today's reversal-at-the-highs triggers; the DIRECTION follows the measured 30-session outcome (the name's
     # own when it has >= 3 events, else its group's) - these groups have historically bounced, so most trades are long
     rb = jl("reversal_band", {}) or {}
@@ -149,7 +189,7 @@ def load_ideas():
     sm = jl("stretch_model", {}) or {}
     if fresh_asof(sm.get("asof")):
         for x in sm.get("ideas", []):
-            I["stretch"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n_eff") or x.get("n"), x.get("favm"), int(x.get("h") or 10), x.get("lead", "")))
+            I["stretch"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n_eff") or x.get("n"), x.get("favm"), int(x.get("h") or 10), x.get("lead", ""), {"base": x.get("base_favw")}))
     return I
 
 # ───────────────────────── sizing ─────────────────────────
@@ -229,12 +269,12 @@ def opt_quote(tk, exp, right, strike):
 def load_ledger():
     if LEDGER.exists():
         L = json.loads(LEDGER.read_text(encoding="utf-8"))
-        for k, n, c in BOOKS:                                              # a model added later joins with a fresh $1M book
+        for k, n, c in BOOKS_ALL:                                          # a model (or twin) added later joins with a fresh $1M book
             L["books"].setdefault(k, {"name": n, "color": c, "positions": [], "closed": [], "curve": [], "joined": datetime.now().strftime("%Y-%m-%d %H:%M")})
         return L
     return {"started": datetime.now().strftime("%Y-%m-%d %H:%M"), "nav0": NAV0,
             "rules": __doc__.split("NO INTERFERENCE")[0].strip(), "orders": [], "skips": {},
-            "books": {k: {"name": n, "color": c, "positions": [], "closed": [], "curve": []} for k, n, c in BOOKS}}
+            "books": {k: {"name": n, "color": c, "positions": [], "closed": [], "curve": []} for k, n, c in BOOKS_ALL}}
 
 def pos_value(p):
     """Open P&L of a position at its marks."""
@@ -321,27 +361,35 @@ def run(dry=False):
             for c in B["closed"]: last_exit[(c["sym"], c["dir"])] = max(last_exit.get((c["sym"], c["dir"]), ""), c["exit_ts"])
             g = sum(gross(p) for p in B["positions"]) / NAV0
             skips = []
-            cands = I.get(bk, []) if bk != "bt" else []
-            if bk == "bt":
+            model = bk[:-6] if bk.endswith("_brier") else bk; twin = model != bk
+            cands = I.get(model, []) if model != "bt" else []
+            if model == "bt":
                 for r in bt_rows:
                     if r["status"] != "deploy": skips.append(f"{r['tk']}: {r['reason']}"); continue
                     it = r["idea"]; cands.append(idea(r["tk"], r["dir"], it.get("win"), it.get("n"), it.get("med"), dur_sessions(it.get("dur")),
-                                                      it.get("lead", ""), {"bt": r}))
+                                                      it.get("lead", ""), {"bt": r, "base": it.get("base")}))
             seen = set()
             for x in cands:
                 key = (x["sym"], x["dir"])
                 if key in seen: continue
                 seen.add(key)
                 if key in held: continue
-                if key in last_exit and srcdate[bk] <= last_exit[key]:
+                if key in last_exit and srcdate[model] <= last_exit[key]:
                     skips.append(f"{x['sym']}: exited {last_exit[key]} - waits for the model to re-issue it"); continue
                 if not tradeable(x["sym"]):
                     skips.append(f"{x['sym']}: not a tradeable symbol (index / synthetic basket)"); continue
                 if x.get("bt") and x["bt"]["s"]["kind"] != "stock":
+                    if not (now.weekday() < 5 and "09:45" <= NOW[11:] <= "15:55"):     # option quotes (yfinance) carry no timestamp:
+                        skips.append(f"{x['sym']}: options enter only 09:45-15:55 on a weekday (quotes outside it are stale)"); continue   # 2026-09-26
                     r = x["bt"]; s = r["s"]; exp = r["exp"]
                     f = float(s.get("kelly") or 0)
-                    if f <= 0: skips.append(f"{x['sym']}: structure Kelly <= 0"); continue
-                    budget = min(f / 4, OPT_RISK_MAX) * NAV0
+                    if twin:
+                        bq, _q0, bwhy = brier_q(x)
+                        if bq <= 0: skips.append(f"{x['sym']}: {bwhy}"); continue
+                        budget = min(bq, OPT_RISK_MAX) * NAV0
+                    else:
+                        if f <= 0: skips.append(f"{x['sym']}: structure Kelly <= 0"); continue
+                        budget = min(f / 4, OPT_RISK_MAX) * NAV0
                     legs, ok = [], True
                     for lg in s["legs"]:
                         right, strike, _, side = lg[0], float(lg[1]), lg[2], lg[3]
@@ -366,8 +414,12 @@ def run(dry=False):
                     if not dry: B["positions"].append(p); g += p["risk"] / NAV0; held.add(key)
                     order(bk, p, "enter", f"{s['name']} x{qty}: " + ", ".join(f"{'bought' if l['side'] > 0 else 'sold'} {l['right']}{l['strike']:g} @ {l['entry']:.2f}" for l in legs))
                     log.append(f"  [{bk}] ENTER {x['sym']} {s['name']} x{qty} risk ${qty*per*100:,.0f}"); continue
-                q, f = kelly_q(x["win"], x["n"], x["med"])
-                if q <= 0: skips.append(f"{x['sym']}: Kelly f {f:+.3f} <= 0 (win {x['win']:.0f}% n{x['n']} med {x['med']:+.2f}%)"); continue
+                if twin:
+                    q, qbase, bwhy = brier_q(x); f = q
+                    if q <= 0: skips.append(f"{x['sym']}: {bwhy}"); continue
+                else:
+                    q, f = kelly_q(x["win"], x["n"], x["med"])
+                    if q <= 0: skips.append(f"{x['sym']}: Kelly f {f:+.3f} <= 0 (win {x['win']:.0f}% n{x['n']} med {x['med']:+.2f}%)"); continue
                 legs_sym = x["sym"].split("/")
                 add_g = q * len(legs_sym)
                 if g + add_g > GROSS_MAX: skips.append(f"{x['sym']}: book full (gross {g*100:.0f}% + {add_g*100:.1f}% > 100%)"); continue
@@ -379,7 +431,7 @@ def run(dry=False):
                          "entry": vv * (1 + COST * sgn * (1 if i == 0 else -1))} for i, (s_, vv) in enumerate(zip(legs_sym, vs))]
                 p = {"id": f"{bk}_{x['sym']}_{x['dir']}_{TODAY}", "sym": x["sym"], "dir": x["dir"], "kind": "ratio" if len(legs) == 2 else ("future" if x["sym"].endswith("=F") else "equity"),
                      "legs": legs, "notional": round(q * NAV0, 2), "entry_ts": NOW, "h": x["h"], "due": exit_due(TODAY, x["h"]),
-                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "why": x["why"],
+                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": "brier" if twin else "kelly", "why": x["why"],
                      **({"stop_px": x["stop_px"], "tgt_px": x["tgt_px"]} if x.get("stop_px") else {})}
                 if not dry: B["positions"].append(p); g += add_g; held.add(key)
                 p["px_ts"] = f"{px.last_ts:%Y-%m-%d %H:%M}"
