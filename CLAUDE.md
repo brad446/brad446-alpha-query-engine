@@ -19,6 +19,7 @@ Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, n
 - advisor_intake.html ("Test an Idea", built by advisor.py from advisor_intake_page.py) -> worker /api/intake -> D1 table `intake` (aqr-clients) ->
   intake_run.py (half-hourly + nightly start) runs the truth test (episodes, base rate, binomial p, fixed verdict rule) and stores a brief
   private to the submitting firm (auto-published). Free-text ideas stay `queued` for an analyst: `python intake_run.py --queue`.
+  Weekends: scheduled task `AQ_Intake_Weekend` runs intake_run.py hourly 08:00-20:00 Sat/Sun (13 fixed weekly triggers).
 - D1 access from Python: node + wrangler.js with `--config wrangler.advisor.toml` (no rename, no shell quoting). Public `/__health` = booleans.
 - FIREWALL: no AQI script may read `intake` (integrity_check fails if one does).
 
