@@ -163,6 +163,18 @@ if RTH:
     except Exception as e:
         add("IBKR data", "FAIL", f"not reachable ({str(e)[:120]})")
 
+# 9) AQ Advisor client logins (2026-09-27): a research-site deploy without the D1 binding silently breaks every FIRM login
+#    while the owner's master code still works - so check the public, booleans-only /__health endpoint every pass
+try:
+    import urllib.request
+    with urllib.request.urlopen("https://alphaquery-research.pages.dev/__health", timeout=15) as r:
+        hh = json.loads(r.read().decode())
+    bad_h = [k for k in ("d1_bound", "d1_readable", "firm_logins_available", "session_secret_set") if not hh.get(k)]
+    add("Advisor logins", "FAIL" if bad_h else "OK", (f"NOT OK: {', '.join(bad_h)} - firm logins are failing (redeploy the research site WITH wrangler.advisor.toml)" if bad_h
+                                                     else "client-login database bound and readable; firm logins available"))
+except Exception as e:
+    add("Advisor logins", "WARN", f"could not reach /__health ({str(e)[:80]})")
+
 rank = {"OK": 0, "WARN": 1, "FAIL": 2}
 status = max((c["status"] for c in checks), key=lambda s: rank[s]) if checks else "OK"
 (DATA / "integrity.json").write_text(json.dumps({"generated": NOW.strftime("%Y-%m-%d %H:%M"), "status": status, "checks": checks}, indent=1), encoding="utf-8")

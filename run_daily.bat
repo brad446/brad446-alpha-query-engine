@@ -111,7 +111,10 @@ echo [%date% %time%] All builds complete >> %LOG%
 :: Strip the Netlify CLI cache if present (exceeds Pages' 20k-file limit).
 if exist web\.netlify rmdir /s /q web\.netlify
 echo [%date% %time%] Cloudflare deploy >> %LOG%
+:: research site: activate the advisor D1 login binding for this deploy only (2026-09-27 - without it firm logins fail)
+if exist wrangler.advisor.toml ren wrangler.advisor.toml wrangler.toml
 powershell -NoProfile -Command "$p=Start-Process -FilePath '%WRANGLER%' -ArgumentList 'pages','deploy','%WEBDIR%','--project-name=%CF_PROJECT%','--branch=main','--commit-dirty=true' -NoNewWindow -PassThru -RedirectStandardOutput '%WROUT%' -RedirectStandardError '%WRERR%'; if(-not $p.WaitForExit(600000)){ $p.Kill($true); Add-Content '%LOG%' '[deploy] TIMED OUT after 10 min - killed' } else { Add-Content '%LOG%' ('[deploy] exit ' + $p.ExitCode) }"
+if exist wrangler.toml ren wrangler.toml wrangler.advisor.toml
 type "%WROUT%" >> %LOG% 2>nul
 type "%WRERR%" >> %LOG% 2>nul
 echo [%date% %time%] Deploy step done >> %LOG%

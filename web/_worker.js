@@ -344,6 +344,22 @@ export default {
       return adminPage(env, { setup:setupTok });
     }
 
+    // ---- public health check (2026-09-27): is the client-login database wired and readable? -------------
+    // Firm logins match codes against CLIENTS_DB. If a deploy ever drops the D1 binding, every firm code fails
+    // while the master ACCESS_CODE still works - so the failure is invisible to the owner. Booleans only: no
+    // usernames, firm names or counts leave the worker.
+    if(url.pathname === "/__health"){
+      const h = { d1_bound: !!(env.CLIENTS_DB && env.CLIENTS_DB.prepare), d1_readable: false, firm_logins_available: false,
+                  session_secret_set: !!env.SESSION_SECRET };
+      if(h.d1_bound){
+        try {
+          const r = await env.CLIENTS_DB.prepare("SELECT COUNT(*) AS n FROM clients WHERE active = 1 AND username NOT LIKE '\\_%' ESCAPE '\\'").first();
+          h.d1_readable = true; h.firm_logins_available = !!(r && r.n > 0);
+        } catch(e){}
+      }
+      return new Response(JSON.stringify(h), { headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+    }
+
     // ---- whoami (debug/health; any authenticated session) -----------------
     if(url.pathname === "/__whoami"){
       const s = await readSession(env, getCookie(request, COOKIE));

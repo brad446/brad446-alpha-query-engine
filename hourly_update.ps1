@@ -41,5 +41,9 @@ Set-Location $repo
 "-- deploy (trading) exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 # gap_regime --live re-renders web/gap_regime.html (today's live-trigger strip is server-rendered), so the
 # research site needs a push too; wrangler only uploads changed files so this is a ~1-file deploy.
+# research site: activate the advisor D1 login binding for this deploy only, then put it back (2026-09-27 - without it firm logins fail)
+$adv = Join-Path $repo "wrangler.advisor.toml"; $live = Join-Path $repo "wrangler.toml"
+if (Test-Path $adv) { Move-Item -Force $adv $live }
 & "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web/ --project-name=alphaquery-research --branch=main --commit-dirty=true *>> $log 2>&1
+if (Test-Path $live) { Move-Item -Force $live $adv }
 "-- deploy (research) exit $LASTEXITCODE  *  DONE $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log
