@@ -10,6 +10,11 @@ Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, n
   front and name every earlier claim it invalidates. Never let a wrong number stand, never back-date a fill.
 - `integrity_check.py` runs every half-hour; read `web/data/integrity.json` before trusting a pass.
 
+## Two products, kept apart
+- **AQI Trading** = the internal desk and model ledger (terminal, Auto Zone).
+- **AQ Advisor** = research for outside advisory firms, plus advisors putting ideas into the research engine. It is NOT an avenue for AQI trading:
+  no AQI P&L, track record, signals or model portfolios go to clients, and advisor-submitted ideas never flow into the desk (firewall).
+
 ## Two sites, two deploys (get this right)
 | Site | Project | Built by | Deploy |
 |---|---|---|---|
