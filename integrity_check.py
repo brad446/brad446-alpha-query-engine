@@ -167,7 +167,8 @@ if RTH:
 #    while the owner's master code still works - so check the public, booleans-only /__health endpoint every pass
 try:
     import urllib.request
-    with urllib.request.urlopen("https://alphaquery-research.pages.dev/__health", timeout=15) as r:
+    _rq = urllib.request.Request("https://alphaquery-research.pages.dev/__health", headers={"User-Agent": "Mozilla/5.0 (AQI integrity check)"})
+    with urllib.request.urlopen(_rq, timeout=15) as r:                   # Cloudflare 403s python's default user agent
         hh = json.loads(r.read().decode())
     bad_h = [k for k in ("d1_bound", "d1_readable", "firm_logins_available", "session_secret_set") if not hh.get(k)]
     add("Advisor logins", "FAIL" if bad_h else "OK", (f"NOT OK: {', '.join(bad_h)} - firm logins are failing (redeploy the research site WITH wrangler.advisor.toml)" if bad_h
