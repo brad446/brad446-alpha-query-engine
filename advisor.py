@@ -190,6 +190,7 @@ def chrome(active, title, body, sub=""):
                                   ("rrg", "RRG", "advisor_rrg.html"),
                                   ("pairs", "Spread Lab", "advisor_pairs.html"),
                                   ("studies", "Research Library", "advisor_studies.html"),
+                                  ("intake", "Test an Idea", "advisor_intake.html"),
                                   ("method", "The Method", "advisor_method.html")])
     html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style></head><body>
@@ -2476,6 +2477,12 @@ window.addEventListener('load',()=>rgAnalogInline('advAnChart','path'));
         chrome("analog", "Oil Shock Analog — AlphaQuery for Advisors", analog_body).replace("</head>", LEAD_CSS + _ANALOG_CSS + "</head>", 1), encoding="utf-8")
     print(f"Saved: advisor_analog.html (data through {AN['data_through']}, {_nm}/{_ns} legs match the 1990 shock)")
 
+
+# ── TEST AN IDEA (2026-09-27): advisors put ideas into the research engine (web/_worker.js /api/intake -> intake_run.py) ──
+#    Research only; briefs are private to the submitting firm; never an avenue for AQI trading.
+from advisor_intake_page import INTAKE_BODY
+(WEB / "advisor_intake.html").write_text(chrome("intake", "Test an Idea — AlphaQuery for Advisors", INTAKE_BODY), encoding="utf-8")
+print("Saved: advisor_intake.html")
 
 (WEB / "advisor.html").write_text(chrome("home", "AlphaQuery for Advisors", home_body), encoding="utf-8")
 (WEB / "advisor_pulse.html").write_text(chrome("pulse", "Market Pulse — AlphaQuery for Advisors", pulse_body), encoding="utf-8")

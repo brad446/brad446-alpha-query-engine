@@ -15,6 +15,13 @@ Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, n
 - **AQ Advisor** = research for outside advisory firms, plus advisors putting ideas into the research engine. It is NOT an avenue for AQI trading:
   no AQI P&L, track record, signals or model portfolios go to clients, and advisor-submitted ideas never flow into the desk (firewall).
 
+## AQ Advisor idea intake (2026-09-27)
+- advisor_intake.html ("Test an Idea", built by advisor.py from advisor_intake_page.py) -> worker /api/intake -> D1 table `intake` (aqr-clients) ->
+  intake_run.py (half-hourly + nightly start) runs the truth test (episodes, base rate, binomial p, fixed verdict rule) and stores a brief
+  private to the submitting firm (auto-published). Free-text ideas stay `queued` for an analyst: `python intake_run.py --queue`.
+- D1 access from Python: node + wrangler.js with `--config wrangler.advisor.toml` (no rename, no shell quoting). Public `/__health` = booleans.
+- FIREWALL: no AQI script may read `intake` (integrity_check fails if one does).
+
 ## Two sites, two deploys (get this right)
 | Site | Project | Built by | Deploy |
 |---|---|---|---|

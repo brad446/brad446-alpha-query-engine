@@ -31,6 +31,8 @@ set WRERR=C:\Users\bsul\Documents\weighted_ad\logs\wrangler_err.txt
 :: (macro / squeeze / hedge / space / news, then the research-home landing that
 ::  writes both research.html and the root index.html)
 echo [%date% %time%] Building research analytics pages + landing >> %LOG%
+:: AQ Advisor idea intake (research only - firewalled from AQI trading)
+%PY% intake_run.py >> %LOG% 2>&1
 %PY% build_research_pages.py >> %LOG% 2>&1
 %PY% research_home.py >> %LOG% 2>&1
 %PY% studies.py >> %LOG% 2>&1

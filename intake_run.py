@@ -1,0 +1,297 @@
+"""
+intake_run.py - the AQ Advisor IDEA INTAKE processor (Brad 2026-09-27).
+
+Advisors submit ideas on advisor_intake.html; the Cloudflare worker stores them in the Advisor D1 table `intake`.
+This script pulls the pending ones, runs the SAME truth test we run on our own research, and writes a brief back to
+the row - private to the submitting firm, published automatically (Brad's choice).
+
+FIREWALL (by design): research only. This script imports nothing from AQI trading and writes nothing but the D1
+`intake` rows. No AQI script reads the `intake` table. Advisor ideas never become desk trades.
+
+THE TRUTH TEST (fixed rules)
+  data      daily adjusted closes (Yahoo, as the Advisor's other research pages); >= 750 sessions and no hole > 7 days
+  event     ma_cross : the close crosses above / below its N-day simple average (yesterday on the other side)
+            move     : the D-day return reaches X% (<= X for a drop, >= X for a rise)
+            gap      : today's open vs yesterday's close reaches X%
+  episodes  one per event run: a new event counts only after the previous one's holding window (h sessions) has passed
+  forward   close-to-close return over h sessions from the event day's close
+  base      the same h-session forward return on EVERY day (the name's normal behaviour)
+  verdict   episodes < 10                              -> "Too few episodes"
+            |up% - base up%| < 5 pts, or binomial p >= 0.10 -> "No edge versus normal"
+            up% - base >= 5 pts and p < 0.10            -> "Upside edge"
+            base - up% >= 5 pts and p < 0.10            -> "Downside edge"
+  stability the last 3 years are reported separately from the earlier history
+
+  python intake_run.py            -> process up to 5 pending ideas
+  python intake_run.py --dry      -> print what it would do; write nothing
+  python intake_run.py --queue    -> list free-text ideas waiting for an analyst, and failures
+"""
+import sys, os, json, math, shutil, argparse, subprocess, tempfile, html as H
+from datetime import datetime
+from pathlib import Path
+import numpy as np, pandas as pd
+
+D = Path(__file__).parent
+WRANGLER = Path(os.environ.get("APPDATA", r"C:\Users\bsul\AppData\Roaming")) / "npm" / "node_modules" / "wrangler" / "bin" / "wrangler.js"
+NODE = shutil.which("node") or r"C:\Program Files\nodejs\node.exe"
+ENV = {**os.environ, "CI": "true", "WRANGLER_SEND_METRICS": "false", "NO_UPDATE_NOTIFIER": "1"}
+LOG = D / "logs" / "intake_run.log"
+MIN_EP, EDGE_PTS, P_MAX = 10, 5.0, 0.10
+
+
+def log(s):
+    print(s)
+    try:
+        LOG.parent.mkdir(exist_ok=True); LOG.open("a", encoding="utf-8").write(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {s}\n")
+    except Exception:
+        pass
+
+
+def d1(sql=None, file=None):
+    """Run SQL against the Advisor D1 (wrangler via node, no shell - SQL quoting survives). Returns result rows."""
+    args = [NODE, str(WRANGLER), "d1", "execute", "aqr-clients", "--remote", "--config", str(D / "wrangler.advisor.toml"), "--json"]
+    args += (["--file", file] if file else ["--command", sql])
+    r = subprocess.run(args, capture_output=True, text=True, env=ENV, cwd=str(D), timeout=180)
+    if r.returncode != 0:
+        raise RuntimeError(f"d1 failed: {(r.stderr or r.stdout)[-300:]}")
+    i = r.stdout.find("[")
+    return json.loads(r.stdout[i:])[0].get("results", []) if i >= 0 else []
+
+
+def lit(v):
+    return "NULL" if v is None else "'" + str(v).replace("'", "''") + "'"
+
+
+# ─────────────────────────────── data ───────────────────────────────
+def history(tk):
+    import yfinance as yf
+    h = yf.Ticker(tk).history(period="max", auto_adjust=True)
+    if h is None or not len(h):
+        raise ValueError(f"no price history for {tk}")
+    h.index = pd.to_datetime(h.index).tz_localize(None).normalize()
+    return h[["Open", "High", "Low", "Close"]].dropna()
+
+
+def series(tk):
+    """(close, open) for a symbol or an A/B ratio (ratio has no open)."""
+    if "/" in tk:
+        a, b = tk.split("/", 1)
+        ha, hb = history(a), history(b)
+        c = (ha["Close"] / hb["Close"]).dropna()
+        return c, None
+    h = history(tk)
+    return h["Close"], h["Open"]
+
+
+def check_data(c, tk):
+    if len(c) < 750:
+        raise ValueError(f"{tk}: only {len(c)} sessions of history (need at least 750, about 3 years)")
+    gaps = c.index.to_series().diff().dt.days
+    big = gaps[gaps > 7]
+    if len(big) and big.index[-1] > c.index[-1] - pd.Timedelta(days=3 * 365):
+        raise ValueError(f"{tk}: the price history has a {int(big.iloc[-1])}-day hole near {big.index[-1]:%Y-%m-%d}; not reliable enough to test")
+
+
+# ─────────────────────────────── the test ───────────────────────────────
+def events(kind, P, c, o):
+    if kind == "ma_cross":
+        m = c.rolling(int(P["ma"])).mean()
+        above = c > m
+        e = (above & ~above.shift(1, fill_value=True)) if P["side"] == "above" else (~above & above.shift(1, fill_value=False))
+        e &= m.notna() & m.shift(1).notna()
+    elif kind == "move":
+        r = c / c.shift(int(P["days"])) - 1
+        x = float(P["pct"]) / 100
+        e = (r <= x) if x < 0 else (r >= x)
+    elif kind == "gap":
+        g = o / c.shift(1) - 1
+        x = float(P["pct"]) / 100
+        e = (g <= x) if x < 0 else (g >= x)
+    else:
+        raise ValueError("unsupported test")
+    idx = np.flatnonzero(e.fillna(False).values)
+    h = int(P["h"]); ep, last = [], -10 ** 9
+    for i in idx:                                            # one episode per event run: skip triggers inside the holding window
+        if i - last > h:
+            ep.append(i); last = i
+    return ep
+
+
+def binom_p(k, n, p):
+    try:
+        from scipy.stats import binomtest
+        return float(binomtest(k, n, p).pvalue)
+    except Exception:                                        # normal approximation fallback
+        if n == 0: return 1.0
+        z = (k - n * p) / math.sqrt(max(n * p * (1 - p), 1e-9))
+        return float(math.erfc(abs(z) / math.sqrt(2)))
+
+
+def run_test(kind, tk, P):
+    c, o = series(tk)
+    if kind == "gap" and o is None:
+        raise ValueError("a gap test needs a single symbol with an open price")
+    check_data(c, tk)
+    h = int(P["h"])
+    fwd = (c.shift(-h) / c - 1)
+    ep = [i for i in events(kind, P, c, o) if i + h < len(c)]
+    live = [i for i in events(kind, P, c, o) if i + h >= len(c)]      # triggered recently, outcome still open
+    fr = np.array([fwd.iloc[i] for i in ep]) * 100
+    base = fwd.dropna().values * 100
+    n = len(fr); up = float((fr > 0).mean() * 100) if n else float("nan")
+    bup = float((base > 0).mean() * 100)
+    p = binom_p(int((fr > 0).sum()), n, bup / 100) if n else 1.0
+    diff = up - bup if n else float("nan")
+    if n < MIN_EP: verdict = "Too few episodes"
+    elif abs(diff) < EDGE_PTS or p >= P_MAX: verdict = "No edge versus normal"
+    elif diff > 0: verdict = "Upside edge"
+    else: verdict = "Downside edge"
+    cut = c.index[-1] - pd.Timedelta(days=3 * 365)
+    rec = np.array([fwd.iloc[i] * 100 for i in ep if c.index[i] >= cut]); old = np.array([fwd.iloc[i] * 100 for i in ep if c.index[i] < cut])
+    path = np.array([[c.iloc[i + j] / c.iloc[i] - 1 for j in range(h + 1)] for i in ep]) * 100 if n else np.zeros((0, h + 1))
+    bpath = [float(np.median((c.shift(-j) / c - 1).dropna().values) * 100) for j in range(h + 1)]
+    return dict(n=n, up=up, bup=bup, p=p, diff=diff, verdict=verdict, med=float(np.median(fr)) if n else float("nan"),
+                bmed=float(np.median(base)), p25=float(np.percentile(fr, 25)) if n else float("nan"), p75=float(np.percentile(fr, 75)) if n else float("nan"),
+                rec=(len(rec), float((rec > 0).mean() * 100) if len(rec) else float("nan"), float(np.median(rec)) if len(rec) else float("nan")),
+                old=(len(old), float((old > 0).mean() * 100) if len(old) else float("nan"), float(np.median(old)) if len(old) else float("nan")),
+                path=path, bpath=bpath, last=[(c.index[i].strftime("%Y-%m-%d"), float(fwd.iloc[i] * 100)) for i in ep[-10:]],
+                live=[c.index[i].strftime("%Y-%m-%d") for i in live[-3:]], start=c.index[0].strftime("%Y-%m-%d"), end=c.index[-1].strftime("%Y-%m-%d"),
+                sessions=len(c))
+
+
+# ─────────────────────────────── the brief ───────────────────────────────
+def describe(kind, tk, P):
+    h = int(P["h"])
+    if kind == "ma_cross":
+        return f"What happens to {tk} over the next {h} sessions after it closes {P['side']} its {int(P['ma'])}-day moving average?"
+    if kind == "move":
+        way = "falls" if float(P["pct"]) < 0 else "rises"
+        return f"What happens to {tk} over the next {h} sessions after it {way} {abs(float(P['pct'])):g}% or more in {int(P['days'])} sessions?"
+    way = "down" if float(P["pct"]) < 0 else "up"
+    return f"What happens to {tk} over the next {h} sessions after it opens {way} {abs(float(P['pct'])):g}% or more from the prior close?"
+
+
+def svg_paths(R, h, w=640, ht=240):
+    if not R["n"]:
+        return ""
+    P = R["path"]; med = np.median(P, axis=0); lo = np.percentile(P, 25, axis=0); hi = np.percentile(P, 75, axis=0); b = np.array(R["bpath"])
+    ymin = float(min(lo.min(), b.min(), 0)); ymax = float(max(hi.max(), b.max(), 0)); pad = (ymax - ymin) * 0.1 or 1; ymin -= pad; ymax += pad
+    L, Rr, T, B = 46, 12, 10, 26
+    X = lambda j: L + (w - L - Rr) * j / max(h, 1)
+    Y = lambda v: T + (ht - T - B) * (ymax - v) / (ymax - ymin)
+    band = " ".join(f"{X(j):.1f},{Y(hi[j]):.1f}" for j in range(h + 1)) + " " + " ".join(f"{X(j):.1f},{Y(lo[j]):.1f}" for j in range(h, -1, -1))
+    line = lambda arr: " ".join(f"{X(j):.1f},{Y(v):.1f}" for j, v in enumerate(arr))
+    ticks = np.linspace(ymin, ymax, 5)
+    g = "".join(f'<line x1="{L}" x2="{w-Rr}" y1="{Y(t):.1f}" y2="{Y(t):.1f}" class="grid"/><text x="{L-6}" y="{Y(t)+4:.1f}" class="ax" text-anchor="end">{t:+.1f}%</text>' for t in ticks)
+    xt = "".join(f'<text x="{X(j):.1f}" y="{ht-8}" class="ax" text-anchor="middle">{j}</text>' for j in sorted(set([0, h // 2, h])))
+    return (f'<svg viewBox="0 0 {w} {ht}" class="chart" role="img" aria-label="Median path after the event versus a normal day">{g}'
+            f'<line x1="{L}" x2="{w-Rr}" y1="{Y(0):.1f}" y2="{Y(0):.1f}" class="zero"/>'
+            f'<polygon points="{band}" class="band"/><polyline points="{line(b)}" class="base"/><polyline points="{line(med)}" class="med"/>{xt}</svg>')
+
+
+def brief_html(req, R):
+    kind, tk, P = req["kind"], req["ticker"], json.loads(req["params"] or "{}")
+    h = int(P["h"]); q = describe(kind, tk, P)
+    col = {"Upside edge": "#1B7A43", "Downside edge": "#B22222", "No edge versus normal": "#6A5F4A", "Too few episodes": "#B5730B"}[R["verdict"]]
+    f = lambda v, d=1, s="%": "n/a" if (v is None or (isinstance(v, float) and math.isnan(v))) else f"{v:+.{d}f}{s}" if s == "%" else f"{v:.{d}f}{s}"
+    pct = lambda v: "n/a" if (v is None or (isinstance(v, float) and math.isnan(v))) else f"{v:.0f}%"
+    if R["verdict"] == "Too few episodes":
+        read = f"There are only {R['n']} independent episodes in {R['sessions']:,} sessions of history. That is too few to tell a pattern from chance, so we draw no conclusion."
+    elif R["verdict"] == "No edge versus normal":
+        read = (f"After this event {tk} was up {pct(R['up'])} of the time over {h} sessions, against {pct(R['bup'])} on a normal day. "
+                f"The difference is too small or too uncertain to count as an edge.")
+    else:
+        way = "better" if R["diff"] > 0 else "worse"
+        read = (f"After this event {tk} was up {pct(R['up'])} of the time over {h} sessions, against {pct(R['bup'])} on a normal day: "
+                f"{abs(R['diff']):.0f} points {way} across {R['n']} independent episodes (p = {R['p']:.3f}).")
+    rows = "".join(f"<tr><td>{d}</td><td class='r {'pos' if v > 0 else 'neg'}'>{v:+.1f}%</td></tr>" for d, v in reversed(R["last"]))
+    live = (f"<p class='note'>Triggered recently, outcome still open: {', '.join(R['live'])}.</p>" if R["live"] else "")
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idea brief - {H.escape(tk)}</title>
+<style>
+:root{{--accent:#B8935A;--ink:#1F2A37;--muted:#6A5F4A;--rule:#E6DDCB;--ground:#FBF9F4}}
+body{{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif}}
+.wrap{{max-width:760px;margin:0 auto;padding-inline:18px;padding-block:26px 40px}}
+.eyebrow{{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}}
+h1{{font-size:24px;line-height:1.25;margin:6px 0 14px}}
+.verdict{{border-left:5px solid {col};background:#fff;border:1px solid var(--rule);border-left-width:5px;padding:14px 16px;margin:14px 0}}
+.verdict b{{color:{col};font-size:18px}}
+.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:14px 0}}
+.st{{background:#fff;padding:10px 12px}} .st .v{{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}} .st .l{{font-size:12px;color:var(--muted)}}
+h2{{font-size:17px;margin:22px 0 8px}}
+table{{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--rule);font-size:14px}}
+td,th{{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left}} .r{{text-align:right;font-variant-numeric:tabular-nums}}
+.pos{{color:#1B7A43}} .neg{{color:#B22222}} .note{{font-size:13px;color:var(--muted)}}
+.chart{{width:100%;height:auto;background:#fff;border:1px solid var(--rule)}} .grid{{stroke:#EEE6D6}} .zero{{stroke:#B8AE98}}
+.ax{{font-size:11px;fill:var(--muted)}} .band{{fill:var(--accent);opacity:.18}} .med{{fill:none;stroke:var(--accent);stroke-width:2.5}} .base{{fill:none;stroke:#8A7C63;stroke-width:1.5;stroke-dasharray:5 4}}
+.foot{{margin-top:26px;border-top:1px solid var(--rule);padding-top:10px;font-size:12px;color:var(--muted)}}
+</style></head><body><div class="wrap">
+<div class="eyebrow">Idea brief · AlphaQuery research engine</div>
+<h1>{H.escape(q)}</h1>
+{f"<p class='note'>Your note: {H.escape(req['question'])}</p>" if (req.get('question') or '').strip() else ''}
+<div class="verdict"><b>{R['verdict']}</b><p style="margin:6px 0 0">{H.escape(read)}</p></div>
+<div class="stats">
+ <div class="st"><div class="v">{R['n']}</div><div class="l">independent episodes since {R['start'][:4]}</div></div>
+ <div class="st"><div class="v">{pct(R['up'])}</div><div class="l">up after {h} sessions</div></div>
+ <div class="st"><div class="v">{pct(R['bup'])}</div><div class="l">up on a normal day (base)</div></div>
+ <div class="st"><div class="v">{f(R['med'])}</div><div class="l">median return after the event</div></div>
+ <div class="st"><div class="v">{f(R['bmed'])}</div><div class="l">median on a normal day</div></div>
+ <div class="st"><div class="v">{('n/a' if not R['n'] else f"{R['p']:.3f}")}</div><div class="l">p-value vs the base (chance)</div></div>
+</div>
+<h2>The path after the event</h2>
+<p class="note">Solid line: the median path of the {R['n']} episodes, with the middle half shaded. Dashed line: a normal day. Horizontal axis: sessions after the event.</p>
+{svg_paths(R, h)}
+<h2>Is it stable?</h2>
+<table><tr><th>Period</th><th class="r">Episodes</th><th class="r">Up</th><th class="r">Median</th></tr>
+<tr><td>Last 3 years</td><td class="r">{R['rec'][0]}</td><td class="r">{pct(R['rec'][1])}</td><td class="r">{f(R['rec'][2])}</td></tr>
+<tr><td>Earlier history</td><td class="r">{R['old'][0]}</td><td class="r">{pct(R['old'][1])}</td><td class="r">{f(R['old'][2])}</td></tr></table>
+<h2>The most recent episodes</h2>
+<table><tr><th>Event date</th><th class="r">Return over {h} sessions</th></tr>{rows or "<tr><td colspan=2>None</td></tr>"}</table>
+{live}
+<h2>How we tested it</h2>
+<p class="note">Daily adjusted closes from {R['start']} to {R['end']} ({R['sessions']:,} sessions). An episode counts only after the previous one's {h}-session
+window has passed, so overlapping days are not counted twice. The base is the same {h}-session return on every day in the history. We call an edge only
+with at least {MIN_EP} episodes, a gap of {EDGE_PTS:g} points or more from the base, and a p-value under {P_MAX:g}. Most ideas do not pass, and we say so.</p>
+<div class="foot">Prepared {datetime.now():%b %d, %Y} by the AlphaQuery research engine. Research for financial professionals. Educational content, not investment
+advice or a recommendation to buy or sell any security. Historical results do not guarantee future results. Price data: Yahoo Finance (adjusted).</div>
+</div></body></html>"""
+
+
+# ─────────────────────────────── main ───────────────────────────────
+def main(dry=False):
+    rows = d1("SELECT id, username, kind, ticker, params, question FROM intake WHERE status = 'pending' ORDER BY created LIMIT 5")
+    if not rows:
+        log("intake: no pending ideas"); return
+    for req in rows:
+        rid = req["id"]; now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        try:
+            if not dry: d1(f"UPDATE intake SET status = 'running', updated = {lit(now)} WHERE id = {lit(rid)}")
+            P = json.loads(req["params"] or "{}")
+            R = run_test(req["kind"], req["ticker"], P)
+            html = brief_html(req, R)
+            summary = f"{R['verdict']}: up {R['up']:.0f}% vs {R['bup']:.0f}% base over {int(P['h'])} sessions, {R['n']} episodes" if R["n"] else R["verdict"]
+            log(f"intake {rid[:8]} {req['username']} {req['kind']} {req['ticker']} -> {summary} ({len(html):,} bytes)")
+            if dry: continue
+            with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False, encoding="utf-8") as fh:
+                fh.write(f"UPDATE intake SET status = 'done', verdict = {lit(R['verdict'])}, summary = {lit(summary)}, brief_html = {lit(html)}, "
+                         f"error = NULL, updated = {lit(datetime.now().strftime('%Y-%m-%d %H:%M:%S'))} WHERE id = {lit(rid)};")
+                tmp = fh.name
+            try: d1(file=tmp)
+            finally: os.unlink(tmp)
+        except Exception as e:
+            msg = str(e)[:300]
+            log(f"intake {rid[:8]} FAILED: {msg}")
+            if not dry:
+                try: d1(f"UPDATE intake SET status = 'failed', error = {lit(msg)}, updated = {lit(now)} WHERE id = {lit(rid)}")
+                except Exception as e2: log(f"intake {rid[:8]} could not record the failure: {e2}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--queue", action="store_true", help="list the free-text ideas waiting for an analyst, and recent failures")
+    a = ap.parse_args()
+    if a.queue:
+        for r in d1("SELECT id, username, created, status, question, error FROM intake WHERE status IN ('queued', 'failed') ORDER BY created"):
+            print(f"{r['created']}  {r['status']:7} {r['username']:16} {r['id'][:8]}  {(r['question'] or r['error'] or '')[:140]}")
+    else:
+        main(dry=a.dry)

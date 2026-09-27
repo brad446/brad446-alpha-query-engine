@@ -360,6 +360,52 @@ export default {
       return new Response(JSON.stringify(h), { headers:{ "content-type":"application/json", "cache-control":"no-store" } });
     }
 
+    // ---- IDEA INTAKE (2026-09-27): advisors put ideas into the RESEARCH engine ----------------------------
+    // Research only. Submitted ideas are stored in D1 table `intake`, run by intake_run.py (the truth test:
+    // episodes, base rate, significance) and returned as a brief private to the submitting firm. Nothing here
+    // or in the processor feeds AQI trading - the firewall is by design.
+    if(url.pathname === "/api/intake" || url.pathname.startsWith("/api/intake/")){
+      const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      const s = await readSession(env, getCookie(request, COOKIE));
+      if(!s) return J({ error:"Please sign in." }, 401);
+      if(s.u === "_demo") return J({ error:"The free-look access is read-only. Ask us for a firm login to submit ideas." }, 403);
+      if(!(env.CLIENTS_DB && env.CLIENTS_DB.prepare)) return J({ error:"The idea store is unavailable right now." }, 503);
+      const DB = env.CLIENTS_DB;
+      if(url.pathname === "/api/intake" && request.method === "POST"){
+        let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
+        const kind = String(b.kind || "");
+        if(!["ma_cross", "move", "gap", "freeform"].includes(kind)) return J({ error:"Pick a test type." }, 400);
+        const tk = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
+        const q = String(b.question || "").slice(0, 1500);
+        const P = {};
+        const num = (k, lo, hi) => { const v = Number(b[k]); if(!Number.isFinite(v) || v < lo || v > hi) throw new Error(k); return v; };
+        try {
+          if(kind !== "freeform"){ if(!tk) throw new Error("ticker"); P.h = Math.round(num("h", 1, 63)); }
+          if(kind === "ma_cross"){ P.ma = Math.round(num("ma", 5, 250)); P.side = b.side === "below" ? "below" : "above"; }
+          if(kind === "move"){ P.days = Math.round(num("days", 1, 63)); P.pct = num("pct", -60, 60); if(P.pct === 0) throw new Error("pct"); }
+          if(kind === "gap"){ if(tk.includes("/")) throw new Error("ticker (gaps need a single symbol)"); P.pct = num("pct", -30, 30); if(P.pct === 0) throw new Error("pct"); }
+          if(kind === "freeform" && q.trim().length < 10) throw new Error("question");
+        } catch(e){ return J({ error:"Check the " + e.message + " field." }, 400); }
+        const pend = await DB.prepare("SELECT COUNT(*) AS n FROM intake WHERE username = ?1 AND status IN ('pending','running','queued')").bind(s.u).first();
+        if(pend && pend.n >= 10) return J({ error:"You have 10 ideas in the queue. Please wait for some to finish." }, 429);
+        const id = crypto.randomUUID(); const now = new Date().toISOString().slice(0, 19).replace("T", " ");
+        await DB.prepare("INSERT INTO intake (id, username, created, kind, ticker, params, question, status, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?3)")
+          .bind(id, s.u, now, kind, tk, JSON.stringify(P), q, kind === "freeform" ? "queued" : "pending").run();
+        return J({ ok:true, id });
+      }
+      if(url.pathname === "/api/intake" && request.method === "GET"){
+        const rs = await DB.prepare("SELECT id, created, kind, ticker, params, question, status, verdict, summary, updated FROM intake WHERE username = ?1 ORDER BY created DESC LIMIT 60").bind(s.u).all();
+        return J({ items: (rs && rs.results) || [] });
+      }
+      const id = url.pathname.slice("/api/intake/".length).replace(/[^a-f0-9\-]/g, "");
+      const row = id ? await DB.prepare("SELECT username, status, brief_html FROM intake WHERE id = ?1").bind(id).first() : null;
+      if(!row || (row.username !== s.u && s.u !== "_master")) return J({ error:"Not found." }, 404);
+      if(row.status !== "done" || !row.brief_html) return J({ error:"This brief is not ready yet." }, 409);
+      const who = s.u === "_master" ? null : await getClient(env, s.u);
+      return new HTMLRewriter().on("head", new HeadInject(brandSnippet(who)))
+        .transform(new Response(row.brief_html, { headers:{ "content-type":"text/html;charset=utf-8", "cache-control":"no-store" } }));
+    }
+
     // ---- whoami (debug/health; any authenticated session) -----------------
     if(url.pathname === "/__whoami"){
       const s = await readSession(env, getCookie(request, COOKIE));

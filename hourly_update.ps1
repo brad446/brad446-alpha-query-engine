@@ -33,6 +33,9 @@ Set-Location $repo
 & C:\Python314\python.exe testing15.py *>> $log
 & C:\Python314\python.exe testing_hub.py *>> $log
 & C:\Python314\python.exe zone_engine.py *>> $log
+# AQ Advisor idea intake (research only - firewalled from AQI trading)
+& C:\Python314\python.exe intake_run.py *>> $log
+"-- intake_run exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 "-- zone_engine exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe build_radar_slate.py *>> $log
 & C:\Python314\python.exe integrity_check.py *>> $log

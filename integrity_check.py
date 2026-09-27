@@ -176,6 +176,20 @@ try:
 except Exception as e:
     add("Advisor logins", "WARN", f"could not reach /__health ({str(e)[:80]})")
 
+# 10) ADVISOR/AQI FIREWALL (2026-09-27): advisor-submitted ideas are research only. No AQI trading script may read the
+#     D1 `intake` table - only intake_run.py (the processor) and the worker touch it.
+_fw = []
+for _p in D.glob("*.py"):
+    if _p.name in ("intake_run.py", "integrity_check.py", "advisor_intake_page.py", "advisor.py"): continue
+    try:
+        _t = _p.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        continue
+    if "FROM intake" in _t or "api/intake" in _t or "import intake_run" in _t or "from intake_run" in _t:
+        _fw.append(_p.name)
+add("Advisor/AQI firewall", "FAIL" if _fw else "OK", (f"these scripts touch the advisor idea intake: {', '.join(_fw)}" if _fw
+                                                        else "no AQI script reads advisor-submitted ideas"))
+
 rank = {"OK": 0, "WARN": 1, "FAIL": 2}
 status = max((c["status"] for c in checks), key=lambda s: rank[s]) if checks else "OK"
 (DATA / "integrity.json").write_text(json.dumps({"generated": NOW.strftime("%Y-%m-%d %H:%M"), "status": status, "checks": checks}, indent=1), encoding="utf-8")
