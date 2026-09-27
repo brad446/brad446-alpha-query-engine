@@ -88,6 +88,198 @@ async function getAllClients(env){
   return out;
 }
 
+// ---- IDEA ENGINE (instant, in the worker) ------------------------------------------------------------------
+// A line-for-line port of intake_run.py's truth test (Brad 2026-09-27: "can it display instantly?"). Same data (Yahoo
+// adjusted daily history, max range), same events, episodes, base rate, exact two-sided binomial test and verdict rule.
+// intake_run.py re-runs every worker-made brief each night and flags any disagreement (web/data/intake_parity.json).
+const ENG = { MIN_EP: 10, EDGE_PTS: 5.0, P_MAX: 0.10 };
+
+async function yHist(t){
+  // explicit period1/period2 (as yfinance does): "range=max" silently returns QUARTERLY bars (MU: 169 bars for 42 years)
+  const p2 = Math.floor(Date.now() / 1000);
+  const r = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(t) + "?period1=-2208994789&period2=" + p2 + "&interval=1d&events=div%2Csplits",
+    { headers:{ "User-Agent":"Mozilla/5.0" }, cf:{ cacheTtl:3600, cacheEverything:true } });
+  if(!r.ok) throw new Error("no price history for " + t);
+  const j = await r.json(); const res = j && j.chart && j.chart.result && j.chart.result[0];
+  if(!res || !res.timestamp) throw new Error("no price history for " + t);
+  const q = (res.indicators.quote && res.indicators.quote[0]) || {};
+  const adj = res.indicators.adjclose && res.indicators.adjclose[0] && res.indicators.adjclose[0].adjclose;
+  const d = [], c = [], o = [];
+  for(let i = 0; i < res.timestamp.length; i++){
+    const cl = q.close ? q.close[i] : null, ac = adj ? adj[i] : cl, op = q.open ? q.open[i] : null;
+    if(cl == null || ac == null || op == null || !(cl > 0)) continue;           // yfinance history() drops incomplete rows too
+    // round to 6 decimals (intake_run.py applies the identical floor(x*1e6+0.5)/1e6). This removes tiny float noise only: Yahoo's
+    // adjusted history also changes between requests (tested 2026-09-27: one borderline episode in ~50-800 can move), so the nightly
+    // parity check requires the same VERDICT and episodes within one - verdicts matched in 20 of 20 comparisons.
+    d.push(new Date(res.timestamp[i] * 1000).toISOString().slice(0, 10)); c.push(Math.round(ac * 1e6) / 1e6); o.push(Math.round(op * ac / cl * 1e6) / 1e6);
+  }
+  if(!c.length) throw new Error("no price history for " + t);
+  return { d, c, o };
+}
+async function ySeries(tk){
+  if(tk.includes("/")){
+    const [a, b] = tk.split("/", 2); const A = await yHist(a), B = await yHist(b);
+    const m = new Map(); B.d.forEach((x, i) => m.set(x, B.c[i]));
+    const d = [], c = [];
+    A.d.forEach((x, i) => { const bv = m.get(x); if(bv) { d.push(x); c.push(A.c[i] / bv); } });
+    return { d, c, o: null };
+  }
+  return yHist(tk);
+}
+const dayDiff = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+function checkData(S, tk){
+  if(S.c.length < 750) throw new Error(`${tk}: only ${S.c.length} sessions of history (need at least 750, about 3 years)`);
+  const cut = Date.parse(S.d[S.d.length - 1]) - 3 * 365 * 86400000; let last = null;
+  for(let i = 1; i < S.d.length; i++){ const g = dayDiff(S.d[i - 1], S.d[i]); if(g > 7) last = [i, g]; }
+  if(last && Date.parse(S.d[last[0]]) > cut) throw new Error(`${tk}: the price history has a ${Math.round(last[1])}-day hole near ${S.d[last[0]]}; not reliable enough to test`);
+}
+function kth(a, k){                                   // quickselect on a Float64Array copy (O(n))
+  let lo = 0, hi = a.length - 1;
+  while(lo < hi){
+    const p = a[(lo + hi) >> 1]; let i = lo, j = hi;
+    while(i <= j){ while(a[i] < p) i++; while(a[j] > p) j--; if(i <= j){ const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
+    if(k <= j) hi = j; else if(k >= i) lo = i; else return a[k];
+  }
+  return a[k];
+}
+function median(arr){ const n = arr.length; if(!n) return NaN; const a = Float64Array.from(arr);
+  return n % 2 ? kth(a, (n - 1) >> 1) : (kth(a, n / 2 - 1) + kth(Float64Array.from(arr), n / 2)) / 2; }
+function pctile(arr, q){ const n = arr.length; if(!n) return NaN; const a = Float64Array.from(arr).sort(); const r = (n - 1) * q / 100, f = Math.floor(r);
+  return f + 1 < n ? a[f] + (a[f + 1] - a[f]) * (r - f) : a[f]; }         // numpy's default (linear)
+function lgam(x){ const g = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61503916999185, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if(x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgam(1 - x); x -= 1; let a = 0.99999999999980993; const t = x + 7.5;
+  for(let i = 0; i < 8; i++) a += g[i] / (x + i + 1); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
+function binomP(k, n, p){                             // scipy.stats.binomtest two-sided ("minlike"), same 1e-7 tolerance
+  if(!n) return 1; if(p <= 0 || p >= 1) return 1;
+  const lpmf = j => lgam(n + 1) - lgam(j + 1) - lgam(n - j + 1) + j * Math.log(p) + (n - j) * Math.log(1 - p);
+  const d = lpmf(k); let s = 0;
+  for(let j = 0; j <= n; j++){ const l = lpmf(j); if(l <= d + Math.log(1 + 1e-7)) s += Math.exp(l); }
+  return Math.min(1, s);
+}
+function engEvents(kind, P, S){
+  const c = S.c, o = S.o, n = c.length, e = new Array(n).fill(false);
+  if(kind === "ma_cross"){
+    const N = P.ma, m = new Array(n).fill(NaN); let sum = 0;
+    for(let i = 0; i < n; i++){ sum += c[i]; if(i >= N) sum -= c[i - N]; if(i >= N - 1) m[i] = sum / N; }
+    for(let i = 1; i < n; i++){
+      if(isNaN(m[i]) || isNaN(m[i - 1])) continue;
+      const ab = c[i] > m[i], pab = c[i - 1] > m[i - 1];
+      e[i] = P.side === "above" ? (ab && !pab) : (!ab && pab);
+    }
+  } else if(kind === "move"){
+    const D = P.days, x = P.pct / 100;
+    for(let i = D; i < n; i++){ const r = c[i] / c[i - D] - 1; e[i] = x < 0 ? r <= x : r >= x; }
+  } else if(kind === "gap"){
+    const x = P.pct / 100;
+    for(let i = 1; i < n; i++){ const g = o[i] / c[i - 1] - 1; e[i] = x < 0 ? g <= x : g >= x; }
+  } else throw new Error("unsupported test");
+  const ep = []; let last = -1e9;
+  for(let i = 0; i < n; i++) if(e[i] && i - last > P.h){ ep.push(i); last = i; }
+  return ep;
+}
+async function engRun(kind, tk, P){
+  const S = await ySeries(tk);
+  if(kind === "gap" && !S.o) throw new Error("a gap test needs a single symbol with an open price");
+  checkData(S, tk);
+  const c = S.c, n = c.length, h = P.h, all = engEvents(kind, P, S);
+  const ep = all.filter(i => i + h < n), live = all.filter(i => i + h >= n).slice(-3);
+  const fr = ep.map(i => (c[i + h] / c[i] - 1) * 100);
+  const base = []; for(let i = 0; i + h < n; i++) base.push((c[i + h] / c[i] - 1) * 100);
+  const N = fr.length, up = N ? fr.filter(v => v > 0).length / N * 100 : NaN, bup = base.filter(v => v > 0).length / base.length * 100;
+  const p = N ? binomP(fr.filter(v => v > 0).length, N, bup / 100) : 1, diff = up - bup;
+  const verdict = N < ENG.MIN_EP ? "Too few episodes" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge" : "Downside edge";
+  const cut = Date.parse(S.d[n - 1]) - 3 * 365 * 86400000;
+  const rec = ep.filter(i => Date.parse(S.d[i]) >= cut).map(i => (c[i + h] / c[i] - 1) * 100), old = ep.filter(i => Date.parse(S.d[i]) < cut).map(i => (c[i + h] / c[i] - 1) * 100);
+  const grp = a => [a.length, a.length ? a.filter(v => v > 0).length / a.length * 100 : NaN, median(a)];
+  const path = ep.map(i => { const r = []; for(let j = 0; j <= h; j++) r.push((c[i + j] / c[i] - 1) * 100); return r; });
+  const bpath = []; for(let j = 0; j <= h; j++){ const v = []; for(let i = 0; i + j < n; i++) v.push((c[i + j] / c[i] - 1) * 100); bpath.push(median(v)); }
+  return { n: N, up, bup, p, diff, verdict, med: median(fr), bmed: median(base), rec: grp(rec), old: grp(old), path, bpath,
+           last: ep.slice(-10).map(i => [S.d[i], (c[i + h] / c[i] - 1) * 100]), live: live.map(i => S.d[i]),
+           start: S.d[0], end: S.d[n - 1], sessions: n };
+}
+function engDescribe(kind, tk, P){
+  if(kind === "ma_cross") return `What happens to ${tk} over the next ${P.h} sessions after it closes ${P.side} its ${P.ma}-day moving average?`;
+  if(kind === "move") return `What happens to ${tk} over the next ${P.h} sessions after it ${P.pct < 0 ? "falls" : "rises"} ${Math.abs(P.pct)}% or more in ${P.days} sessions?`;
+  return `What happens to ${tk} over the next ${P.h} sessions after it opens ${P.pct < 0 ? "down" : "up"} ${Math.abs(P.pct)}% or more from the prior close?`;
+}
+function engSvg(R, h){
+  if(!R.n) return "";
+  const w = 640, ht = 240, L = 46, Rr = 12, T = 10, B = 26;
+  const col = j => R.path.map(r => r[j]);
+  const med = [], lo = [], hi = []; for(let j = 0; j <= h; j++){ const v = col(j); med.push(median(v)); lo.push(pctile(v, 25)); hi.push(pctile(v, 75)); }
+  let ymin = Math.min(...lo, ...R.bpath, 0), ymax = Math.max(...hi, ...R.bpath, 0); const pad = (ymax - ymin) * 0.1 || 1; ymin -= pad; ymax += pad;
+  const X = j => L + (w - L - Rr) * j / Math.max(h, 1), Y = v => T + (ht - T - B) * (ymax - v) / (ymax - ymin);
+  const pts = a => a.map((v, j) => `${X(j).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const band = hi.map((v, j) => `${X(j).toFixed(1)},${Y(v).toFixed(1)}`).join(" ") + " " + lo.map((v, j) => [j, v]).reverse().map(([j, v]) => `${X(j).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  let g = ""; for(let k = 0; k < 5; k++){ const t = ymin + (ymax - ymin) * k / 4; g += `<line x1="${L}" x2="${w - Rr}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" class="grid"/><text x="${L - 6}" y="${(Y(t) + 4).toFixed(1)}" class="ax" text-anchor="end">${t >= 0 ? "+" : ""}${t.toFixed(1)}%</text>`; }
+  const xt = [...new Set([0, Math.floor(h / 2), h])].map(j => `<text x="${X(j).toFixed(1)}" y="${ht - 8}" class="ax" text-anchor="middle">${j}</text>`).join("");
+  return `<svg viewBox="0 0 ${w} ${ht}" class="chart" role="img" aria-label="Median path after the event versus a normal day">${g}<line x1="${L}" x2="${w - Rr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="zero"/><polygon points="${band}" class="band"/><polyline points="${pts(R.bpath)}" class="base"/><polyline points="${pts(med)}" class="med"/>${xt}</svg>`;
+}
+function engBrief(req, R){
+  const P = JSON.parse(req.params || "{}"), h = P.h, tk = req.ticker, q = engDescribe(req.kind, tk, P);
+  const col = { "Upside edge":"#1B7A43", "Downside edge":"#B22222", "No edge versus normal":"#6A5F4A", "Too few episodes":"#B5730B" }[R.verdict];
+  const nan = v => v == null || Number.isNaN(v);
+  const f = v => nan(v) ? "n/a" : `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`, pct = v => nan(v) ? "n/a" : `${Math.round(v)}%`;
+  let read;
+  if(R.verdict === "Too few episodes") read = `There are only ${R.n} independent episodes in ${R.sessions.toLocaleString("en-US")} sessions of history. That is too few to tell a pattern from chance, so we draw no conclusion.`;
+  else if(R.verdict === "No edge versus normal") read = `After this event ${tk} was up ${pct(R.up)} of the time over ${h} sessions, against ${pct(R.bup)} on a normal day. The difference is too small or too uncertain to count as an edge.`;
+  else read = `After this event ${tk} was up ${pct(R.up)} of the time over ${h} sessions, against ${pct(R.bup)} on a normal day: ${Math.abs(R.diff).toFixed(0)} points ${R.diff > 0 ? "better" : "worse"} across ${R.n} independent episodes (p = ${R.p.toFixed(3)}).`;
+  const rows = R.last.slice().reverse().map(([d, v]) => `<tr><td>${d}</td><td class='r ${v > 0 ? "pos" : "neg"}'>${v >= 0 ? "+" : ""}${v.toFixed(1)}%</td></tr>`).join("");
+  const live = R.live.length ? `<p class='note'>Triggered recently, outcome still open: ${R.live.join(", ")}.</p>` : "";
+  const note = (req.question || "").trim() ? `<p class='note'>Your note: ${esc(req.question)}</p>` : "";
+  const today = new Date().toLocaleDateString("en-US", { month:"short", day:"2-digit", year:"numeric" });
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idea brief - ${esc(tk)}</title>
+<style>
+:root{--accent:#B8935A;--ink:#1F2A37;--muted:#6A5F4A;--rule:#E6DDCB;--ground:#FBF9F4}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding-inline:18px;padding-block:26px 40px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:24px;line-height:1.25;margin:6px 0 14px}
+.verdict{border-left:5px solid ${col};background:#fff;border:1px solid var(--rule);border-left-width:5px;padding:14px 16px;margin:14px 0}
+.verdict b{color:${col};font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:14px 0}
+.st{background:#fff;padding:10px 12px} .st .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums} .st .l{font-size:12px;color:var(--muted)}
+h2{font-size:17px;margin:22px 0 8px}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--rule);font-size:14px}
+td,th{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left} .r{text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:#1B7A43} .neg{color:#B22222} .note{font-size:13px;color:var(--muted)}
+.chart{width:100%;height:auto;background:#fff;border:1px solid var(--rule)} .grid{stroke:#EEE6D6} .zero{stroke:#B8AE98}
+.ax{font-size:11px;fill:var(--muted)} .band{fill:var(--accent);opacity:.18} .med{fill:none;stroke:var(--accent);stroke-width:2.5} .base{fill:none;stroke:#8A7C63;stroke-width:1.5;stroke-dasharray:5 4}
+.foot{margin-top:26px;border-top:1px solid var(--rule);padding-top:10px;font-size:12px;color:var(--muted)}
+</style></head><body><div class="wrap">
+<div class="eyebrow">Idea brief · AlphaQuery research engine</div>
+<h1>${esc(q)}</h1>
+${note}
+<div class="verdict"><b>${R.verdict}</b><p style="margin:6px 0 0">${esc(read)}</p></div>
+<div class="stats">
+ <div class="st"><div class="v">${R.n}</div><div class="l">independent episodes since ${R.start.slice(0, 4)}</div></div>
+ <div class="st"><div class="v">${pct(R.up)}</div><div class="l">up after ${h} sessions</div></div>
+ <div class="st"><div class="v">${pct(R.bup)}</div><div class="l">up on a normal day (base)</div></div>
+ <div class="st"><div class="v">${f(R.med)}</div><div class="l">median return after the event</div></div>
+ <div class="st"><div class="v">${f(R.bmed)}</div><div class="l">median on a normal day</div></div>
+ <div class="st"><div class="v">${R.n ? R.p.toFixed(3) : "n/a"}</div><div class="l">p-value vs the base (chance)</div></div>
+</div>
+<h2>The path after the event</h2>
+<p class="note">Solid line: the median path of the ${R.n} episodes, with the middle half shaded. Dashed line: a normal day. Horizontal axis: sessions after the event.</p>
+${engSvg(R, h)}
+<h2>Is it stable?</h2>
+<table><tr><th>Period</th><th class="r">Episodes</th><th class="r">Up</th><th class="r">Median</th></tr>
+<tr><td>Last 3 years</td><td class="r">${R.rec[0]}</td><td class="r">${pct(R.rec[1])}</td><td class="r">${f(R.rec[2])}</td></tr>
+<tr><td>Earlier history</td><td class="r">${R.old[0]}</td><td class="r">${pct(R.old[1])}</td><td class="r">${f(R.old[2])}</td></tr></table>
+<h2>The most recent episodes</h2>
+<table><tr><th>Event date</th><th class="r">Return over ${h} sessions</th></tr>${rows || "<tr><td colspan=2>None</td></tr>"}</table>
+${live}
+<h2>How we tested it</h2>
+<p class="note">Daily adjusted closes from ${R.start} to ${R.end} (${R.sessions.toLocaleString("en-US")} sessions). An episode counts only after the previous one's ${h}-session
+window has passed, so overlapping days are not counted twice. The base is the same ${h}-session return on every day in the history. Adjusted prices are
+revised by the data vendor from time to time, so a borderline episode can occasionally move by one. We call an edge only
+with at least ${ENG.MIN_EP} episodes, a gap of ${ENG.EDGE_PTS} points or more from the base, and a p-value under ${ENG.P_MAX}. Most ideas do not pass, and we say so.</p>
+<div class="foot">Prepared ${today} by the AlphaQuery research engine. Research for financial professionals. Educational content, not investment
+advice or a recommendation to buy or sell any security. Historical results do not guarantee future results. Price data: Yahoo Finance (adjusted).</div>
+</div></body></html>`;
+}
+
 // ---- routing ----------------------------------------------------------------
 function isGated(pathname){
   const base = pathname.replace(/^\/+/, "").toLowerCase().split("/").pop();
@@ -396,6 +588,29 @@ export default {
       if(url.pathname === "/api/intake" && request.method === "GET"){
         const rs = await DB.prepare("SELECT id, created, kind, ticker, params, question, status, verdict, summary, updated FROM intake WHERE username = ?1 ORDER BY created DESC LIMIT 60").bind(s.u).all();
         return J({ items: (rs && rs.results) || [] });
+      }
+      // instant run (2026-09-27): the page calls this right after submitting. Any failure leaves the idea PENDING for
+      // intake_run.py (which also re-takes a "running" row left >5 min, e.g. if Cloudflare cut this request off mid-run).
+      const runM = url.pathname.match(/^\/api\/intake\/([a-f0-9\-]{36})\/run$/);
+      if(runM && request.method === "POST"){
+        const r0 = await DB.prepare("SELECT id, username, kind, ticker, params, question, status FROM intake WHERE id = ?1").bind(runM[1]).first();
+        if(!r0 || (r0.username !== s.u && s.u !== "_master")) return J({ error:"Not found." }, 404);
+        if(r0.status !== "pending") return J({ status:r0.status });
+        const ts = () => new Date().toISOString().slice(0, 19).replace("T", " ");
+        const claim = await DB.prepare("UPDATE intake SET status = 'running', updated = ?2 WHERE id = ?1 AND status = 'pending'").bind(r0.id, ts()).run();
+        if(!claim || !claim.meta || claim.meta.changes !== 1) return J({ status:"running" });
+        try {
+          const P = JSON.parse(r0.params || "{}");
+          const R = await engRun(r0.kind, r0.ticker, P);
+          const html = engBrief(r0, R);
+          const summary = R.n ? `${R.verdict}: up ${Math.round(R.up)}% vs ${Math.round(R.bup)}% base over ${P.h} sessions, ${R.n} episodes` : R.verdict;
+          await DB.prepare("UPDATE intake SET status = 'done', verdict = ?2, summary = ?3, brief_html = ?4, error = NULL, engine = 'worker', parity = NULL, updated = ?5 WHERE id = ?1")
+            .bind(r0.id, R.verdict, summary, html, ts()).run();
+          return J({ status:"done", verdict:R.verdict, summary });
+        } catch(e){
+          await DB.prepare("UPDATE intake SET status = 'pending', updated = ?2 WHERE id = ?1").bind(r0.id, ts()).run();
+          return J({ status:"pending", note:"The instant run could not finish; the idea stays in the queue and runs within 30 minutes." });
+        }
       }
       const id = url.pathname.slice("/api/intake/".length).replace(/[^a-f0-9\-]/g, "");
       const row = id ? await DB.prepare("SELECT username, status, brief_html FROM intake WHERE id = ?1").bind(id).first() : null;

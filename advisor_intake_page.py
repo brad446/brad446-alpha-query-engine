@@ -48,7 +48,7 @@ INTAKE_BODY = r"""
   <h1>Test an idea</h1>
   <p>Bring us a pattern you or a client believes in. Our research engine tests it against the full price history with the same rules we apply to our own work:
      it counts independent episodes, compares the result with the stock's normal behaviour, and checks whether the difference could be chance.</p>
-  <p>Most ideas do not pass. We tell you when they don't, and why. That is the point.</p>
+  <p>Most ideas do not pass. We tell you when they don't, and why. That is the point. Results appear in a few seconds.</p>
 </div>
 
 <div class="ti-grid">
@@ -82,6 +82,11 @@ INTAKE_BODY = r"""
       <div class="ti-msg" id="ti-msg" role="status"></div>
     </form>
     <div class="ti-fw">Your ideas are used only to produce your research brief, which only your firm can see. They are never used for trading.</div>
+  </div>
+
+  <div class="ti-card ti-result" id="ti-result" hidden style="grid-column:1/-1;grid-row:2">
+    <h2 id="ti-rtitle">Your brief</h2>
+    <iframe id="ti-frame" title="Idea brief" style="width:100%;height:900px;border:1px solid #E6DDCB;border-radius:8px;background:#fff"></iframe>
   </div>
 
   <div class="ti-card">
@@ -133,7 +138,7 @@ INTAKE_BODY = r"""
       var items = res.j.items || [];
       if(!items.length){ L.innerHTML = '<div class="ti-empty">Nothing yet. Submit an idea and it will appear here with its status.</div>'; return; }
       L.innerHTML = items.map(function(it){
-        var link = it.status === "done" ? ' <a href="/api/intake/' + esc(it.id) + '" target="_blank" rel="noopener">Open the brief →</a>' : "";
+        var link = it.status === "done" ? ' <a href="/api/intake/' + esc(it.id) + '" data-brief="' + esc(it.id) + '">Open the brief →</a>' : "";
         var sum = it.summary ? '<div class="q"><b>' + esc(it.summary) + '</b></div>' : "";
         return '<div class="ti-item"><div class="meta"><span class="chip ' + esc(it.status) + '">' + esc(LAB[it.status] || it.status) + '</span><span>' + esc((it.created || "").slice(0,16)) + ' UTC</span></div>'
              + '<div class="q">' + esc(kindText(it)) + '</div>' + sum + '<div class="meta">' + link + '</div></div>';
@@ -154,12 +159,31 @@ INTAKE_BODY = r"""
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(res){
         if(!res.ok){ m.className = "ti-msg err"; m.textContent = res.j.error || "Could not submit. Please try again."; return; }
-        m.className = "ti-msg ok";
-        m.textContent = kind === "freeform" ? "Submitted. Our analysts will design the test." : "Submitted. The engine runs every half hour on market days; your brief will appear on the right.";
-        $("ti-q").value = ""; load();
+        $("ti-q").value = "";
+        if(kind === "freeform"){ m.className = "ti-msg ok"; m.textContent = "Submitted. Our analysts will design the test."; load(); return; }
+        m.className = "ti-msg"; m.textContent = "Testing your idea against the full price history…"; load();
+        return fetch("/api/intake/" + res.j.id + "/run", {method:"POST", credentials:"same-origin"})
+          .then(function(r){ return r.json(); })
+          .then(function(rr){
+            if(rr.status === "done"){
+              m.className = "ti-msg ok"; m.textContent = rr.summary || "Your brief is ready.";
+              $("ti-rtitle").textContent = "Your brief: " + (rr.verdict || "");
+              $("ti-frame").src = "/api/intake/" + res.j.id; $("ti-result").hidden = false;
+              $("ti-result").scrollIntoView({behavior: "smooth", block: "start"});
+            } else {
+              m.className = "ti-msg ok"; m.textContent = "Submitted. The instant test could not finish, so it is in the queue; your brief will appear on the right within about 30 minutes.";
+            }
+            load();
+          })
+          .catch(function(){ m.className = "ti-msg ok"; m.textContent = "Submitted. Your brief will appear on the right within about 30 minutes."; load(); });
       })
       .catch(function(){ m.className = "ti-msg err"; m.textContent = "Could not submit. Check your connection and try again."; })
       .then(function(){ $("ti-send").disabled = false; });
+  });
+  $("ti-list").addEventListener("click", function(ev){
+    var a = ev.target.closest("a[data-brief]"); if(!a) return;
+    ev.preventDefault(); $("ti-frame").src = "/api/intake/" + a.getAttribute("data-brief"); $("ti-rtitle").textContent = "Your brief";
+    $("ti-result").hidden = false; $("ti-result").scrollIntoView({behavior: "smooth", block: "start"});
   });
   show(); load(); setInterval(load, 60000);
 })();

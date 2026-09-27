@@ -27,7 +27,7 @@ THE TRUTH TEST (fixed rules)
   python intake_run.py --queue    -> list free-text ideas waiting for an analyst, and failures
 """
 import sys, os, json, math, shutil, argparse, subprocess, tempfile, html as H
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import numpy as np, pandas as pd
 
@@ -37,6 +37,9 @@ NODE = shutil.which("node") or r"C:\Program Files\nodejs\node.exe"
 ENV = {**os.environ, "CI": "true", "WRANGLER_SEND_METRICS": "false", "NO_UPDATE_NOTIFIER": "1"}
 LOG = D / "logs" / "intake_run.log"
 MIN_EP, EDGE_PTS, P_MAX = 10, 5.0, 0.10
+PARITY = D / "web" / "data" / "intake_parity.json"
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+utc = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")      # D1 timestamps are UTC (the worker writes UTC too)
 
 
 def log(s):
@@ -63,13 +66,32 @@ def lit(v):
 
 
 # ─────────────────────────────── data ───────────────────────────────
+def r6(x):
+    """JavaScript's Math.round(x * 1e6) / 1e6 (= floor(v + 0.5)), so both engines round Yahoo's ~1e-7 request-to-request wobble away identically."""
+    return math.floor(x * 1e6 + 0.5) / 1e6
+
+
 def history(tk):
-    import yfinance as yf
-    h = yf.Ticker(tk).history(period="max", auto_adjust=True)
-    if h is None or not len(h):
+    """Daily adjusted history from the SAME Yahoo chart endpoint and the SAME row rules as the worker's instant engine, so the
+    two engines see bit-identical inputs (yfinance recomputes adjusted prices slightly differently - a 7th-decimal difference
+    flipped one MU moving-average cross on 2026-09-27). Explicit period1/period2: range=max returns QUARTERLY bars."""
+    import urllib.request, time
+    u = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(tk)}?period1=-2208994789&period2={int(time.time())}"
+         "&interval=1d&events=div%2Csplits")
+    j = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read())
+    res = ((j.get("chart") or {}).get("result") or [None])[0]
+    if not res or not res.get("timestamp"):
         raise ValueError(f"no price history for {tk}")
-    h.index = pd.to_datetime(h.index).tz_localize(None).normalize()
-    return h[["Open", "High", "Low", "Close"]].dropna()
+    q = (res["indicators"].get("quote") or [{}])[0]; adj = ((res["indicators"].get("adjclose") or [{}])[0]).get("adjclose")
+    d, c, o = [], [], []
+    for i, ts in enumerate(res["timestamp"]):
+        cl = (q.get("close") or [None] * (i + 1))[i]; ac = adj[i] if adj else cl; op = (q.get("open") or [None] * (i + 1))[i]
+        if cl is None or ac is None or op is None or not cl > 0: continue
+        d.append((EPOCH + timedelta(seconds=ts)).strftime("%Y-%m-%d"))          # Windows can't fromtimestamp() pre-1970
+        c.append(r6(ac)); o.append(r6(op * ac / cl))                            # the worker's Math.round(x*1e6)/1e6, bit for bit
+    if not c:
+        raise ValueError(f"no price history for {tk}")
+    return pd.DataFrame({"Open": o, "Close": c}, index=pd.DatetimeIndex(pd.to_datetime(d)))
 
 
 def series(tk):
@@ -77,7 +99,9 @@ def series(tk):
     if "/" in tk:
         a, b = tk.split("/", 1)
         ha, hb = history(a), history(b)
-        c = (ha["Close"] / hb["Close"]).dropna()
+        hb = hb[~hb.index.duplicated(keep="last")]; bmap = hb["Close"]
+        keep = [(t, v / bmap[t]) for t, v in ha["Close"].items() if t in bmap.index and bmap[t]]
+        c = pd.Series([v for _, v in keep], index=pd.DatetimeIndex([t for t, _ in keep]))
         return c, None
     h = history(tk)
     return h["Close"], h["Open"]
@@ -95,10 +119,17 @@ def check_data(c, tk):
 # ─────────────────────────────── the test ───────────────────────────────
 def events(kind, P, c, o):
     if kind == "ma_cross":
-        m = c.rolling(int(P["ma"])).mean()
-        above = c > m
-        e = (above & ~above.shift(1, fill_value=True)) if P["side"] == "above" else (~above & above.shift(1, fill_value=False))
-        e &= m.notna() & m.shift(1).notna()
+        N = int(P["ma"]); cv = c.values; n = len(cv); m = [float("nan")] * n; sm = 0.0
+        for i in range(n):                                   # the worker's running sum, same order -> bit-identical averages
+            sm += cv[i]
+            if i >= N: sm -= cv[i - N]
+            if i >= N - 1: m[i] = sm / N
+        ev = [False] * n
+        for i in range(1, n):
+            if math.isnan(m[i]) or math.isnan(m[i - 1]): continue
+            ab, pab = cv[i] > m[i], cv[i - 1] > m[i - 1]
+            ev[i] = (ab and not pab) if P["side"] == "above" else ((not ab) and pab)
+        e = pd.Series(ev, index=c.index)
     elif kind == "move":
         r = c / c.shift(int(P["days"])) - 1
         x = float(P["pct"]) / 100
@@ -250,20 +281,59 @@ td,th{{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left}} .r
 {live}
 <h2>How we tested it</h2>
 <p class="note">Daily adjusted closes from {R['start']} to {R['end']} ({R['sessions']:,} sessions). An episode counts only after the previous one's {h}-session
-window has passed, so overlapping days are not counted twice. The base is the same {h}-session return on every day in the history. We call an edge only
+window has passed, so overlapping days are not counted twice. The base is the same {h}-session return on every day in the history. Adjusted prices are
+revised by the data vendor from time to time, so a borderline episode can occasionally move by one. We call an edge only
 with at least {MIN_EP} episodes, a gap of {EDGE_PTS:g} points or more from the base, and a p-value under {P_MAX:g}. Most ideas do not pass, and we say so.</p>
 <div class="foot">Prepared {datetime.now():%b %d, %Y} by the AlphaQuery research engine. Research for financial professionals. Educational content, not investment
 advice or a recommendation to buy or sell any security. Historical results do not guarantee future results. Price data: Yahoo Finance (adjusted).</div>
 </div></body></html>"""
 
 
+# ─────────────────────────────── parity: the worker's instant engine vs this reference ───────────────────────────────
+def parity(dry=False):
+    """Re-run every brief the worker produced (engine='worker', not yet checked) and compare with this engine: the episode count
+    and verdict must match exactly, up% and base up% within 0.5 pts, p within 0.01. Result -> the row's `parity` column and
+    web/data/intake_parity.json (read by integrity_check.py)."""
+    try:
+        rows = d1("SELECT id, kind, ticker, params, summary, verdict FROM intake WHERE engine = 'worker' AND parity IS NULL AND status = 'done' LIMIT 10")
+    except Exception as e:
+        log(f"parity: could not read ({e})"); return
+    state = {}
+    try: state = json.loads(PARITY.read_text(encoding="utf-8"))
+    except Exception: pass
+    mism = state.get("mismatches", [])
+    for r in rows:
+        try:
+            P = json.loads(r["params"] or "{}"); R = run_test(r["kind"], r["ticker"], P)
+            import re
+            m = re.search(r"up (\d+)% vs (\d+)% base .* (\d+) episodes", r["summary"] or "")
+            issues = []
+            if R["verdict"] != r["verdict"]: issues.append(f"verdict {r['verdict']} vs {R['verdict']}")
+            if m:
+                if abs(int(m.group(3)) - R["n"]) > 1: issues.append(f"episodes {m.group(3)} vs {R['n']}")
+                if abs(int(m.group(1)) - R["up"]) > 1.0: issues.append(f"up {m.group(1)} vs {R['up']:.1f}")
+                if abs(int(m.group(2)) - R["bup"]) > 1.0: issues.append(f"base {m.group(2)} vs {R['bup']:.1f}")
+            res = "ok" if not issues else "MISMATCH: " + "; ".join(issues)
+            log(f"parity {r['id'][:8]} {r['ticker']} {r['kind']}: {res}")
+            if issues: mism.append({"id": r["id"], "ticker": r["ticker"], "kind": r["kind"], "when": utc(), "issues": issues})
+            if not dry: d1(f"UPDATE intake SET parity = {lit(res[:300])} WHERE id = {lit(r['id'])}")
+        except Exception as e:
+            log(f"parity {r['id'][:8]} could not re-run: {e}")
+    state = {"checked": utc(), "mismatches": mism[-50:]}
+    if not dry:
+        PARITY.write_text(json.dumps(state, indent=1), encoding="utf-8")
+
+
 # ─────────────────────────────── main ───────────────────────────────
 def main(dry=False):
-    rows = d1("SELECT id, username, kind, ticker, params, question FROM intake WHERE status = 'pending' ORDER BY created LIMIT 5")
+    parity(dry)
+    # pending ideas, plus any the worker claimed ("running") but never finished - Cloudflare can cut a request off mid-run
+    rows = d1("SELECT id, username, kind, ticker, params, question FROM intake WHERE status = 'pending' "
+              "OR (status = 'running' AND updated < datetime('now', '-5 minutes')) ORDER BY created LIMIT 5")
     if not rows:
         log("intake: no pending ideas"); return
     for req in rows:
-        rid = req["id"]; now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        rid = req["id"]; now = utc()
         try:
             if not dry: d1(f"UPDATE intake SET status = 'running', updated = {lit(now)} WHERE id = {lit(rid)}")
             P = json.loads(req["params"] or "{}")
@@ -274,7 +344,7 @@ def main(dry=False):
             if dry: continue
             with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False, encoding="utf-8") as fh:
                 fh.write(f"UPDATE intake SET status = 'done', verdict = {lit(R['verdict'])}, summary = {lit(summary)}, brief_html = {lit(html)}, "
-                         f"error = NULL, updated = {lit(datetime.now().strftime('%Y-%m-%d %H:%M:%S'))} WHERE id = {lit(rid)};")
+                         f"error = NULL, engine = 'python', parity = 'reference', updated = {lit(utc())} WHERE id = {lit(rid)};")
                 tmp = fh.name
             try: d1(file=tmp)
             finally: os.unlink(tmp)

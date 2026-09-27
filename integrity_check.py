@@ -190,6 +190,20 @@ for _p in D.glob("*.py"):
 add("Advisor/AQI firewall", "FAIL" if _fw else "OK", (f"these scripts touch the advisor idea intake: {', '.join(_fw)}" if _fw
                                                         else "no AQI script reads advisor-submitted ideas"))
 
+# 11) INSTANT ENGINE PARITY (2026-09-27): intake_run.py re-runs every brief the worker produced; a verdict that disagrees (or an
+#     episode count off by more than one) lands in web/data/intake_parity.json
+try:
+    _pj = json.loads((DATA / "intake_parity.json").read_text(encoding="utf-8"))
+    _cut = (datetime.utcnow() - timedelta(days=7)).strftime("%Y-%m-%d")
+    _mm = [m for m in _pj.get("mismatches", []) if str(m.get("when", "")) >= _cut]
+    add("Idea engine parity", "WARN" if _mm else "OK",
+        (f"{len(_mm)} instant brief(s) disagreed with the reference engine in 7 days: " + "; ".join(f"{m['ticker']} {m['kind']} ({', '.join(m['issues'])})" for m in _mm[:4])
+         if _mm else f"instant briefs agree with the reference engine (last check {_pj.get('checked', '?')} UTC)"))
+except FileNotFoundError:
+    add("Idea engine parity", "OK", "no instant briefs checked yet")
+except Exception as e:
+    add("Idea engine parity", "WARN", f"could not read the parity file ({str(e)[:80]})")
+
 rank = {"OK": 0, "WARN": 1, "FAIL": 2}
 status = max((c["status"] for c in checks), key=lambda s: rank[s]) if checks else "OK"
 (DATA / "integrity.json").write_text(json.dumps({"generated": NOW.strftime("%Y-%m-%d %H:%M"), "status": status, "checks": checks}, indent=1), encoding="utf-8")
