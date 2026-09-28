@@ -48,7 +48,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
   converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
 - **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
-  78 mark_futures spread sync · 79 tranche spread sync.
+  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch.
 - **Two-leg spreads** are valued at the last bar where BOTH legs traded (`ib_fetch.spread_sync`); Euro-BTP stops at 13:00 ET.
 - **yfinance**: allowed for option chains (IBKR's option feed isn't wired) and legacy study fetches; it has silently dropped
   whole dates (2026-09-22) — never trust a cross-section from it without a per-date count. Pre-market option chains are blank.
@@ -69,6 +69,12 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Exits: L2 cut = stop the balance; R1 stage (ladder.r1_actions); futures margin ladder (exit_guard 1b, ratchet + tape
   replay); time rung (time_rung.py); add-guard (no adds after any exit/rung).
 - Fills at real prints only; catch-ups fill at the current mark; never back-dated unless Brad explicitly says so.
+
+## Gated event-study entries
+- `si_reclaim_watch.py` (AQI-ES-2026-SI-01, silver 65d-MA reclaim): tasks AQI_SI01_Close (13:45 weekdays to Oct 13) and AQI_SI01_Morning
+  (09:40, confirms borderline reads on the official settle). Judges ONE contract (SIZ26) - Yahoo SI=F rolls contracts silently.
+  Enters SLV via deploy_kelly_tranche (stock legs accept `exit_levels_pct` + `horizon_d`). State: web/data/si_reclaim_state.json.
+- Brier base rates: rc_hist only starts 2024-06 for many names - check the base covers the SAMPLE's own period before trusting a Brier "no trade".
 
 ## Auto Zone (web_trading/zone.html)
 51 independent $1M books: each of 17 models three times - house quarter-Kelly, a Brier twin and a Kelly+Brier Blend twin (A/B/C test of sizing since 2026-09-26; the desk stays on Kelly until the twins prove out over 30+ closed trades); fixed rules, no discretion; `zone_engine.py` (rules in its docstring

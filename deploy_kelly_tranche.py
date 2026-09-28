@@ -257,6 +257,12 @@ def main():
             print(f"  {leg['id']}: {N}/{TR} NO ADD - {frozen(by_id.get(leg['id']))}"); return
         p = ensure_equity_leg(leg["id"], leg["ticker"], leg["sym"], side, leg["structure"], 1, leg.get("note", ""), leg.get("ladder_exempt", False))
         if leg.get("feed") and not p.get("feed"): p["feed"] = leg["feed"]
+        if leg.get("horizon_d") and not p.get("horizon_d"): p["horizon_d"], p["horizon_src"] = int(leg["horizon_d"]), "manual"
+        xp = leg.get("exit_levels_pct")          # 2026-09-28 (SI-01): the brief's stop / 20-30-30-20 targets as % of the FILL - set once, at the first fill
+        if xp and not p.get("exit_levels"):
+            sg = 1 if long_ else -1
+            p["exit_levels"] = {"stop": round(px * (1 + sg * xp["stop"] / 100), 2),
+                                "targets": [[round(px * (1 + sg * t / 100), 2), cum] for t, cum in xp["targets"]], "src": xp.get("src", "")}
         tgt = max(1, int(leg["target_usd"] // px)); cur = int(p.get("shares", 0)); want = rhu(tgt * N / TR); add = want - cur
         if add <= 0:
             print(f"  {leg['id']}: {N}/{TR} want {want} have {cur} (no add)"); return
