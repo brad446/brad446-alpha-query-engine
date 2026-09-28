@@ -178,8 +178,46 @@ function engEvents(kind, P, S){
   for(let i = 0; i < n; i++) if(e[i] && (!mo || S.d[i].slice(5, 7) === mo) && i - last > P.h){ ep.push(i); last = i; }
   return ep;
 }
+// CALENDAR WINDOW (Brad 2026-09-27): the last N trading days of a month and/or the first M of the next, one episode per
+// (year, month). P.month: 1-12, 13 = every quarter-end, 0 = every month. Base = every same-length window in the history.
+// A window whose month (or next month) is not finished is "upcoming", never counted. intake_run.py mirrors this exactly.
+function calRun(S, P){
+  const c = S.c, n = c.length, N = P.last || 0, M = P.first || 0, L = N + M;
+  const mset = P.month === 13 ? [3, 6, 9, 12] : (P.month ? [P.month] : [1,2,3,4,5,6,7,8,9,10,11,12]);
+  const by = new Map(); S.d.forEach((d, i) => { const k = d.slice(0, 7); if(!by.has(k)) by.set(k, []); by.get(k).push(i); });
+  const keys = [...by.keys()], nextKey = k => { let y = +k.slice(0, 4), m = +k.slice(5, 7) + 1; if(m > 12){ m = 1; y++; } return `${y}-${String(m).padStart(2, "0")}`; };
+  const rows = [], upcoming = [];
+  keys.forEach(k => {
+    if(!mset.includes(+k.slice(5, 7))) return;
+    const a = by.get(k), nx = by.get(nextKey(k));
+    if(a.length < Math.max(N, 1)) return;                     // a thin month (sparse early data) cannot host the window
+    const s = N > 0 ? a[a.length - N] - 1 : a[a.length - 1], me = a[a.length - 1];
+    if(s < 0) return;
+    if(!nx || nx.length < Math.max(M, 1)){ if(keys.indexOf(k) >= keys.length - 2) upcoming.push(k); return; }   // month or next month not finished
+    const e = M > 0 ? nx[M - 1] : me;
+    rows.push({ k, s, e, all:(c[e] / c[s] - 1) * 100, lastN: N > 0 ? (c[me] / c[s] - 1) * 100 : null, firstM: M > 0 ? (c[e] / c[me] - 1) * 100 : null });
+  });
+  return { rows, upcoming, L };
+}
 async function engRun(kind, tk, P){
   const S = await ySeries(tk);
+  if(kind === "calendar"){
+    checkData(S, tk);
+    const { rows, upcoming, L } = calRun(S, P), c = S.c, n = c.length;
+    const fr = rows.map(r => r.all), base = []; for(let i = 0; i + L < n; i++) base.push((c[i + L] / c[i] - 1) * 100);
+    const N = fr.length, up = N ? fr.filter(v => v > 0).length / N * 100 : NaN, bup = base.filter(v => v > 0).length / base.length * 100;
+    const p = N ? binomP(fr.filter(v => v > 0).length, N, bup / 100) : 1, diff = up - bup;
+    const verdict = N < ENG.MIN_EP ? "Too few episodes" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge" : "Downside edge";
+    const cutY = +S.d[n - 1].slice(0, 4) - 10;
+    const grp = a => [a.length, a.length ? a.filter(v => v > 0).length / a.length * 100 : NaN, median(a)];
+    const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+    const path = rows.map(r => { const o = []; for(let j = 0; j <= L; j++) o.push((c[r.s + j] / c[r.s] - 1) * 100); return o; });
+    const bpath = []; for(let j = 0; j <= L; j++){ const v = []; for(let i = 0; i + j < n; i++) v.push((c[i + j] / c[i] - 1) * 100); bpath.push(median(v)); }
+    return { n: N, up, bup, p, diff, verdict, med: median(fr), bmed: median(base), mean: mean(fr), bmean: mean(base),
+             rec: grp(rows.filter(r => +r.k.slice(0, 4) > cutY).map(r => r.all)), old: grp(rows.filter(r => +r.k.slice(0, 4) <= cutY).map(r => r.all)),
+             path, bpath, cal: rows.map(r => [r.k, r.lastN, r.firstM, r.all]), last: [], live: upcoming,
+             start: S.d[0], end: S.d[n - 1], sessions: n, recLabel: "Last 10 years" };
+  }
   if(kind === "gap" && !S.o) throw new Error("a gap test needs a single symbol with an open price");
   checkData(S, tk);
   const c = S.c, n = c.length, h = P.h, all = engEvents(kind, P, S);
@@ -201,7 +239,17 @@ async function engRun(kind, tk, P){
            start: S.d[0], end: S.d[n - 1], sessions: n };
 }
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function calWhen(P){
+  const N = P.last || 0, M = P.first || 0;
+  const mo = P.month === 13 ? null : (P.month ? MONTHS[P.month - 1] : null), nx = P.month && P.month !== 13 ? MONTHS[P.month % 12] : null;
+  const scope = P.month === 13 ? ["each quarter", "the next quarter"] : (mo ? [mo, nx] : ["each month", "the next month"]);
+  const parts = [];
+  if(N) parts.push(`the last ${N} trading day${N > 1 ? "s" : ""} of ${scope[0]}`);
+  if(M) parts.push(N ? `the first ${M} of ${scope[1]}` : `the first ${M} trading day${M > 1 ? "s" : ""} of ${scope[1]}`);
+  return parts.join(" and ");
+}
 function engDescribe(kind, tk, P){
+  if(kind === "calendar") return `How does ${tk} do over ${calWhen(P)}?`;
   const inm = P.month ? ` in ${MONTHS[P.month - 1]}` : "";
   if(kind === "ma_cross") return `What happens to ${tk} over the next ${P.h} sessions after it closes ${P.side} its ${P.ma}-day moving average${inm}?`;
   if(kind === "move") return `What happens to ${tk} over the next ${P.h} sessions after it ${P.pct < 0 ? "falls" : "rises"} ${Math.abs(P.pct)}% or more in ${P.days} sessions${inm}?`;
@@ -221,16 +269,25 @@ function engSvg(R, h){
   return `<svg viewBox="0 0 ${w} ${ht}" class="chart" role="img" aria-label="Median path after the event versus a normal day">${g}<line x1="${L}" x2="${w - Rr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="zero"/><polygon points="${band}" class="band"/><polyline points="${pts(R.bpath)}" class="base"/><polyline points="${pts(med)}" class="med"/>${xt}</svg>`;
 }
 function engBrief(req, R){
-  const P = JSON.parse(req.params || "{}"), h = P.h, tk = req.ticker, q = engDescribe(req.kind, tk, P);
+  const P = JSON.parse(req.params || "{}"), cal = req.kind === "calendar", h = cal ? (P.last || 0) + (P.first || 0) : P.h, tk = req.ticker, q = engDescribe(req.kind, tk, P);
   const col = { "Upside edge":"#1B7A43", "Downside edge":"#B22222", "No edge versus normal":"#6A5F4A", "Too few episodes":"#B5730B" }[R.verdict];
   const nan = v => v == null || Number.isNaN(v);
   const f = v => nan(v) ? "n/a" : `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`, pct = v => nan(v) ? "n/a" : `${Math.round(v)}%`;
   let read;
-  if(R.verdict === "Too few episodes") read = `There are only ${R.n} independent episodes in ${R.sessions.toLocaleString("en-US")} sessions of history. That is too few to tell a pattern from chance, so we draw no conclusion.`;
+  if(cal){
+    const avg = `Its average was ${f(R.mean)} against ${f(R.bmean)} for a normal ${h}-session window, and its median ${f(R.med)} against ${f(R.bmed)}.`;
+    if(R.verdict === "Too few episodes") read = `There are only ${R.n} of these windows in the history. That is too few to tell a pattern from chance. ${avg}`;
+    else if(R.verdict === "No edge versus normal") read = `${tk} rose in ${pct(R.up)} of these windows, against ${pct(R.bup)} of normal ${h}-session windows. The difference is too small or too uncertain to count as an edge. ${avg}`;
+    else read = `${tk} rose in ${pct(R.up)} of these windows, against ${pct(R.bup)} of normal ${h}-session windows: ${Math.abs(R.diff).toFixed(0)} points ${R.diff > 0 ? "better" : "worse"} across ${R.n} years (p = ${R.p.toFixed(3)}). ${avg}`;
+  }
+  else if(R.verdict === "Too few episodes") read = `There are only ${R.n} independent episodes in ${R.sessions.toLocaleString("en-US")} sessions of history. That is too few to tell a pattern from chance, so we draw no conclusion.`;
   else if(R.verdict === "No edge versus normal") read = `After this event ${tk} was up ${pct(R.up)} of the time over ${h} sessions, against ${pct(R.bup)} on a normal day. The difference is too small or too uncertain to count as an edge.`;
   else read = `After this event ${tk} was up ${pct(R.up)} of the time over ${h} sessions, against ${pct(R.bup)} on a normal day: ${Math.abs(R.diff).toFixed(0)} points ${R.diff > 0 ? "better" : "worse"} across ${R.n} independent episodes (p = ${R.p.toFixed(3)}).`;
   const rows = R.last.slice().reverse().map(([d, v]) => `<tr><td>${d}</td><td class='r ${v > 0 ? "pos" : "neg"}'>${v >= 0 ? "+" : ""}${v.toFixed(1)}%</td></tr>`).join("");
-  const live = R.live.length ? `<p class='note'>Triggered recently, outcome still open: ${R.live.join(", ")}.</p>` : "";
+  const live = R.live.length ? (cal ? `<p class='note'>Not finished yet, so not counted: ${R.live.join(", ")}.</p>` : `<p class='note'>Triggered recently, outcome still open: ${R.live.join(", ")}.</p>`) : "";
+  const sg = v => v == null ? "" : `<span class='${v > 0 ? "pos" : "neg"}'>${v >= 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
+  const calTable = cal ? `<h2>Every window, newest first</h2><div style="overflow-x:auto"><table><tr><th>Month</th>${P.last ? `<th class="r">Last ${P.last} of the month</th>` : ""}${P.first ? `<th class="r">First ${P.first} of the next</th>` : ""}<th class="r">Whole window</th></tr>`
+    + R.cal.slice().reverse().map(([k, a, b, t]) => `<tr><td>${k}</td>${P.last ? `<td class="r">${sg(a)}</td>` : ""}${P.first ? `<td class="r">${sg(b)}</td>` : ""}<td class="r"><b>${sg(t)}</b></td></tr>`).join("") + `</table></div>` : "";
   const note = (req.question || "").trim() ? `<p class='note'>Your note: ${esc(req.question)}</p>` : "";
   const today = new Date().toLocaleDateString("en-US", { month:"short", day:"2-digit", year:"numeric" });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -258,27 +315,27 @@ td,th{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left} .r{t
 ${note}
 <div class="verdict"><b>${R.verdict}</b><p style="margin:6px 0 0">${esc(read)}</p></div>
 <div class="stats">
- <div class="st"><div class="v">${R.n}</div><div class="l">independent episodes since ${R.start.slice(0, 4)}</div></div>
- <div class="st"><div class="v">${pct(R.up)}</div><div class="l">up after ${h} sessions</div></div>
+ <div class="st"><div class="v">${R.n}</div><div class="l">${cal ? "windows" : "independent episodes"} since ${R.start.slice(0, 4)}</div></div>
+ <div class="st"><div class="v">${pct(R.up)}</div><div class="l">${cal ? "of windows up" : "up after " + h + " sessions"}</div></div>
  <div class="st"><div class="v">${pct(R.bup)}</div><div class="l">up on a normal day${P.month ? " in " + MONTHS[P.month - 1] : ""} (base)</div></div>
- <div class="st"><div class="v">${f(R.med)}</div><div class="l">median return after the event</div></div>
+ <div class="st"><div class="v">${f(R.med)}</div><div class="l">median ${cal ? "window return" : "return after the event"}</div></div>
  <div class="st"><div class="v">${f(R.bmed)}</div><div class="l">median on a normal day</div></div>
  <div class="st"><div class="v">${R.n ? R.p.toFixed(3) : "n/a"}</div><div class="l">p-value vs the base (chance)</div></div>
 </div>
 <h2>The path after the event</h2>
-<p class="note">Solid line: the median path of the ${R.n} episodes, with the middle half shaded. Dashed line: a normal day. Horizontal axis: sessions after the event.</p>
+<p class="note">Solid line: the median path of the ${R.n} ${cal ? "windows" : "episodes"}, with the middle half shaded. Dashed line: a normal day. Horizontal axis: sessions ${cal ? "into the window" : "after the event"}.</p>
 ${engSvg(R, h)}
 <h2>Is it stable?</h2>
 <table><tr><th>Period</th><th class="r">Episodes</th><th class="r">Up</th><th class="r">Median</th></tr>
-<tr><td>Last 3 years</td><td class="r">${R.rec[0]}</td><td class="r">${pct(R.rec[1])}</td><td class="r">${f(R.rec[2])}</td></tr>
+<tr><td>${R.recLabel || "Last 3 years"}</td><td class="r">${R.rec[0]}</td><td class="r">${pct(R.rec[1])}</td><td class="r">${f(R.rec[2])}</td></tr>
 <tr><td>Earlier history</td><td class="r">${R.old[0]}</td><td class="r">${pct(R.old[1])}</td><td class="r">${f(R.old[2])}</td></tr></table>
-<h2>The most recent episodes</h2>
-<table><tr><th>Event date</th><th class="r">Return over ${h} sessions</th></tr>${rows || "<tr><td colspan=2>None</td></tr>"}</table>
+${cal ? calTable : `<h2>The most recent episodes</h2>
+<table><tr><th>Event date</th><th class="r">Return over ${h} sessions</th></tr>${rows || "<tr><td colspan=2>None</td></tr>"}</table>`}
 ${live}
 <h2>How we tested it</h2>
-<p class="note">Daily adjusted closes from ${R.start} to ${R.end} (${R.sessions.toLocaleString("en-US")} sessions). An episode counts only after the previous one's ${h}-session
+<p class="note">${cal ? `Daily adjusted closes from ${R.start} to ${R.end}. Each window runs from the close before its first session to the close of its last, one per ${P.month === 13 ? "quarter" : "year"}${P.month ? "" : " and month"}; a window not yet finished is not counted. The base is every ${h}-session window in the history. Adjusted prices are revised by the data vendor from time to time.` : ""} ${cal ? "" : `Daily adjusted closes from ${R.start} to ${R.end} (${R.sessions.toLocaleString("en-US")} sessions).`} ${cal ? "<!--" : ""}An episode counts only after the previous one's ${h}-session
 window has passed, so overlapping days are not counted twice. The base is the same ${h}-session return on every day in the history${P.month ? " that falls in " + MONTHS[P.month - 1] + ", so the month's own seasonality is not credited to the idea" : ""}. Adjusted prices are
-revised by the data vendor from time to time, so a borderline episode can occasionally move by one. We call an edge only
+revised by the data vendor from time to time, so a borderline episode can occasionally move by one.${cal ? "-->" : ""} We call an edge only
 with at least ${ENG.MIN_EP} episodes, a gap of ${ENG.EDGE_PTS} points or more from the base, and a p-value under ${ENG.P_MAX}. Most ideas do not pass, and we say so.</p>
 <div class="foot">Prepared ${today} by the AlphaQuery research engine. Research for financial professionals. Educational content, not investment
 advice or a recommendation to buy or sell any security. Historical results do not guarantee future results. Price data: Yahoo Finance (adjusted).</div>
@@ -571,13 +628,18 @@ export default {
       if(url.pathname === "/api/intake" && request.method === "POST"){
         let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
         const kind = String(b.kind || "");
-        if(!["ma_cross", "move", "gap", "freeform"].includes(kind)) return J({ error:"Pick a test type." }, 400);
+        if(!["ma_cross", "move", "gap", "calendar", "freeform"].includes(kind)) return J({ error:"Pick a test type." }, 400);
         const tk = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
         const q = String(b.question || "").slice(0, 1500);
         const P = {};
         const num = (k, lo, hi) => { const v = Number(b[k]); if(!Number.isFinite(v) || v < lo || v > hi) throw new Error(k); return v; };
         try {
-          if(kind !== "freeform"){ if(!tk) throw new Error("ticker"); P.h = Math.round(num("h", 1, 63));
+          if(kind === "calendar"){
+            if(!tk) throw new Error("ticker");
+            P.month = Math.round(num("month", 0, 13)); P.last = Math.round(num("last", 0, 10)); P.first = Math.round(num("first", 0, 10));
+            if(P.last + P.first < 1) throw new Error("window (pick at least one day)");
+          }
+          else if(kind !== "freeform"){ if(!tk) throw new Error("ticker"); P.h = Math.round(num("h", 1, 63));
             if(b.month != null && b.month !== "" && Number(b.month) !== 0) P.month = Math.round(num("month", 1, 12)); }
           if(kind === "ma_cross"){ P.ma = Math.round(num("ma", 5, 250)); P.side = b.side === "below" ? "below" : "above"; }
           if(kind === "move"){ P.days = Math.round(num("days", 1, 63)); P.pct = num("pct", -60, 60); if(P.pct === 0) throw new Error("pct"); }
@@ -609,7 +671,8 @@ export default {
           const P = JSON.parse(r0.params || "{}");
           const R = await engRun(r0.kind, r0.ticker, P);
           const html = engBrief(r0, R);
-          const summary = R.n ? `${R.verdict}: up ${Math.round(R.up)}% vs ${Math.round(R.bup)}% base over ${P.h} sessions, ${R.n} episodes` : R.verdict;
+          const hh = r0.kind === "calendar" ? (P.last || 0) + (P.first || 0) : P.h;
+          const summary = R.n ? `${R.verdict}: up ${Math.round(R.up)}% vs ${Math.round(R.bup)}% base over ${hh} sessions, ${R.n} episodes` : R.verdict;
           await DB.prepare("UPDATE intake SET status = 'done', verdict = ?2, summary = ?3, brief_html = ?4, error = NULL, engine = 'worker', parity = NULL, updated = ?5 WHERE id = ?1")
             .bind(r0.id, R.verdict, summary, html, ts()).run();
           return J({ status:"done", verdict:R.verdict, summary });

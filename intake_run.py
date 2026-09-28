@@ -161,7 +161,61 @@ def binom_p(k, n, p):
         return float(math.erfc(abs(z) / math.sqrt(2)))
 
 
+def cal_run(c, P):
+    """CALENDAR WINDOW - the worker's calRun, mirrored: last N trading days of a month and/or first M of the next, one episode per
+    (year, month). P['month']: 1-12, 13 = every quarter-end, 0 = every month. A month (or next month) not finished = upcoming."""
+    N, M = int(P.get("last") or 0), int(P.get("first") or 0)
+    mset = [3, 6, 9, 12] if P.get("month") == 13 else ([int(P["month"])] if P.get("month") else list(range(1, 13)))
+    keys, by = [], {}
+    for i, t in enumerate(c.index):
+        k = t.strftime("%Y-%m")
+        if k not in by: by[k] = []; keys.append(k)
+        by[k].append(i)
+    def nxt(k):
+        y, m = int(k[:4]), int(k[5:7]) + 1
+        return f"{y + 1}-01" if m > 12 else f"{y}-{m:02d}"
+    rows, upcoming, cv = [], [], c.values
+    for pos, k in enumerate(keys):
+        if int(k[5:7]) not in mset: continue
+        a, nx = by[k], by.get(nxt(k))
+        if len(a) < max(N, 1): continue                     # a thin month (sparse early data) cannot host the window
+        s_ = a[len(a) - N] - 1 if N > 0 else a[-1]; me = a[-1]
+        if s_ < 0: continue
+        if not nx or len(nx) < max(M, 1):
+            if pos >= len(keys) - 2: upcoming.append(k)
+            continue
+        e = nx[M - 1] if M > 0 else me
+        rows.append(dict(k=k, s=s_, e=e, all=(cv[e] / cv[s_] - 1) * 100, lastN=(cv[me] / cv[s_] - 1) * 100 if N > 0 else None,
+                         firstM=(cv[e] / cv[me] - 1) * 100 if M > 0 else None))
+    return rows, upcoming, N + M
+
+
+def run_cal(tk, P):
+    c, _ = series(tk)
+    check_data(c, tk)
+    rows, upcoming, L = cal_run(c, P)
+    cv = c.values; n = len(cv)
+    fr = np.array([r["all"] for r in rows]); base = (c.shift(-L) / c - 1).dropna().values * 100
+    N_ = len(fr); up = float((fr > 0).mean() * 100) if N_ else float("nan"); bup = float((base > 0).mean() * 100)
+    p = binom_p(int((fr > 0).sum()), N_, bup / 100) if N_ else 1.0; diff = up - bup if N_ else float("nan")
+    if N_ < MIN_EP: verdict = "Too few episodes"
+    elif abs(diff) < EDGE_PTS or p >= P_MAX: verdict = "No edge versus normal"
+    elif diff > 0: verdict = "Upside edge"
+    else: verdict = "Downside edge"
+    cut_y = int(c.index[-1].year) - 10
+    grp = lambda a: (len(a), float((np.array(a) > 0).mean() * 100) if len(a) else float("nan"), float(np.median(a)) if len(a) else float("nan"))
+    path = np.array([[cv[r["s"] + j] / cv[r["s"]] - 1 for j in range(L + 1)] for r in rows]) * 100 if N_ else np.zeros((0, L + 1))
+    bpath = [float(np.median((c.shift(-j) / c - 1).dropna().values) * 100) for j in range(L + 1)]
+    return dict(n=N_, up=up, bup=bup, p=p, diff=diff, verdict=verdict, med=float(np.median(fr)) if N_ else float("nan"), bmed=float(np.median(base)),
+                mean=float(fr.mean()) if N_ else float("nan"), bmean=float(base.mean()),
+                rec=grp([r["all"] for r in rows if int(r["k"][:4]) > cut_y]), old=grp([r["all"] for r in rows if int(r["k"][:4]) <= cut_y]),
+                path=path, bpath=bpath, cal=[(r["k"], r["lastN"], r["firstM"], r["all"]) for r in rows], last=[], live=upcoming,
+                start=c.index[0].strftime("%Y-%m-%d"), end=c.index[-1].strftime("%Y-%m-%d"), sessions=n, recLabel="Last 10 years")
+
+
 def run_test(kind, tk, P):
+    if kind == "calendar":
+        return run_cal(tk, P)
     c, o = series(tk)
     if kind == "gap" and o is None:
         raise ValueError("a gap test needs a single symbol with an open price")
@@ -198,7 +252,20 @@ def run_test(kind, tk, P):
 MONTHS = "January February March April May June July August September October November December".split()
 
 
+def cal_when(P):
+    N, M = int(P.get("last") or 0), int(P.get("first") or 0); mo = P.get("month")
+    if mo == 13: scope = ["each quarter", "the next quarter"]
+    elif mo: scope = [MONTHS[int(mo) - 1], MONTHS[int(mo) % 12]]
+    else: scope = ["each month", "the next month"]
+    parts = []
+    if N: parts.append(f"the last {N} trading day{'s' if N > 1 else ''} of {scope[0]}")
+    if M: parts.append(f"the first {M} of {scope[1]}" if N else f"the first {M} trading day{'s' if M > 1 else ''} of {scope[1]}")
+    return " and ".join(parts)
+
+
 def describe(kind, tk, P):
+    if kind == "calendar":
+        return f"How does {tk} do over {cal_when(P)}?"
     h = int(P["h"]); inm = f" in {MONTHS[int(P['month']) - 1]}" if P.get("month") else ""
     if kind == "ma_cross":
         return f"What happens to {tk} over the next {h} sessions after it closes {P['side']} its {int(P['ma'])}-day moving average{inm}?"
@@ -229,7 +296,8 @@ def svg_paths(R, h, w=640, ht=240):
 
 def brief_html(req, R):
     kind, tk, P = req["kind"], req["ticker"], json.loads(req["params"] or "{}")
-    h = int(P["h"]); q = describe(kind, tk, P)
+    cal = kind == "calendar"
+    h = (int(P.get("last") or 0) + int(P.get("first") or 0)) if cal else int(P["h"]); q = describe(kind, tk, P)
     col = {"Upside edge": "#1B7A43", "Downside edge": "#B22222", "No edge versus normal": "#6A5F4A", "Too few episodes": "#B5730B"}[R["verdict"]]
     f = lambda v, d=1, s="%": "n/a" if (v is None or (isinstance(v, float) and math.isnan(v))) else f"{v:+.{d}f}{s}" if s == "%" else f"{v:.{d}f}{s}"
     pct = lambda v: "n/a" if (v is None or (isinstance(v, float) and math.isnan(v))) else f"{v:.0f}%"
@@ -243,6 +311,19 @@ def brief_html(req, R):
         read = (f"After this event {tk} was up {pct(R['up'])} of the time over {h} sessions, against {pct(R['bup'])} on a normal day: "
                 f"{abs(R['diff']):.0f} points {way} across {R['n']} independent episodes (p = {R['p']:.3f}).")
     rows = "".join(f"<tr><td>{d}</td><td class='r {'pos' if v > 0 else 'neg'}'>{v:+.1f}%</td></tr>" for d, v in reversed(R["last"]))
+    sg = lambda v: "" if v is None else f"<span class='{'pos' if v > 0 else 'neg'}'>{v:+.1f}%</span>"
+    if cal:
+        read = (f"{tk} rose in {pct(R['up'])} of these windows, against {pct(R['bup'])} of normal {h}-session windows. "
+                + ({"Too few episodes": "That is too few windows to tell a pattern from chance.", "No edge versus normal": "The difference is too small or too uncertain to count as an edge."}
+                   .get(R["verdict"], f"That is {abs(R['diff']):.0f} points {'better' if R['diff'] > 0 else 'worse'} across {R['n']} years (p = {R['p']:.3f})."))
+                + f" Its average was {f(R['mean'])} against {f(R['bmean'])} for a normal {h}-session window.")
+        rows = ""
+        hdr = (f"<th class='r'>Last {P.get('last')} of the month</th>" if P.get("last") else "") + (f"<th class='r'>First {P.get('first')} of the next</th>" if P.get("first") else "")
+        caltab = ("<h2>Every window, newest first</h2><div style='overflow-x:auto'><table><tr><th>Month</th>" + hdr + "<th class='r'>Whole window</th></tr>"
+                  + "".join(f"<tr><td>{k}</td>" + (f"<td class='r'>{sg(a)}</td>" if P.get("last") else "") + (f"<td class='r'>{sg(b)}</td>" if P.get("first") else "")
+                            + f"<td class='r'><b>{sg(t)}</b></td></tr>" for k, a, b, t in reversed(R["cal"])) + "</table></div>")
+    else:
+        caltab = ""
     live = (f"<p class='note'>Triggered recently, outcome still open: {', '.join(R['live'])}.</p>" if R["live"] else "")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Idea brief - {H.escape(tk)}</title>
@@ -281,10 +362,9 @@ td,th{{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left}} .r
 {svg_paths(R, h)}
 <h2>Is it stable?</h2>
 <table><tr><th>Period</th><th class="r">Episodes</th><th class="r">Up</th><th class="r">Median</th></tr>
-<tr><td>Last 3 years</td><td class="r">{R['rec'][0]}</td><td class="r">{pct(R['rec'][1])}</td><td class="r">{f(R['rec'][2])}</td></tr>
+<tr><td>{R.get('recLabel', 'Last 3 years')}</td><td class="r">{R['rec'][0]}</td><td class="r">{pct(R['rec'][1])}</td><td class="r">{f(R['rec'][2])}</td></tr>
 <tr><td>Earlier history</td><td class="r">{R['old'][0]}</td><td class="r">{pct(R['old'][1])}</td><td class="r">{f(R['old'][2])}</td></tr></table>
-<h2>The most recent episodes</h2>
-<table><tr><th>Event date</th><th class="r">Return over {h} sessions</th></tr>{rows or "<tr><td colspan=2>None</td></tr>"}</table>
+{caltab if cal else ('<h2>The most recent episodes</h2><table><tr><th>Event date</th><th class="r">Return over ' + str(h) + ' sessions</th></tr>' + (rows or "<tr><td colspan=2>None</td></tr>") + '</table>')}
 {live}
 <h2>How we tested it</h2>
 <p class="note">Daily adjusted closes from {R['start']} to {R['end']} ({R['sessions']:,} sessions). An episode counts only after the previous one's {h}-session
@@ -346,7 +426,8 @@ def main(dry=False):
             P = json.loads(req["params"] or "{}")
             R = run_test(req["kind"], req["ticker"], P)
             html = brief_html(req, R)
-            summary = f"{R['verdict']}: up {R['up']:.0f}% vs {R['bup']:.0f}% base over {int(P['h'])} sessions, {R['n']} episodes" if R["n"] else R["verdict"]
+            hh = (int(P.get("last") or 0) + int(P.get("first") or 0)) if req["kind"] == "calendar" else int(P["h"])
+            summary = f"{R['verdict']}: up {R['up']:.0f}% vs {R['bup']:.0f}% base over {hh} sessions, {R['n']} episodes" if R["n"] else R["verdict"]
             log(f"intake {rid[:8]} {req['username']} {req['kind']} {req['ticker']} -> {summary} ({len(html):,} bytes)")
             if dry: continue
             with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False, encoding="utf-8") as fh:

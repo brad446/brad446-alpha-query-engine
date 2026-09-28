@@ -19,6 +19,7 @@ INTAKE_BODY = r"""
 .ti-type{border:1px solid #E6DDCB;border-radius:10px;padding:10px 12px;cursor:pointer;background:#FBF9F4;text-align:left;font:inherit;color:inherit}
 .ti-type b{display:block;font-size:14px;color:#16233A}
 .ti-type span{font-size:12px;color:#6A5F4A}
+.ti-type[data-kind="freeform"]{grid-column:1/-1}
 .ti-type[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#fff}
 .ti-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
 .ti-f label{display:block;font-size:12px;font-weight:700;color:#6A5F4A;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
@@ -58,13 +59,19 @@ INTAKE_BODY = r"""
       <button type="button" class="ti-type" data-kind="ma_cross" aria-pressed="true"><b>Moving-average cross</b><span>after a close above or below its N-day average</span></button>
       <button type="button" class="ti-type" data-kind="move" aria-pressed="false"><b>Big move</b><span>after a rise or drop of X% in N days</span></button>
       <button type="button" class="ti-type" data-kind="gap" aria-pressed="false"><b>Opening gap</b><span>after it opens X% above or below the prior close</span></button>
+      <button type="button" class="ti-type" data-kind="calendar" aria-pressed="false"><b>Calendar window</b><span>the last days of a month and/or the first days of the next</span></button>
       <button type="button" class="ti-type" data-kind="freeform" aria-pressed="false"><b>Something else</b><span>describe it; our analysts will design the test</span></button>
     </div>
     <form id="ti-form" novalidate>
       <div class="ti-row">
-        <div class="ti-f" data-show="ma_cross move gap"><label for="ti-ticker">Symbol</label><input id="ti-ticker" placeholder="e.g. MSFT or SPY/TLT" autocomplete="off" maxlength="25"></div>
+        <div class="ti-f" data-show="ma_cross move gap calendar"><label for="ti-ticker">Symbol</label><input id="ti-ticker" placeholder="e.g. MSFT or SPY/TLT" autocomplete="off" maxlength="25"></div>
         <div class="ti-f" data-show="ma_cross move gap"><label for="ti-h">Look ahead (sessions)</label><input id="ti-h" type="number" min="1" max="63" value="10"></div>
         <div class="ti-f" data-show="ma_cross move gap"><label for="ti-month">Only in</label><select id="ti-month"><option value="0">any month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+      </div>
+      <div class="ti-row" data-show="calendar">
+        <div class="ti-f"><label for="ti-cmonth">Month</label><select id="ti-cmonth"><option value="13">every quarter-end</option><option value="0">every month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+        <div class="ti-f"><label for="ti-clast">Last trading days of the month</label><input id="ti-clast" type="number" min="0" max="10" value="3"></div>
+        <div class="ti-f"><label for="ti-cfirst">First trading days of the next</label><input id="ti-cfirst" type="number" min="0" max="10" value="2"></div>
       </div>
       <div class="ti-row" data-show="ma_cross">
         <div class="ti-f"><label for="ti-ma">Average (days)</label><input id="ti-ma" type="number" min="5" max="250" value="50"></div>
@@ -113,6 +120,15 @@ INTAKE_BODY = r"""
     if(kind === "ma_cross") s = "What happens to " + t + " over the next " + h + " sessions after it closes " + $("ti-side").value + " its " + num("ti-ma") + "-day average" + inm + "?";
     else if(kind === "move"){ var p = num("ti-mpct"); s = "What happens to " + t + " over the next " + h + " sessions after it " + (p < 0 ? "falls " : "rises ") + Math.abs(p) + "% or more in " + num("ti-days") + " sessions" + inm + "?"; }
     else if(kind === "gap"){ var g = num("ti-gpct"); s = "What happens to " + t + " over the next " + h + " sessions after it opens " + (g < 0 ? "down " : "up ") + Math.abs(g) + "% or more" + inm + "?"; }
+    else if(kind === "calendar"){
+      var cm = Number($("ti-cmonth").value), N = num("ti-clast"), M = num("ti-cfirst");
+      var MN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      var sc = cm === 13 ? ["each quarter", "the next quarter"] : (cm ? [MN[cm - 1], MN[cm % 12]] : ["each month", "the next month"]);
+      var parts = [];
+      if(N) parts.push("the last " + N + " trading day" + (N > 1 ? "s" : "") + " of " + sc[0]);
+      if(M) parts.push(N ? "the first " + M + " of " + sc[1] : "the first " + M + " trading day" + (M > 1 ? "s" : "") + " of " + sc[1]);
+      s = parts.length ? "How does " + t + " do over " + parts.join(" and ") + "?" : "Pick at least one day for the window.";
+    }
     else s = "Our analysts will read your description and design the test. You will see it here when it is ready.";
     $("ti-preview").textContent = s;
   }
@@ -123,7 +139,7 @@ INTAKE_BODY = r"""
       show();
     });
   });
-  ["ti-ticker","ti-h","ti-ma","ti-side","ti-days","ti-mpct","ti-gpct","ti-month"].forEach(function(id){ $(id).addEventListener("input", preview); $(id).addEventListener("change", preview); });
+  ["ti-ticker","ti-h","ti-ma","ti-side","ti-days","ti-mpct","ti-gpct","ti-month","ti-cmonth","ti-clast","ti-cfirst"].forEach(function(id){ $(id).addEventListener("input", preview); $(id).addEventListener("change", preview); });
 
   var LAB = {pending:"Waiting to run", running:"Testing now", queued:"With our analysts", done:"Ready", failed:"Could not test"};
   function kindText(it){
@@ -131,6 +147,8 @@ INTAKE_BODY = r"""
     if(it.kind === "ma_cross") return it.ticker + ": close " + p.side + " its " + p.ma + "-day average, " + p.h + " sessions ahead";
     var MN = ["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], im = p.month ? " (" + MN[p.month] + " only)" : "";
     if(it.kind === "move") return it.ticker + ": " + (p.pct < 0 ? "a drop of " : "a rise of ") + Math.abs(p.pct) + "% in " + p.days + " days, " + p.h + " sessions ahead" + im;
+    if(it.kind === "calendar"){ var MQ = ["every month","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","every quarter-end"];
+      return it.ticker + ": last " + (p.last || 0) + " + first " + (p.first || 0) + " trading days, " + MQ[p.month || 0]; }
     if(it.kind === "gap") return it.ticker + ": a " + Math.abs(p.pct) + "% gap " + (p.pct < 0 ? "down" : "up") + ", " + p.h + " sessions ahead";
     return it.question || "Your idea";
   }
@@ -155,6 +173,8 @@ INTAKE_BODY = r"""
     if(kind === "ma_cross"){ body.ma = num("ti-ma"); body.side = $("ti-side").value; }
     if(kind === "move"){ body.days = num("ti-days"); body.pct = num("ti-mpct"); }
     if(kind === "gap"){ body.pct = num("ti-gpct"); }
+    if(kind === "calendar"){ body = {kind:kind, ticker:$("ti-ticker").value.trim(), month:Number($("ti-cmonth").value), last:num("ti-clast"), first:num("ti-cfirst"), question:$("ti-q").value};
+      if(body.last + body.first < 1){ m.className = "ti-msg err"; m.textContent = "Pick at least one day for the window."; return; } }
     if(kind !== "freeform" && !body.ticker){ m.className = "ti-msg err"; m.textContent = "Enter a symbol, for example MSFT, or a pair such as SPY/TLT."; return; }
     if(kind === "freeform" && body.question.trim().length < 10){ m.className = "ti-msg err"; m.textContent = "Describe the idea in a sentence or two."; return; }
     $("ti-send").disabled = true;
