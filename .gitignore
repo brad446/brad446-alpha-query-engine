@@ -38,6 +38,7 @@ web/*
 web/data/*
 !web/data/option_positions.json
 !web/data/order_log.json
+!web/data/option_marks.json
 !web/data/zone/
 web/data/zone/*
 !web/data/zone/zone_ledger.json
