@@ -16,6 +16,7 @@ ap = argparse.ArgumentParser()
 for k in ("stem", "long", "short", "time", "tag", "date"): ap.add_argument("--" + k, required=True)
 ap.add_argument("--usd", type=float, required=True); ap.add_argument("--frac", type=float, required=True)
 ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--no-rebuild", action="store_true")
+ap.add_argument("--note", default="", help="position note (source + sizing); replaces the SPHB/SPLV default text")
 a = ap.parse_args()
 LOG = D / "pair_tranche.log"
 def log(s):
@@ -55,8 +56,8 @@ for tk, side, px in ((a.long, "Long", pl_), (a.short, "Short", ps_)):
              "structure": "long_equity" if side == "Long" else "short_index", "shares": 0, "contracts": None, "mult": 1,
              "premium_kind": "debit" if side == "Long" else "credit", "entry_prem": px, "open_dt": TODAY, "status": "filled", "realized": 0,
              "orig_qty": 0, "tp_fired": [], "cl_fired": [], "ladder_exempt": True, "pair_ladder": pair, "horizon_d": a.horizon, "horizon_src": "manual", "tranche_log": [],
-             "note": f"{pair} pair (Brad {TODAY}, Advisor ratio-spread model: long {a.long} / short {a.short}), 10-day edge. 10% gross = ~${a.usd:,.0f} per leg in 4 x 25% tranches; "
-                     f"ratio ladder via tripwires; {a.horizon}-session horizon."}
+             "note": a.note or (f"{pair} pair (Brad {TODAY}, Advisor ratio-spread model: long {a.long} / short {a.short}), 10-day edge. 10% gross = ~${a.usd:,.0f} per leg in 4 x 25% tranches; "
+                     f"ratio ladder via tripwires; {a.horizon}-session horizon.")}
         pos.append(p); by[pid] = p
     old = int(p.get("shares") or 0); new = old + q
     p["entry_prem"] = round((float(p["entry_prem"]) * old + px * q) / new, 4) if old else px
