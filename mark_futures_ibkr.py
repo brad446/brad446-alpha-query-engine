@@ -79,7 +79,9 @@ def main():
         entry = float(prev.get("entry", p.get("entry_prem", px)))
         entry_dt = prev.get("entry_dt", p.get("open_dt", today))
         pk = p.get("premium_kind", "debit")
-        units = int(p.get("shares") or p.get("contracts") or 1)
+        units = max(int(p.get("shares") or 0), int(p.get("contracts") or 0))
+        if units <= 0:                                               # 2026-09-28: never mark an empty futures record as 1 lot (cotton phantom +$41,450)
+            print(f"  {tk}: {p['id']} holds 0 contracts - not marked"); continue
         mult = int(p.get("mult", 1))
         v = px                                                       # session hi/lo/open maintenance
         if prev.get("sess_date") == today and prev.get("sess_hi") is not None:

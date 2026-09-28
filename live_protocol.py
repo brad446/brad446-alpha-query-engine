@@ -3060,7 +3060,9 @@ if pnl_series:
         pk = mk.get("premium_kind", m.get("premium_kind", "debit"))
         entry_p = float(mk.get("entry", m.get("entry_prem", m.get("entry_debit", 0))))   # re-struck entry (Mon open) overrides spec
         mark_p = float(mk.get("mark", entry_p))                      # live mark (falls back to entry → flat)
-        units = int(m.get("contracts") or m.get("shares") or 1)     # contracts (options) or shares (equity)
+        _has = ("contracts" in m and m.get("contracts") is not None) or ("shares" in m and m.get("shares") is not None)
+        units = max(int(m.get("contracts") or 0), int(m.get("shares") or 0)) if _has else 1   # 2026-09-28: an EMPTY open position (0 ct / 0 sh) is worth 0 -
+        # the old `or 1` valued a 0-lot cotton placeholder (entry 0) as 1 contract = +$41,450 of phantom P&L
         mult = float(mk.get("mult") or m.get("mult") or 100)   # float: some contracts have fractional mult (e.g. ALSI 0.621/pt)
         pnl = round(((entry_p - mark_p) if pk == "credit" else (mark_p - entry_p)) * mult * units)   # credit/short: decay; debit: (mark−paid)
         _rlz = round(float(m.get("realized", 0)))                    # booked realized from ladder cuts (e.g. QQQ L1 partial cover)

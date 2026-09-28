@@ -40,7 +40,7 @@ HZS = (5, 10, 21)
 DEOVERLAP = 5
 MIN_N, MIN_EDGE, SHRINK = 15, 3.0, 20
 REG1, REG2 = "2025-01-01", "2026-03-01"
-TODAY = "2026-09-23"
+TODAY = datetime.now().strftime("%Y-%m-%d")   # was hard-coded "2026-09-23" (first run) - the asof label went stale on every re-run
 
 # ------------------------------------------------------------------ fetch helpers (curl + cache; failed download -> cache)
 def curl(url, fn, min_lines=50, ua=True):

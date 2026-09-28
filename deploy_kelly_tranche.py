@@ -221,6 +221,8 @@ def main():
         tgt = int(leg["target_ct"]) if leg.get("target_ct") else max(1, rhu(notion / (px * mult)))   # target_ct: sized off DV01 / risk by the planner
         pid = leg["id"]
         p = by_id.get(pid)
+        if p is None and rhu(tgt * N / TR) <= 0:      # 2026-09-28: a 0-lot tranche used to CREATE the position (entry 0, contracts 0) - the mark
+            print(f"  {pid}: {N}/{TR} want 0 of {tgt} ct yet - nothing booked"); return   # then read it as a live future and booked +$41,450 of phantom P&L (cotton)
         if p is None:
             p = {"id": pid, "ticker": tk, "sym": f"{leg['sym_disp']} {'long' if is_long else 'short'} future",
                  "side": "Long" if is_long else "Short", "structure": "long_equity" if is_long else "short_index",
