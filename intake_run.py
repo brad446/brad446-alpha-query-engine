@@ -140,7 +140,10 @@ def events(kind, P, c, o):
         e = (g <= x) if x < 0 else (g >= x)
     else:
         raise ValueError("unsupported test")
-    idx = np.flatnonzero(e.fillna(False).values)
+    ev = e.fillna(False).values.astype(bool)
+    if P.get("month"):                                       # optional calendar filter: only events in that month
+        ev &= (c.index.month == int(P["month"]))
+    idx = np.flatnonzero(ev)
     h = int(P["h"]); ep, last = [], -10 ** 9
     for i in idx:                                            # one episode per event run: skip triggers inside the holding window
         if i - last > h:
@@ -168,7 +171,8 @@ def run_test(kind, tk, P):
     ep = [i for i in events(kind, P, c, o) if i + h < len(c)]
     live = [i for i in events(kind, P, c, o) if i + h >= len(c)]      # triggered recently, outcome still open
     fr = np.array([fwd.iloc[i] for i in ep]) * 100
-    base = fwd.dropna().values * 100
+    inmo = (c.index.month == int(P["month"])) if P.get("month") else np.ones(len(c), bool)
+    base = fwd[inmo].dropna().values * 100                   # with a month filter: that month's days only (its seasonality is not the idea's)
     n = len(fr); up = float((fr > 0).mean() * 100) if n else float("nan")
     bup = float((base > 0).mean() * 100)
     p = binom_p(int((fr > 0).sum()), n, bup / 100) if n else 1.0
@@ -180,7 +184,7 @@ def run_test(kind, tk, P):
     cut = c.index[-1] - pd.Timedelta(days=3 * 365)
     rec = np.array([fwd.iloc[i] * 100 for i in ep if c.index[i] >= cut]); old = np.array([fwd.iloc[i] * 100 for i in ep if c.index[i] < cut])
     path = np.array([[c.iloc[i + j] / c.iloc[i] - 1 for j in range(h + 1)] for i in ep]) * 100 if n else np.zeros((0, h + 1))
-    bpath = [float(np.median((c.shift(-j) / c - 1).dropna().values) * 100) for j in range(h + 1)]
+    bpath = [float(np.median((c.shift(-j) / c - 1)[inmo].dropna().values) * 100) for j in range(h + 1)]
     return dict(n=n, up=up, bup=bup, p=p, diff=diff, verdict=verdict, med=float(np.median(fr)) if n else float("nan"),
                 bmed=float(np.median(base)), p25=float(np.percentile(fr, 25)) if n else float("nan"), p75=float(np.percentile(fr, 75)) if n else float("nan"),
                 rec=(len(rec), float((rec > 0).mean() * 100) if len(rec) else float("nan"), float(np.median(rec)) if len(rec) else float("nan")),
@@ -191,15 +195,18 @@ def run_test(kind, tk, P):
 
 
 # ─────────────────────────────── the brief ───────────────────────────────
+MONTHS = "January February March April May June July August September October November December".split()
+
+
 def describe(kind, tk, P):
-    h = int(P["h"])
+    h = int(P["h"]); inm = f" in {MONTHS[int(P['month']) - 1]}" if P.get("month") else ""
     if kind == "ma_cross":
-        return f"What happens to {tk} over the next {h} sessions after it closes {P['side']} its {int(P['ma'])}-day moving average?"
+        return f"What happens to {tk} over the next {h} sessions after it closes {P['side']} its {int(P['ma'])}-day moving average{inm}?"
     if kind == "move":
         way = "falls" if float(P["pct"]) < 0 else "rises"
-        return f"What happens to {tk} over the next {h} sessions after it {way} {abs(float(P['pct'])):g}% or more in {int(P['days'])} sessions?"
+        return f"What happens to {tk} over the next {h} sessions after it {way} {abs(float(P['pct'])):g}% or more in {int(P['days'])} sessions{inm}?"
     way = "down" if float(P["pct"]) < 0 else "up"
-    return f"What happens to {tk} over the next {h} sessions after it opens {way} {abs(float(P['pct'])):g}% or more from the prior close?"
+    return f"What happens to {tk} over the next {h} sessions after it opens {way} {abs(float(P['pct'])):g}% or more from the prior close{inm}?"
 
 
 def svg_paths(R, h, w=640, ht=240):
@@ -264,7 +271,7 @@ td,th{{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left}} .r
 <div class="stats">
  <div class="st"><div class="v">{R['n']}</div><div class="l">independent episodes since {R['start'][:4]}</div></div>
  <div class="st"><div class="v">{pct(R['up'])}</div><div class="l">up after {h} sessions</div></div>
- <div class="st"><div class="v">{pct(R['bup'])}</div><div class="l">up on a normal day (base)</div></div>
+ <div class="st"><div class="v">{pct(R['bup'])}</div><div class="l">up on a normal day{(' in ' + MONTHS[int(P['month']) - 1]) if P.get('month') else ''} (base)</div></div>
  <div class="st"><div class="v">{f(R['med'])}</div><div class="l">median return after the event</div></div>
  <div class="st"><div class="v">{f(R['bmed'])}</div><div class="l">median on a normal day</div></div>
  <div class="st"><div class="v">{('n/a' if not R['n'] else f"{R['p']:.3f}")}</div><div class="l">p-value vs the base (chance)</div></div>
@@ -281,7 +288,7 @@ td,th{{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left}} .r
 {live}
 <h2>How we tested it</h2>
 <p class="note">Daily adjusted closes from {R['start']} to {R['end']} ({R['sessions']:,} sessions). An episode counts only after the previous one's {h}-session
-window has passed, so overlapping days are not counted twice. The base is the same {h}-session return on every day in the history. Adjusted prices are
+window has passed, so overlapping days are not counted twice. The base is the same {h}-session return on every day in the history{(' that falls in ' + MONTHS[int(P['month']) - 1] + ", so the month's own seasonality is not credited to the idea") if P.get('month') else ''}. Adjusted prices are
 revised by the data vendor from time to time, so a borderline episode can occasionally move by one. We call an edge only
 with at least {MIN_EP} episodes, a gap of {EDGE_PTS:g} points or more from the base, and a p-value under {P_MAX:g}. Most ideas do not pass, and we say so.</p>
 <div class="foot">Prepared {datetime.now():%b %d, %Y} by the AlphaQuery research engine. Research for financial professionals. Educational content, not investment

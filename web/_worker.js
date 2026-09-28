@@ -173,8 +173,9 @@ function engEvents(kind, P, S){
     const x = P.pct / 100;
     for(let i = 1; i < n; i++){ const g = o[i] / c[i - 1] - 1; e[i] = x < 0 ? g <= x : g >= x; }
   } else throw new Error("unsupported test");
+  const mo = P.month ? String(P.month).padStart(2, "0") : null;          // optional calendar filter: only events in that month
   const ep = []; let last = -1e9;
-  for(let i = 0; i < n; i++) if(e[i] && i - last > P.h){ ep.push(i); last = i; }
+  for(let i = 0; i < n; i++) if(e[i] && (!mo || S.d[i].slice(5, 7) === mo) && i - last > P.h){ ep.push(i); last = i; }
   return ep;
 }
 async function engRun(kind, tk, P){
@@ -184,7 +185,9 @@ async function engRun(kind, tk, P){
   const c = S.c, n = c.length, h = P.h, all = engEvents(kind, P, S);
   const ep = all.filter(i => i + h < n), live = all.filter(i => i + h >= n).slice(-3);
   const fr = ep.map(i => (c[i + h] / c[i] - 1) * 100);
-  const base = []; for(let i = 0; i + h < n; i++) base.push((c[i + h] / c[i] - 1) * 100);
+  // base = the same horizon on every day - or, with a month filter, every day IN THAT MONTH (September's own weakness is not the idea's)
+  const mo = P.month ? String(P.month).padStart(2, "0") : null, inMo = i => !mo || S.d[i].slice(5, 7) === mo;
+  const base = []; for(let i = 0; i + h < n; i++) if(inMo(i)) base.push((c[i + h] / c[i] - 1) * 100);
   const N = fr.length, up = N ? fr.filter(v => v > 0).length / N * 100 : NaN, bup = base.filter(v => v > 0).length / base.length * 100;
   const p = N ? binomP(fr.filter(v => v > 0).length, N, bup / 100) : 1, diff = up - bup;
   const verdict = N < ENG.MIN_EP ? "Too few episodes" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge" : "Downside edge";
@@ -192,15 +195,17 @@ async function engRun(kind, tk, P){
   const rec = ep.filter(i => Date.parse(S.d[i]) >= cut).map(i => (c[i + h] / c[i] - 1) * 100), old = ep.filter(i => Date.parse(S.d[i]) < cut).map(i => (c[i + h] / c[i] - 1) * 100);
   const grp = a => [a.length, a.length ? a.filter(v => v > 0).length / a.length * 100 : NaN, median(a)];
   const path = ep.map(i => { const r = []; for(let j = 0; j <= h; j++) r.push((c[i + j] / c[i] - 1) * 100); return r; });
-  const bpath = []; for(let j = 0; j <= h; j++){ const v = []; for(let i = 0; i + j < n; i++) v.push((c[i + j] / c[i] - 1) * 100); bpath.push(median(v)); }
+  const bpath = []; for(let j = 0; j <= h; j++){ const v = []; for(let i = 0; i + j < n; i++) if(inMo(i)) v.push((c[i + j] / c[i] - 1) * 100); bpath.push(median(v)); }
   return { n: N, up, bup, p, diff, verdict, med: median(fr), bmed: median(base), rec: grp(rec), old: grp(old), path, bpath,
            last: ep.slice(-10).map(i => [S.d[i], (c[i + h] / c[i] - 1) * 100]), live: live.map(i => S.d[i]),
            start: S.d[0], end: S.d[n - 1], sessions: n };
 }
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 function engDescribe(kind, tk, P){
-  if(kind === "ma_cross") return `What happens to ${tk} over the next ${P.h} sessions after it closes ${P.side} its ${P.ma}-day moving average?`;
-  if(kind === "move") return `What happens to ${tk} over the next ${P.h} sessions after it ${P.pct < 0 ? "falls" : "rises"} ${Math.abs(P.pct)}% or more in ${P.days} sessions?`;
-  return `What happens to ${tk} over the next ${P.h} sessions after it opens ${P.pct < 0 ? "down" : "up"} ${Math.abs(P.pct)}% or more from the prior close?`;
+  const inm = P.month ? ` in ${MONTHS[P.month - 1]}` : "";
+  if(kind === "ma_cross") return `What happens to ${tk} over the next ${P.h} sessions after it closes ${P.side} its ${P.ma}-day moving average${inm}?`;
+  if(kind === "move") return `What happens to ${tk} over the next ${P.h} sessions after it ${P.pct < 0 ? "falls" : "rises"} ${Math.abs(P.pct)}% or more in ${P.days} sessions${inm}?`;
+  return `What happens to ${tk} over the next ${P.h} sessions after it opens ${P.pct < 0 ? "down" : "up"} ${Math.abs(P.pct)}% or more from the prior close${inm}?`;
 }
 function engSvg(R, h){
   if(!R.n) return "";
@@ -255,7 +260,7 @@ ${note}
 <div class="stats">
  <div class="st"><div class="v">${R.n}</div><div class="l">independent episodes since ${R.start.slice(0, 4)}</div></div>
  <div class="st"><div class="v">${pct(R.up)}</div><div class="l">up after ${h} sessions</div></div>
- <div class="st"><div class="v">${pct(R.bup)}</div><div class="l">up on a normal day (base)</div></div>
+ <div class="st"><div class="v">${pct(R.bup)}</div><div class="l">up on a normal day${P.month ? " in " + MONTHS[P.month - 1] : ""} (base)</div></div>
  <div class="st"><div class="v">${f(R.med)}</div><div class="l">median return after the event</div></div>
  <div class="st"><div class="v">${f(R.bmed)}</div><div class="l">median on a normal day</div></div>
  <div class="st"><div class="v">${R.n ? R.p.toFixed(3) : "n/a"}</div><div class="l">p-value vs the base (chance)</div></div>
@@ -272,7 +277,7 @@ ${engSvg(R, h)}
 ${live}
 <h2>How we tested it</h2>
 <p class="note">Daily adjusted closes from ${R.start} to ${R.end} (${R.sessions.toLocaleString("en-US")} sessions). An episode counts only after the previous one's ${h}-session
-window has passed, so overlapping days are not counted twice. The base is the same ${h}-session return on every day in the history. Adjusted prices are
+window has passed, so overlapping days are not counted twice. The base is the same ${h}-session return on every day in the history${P.month ? " that falls in " + MONTHS[P.month - 1] + ", so the month's own seasonality is not credited to the idea" : ""}. Adjusted prices are
 revised by the data vendor from time to time, so a borderline episode can occasionally move by one. We call an edge only
 with at least ${ENG.MIN_EP} episodes, a gap of ${ENG.EDGE_PTS} points or more from the base, and a p-value under ${ENG.P_MAX}. Most ideas do not pass, and we say so.</p>
 <div class="foot">Prepared ${today} by the AlphaQuery research engine. Research for financial professionals. Educational content, not investment
@@ -572,7 +577,8 @@ export default {
         const P = {};
         const num = (k, lo, hi) => { const v = Number(b[k]); if(!Number.isFinite(v) || v < lo || v > hi) throw new Error(k); return v; };
         try {
-          if(kind !== "freeform"){ if(!tk) throw new Error("ticker"); P.h = Math.round(num("h", 1, 63)); }
+          if(kind !== "freeform"){ if(!tk) throw new Error("ticker"); P.h = Math.round(num("h", 1, 63));
+            if(b.month != null && b.month !== "" && Number(b.month) !== 0) P.month = Math.round(num("month", 1, 12)); }
           if(kind === "ma_cross"){ P.ma = Math.round(num("ma", 5, 250)); P.side = b.side === "below" ? "below" : "above"; }
           if(kind === "move"){ P.days = Math.round(num("days", 1, 63)); P.pct = num("pct", -60, 60); if(P.pct === 0) throw new Error("pct"); }
           if(kind === "gap"){ if(tk.includes("/")) throw new Error("ticker (gaps need a single symbol)"); P.pct = num("pct", -30, 30); if(P.pct === 0) throw new Error("pct"); }

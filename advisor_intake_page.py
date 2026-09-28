@@ -64,6 +64,7 @@ INTAKE_BODY = r"""
       <div class="ti-row">
         <div class="ti-f" data-show="ma_cross move gap"><label for="ti-ticker">Symbol</label><input id="ti-ticker" placeholder="e.g. MSFT or SPY/TLT" autocomplete="off" maxlength="25"></div>
         <div class="ti-f" data-show="ma_cross move gap"><label for="ti-h">Look ahead (sessions)</label><input id="ti-h" type="number" min="1" max="63" value="10"></div>
+        <div class="ti-f" data-show="ma_cross move gap"><label for="ti-month">Only in</label><select id="ti-month"><option value="0">any month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
       </div>
       <div class="ti-row" data-show="ma_cross">
         <div class="ti-f"><label for="ti-ma">Average (days)</label><input id="ti-ma" type="number" min="5" max="250" value="50"></div>
@@ -108,9 +109,10 @@ INTAKE_BODY = r"""
   function num(id){ return Number($(id).value); }
   function preview(){
     var t = ($("ti-ticker").value || "the symbol").toUpperCase(), h = num("ti-h"), s = "";
-    if(kind === "ma_cross") s = "What happens to " + t + " over the next " + h + " sessions after it closes " + $("ti-side").value + " its " + num("ti-ma") + "-day average?";
-    else if(kind === "move"){ var p = num("ti-mpct"); s = "What happens to " + t + " over the next " + h + " sessions after it " + (p < 0 ? "falls " : "rises ") + Math.abs(p) + "% or more in " + num("ti-days") + " sessions?"; }
-    else if(kind === "gap"){ var g = num("ti-gpct"); s = "What happens to " + t + " over the next " + h + " sessions after it opens " + (g < 0 ? "down " : "up ") + Math.abs(g) + "% or more?"; }
+    var mo = Number($("ti-month").value), inm = mo ? " in " + $("ti-month").options[$("ti-month").selectedIndex].text : "";
+    if(kind === "ma_cross") s = "What happens to " + t + " over the next " + h + " sessions after it closes " + $("ti-side").value + " its " + num("ti-ma") + "-day average" + inm + "?";
+    else if(kind === "move"){ var p = num("ti-mpct"); s = "What happens to " + t + " over the next " + h + " sessions after it " + (p < 0 ? "falls " : "rises ") + Math.abs(p) + "% or more in " + num("ti-days") + " sessions" + inm + "?"; }
+    else if(kind === "gap"){ var g = num("ti-gpct"); s = "What happens to " + t + " over the next " + h + " sessions after it opens " + (g < 0 ? "down " : "up ") + Math.abs(g) + "% or more" + inm + "?"; }
     else s = "Our analysts will read your description and design the test. You will see it here when it is ready.";
     $("ti-preview").textContent = s;
   }
@@ -121,13 +123,14 @@ INTAKE_BODY = r"""
       show();
     });
   });
-  ["ti-ticker","ti-h","ti-ma","ti-side","ti-days","ti-mpct","ti-gpct"].forEach(function(id){ $(id).addEventListener("input", preview); $(id).addEventListener("change", preview); });
+  ["ti-ticker","ti-h","ti-ma","ti-side","ti-days","ti-mpct","ti-gpct","ti-month"].forEach(function(id){ $(id).addEventListener("input", preview); $(id).addEventListener("change", preview); });
 
   var LAB = {pending:"Waiting to run", running:"Testing now", queued:"With our analysts", done:"Ready", failed:"Could not test"};
   function kindText(it){
     var p = {}; try{ p = JSON.parse(it.params || "{}"); }catch(e){}
     if(it.kind === "ma_cross") return it.ticker + ": close " + p.side + " its " + p.ma + "-day average, " + p.h + " sessions ahead";
-    if(it.kind === "move") return it.ticker + ": " + (p.pct < 0 ? "a drop of " : "a rise of ") + Math.abs(p.pct) + "% in " + p.days + " days, " + p.h + " sessions ahead";
+    var MN = ["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], im = p.month ? " (" + MN[p.month] + " only)" : "";
+    if(it.kind === "move") return it.ticker + ": " + (p.pct < 0 ? "a drop of " : "a rise of ") + Math.abs(p.pct) + "% in " + p.days + " days, " + p.h + " sessions ahead" + im;
     if(it.kind === "gap") return it.ticker + ": a " + Math.abs(p.pct) + "% gap " + (p.pct < 0 ? "down" : "up") + ", " + p.h + " sessions ahead";
     return it.question || "Your idea";
   }
@@ -148,7 +151,7 @@ INTAKE_BODY = r"""
   $("ti-form").addEventListener("submit", function(ev){
     ev.preventDefault();
     var m = $("ti-msg"); m.className = "ti-msg"; m.textContent = "";
-    var body = {kind:kind, ticker:$("ti-ticker").value.trim(), h:num("ti-h"), question:$("ti-q").value};
+    var body = {kind:kind, ticker:$("ti-ticker").value.trim(), h:num("ti-h"), month:Number($("ti-month").value), question:$("ti-q").value};
     if(kind === "ma_cross"){ body.ma = num("ti-ma"); body.side = $("ti-side").value; }
     if(kind === "move"){ body.days = num("ti-days"); body.pct = num("ti-mpct"); }
     if(kind === "gap"){ body.pct = num("ti-gpct"); }
