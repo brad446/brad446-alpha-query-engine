@@ -1,0 +1,47 @@
+{
+ "tranches": 10,
+ "date": "2026-09-28",
+ "built": "2026-09-28 09:55",
+ "source": "Testing 15 (Brad 2026-09-28: lift the energy gate; place HPE, MPC, SPY/TLT, GDXJ/GLD, Cotton in 10 tranches) - sized by the Kelly+Brier Blend; Cotton = Brier override",
+ "legs": [
+  {
+   "id": "d28_mpc_t15",
+   "ticker": "MPC",
+   "structure": "long_equity",
+   "side": "Long",
+   "target_usd": 93750,
+   "feed": "Testing 15",
+   "ladder_exempt": false,
+   "horizon_d": 21,
+   "sym": "MPC long (Blend 7.5%) - Testing 15",
+   "note": "Testing 15 #1: MPC long ~21d, win 81% vs base 60% (n=319; Ensemble 25 + Daily Testing 86/60 n28; 4 buckets). Energy gate lifted by Brad 2026-09-28. Blend = Kelly 7.5% (f 0.71) + Brier 7.5% -> 7.5% NAV ($93,750). House 20/30/30/20 ladder + L1/L2 cuts; 21-session horizon."
+  },
+  {
+   "id": "d28_hpe_t15",
+   "ticker": "HPE",
+   "structure": "short_index",
+   "side": "Short",
+   "target_usd": 68750,
+   "feed": "Testing 15",
+   "ladder_exempt": false,
+   "horizon_d": 10,
+   "sym": "HPE short (Blend 5.5%) - Testing 15",
+   "note": "Testing 15 #10: HPE short ~2 weeks (Daily Testing Reversal Day), win 67% vs base 45%, n=18 (small). Blend = Kelly 3.5% (the house FLOOR - raw f is 0.004, essentially zero) + Brier 7.5% -> 5.5% NAV ($68,750). House ladder + cuts; 10-session horizon."
+  },
+  {
+   "id": "d28_ct_t15",
+   "ticker": "CT=F",
+   "contract": "CTZ26",
+   "structure": "futures_long",
+   "dir": "long",
+   "sym_disp": "Cotton Dec26 (CTZ26)",
+   "target_ct": 2,
+   "feed": "Testing 15",
+   "ladder_exempt": false,
+   "horizon_d": 10,
+   "horizon_src": "manual",
+   "margin_per": 3000,
+   "note": "Testing 15 #11: Cotton long ~2 weeks (Daily Testing commodities Hammer), win 61% vs base 45% (n=31). DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Blend sized it 0 (Kelly f -0.33); Brad chose Brier's size 5.56% NAV ($69.5k) -> 2 CTZ26 (~$82.6k at 82.64c = 6.6% NAV; 1 contract would be 3.3%). Brier base is fut_base's SHORT IBKR window (cotton fails Yahoo validation). Futures margin ladder (exit_guard 1b); 10-session horizon."
+  }
+ ]
+}

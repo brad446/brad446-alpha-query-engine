@@ -244,7 +244,7 @@ _PAIRS = [("XLE/TAN", "tan_long_xt", "xle_short_xt"), ("SPY/XLI", "xli_long_sx",
           ("VXX/VXZ", "kd_vxx_vxz_b", "kd_vxx_vxz_a"), ("SPY/TLT", "kd_spy_vs_tlt_a", "kd_spy_vs_tlt_b"),
           ("SPY/XLE", "sxe_t15_spy", "sxe_t15_xle"), ("MSTR/IBIT", "mi_t15_mstr", "mi_t15_ibit"), ("XLK/XLP", "kp_t15_xlk", "kp_t15_xlp"),
           ("SPHB/SPLV", "sphb_splv_sphb", "sphb_splv_splv"),
-          ("XLY/XLP", "xlyxlp_d28_xly", "xlyxlp_d28_xlp"), ("GLD/GDXJ", "gldgdxj_d28_gld", "gldgdxj_d28_gdxj")]   # Weekly Spreads override (Brad 2026-09-28)   # Testing-15 deploys (deploy_at.py)
+          ("XLY/XLP", "xlyxlp_d28_xly", "xlyxlp_d28_xlp"), ("GLD/GDXJ", "gldgdxj_d28_gld", "gldgdxj_d28_gdxj"), ("TLT/SPY", "tltspy_d28_tlt", "tltspy_d28_spy")]   # Weekly Spreads override (Brad 2026-09-28)   # Testing-15 deploys (deploy_at.py)
 _TP, _CL, _FR = [4, 8, 12, 16], [-3, -6, -9, -12], [20, 30, 30, 20]
 def _trim_pair(lp, sp, lspot, sspot, frac, why):
     for leg, fp in ((lp, lspot), (sp, sspot)):
