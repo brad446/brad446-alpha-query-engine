@@ -7,7 +7,7 @@ contract SETTLES back above its own 65-day MA inside the ten-session window, and
             rolled Sep -> Dec over the weekend, so "61.75, -3.9% from 64.245" compared Dec today with Sep's Friday settle. Same
             contract, the drop was -4.9% (Dec settled 64.801 Friday). Dec terms: trigger = settle <= 62.209; reclaim = settle > the
             Dec 65-day MA (~63.4-63.6 over the window, NOT the brief's Sep-terms 62.6-62.8).
-  SETTLE    prior sessions: Yahoo SIZ26.CMX daily closes (settles). Today, at the 13:45 run: the IBKR SIZ26 1-min bar at 13:24 ET
+  SETTLE    prior sessions: IBKR SIZ26 daily bars (= the exchange settles, checked to the tick). Today, at the 13:45 run: the IBKR SIZ26 1-min bar at 13:24 ET
             (the settlement minute; checked vs Yahoo settles Sep 23-25: within 0.08%). A reading within 0.15% of a threshold is
             BORDERLINE - no action until the 09:40 run confirms it against the official settle the next morning.
   SIZE      Kelly + Brier BLEND on the brief's honest cohort (entry ON the reclaim close, 8 of 24 events, 5 of 8 up to trigger day
@@ -38,9 +38,18 @@ BORDER = 0.0015
 SRC = "AQI-ES-2026-SI-01"
 
 def official_settles():
-    import yfinance as yf
-    z = yf.Ticker("SIZ26.CMX").history(period="1y", auto_adjust=False)["Close"].dropna()
-    z.index = z.index.tz_localize(None).normalize()
+    """SIZ26 daily settles from IBKR (Brad 2026-09-28: IBKR for the critical data). IBKR's daily futures bar closes AT the
+    settlement price - checked Sep 23-25: 64.965 / 64.000 / 64.800 vs the exchange's 64.964 / 64.002 / 64.801. Today's bar is
+    dropped (still live); today's settle comes from the 13:24 settlement-minute proxy."""
+    import ib_fetch as F
+    ib, _ = F.connect(client_id=44)
+    try:
+        d = F.hist_spec(ib, "SI", "COMEX", "202612", "1 Y", "1 day")
+    finally:
+        ib.disconnect()
+    z = d["Close"].dropna(); z.index = pd.DatetimeIndex(z.index).normalize()
+    today = pd.Timestamp(datetime.now().strftime("%Y-%m-%d"))
+    if datetime.now().strftime("%H:%M") < "17:15": z = z[z.index < today]          # today's bar is not a settle until the session ends
     return z
 
 def proxy_settle(day):
@@ -120,7 +129,7 @@ def main():
             log(f"{day}: official settle not published yet - retry at the next run")
             if not a.dry: ST.write_text(json.dumps(S, indent=1))
             return
-        settle, src = round(float(Z.loc[pd.Timestamp(day)]), 3), "official settle (Yahoo SIZ26.CMX)"
+        settle, src = round(float(Z.loc[pd.Timestamp(day)]), 3), "official settle (IBKR SIZ26 daily bar)"
     prior = Z[Z.index < pd.Timestamp(day)]; prev = float(prior.iloc[-1])
     ma, dret = judge(settle, prior, prev)
     close_to = lambda lvl: abs(settle / lvl - 1) < BORDER
