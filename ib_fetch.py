@@ -166,6 +166,17 @@ def spread_sync(ib, p, duration="2 D", bar="5 mins", with_legs=False):
     if a is None or b is None or not len(a) or not len(b):
         return none
     j = pd.concat([a["Close"].rename("a"), b["Close"].rename("b")], axis=1, join="inner").dropna()
+    # Skip bars still forming on the ~10-min delayed futures feed (2026-09-28): a 06:46 mark took the 06:30 bar
+    # while it was partial (2.4934) and the finished bar read 2.5331, a $397 overstatement on the Gilt/Bund.
+    try:
+        _n, _u = bar.split()[0], bar.split()[1]
+        _step = pd.Timedelta(minutes=int(_n)) if _u.startswith("min") else (pd.Timedelta(hours=int(_n)) if _u.startswith("hour") else None)
+        if _step is not None:
+            _now = pd.Timestamp.now(tz="America/New_York").tz_localize(None)
+            _idx = j.index.tz_convert("America/New_York").tz_localize(None) if getattr(j.index, "tz", None) is not None else j.index
+            j = j[_idx + _step + pd.Timedelta(minutes=10) <= _now]
+    except Exception:
+        pass
     if not len(j):
         return none
     fa, fb, r2 = float(p.get("fx_a") or 1), float(p.get("fx_b") or 1), float(p.get("ratio2") or 1)
