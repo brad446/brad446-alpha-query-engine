@@ -1,0 +1,70 @@
+{
+ "tranches": 5,
+ "date": "2026-09-28",
+ "built": "2026-09-28 07:40",
+ "source": "AQI-ES-2026-LQD-01 'The credit tape blinked. The equity tape didn't.' (Brad: into the book throughout today, sized by the Kelly + Brier BLEND rule)",
+ "sizing": {
+  "rule": "Auto Zone Blend: trade only if structure Kelly AND Brier both size it; risk = average of min(Kelly/4, 0.75%) and min(Brier, 0.75%), capped 0.75% NAV ($1.25M)",
+  "spy": {
+   "struct_kelly_f": 0.18,
+   "kelly_q": "4.5% -> cap 0.75%",
+   "brier": "win 50% vs base 30% (SPY down over 24 sessions, rc_hist), n=22, median fav +0.05% -> raw 0.2%, BMIN floor 1% -> cap 0.75%",
+   "blend": "0.75% = $9,375"
+  },
+  "lqd": {
+   "struct_kelly_f": 1.0,
+   "kelly_q": "25% -> cap 0.75%",
+   "brier": "win 77% vs base 65% (LQD up over 39 sessions, 2002-2026), n=22, median +1.2% -> 3.1% -> cap 0.75%",
+   "blend": "0.75% = $9,375"
+  },
+  "priced_on": "Friday Sep 25 closing prints (pre-market chains blank); counts re-size on the live natural price at each tranche"
+ },
+ "legs": [
+  {
+   "id": "lqd_es_spy_oct30_755_725_ps",
+   "ticker": "SPY",
+   "structure": "put_spread",
+   "premium_kind": "debit",
+   "side": "Long",
+   "long_strike": 755.0,
+   "short_strike": 725.0,
+   "expiry": "2026-10-30",
+   "mult": 100,
+   "target_risk": 9375,
+   "sym": "SPY Oct30 755/725 put spread - AQI-ES-2026-LQD-01 credit-tape tail hedge (Blend 0.75% NAV)",
+   "feed": "Event Studies",
+   "ladder_exempt": true,
+   "fill": "natural",
+   "max_debit": 5.0,
+   "brief_exits": {
+    "tp_mark": 7.4,
+    "time_stop": "2026-10-29",
+    "src": "AQI-ES-2026-LQD-01"
+   },
+   "note": "Event study AQI-ES-2026-LQD-01: LQD bearish outside week (-1.42%, 26-wk low) with SPY 0.4% from its high. 22 prior signals (2002-2025, rebuilt from Yahoo weekly bars): SPY 5-wk median -0.05%, mean -1.9%, 9 of 22 at or below -2.1%; a TAIL warning, not a direction call. Sized by the Blend rule: structure Kelly f 0.18 (Kelly/4 4.5%) + Brier 1% floor (raw 0.2%) -> both capped -> 0.75% NAV at risk. Bought at the natural debit, never above 5.00 (brief 3.71). Exits automated (exit_guard 2b): spread marks >= 7.40 -> close ALL (the brief says half off - automation closes all; Brad to confirm), time stop Oct 29 close. Manual tripwires (brief p.12): LQD WEEKLY close > 105.19 -> close; HYG weekly close < 77.67 -> add the Nov 755/725 at half size; next LQD down week led by IEF -> no add."
+  },
+  {
+   "id": "lqd_es_lqd_nov20_101_99_bps",
+   "ticker": "LQD",
+   "structure": "bull_put_spread",
+   "premium_kind": "credit",
+   "side": "Short",
+   "short_strike": 101.0,
+   "long_strike": 99.0,
+   "expiry": "2026-11-20",
+   "mult": 100,
+   "target_risk": 9375,
+   "sym": "LQD Nov20 101/99 bull put spread - AQI-ES-2026-LQD-01 sells rich credit vol (Blend 0.75% NAV)",
+   "feed": "Event Studies",
+   "ladder_exempt": true,
+   "fill": "natural",
+   "min_credit": 0.35,
+   "brief_exits": {
+    "und_close_below": 101,
+    "time_stop": "2026-11-19",
+    "src": "AQI-ES-2026-LQD-01"
+   },
+   "note": "Event study AQI-ES-2026-LQD-01: LQD implied vol at the 99th pct (26 wk); LQD held up in the SPY tail cases except Sep 2008. After the 22 prior signals LQD was up over 8 weeks 77% of the time (median +1.2%) vs 65% base; 2 of 22 finished below 101-equivalent (2003, 2008). Blend: structure Kelly f 1.0 (Kelly/4 25%) + Brier 3.1% -> both capped -> 0.75% NAV at risk (the brief caps it at 0.5% - Brad chose the Blend). Sold at the natural credit, never below 0.35 (brief: work at 0.35 or better). Exits automated: LQD DAILY close < 101 -> close (stricter than the brief's weekly close), time stop Nov 19. Defined risk: max loss = width - credit."
+  }
+ ]
+}

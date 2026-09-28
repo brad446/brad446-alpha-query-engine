@@ -139,6 +139,8 @@ def main():
             px, fill_note = nat, "natural (bid/ask)"
         if leg.get("min_credit") is not None and leg["structure"] in CREDIT and px < float(leg["min_credit"]):
             print(f"  {pid}: {N}/{TR} credit {px:.2f} is BELOW the {float(leg['min_credit']):.2f} floor - NOT sold; the next tranche catches up if it prices at or above the floor"); return
+        if leg.get("max_debit") is not None and leg["structure"] not in CREDIT and px > float(leg["max_debit"]):   # 2026-09-28 (LQD brief): the debit twin of min_credit
+            print(f"  {pid}: {N}/{TR} debit {px:.2f} is ABOVE the {float(leg['max_debit']):.2f} cap - NOT bought; the next tranche catches up if it prices at or below the cap"); return
         if px <= 0.02:                                    # strikes not listed / unpriceable — never book a $0 spread
             print(f"  {pid}: priced {px:.2f} at {leg.get('short_strike')}/{leg.get('long_strike')} — strikes off-chain, SKIP (fix strikes)"); return
         width = 0 if single_ else abs(leg["short_strike"] - leg["long_strike"])
