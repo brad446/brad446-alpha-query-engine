@@ -69,9 +69,20 @@ def _closes(sym):
         _RC[sym] = c
     return _RC[sym]
 
+def _base_closes(sym):
+    """Futures ('=F'): the fut_base.py series (IBKR from its real-volume start + validated Yahoo depth; Brad 2026-09-28). rc_hist's IBKR
+    continuous history is zero-volume before ~2025 and too short for a base (SI=F: 65.8% up over 57 sessions from Jun 2024 vs 53.1% over
+    2010-2026). Everything else: rc_hist, unchanged."""
+    if sym.endswith("=F"):
+        p = DATA / "fut_base" / f"{sym}.json"
+        if p.exists():
+            d = json.loads(p.read_text(encoding="utf-8"))
+            return pd.Series(d["c"], index=pd.to_datetime(d["dates"]), dtype=float).dropna()
+    return _closes(sym)
+
 def base_rate(sym, d, h):
     """The name's own unconditional chance of the idea's outcome (direction, h sessions) - the 'market price' q of the event."""
-    cs = [_closes(l) for l in sym.split("/")]
+    cs = [_base_closes(l) for l in sym.split("/")]
     if any(c is None for c in cs): return None
     c = cs[0] if len(cs) == 1 else (cs[0] / cs[1]).dropna()
     f = (c.shift(-int(h)) / c - 1).dropna()

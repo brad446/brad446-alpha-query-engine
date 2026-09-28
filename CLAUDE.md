@@ -74,8 +74,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - `si_reclaim_watch.py` (AQI-ES-2026-SI-01, silver 65d-MA reclaim): tasks AQI_SI01_Close (13:45 weekdays to Oct 13) and AQI_SI01_Morning
   (09:40, confirms borderline reads on the official settle). Judges ONE contract (SIZ26) - Yahoo SI=F rolls contracts silently.
   Enters SLV via deploy_kelly_tranche (stock legs accept `exit_levels_pct` + `horizon_d`). State: web/data/si_reclaim_state.json.
-- Brier base rates: rc_hist FUTURES histories are short (SI=F from 2024-06, CL=F 2023-08, GC=F 2020-08; stocks mostly 2011+) - for a
-  futures idea, check the base covers the SAMPLE's own period before trusting a Brier verdict (Auto Zone Brier/Blend twins use rc_hist as-is).
+- Futures base rates = `fut_base.py` (nightly after build_rc_history -> web/data/fut_base/<ROOT>=F.json; zone_engine.base_rate prefers it).
+  IBKR continuous is zero-volume before ~2025, so: IBKR from its real-volume start + Yahoo depth ONLY where it matches IBKR (corr >= 0.98,
+  <= 2% of days >1% apart). 2026-09-28: metals (GC SI HG PL PA) validated -> 2009+; energy/grains/softs/meats SHORT (1-3 yrs, one regime).
 
 ## Auto Zone (web_trading/zone.html)
 51 independent $1M books: each of 17 models three times - house quarter-Kelly, a Brier twin and a Kelly+Brier Blend twin (A/B/C test of sizing since 2026-09-26; the desk stays on Kelly until the twins prove out over 30+ closed trades); fixed rules, no discretion; `zone_engine.py` (rules in its docstring

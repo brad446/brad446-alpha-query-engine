@@ -12,8 +12,9 @@ contract SETTLES back above its own 65-day MA inside the ten-session window, and
             BORDERLINE - no action until the 09:40 run confirms it against the official settle the next morning.
   SIZE      Kelly + Brier BLEND on the brief's honest cohort (entry ON the reclaim close, 8 of 24 events, 5 of 8 up to trigger day
             63, median +3.4%): house Kelly f 0.113 -> 3.5% (floor); Brier vs silver's 2010-2026 base (53.1% up over 57 sessions -
-            the sample's own period; rc_hist SI=F only starts Jun 2024 and says 65.8%, which would make Brier refuse) -> 3.39%;
-            Blend 3.45% of NAV = $43,125 in SLV (1 micro SI contract would be ~4.9% - SLV sizes the model exactly).
+            the sample's own period; rc_hist SI=F only starts Jun 2024 and says 65.8%, which would make Brier refuse). Re-based
+            2026-09-28 on fut_base.py (IBKR real-volume window + Yahoo depth validated vs IBKR, corr 0.9998): 54.0% -> Brier 3.07%;
+            Blend 3.28% of NAV = $41,000 in SLV (1 micro SI contract would be ~4.9% - SLV sizes the model exactly).
   EXITS     stop  = the brief's waterfall line, -10% from the trigger settle, carried into SLV as % of the fill (resting stop, so it
                     fires on the intraday low - stricter than the brief's close);
             20/30/30/20 targets at +4 / +8 / +12 / +18% (the reclaim cohort's day-63 outcomes: median +3.4%, 75th pct ~+13%);
@@ -33,7 +34,7 @@ D = Path(__file__).parent; sys.path.insert(0, str(D)); DATA = D / "web/data"
 ST = DATA / "si_reclaim_state.json"
 TRIGGER_DAY, PRIOR_SETTLE, WINDOW_END, TIME_STOP = "2026-09-28", 64.801, "2026-10-12", "2026-12-28"
 HOLIDAYS = ["2026-11-26", "2026-12-25"]
-NAV, BLEND = 1_250_000, 0.0345
+NAV, BLEND = 1_250_000, 0.0328
 BORDER = 0.0015
 SRC = "AQI-ES-2026-SI-01"
 
@@ -85,7 +86,7 @@ def enter(S, day, settle, dry, note_when):
                       "note": (f"{SRC}: SIZ26 broke its 65d MA on a {S['trigger']['day_ret']:+.1f}% session {TRIGGER_DAY} (settle {S['trigger']['settle']}) and "
                                f"settled back above it on {day} (reclaim day {k}, settle {settle}). Reclaim-entry cohort: 5 of 8 up to day 63, median +3.4%, "
                                f"median worst close -2.2% over 21 sessions (worst -13.0%). Sized by the Kelly+Brier Blend at {BLEND*100:.2f}% NAV (Kelly 3.5% floor, "
-                               f"Brier 3.39% vs the 2010-2026 base). Exits: stop {stop_pct:+.1f}% from fill (SIZ26 {stop_si}), 20/30/30/20 at +4/8/12/18%, "
+                               f"Brier 3.07% vs the IBKR+validated 2009-2026 base of 54.0%). Exits: stop {stop_pct:+.1f}% from fill (SIZ26 {stop_si}), 20/30/30/20 at +4/8/12/18%, "
                                f"time stop {TIME_STOP} (trigger day 63). {note_when}")}]}
     pf = f"si01_plan_{plan['date']}.json"
     print(f"ENTER: reclaim day {k}, SIZ26 settle {settle} -> SLV ${NAV*BLEND:,.0f}, stop {stop_pct:+.2f}% (SIZ26 {stop_si}), horizon {horizon} sessions")
