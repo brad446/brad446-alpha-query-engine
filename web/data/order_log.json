@@ -19902,5 +19902,53 @@
   "usd": 124032,
   "realized": 775,
   "status": "filled"
+ },
+ {
+  "ts": "2026-09-28 11:08",
+  "date": "2026-09-28",
+  "id": "tltspy_d28_tlt",
+  "sym": "TLT long - TLT/SPY ratio (4% gross)",
+  "action": "add",
+  "side": "Long",
+  "qty": 33,
+  "unit": "sh",
+  "px": 78.39,
+  "kind": "equity",
+  "detail": "PAIR TRANCHE 3/10 TLT/SPY - bought 33 TLT @ 78.39 (11:08 print); now 99 sh",
+  "usd": 2587,
+  "realized": null,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-09-28 11:08",
+  "date": "2026-09-28",
+  "id": "tltspy_d28_spy",
+  "sym": "SPY short - TLT/SPY ratio (4% gross)",
+  "action": "add",
+  "side": "Short",
+  "qty": 3,
+  "unit": "sh",
+  "px": 765.39,
+  "kind": "index",
+  "detail": "PAIR TRANCHE 3/10 TLT/SPY - shorted 3 SPY @ 765.39 (11:08 print); now 9 sh",
+  "usd": 2296,
+  "realized": null,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-09-28 11:11",
+  "date": "2026-09-28",
+  "id": "d28_de_10s30s_steep",
+  "sym": "DE 10s30s STEEPENER: long 7 Euro-Bund Dec26 / short 4 Euro-Buxl Dec26 (DV01-neutral) - 7 units",
+  "action": "buy",
+  "side": "Long",
+  "qty": 7,
+  "unit": "ct",
+  "px": 70.7363,
+  "kind": "future",
+  "detail": "TWAP 1/1 - bought 7 spread units @ 70.7363 (GBLZ26 119.21 / GBXZ26 99.74 x 0.5714) -> 7/7",
+  "usd": 948709,
+  "realized": null,
+  "status": "filled"
  }
 ]

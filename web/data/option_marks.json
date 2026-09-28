@@ -1150,7 +1150,7 @@
   "guard_held": false
  },
  "tltspy_d28_tlt": {
-  "entry": 78.63,
+  "entry": 78.5487,
   "entry_dt": "2026-09-28",
   "mark": 78.32,
   "asof": "2026-09-28 11:03",
@@ -1164,12 +1164,13 @@
   "sess_lo": 78.29,
   "sess_open": 78.72,
   "sess_date": "2026-09-28",
-  "run_hi": 78.72,
-  "run_lo": 78.29,
-  "guard_held": false
+  "run_hi": 78.386,
+  "run_lo": 78.386,
+  "guard_held": false,
+  "rebased": "2026-09-28 11:08 3/10"
  },
  "tltspy_d28_spy": {
-  "entry": 767.24,
+  "entry": 766.6233,
   "entry_dt": "2026-09-28",
   "mark": 764.66,
   "asof": "2026-09-28 11:03",
@@ -1183,9 +1184,10 @@
   "sess_lo": 764.14,
   "sess_open": 767.84,
   "sess_date": "2026-09-28",
-  "run_hi": 767.84,
-  "run_lo": 764.14,
-  "guard_held": false
+  "run_hi": 765.39,
+  "run_lo": 765.39,
+  "guard_held": false,
+  "rebased": "2026-09-28 11:08 3/10"
  },
  "xlyxlp_d28_xly": {
   "entry": 109.49,
@@ -1338,5 +1340,16 @@
   "run_hi": 0.5,
   "run_lo": 0.49,
   "guard_held": false
+ },
+ "d28_de_10s30s_steep": {
+  "entry": 70.7363,
+  "entry_dt": "2026-09-28",
+  "mark": 70.7363,
+  "asof": "2026-09-28 11:11",
+  "spot": 70.7363,
+  "structure": "long_equity",
+  "premium_kind": "debit",
+  "mult": 1000.0,
+  "contracts": 7
  }
 }

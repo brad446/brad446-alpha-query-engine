@@ -64,6 +64,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 ## House rules (the desk book)
 - Sizing: house Kelly `p* = (w·n+12.5)/(n+25)`, `b = min(med,8)/3`, `f = p* − (1−p*)/b`, `q = f/4`; stocks 3.5–7.5% NAV,
   options risk ≤ 0.75% NAV, rates b=1 with risk = DV01×10bp ≤ 0.75%.
+- **DESK SIZING = Kelly + Brier BLEND (Brad 2026-09-28: "remember to kelly/brier position size").** Every new desk trade shows house
+  Kelly, adapted Brier and the Blend (both must see an edge; size = their average, same caps). When the Blend is 0 say so and let
+  Brad decide (he has chosen overrides: label them in the position note). Check the Brier base covers the sample's own period.
 - **No naked short options** (short put → bull put spread, naked short call → bear call spread); naked LONG calls/puts OK.
   `bt_rules.py` is the single rulebook. Best Trades structures must agree with the idea's direction (`trade_types.py`).
 - Exits: L2 cut = stop the balance; R1 stage (ladder.r1_actions); futures margin ladder (exit_guard 1b, ratchet + tape

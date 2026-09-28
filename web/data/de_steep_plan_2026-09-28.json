@@ -1,0 +1,28 @@
+{
+ "tranches": 1,
+ "date": "2026-09-28",
+ "built": "2026-09-28 11:12",
+ "source": "global_rates_study DE_10s30s_steep__lo65 (Brad 2026-09-28: place the German steepener)",
+ "legs": [
+  {
+   "id": "d28_de_10s30s_steep",
+   "ticker": "GBLZ26",
+   "contract": "GBLZ26",
+   "contract2": "GBXZ26",
+   "fx_a": 1.1369,
+   "fx_b": 1.1369,
+   "ratio2": 0.5714,
+   "structure": "futures_spread",
+   "dir": "long",
+   "target_ct": 7,
+   "mult": 1000,
+   "margin_per": 5560,
+   "fm_margin": 5560,
+   "feed": "Macro Studies",
+   "horizon_d": 21,
+   "horizon_src": "manual",
+   "sym": "DE 10s30s STEEPENER: long 7 Euro-Bund Dec26 / short 4 Euro-Buxl Dec26 (DV01-neutral) - 7 units",
+   "note": "global_rates_study DE_10s30s_steep__lo65 (Brad 2026-09-28): DE 10s30s at a 65-session low (32bp; -17bp in 21 sessions, 3rd pct of 2y). Steeper side won 62.3% of 154 de-overlapped events vs 49.6% base over 21 sessions (edge +12.7 pts, median +3.0bp); since 2025 83% (n6) but that base is 68% (drift). House rates Kelly p* 0.606 (b=1) q 5.3% and Brier (edge +12.7) both above the cap -> risk 0.75% NAV = $9,375 max; 7 units = 7 FGBL / 4 FGBX (the largest size with whole Buxl contracts; ratio 0.5714 vs the study's 1/1.73) = DV01 $111.2/bp per unit (Bund 97.8 EUR x 1.1369, study approx) -> $7,784 at 10bp (0.62% NAV). Value = 1.1369 x (Bund - 0.5714 x Buxl) USD, long = steeper. fm_margin $5,560/unit is a CALIBRATION (Eurex margin not available on the read-only API): the futures margin ladder's -20% step = ~10bp adverse, -40% = ~20bp. 21-session horizon."
+  }
+ ]
+}
