@@ -70,7 +70,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **No naked short options** (short put → bull put spread, naked short call → bear call spread); naked LONG calls/puts OK.
   `bt_rules.py` is the single rulebook. Best Trades structures must agree with the idea's direction (`trade_types.py`).
 - Exits: L2 cut = stop the balance; R1 stage (ladder.r1_actions); futures margin ladder (exit_guard 1b, ratchet + tape
-  replay); time rung (time_rung.py); add-guard (no adds after any exit/rung).
+  replay + BREAKEVEN stop: a +10 peak with zone 1 unbanked, then back to entry -> flatten, Brad 2026-09-29); time rung (time_rung.py); add-guard (no adds after any exit/rung).
 - Fills at real prints only; catch-ups fill at the current mark; never back-dated unless Brad explicitly says so.
 
 ## Gated event-study entries
