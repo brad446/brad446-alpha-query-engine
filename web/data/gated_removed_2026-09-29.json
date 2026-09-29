@@ -1,0 +1,274 @@
+{
+ "removed": "2026-09-29",
+ "by": "Brad",
+ "reason": "Cotton was a DISCRETIONARY OVERRIDE (Blend sized it 0, Kelly f -0.33) placed 2026-09-28 at Brier size; Brad did not understand it was an override and it is against the Blend policy. Removed as though it never transacted (not exited).",
+ "position": [
+  {
+   "id": "d28_ct_t15",
+   "ticker": "CT=F",
+   "sym": "Cotton Dec26 (CTZ26) long future",
+   "side": "Long",
+   "structure": "long_equity",
+   "asset_class": "future",
+   "contracts": 2,
+   "mult": 500,
+   "premium_kind": "debit",
+   "entry_prem": 82.775,
+   "open_dt": "2026-09-28",
+   "status": "filled",
+   "realized": 0,
+   "orig_qty": 2,
+   "tp_fired": [],
+   "cl_fired": [],
+   "ladder_exempt": false,
+   "contract": "CTZ26",
+   "margin_per": 3000,
+   "feed": "Testing 15",
+   "horizon_d": 10,
+   "horizon_src": "manual",
+   "note": "Testing 15 #11: Cotton long ~2 weeks (Daily Testing commodities Hammer), win 61% vs base 45% (n=31). DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Blend sized it 0 (Kelly f -0.33); Brad chose Brier's size 5.56% NAV ($69.5k) -> 2 CTZ26 (~$82.6k at 82.64c = 6.6% NAV; 1 contract would be 3.3%). Brier base is fut_base's SHORT IBKR window (cotton fails Yahoo validation). Futures margin ladder (exit_guard 1b); 10-session horizon.",
+   "fm_ladder": {
+    "base_qty": 2,
+    "armed": "2026-09-28 11:30",
+    "tp": [],
+    "sl": [],
+    "last": 0.7,
+    "margin": 3000,
+    "stop_R": null,
+    "last_ts": "2026-09-28 16:00"
+   },
+   "days_on": 1,
+   "peak_pnl": 0
+  }
+ ],
+ "orders": [
+  {
+   "ts": "2026-09-28 11:22",
+   "date": "2026-09-28",
+   "id": "d28_ct_t15",
+   "sym": "Cotton Dec26 (CTZ26) long future",
+   "action": "buy",
+   "side": "Long",
+   "qty": 1,
+   "unit": "ct",
+   "px": 82.9,
+   "kind": "future",
+   "detail": "TWAP 3/10 - bought 1 @ 82.90 -> 1/2",
+   "usd": 41450,
+   "realized": null,
+   "status": "filled"
+  },
+  {
+   "ts": "2026-09-28 13:52",
+   "date": "2026-09-28",
+   "id": "d28_ct_t15",
+   "sym": "Cotton Dec26 (CTZ26) long future",
+   "action": "buy",
+   "side": "Long",
+   "qty": 1,
+   "unit": "ct",
+   "px": 82.65,
+   "kind": "future",
+   "detail": "TWAP 8/10 - bought 1 @ 82.65 -> 2/2",
+   "usd": 41325,
+   "realized": null,
+   "status": "filled"
+  }
+ ],
+ "marks": {
+  "entry": 82.775,
+  "entry_dt": "2026-09-28",
+  "mark": 80.36,
+  "asof": "2026-09-29 07:04 · IBKR",
+  "spot": 80.36,
+  "structure": "long_equity",
+  "premium_kind": "debit",
+  "mult": 500,
+  "contracts": 2,
+  "detail": "long 2 @ 82.775 · mark 80.36 (IBKR)",
+  "sess_hi": 80.36,
+  "sess_lo": 80.36,
+  "sess_open": 80.36,
+  "sess_date": "2026-09-29",
+  "run_hi": 82.88,
+  "run_lo": 80.36
+ },
+ "pnl_history": {
+  "sym": "Cotton Dec26 (CTZ26) long future",
+  "side": "Long",
+  "kind": "index",
+  "open_dt": "2026-09-28",
+  "structure": "long_equity",
+  "days": {
+   "2026-09-28": {
+    "pnl": 45,
+    "open": 45,
+    "rlz": 0,
+    "qty": 2,
+    "mark": 82.82,
+    "ts": "19:03",
+    "src": "mark"
+   },
+   "2026-09-29": {
+    "pnl": -2415,
+    "open": -2415,
+    "rlz": 0,
+    "qty": 2,
+    "mark": 80.36,
+    "ts": "07:04",
+    "src": "mark"
+   }
+  },
+  "hist_from": "2026-09-28",
+  "summary": {
+   "n": 2,
+   "last": -2415,
+   "best": 45,
+   "worst": -2460,
+   "giveback": 2460,
+   "best_d": "2026-09-28",
+   "worst_d": "2026-09-29",
+   "reconstructed": 0
+  }
+ },
+ "curve_backout": [
+  {
+   "t": "2026-09-28 11:30",
+   "qty": 1,
+   "avg": 82.9,
+   "px": 82.53,
+   "ct_pnl": -185,
+   "before": 250993,
+   "after": 251178
+  },
+  {
+   "t": "2026-09-28 12:00",
+   "qty": 1,
+   "avg": 82.9,
+   "px": 82.65,
+   "ct_pnl": -125,
+   "before": 252159,
+   "after": 252284
+  },
+  {
+   "t": "2026-09-28 12:12",
+   "qty": 1,
+   "avg": 82.9,
+   "px": 82.66,
+   "ct_pnl": -120,
+   "before": 251455,
+   "after": 251575
+  },
+  {
+   "t": "2026-09-28 12:30",
+   "qty": 1,
+   "avg": 82.9,
+   "px": 82.73,
+   "ct_pnl": -85,
+   "before": 252755,
+   "after": 252840
+  },
+  {
+   "t": "2026-09-28 13:01",
+   "qty": 1,
+   "avg": 82.9,
+   "px": 82.8,
+   "ct_pnl": -50,
+   "before": 252027,
+   "after": 252077
+  },
+  {
+   "t": "2026-09-28 13:30",
+   "qty": 1,
+   "avg": 82.9,
+   "px": 82.93,
+   "ct_pnl": 15,
+   "before": 249388,
+   "after": 249373
+  },
+  {
+   "t": "2026-09-28 14:00",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.73,
+   "ct_pnl": -45,
+   "before": 252697,
+   "after": 252742
+  },
+  {
+   "t": "2026-09-28 14:13",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.71,
+   "ct_pnl": -65,
+   "before": 252102,
+   "after": 252167
+  },
+  {
+   "t": "2026-09-28 14:30",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.82,
+   "ct_pnl": 45,
+   "before": 252284,
+   "after": 252239
+  },
+  {
+   "t": "2026-09-28 15:00",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.82,
+   "ct_pnl": 45,
+   "before": 251855,
+   "after": 251810
+  },
+  {
+   "t": "2026-09-28 15:30",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.82,
+   "ct_pnl": 45,
+   "before": 251888,
+   "after": 251843
+  },
+  {
+   "t": "2026-09-28 16:00",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.82,
+   "ct_pnl": 45,
+   "before": 252768,
+   "after": 252723
+  },
+  {
+   "t": "2026-09-28 16:13",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.82,
+   "ct_pnl": 45,
+   "before": 252651,
+   "after": 252606
+  },
+  {
+   "t": "2026-09-28 19:03",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 82.82,
+   "ct_pnl": 45,
+   "before": 253047,
+   "after": 253002
+  },
+  {
+   "t": "2026-09-29 07:04",
+   "qty": 2,
+   "avg": 82.775,
+   "px": 80.36,
+   "ct_pnl": -2415,
+   "before": 248003,
+   "after": 250418,
+   "note": "booked mark used (80.36, IBKR 07:04)"
+  }
+ ],
+ "curve_method": "IBKR CTZ26 1-min close at (point time - 10 min, the delayed feed), position size/avg from the fills; $500 per cent",
+ "plan": "t15_plan_2026-09-28.json leg d28_ct_t15 left in the plan file as a record; its one-time tranche tasks (AQI_T15_*) have no further runs"
+}
