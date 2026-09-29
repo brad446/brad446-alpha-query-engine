@@ -83,6 +83,12 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   IBKR continuous is zero-volume before ~2025, so: IBKR from its real-volume start + Yahoo depth ONLY where it matches IBKR (corr >= 0.98,
   <= 2% of days >1% apart). 2026-09-28: metals (GC SI HG PL PA) validated -> 2009+; energy/grains/softs/meats SHORT (1-3 yrs, one regime).
 
+## Macro tab (web_trading/macro.html, Brad 2026-09-29)
+- `macro_dials.py` (every P&L pass, :00/:15/:30/:45) -> web/data/macro_dials.json -> `macro_view.py`. FX dials = the DOLLAR's stretch vs its 200d
+  (sd, right = dollar strong) per fx_dollar_study pair; live US yields/curves (CBOE ^IRX/^FVX/^TNX/^TYX); global curves from the nightly
+  research_macro/global_rates_study. Each FX card shows the strength-study ideas and the dollar-exhaustion FADE test (research_macro/fx_exhaustion_study.py,
+  nightly) with win vs base + Kelly/Brier Blend. IT-Bund (ETF-implied) is excluded: its level read -2.1bp (unreliable proxy).
+
 ## Auto Zone (web_trading/zone.html)
 51 independent $1M books: each of 17 models three times - house quarter-Kelly, a Brier twin and a Kelly+Brier Blend twin (A/B/C test of sizing since 2026-09-26; the desk stays on Kelly until the twins prove out over 30+ closed trades); fixed rules, no discretion; `zone_engine.py` (rules in its docstring
 + the ledger's `rules` addendum), `zone_view.py`. Nothing reads across between the zone and the desk book.
