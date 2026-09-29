@@ -21022,5 +21022,53 @@
   "usd": 451,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-09-29 08:00",
+  "date": "2026-09-29",
+  "id": "d28_hpe_t15",
+  "sym": "HPE short (Blend 5.5%) - Testing 15",
+  "action": "trim",
+  "side": "Short",
+  "qty": 442,
+  "unit": "sh",
+  "px": 62.76,
+  "kind": "index",
+  "detail": "AUTO L2 STOP-OUT · L2 @ 62.76 - balance 442sh closed (session high print; L2 = stop out the balance)",
+  "usd": 27740,
+  "realized": -544,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-09-29 08:00",
+  "date": "2026-09-29",
+  "id": "d28_hpe_t15",
+  "sym": "HPE short (Blend 5.5%) - Testing 15",
+  "action": "trim",
+  "side": "Short",
+  "qty": 0,
+  "unit": "sh",
+  "px": 63.38,
+  "kind": "index",
+  "detail": "AUTO L2 STOP-OUT · L3 @ 63.38 - balance 0sh closed (session high print; L2 = stop out the balance)",
+  "usd": 0,
+  "realized": 0,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-09-29 08:54",
+  "date": "2026-09-29",
+  "id": "d24_gilt_bund",
+  "sym": "Gilts cheapen vs Bunds: short ICE Long Gilt Dec26 / long 0.8 Euro-Bund Dec26 (DV01-neutral ~0.79; Gilt DV01 estimated) - 10 units",
+  "action": "cover",
+  "side": "Short",
+  "qty": 10,
+  "unit": "ct",
+  "px": 2.8277,
+  "kind": "future",
+  "detail": "FUTURES BREAKEVEN STOP - peaked at +12.1 (>= +10, zone 1 +20 never banked) and came back to -0.8; balance 10 ct @ the current mark 2.8277 (catch-up - the retrace pre-dates this pass)",
+  "usd": 28277,
+  "realized": -299,
+  "status": "filled"
  }
 ]

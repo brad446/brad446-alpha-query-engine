@@ -93,6 +93,7 @@ FUT_MARGIN = eval(re.search(r"FUT_MARGIN = (\{.*?\})", _src, re.S).group(1))
 FM_TP = [(20, 25), (30, 35), (40, 45), (50, 55), (70, 80), (90, 100)]
 FM_SL = [(-20, 50), (-40, 100)]
 FM_RATCHET = lambda j: (FM_TP[j - 1][0] if j else FM_TP[0][0] / 2)   # zone banked -> stop at the zone BELOW it (zone 1 -> +10, halfway to entry). Brad 2026-09-23.
+FM_BE_ARM = FM_TP[0][0] / 2   # BREAKEVEN STOP arms at a +10 peak with zone 1 unbanked; a return to entry flattens the balance (Brad 2026-09-29)
 def fut_root(p):
     c = (p.get("contract") or p.get("ticker") or "").split(".")[0].replace("=F", "")
     return re.sub(r"[FGHJKMNQUVXZ]\d{2}$", "", c)
@@ -162,7 +163,29 @@ for p in pos:
                f"(back to {'halfway to entry' if max(banked) == 0 else 'zone ' + str(max(banked)) + ' +' + str(FM_TP[max(banked)-1][0])}); balance {qty(p)} ct @ "
                + (f"the stop level {fp:.4f}" if fresh else f"the current mark {fp:.4f} (catch-up - the retrace pre-dates the rule)"))
         book(p, qty(p), round(fp, 4), "cover" if short else "sell", det, "future", "ct", int(mult))
+    # BREAKEVEN STOP (Brad 2026-09-29, Gilt/Bund: "should be stopped out after traveling to nearly profit 1 then back to entry"):
+    #   once the reading has PEAKED at >= +10 (halfway to zone 1, the same halfway the ratchet uses) with no zone banked, a return to
+    #   entry (reading <= 0) flattens the balance. Peak = best of the stored peak, this pass, the replayed tape and the marks' favorable
+    #   run extreme. Fill: resting stop AT ENTRY when the crossing is fresh (gap-open worse); a catch-up fills at the current mark.
+    _cands = [fl.get("peak"), M]
+    try:
+        if _s is not None and len(_s):
+            _cands.append(float(((e - _s.min()) if short else (_s.max() - e)) * mult / mg * 100))
+    except Exception:
+        pass
+    _fav = mk.get(p["id"], {}).get("run_lo" if short else "run_hi")
+    if _fav is not None: _cands.append(((e - float(_fav)) if short else (float(_fav) - e)) * mult / mg * 100)
+    peak = max(c for c in _cands if c is not None)
+    if live(p) and not banked and peak >= FM_BE_ARM and M <= 0:
+        fresh = fl.get("last") is not None and fl["last"] > 0
+        so = mk.get(p["id"], {}).get("sess_open"); fp = e
+        if fresh and so is not None and ((so > fp) if short else (so < fp)): fp = float(so)
+        if not fresh: fp = float(mark)
+        det = (f"FUTURES BREAKEVEN STOP - peaked at {peak:+.1f} (>= +{FM_BE_ARM:g}, zone 1 +{FM_TP[0][0]} never banked) and came back to "
+               f"{M:+.1f}; balance {qty(p)} ct @ " + (f"entry {fp:.4f}" if fresh else f"the current mark {fp:.4f} (catch-up - the retrace pre-dates this pass)"))
+        book(p, qty(p), round(fp, 4), "cover" if short else "sell", det, "future", "ct", int(mult))
     if not a.dry:
+        fl["peak"] = round(peak, 1)
         fl["tp"] = sorted(set(fl["tp"]) | set(new_tp)); fl["sl"] = sorted(set(fl["sl"]) | set(new_sl)); fl["last"] = round(M, 1); fl["margin"] = mg
         fl["stop_R"] = stop_R; fl["last_ts"] = TS; p["fm_ladder"] = fl
     print(f"FUT-LADDER: {p['id']} reading {M:+.1f} (${ppc:,.0f}/ct / ${mg:,.0f}) base {base} left {qty(p)}"
