@@ -244,8 +244,12 @@ _PAIRS = [("XLE/TAN", "tan_long_xt", "xle_short_xt"), ("SPY/XLI", "xli_long_sx",
           ("VXX/VXZ", "kd_vxx_vxz_b", "kd_vxx_vxz_a"), ("SPY/TLT", "kd_spy_vs_tlt_a", "kd_spy_vs_tlt_b"),
           ("SPY/XLE", "sxe_t15_spy", "sxe_t15_xle"), ("MSTR/IBIT", "mi_t15_mstr", "mi_t15_ibit"), ("XLK/XLP", "kp_t15_xlk", "kp_t15_xlp"),
           ("SPHB/SPLV", "sphb_splv_sphb", "sphb_splv_splv"),
-          ("XLY/XLP", "xlyxlp_d28_xly", "xlyxlp_d28_xlp"), ("GLD/GDXJ", "gldgdxj_d28_gld", "gldgdxj_d28_gdxj"), ("TLT/SPY", "tltspy_d28_tlt", "tltspy_d28_spy")]   # Weekly Spreads override (Brad 2026-09-28)   # Testing-15 deploys (deploy_at.py)
+          ("XLY/XLP", "xlyxlp_d28_xly", "xlyxlp_d28_xlp"), ("GLD/GDXJ", "gldgdxj_d28_gld", "gldgdxj_d28_gdxj"), ("TLT/SPY", "tltspy_d28_tlt", "tltspy_d28_spy"),
+          ("GLD/SLV", "gldslv_d29_gld", "gldslv_d29_slv")]   # Brad 2026-09-29 override, $200k/leg   # Weekly Spreads override (Brad 2026-09-28)   # Testing-15 deploys (deploy_at.py)
 _TP, _CL, _FR = [4, 8, 12, 16], [-3, -6, -9, -12], [20, 30, 30, 20]
+# PER-PAIR LEVELS (Brad 2026-09-29, GLD/SLV: "the pair does not move like a regular trade... a $200k weight would at best create a
+#   $20k profit or -5k loss"): tp/cl in ratio %, fr = 20/30/30/20 tranche %, stop_idx = the cut index that flattens the balance.
+_PAIR_LEVELS = {"GLD/SLV": {"tp": [2.5, 5, 7.5, 10], "cl": [-2.5], "fr": [20, 30, 30, 20], "stop_idx": 0}}
 def _trim_pair(lp, sp, lspot, sspot, frac, why):
     for leg, fp in ((lp, lspot), (sp, sspot)):
         if not leg.get("orig_qty"): leg["orig_qty"] = int(leg.get("shares") or 0)
@@ -266,23 +270,24 @@ for _pn, _lid, _sid in _PAIRS:
     _rnow = ((_ls / _ss) / _rent - 1) * 100
     _tpf, _clf = set(_lp.get("pair_tp_fired", [])), set(_lp.get("pair_cl_fired", []))
     _did = False
-    for _i, _lv in enumerate(_TP):                             # take-profits arm off the favorable PEAK, fill at market — only while still in the money
+    _PL = _PAIR_LEVELS.get(_pn, {}); _TPp, _CLp, _FRp, _SIDX = _PL.get("tp", _TP), _PL.get("cl", _CL), _PL.get("fr", _FR), _PL.get("stop_idx", 1)
+    for _i, _lv in enumerate(_TPp):                            # take-profits arm off the favorable PEAK, fill at market — only while still in the money
         if _i not in _tpf and not _clf and _rpeak >= _lv and _rnow > 0:
-            _trim_pair(_lp, _sp, _ls, _ss, _FR[_i], f"{_pn} ratio peaked +{_rpeak:.1f}% >= R{_i+1} (+{_lv}%): take {_FR[_i]}% both legs @ mkt (now {_rnow:+.1f}%)")
+            _trim_pair(_lp, _sp, _ls, _ss, _FRp[_i], f"{_pn} ratio peaked +{_rpeak:.1f}% >= R{_i+1} (+{_lv}%): take {_FRp[_i]}% both legs @ mkt (now {_rnow:+.1f}%)")
             _tpf.add(_i); _did = True
-    for _i, _lv in enumerate(_CL):                             # cuts arm off the adverse TROUGH (only if no TP banked)
+    for _i, _lv in enumerate(_CLp):                            # cuts arm off the adverse TROUGH (only if no TP banked)
         if _i not in _clf and not _tpf and _rtrough <= _lv:
-            if _i >= 1:                                          # L2 STOP-OUT (Brad 2026-09-22): a stock that reaches cut level 2 is an AUTOMATIC stop-out of the BALANCE - no L3/L4 tranches
-                _why = f"{_pn} ratio troughed {_rtrough:.1f}% <= L{_i+1} ({_lv}%): L2 STOP-OUT - flatten the balance, both legs @ mkt"
+            if _i >= _SIDX:                                          # L2 STOP-OUT (Brad 2026-09-22): a stock that reaches cut level 2 is an AUTOMATIC stop-out of the BALANCE - no L3/L4 tranches
+                _why = f"{_pn} ratio troughed {_rtrough:.1f}% <= L{_i+1} ({_lv}%): STOP-OUT at L{_i+1} - flatten the balance, both legs @ mkt"
                 trim_leg(_lp, int(_lp.get("shares") or 0), _ls, _why); trim_leg(_sp, int(_sp.get("shares") or 0), _ss, _why)
-                _clf.update(range(len(_CL))); _did = True; break
-            _trim_pair(_lp, _sp, _ls, _ss, _FR[_i], f"{_pn} ratio troughed {_rtrough:.1f}% <= L{_i+1} ({_lv}%): cut {_FR[_i]}% both legs @ mkt")
+                _clf.update(range(len(_CLp))); _did = True; break
+            _trim_pair(_lp, _sp, _ls, _ss, _FRp[_i], f"{_pn} ratio troughed {_rtrough:.1f}% <= L{_i+1} ({_lv}%): cut {_FR[_i]}% both legs @ mkt")
             _clf.add(_i); _did = True
     # profit RATCHET on the balance (user rule 2026-09-10): once a TP is banked, protect the remainder —
     #   after L1 -> stop JUST ABOVE entry (+0.2%);  after L2 -> stop at R1 (+4%);  after L3 -> stop at R2 (+8%)
     _n = len(_tpf)
     if _n >= 1 and not _clf and int(_lp.get("shares") or 0) > 0 and int(_sp.get("shares") or 0) > 0:
-        _stop_lv = _TP[_n - 2] if _n >= 2 else 0.2             # R(n-1)% once 2+ banked, else +0.2% just above entry
+        _stop_lv = _TPp[_n - 2] if _n >= 2 else 0.2             # R(n-1)% once 2+ banked, else +0.2% just above entry
         if _rnow <= _stop_lv:
             _why = f"{_pn} RATCHET STOP: ratio back to {_rnow:+.1f}% <= +{_stop_lv}% ({_n} TP banked, stop at {'R'+str(_n-1) if _n>=2 else 'just above entry'}) — flatten balance @ mkt"
             trim_leg(_lp, int(_lp.get("shares") or 0), _ls, _why)
