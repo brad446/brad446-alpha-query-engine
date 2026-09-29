@@ -37,6 +37,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   mark_futures_ibkr → sa_mark → ladder_exec → exit_guard → time_rung → tripwires → cl_watch → live_protocol → risk_model →
   pnl_history → stretch_book → gap_regime --live → testing15 → testing_hub → **zone_engine** → build_radar_slate →
   **integrity_check** → aqi_trading → deploy terminal → deploy research.
+- `AQI_PnL15` — `pnl15.ps1` at :15/:45 09:45–15:45 (Brad 2026-09-29): marks → exits → book → P&L → terminal only; skips while
+  hourly_update.ps1 runs. (AQI_SI01_Close moved to 13:52 to stay off the 13:45 pass.)
 - `AQ_Daily_Build` — `run_daily.bat` 18:30 (takes ~10h; ends ~5–7 AM): research pages, studies, scanners, build_rc_history →
   **stretch_model** → daily/weekly testing … storm50, ensemble, gap_regime, reversal_band, P&L chain, rates, semi_top5,
   regime_protocol, testing15, trade_types, testing_hub → deploys.
