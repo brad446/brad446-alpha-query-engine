@@ -1,0 +1,4198 @@
+{
+ "generated": "2026-09-29 13:59",
+ "rules": {
+  "E1_stretch_high": "new 65-session USD high AND >= 2.0 sd over the 200d AND 21d USD move >= 85th pct",
+  "E2_stretch": ">= 1.5 sd over the 200d AND 21d USD move >= 85th pct",
+  "E3_surge": "5d USD move >= 95th pct AND >= 1.5 sd over the 200d"
+ },
+ "method": "FADE of a stretched dollar; win = USD-direction forward return < 0; base = same pair, all days, same horizon; 2004+; de-overlapped >= 5 sessions",
+ "rows": [
+  {
+   "id": "DXY:E1_stretch_high",
+   "instrument": "DXY",
+   "group": "index",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 66,
+     "base_win": 49.1,
+     "base_med": -0.02,
+     "win": 50.0,
+     "med": 0.019,
+     "mean": -0.034,
+     "p10": -1.34,
+     "edge": 0.9
+    },
+    "10d": {
+     "n": 66,
+     "base_win": 48.7,
+     "base_med": -0.035,
+     "win": 50.0,
+     "med": 0.055,
+     "mean": -0.014,
+     "p10": -2.38,
+     "edge": 1.3
+    },
+    "21d": {
+     "n": 66,
+     "base_win": 49.0,
+     "base_med": -0.048,
+     "win": 43.9,
+     "med": -0.201,
+     "mean": -0.363,
+     "p10": -3.68,
+     "edge": -5.1
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 4,
+     "base_win": 52.7,
+     "base_med": 0.061,
+     "win": 75.0,
+     "med": 0.491,
+     "mean": 0.439,
+     "p10": 0.02,
+     "edge": 22.3
+    },
+    "10d": {
+     "n": 4,
+     "base_win": 52.1,
+     "base_med": 0.053,
+     "win": 75.0,
+     "med": 1.158,
+     "mean": 1.144,
+     "p10": -0.02,
+     "edge": 22.9
+    },
+    "21d": {
+     "n": 4,
+     "base_win": 59.2,
+     "base_med": 0.491,
+     "win": 75.0,
+     "med": 1.562,
+     "mean": 1.309,
+     "p10": 0.38,
+     "edge": 15.8
+    }
+   },
+   "last_events": [
+    "2025-01-10",
+    "2026-03-13",
+    "2026-03-30",
+    "2026-06-22"
+   ],
+   "now": {
+    "z200": 1.95,
+    "pct21": 86.6,
+    "pct5": 88.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -26.773,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "DXY:E2_stretch",
+   "instrument": "DXY",
+   "group": "index",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 128,
+     "base_win": 49.1,
+     "base_med": -0.02,
+     "win": 45.3,
+     "med": -0.027,
+     "mean": -0.084,
+     "p10": -1.32,
+     "edge": -3.8
+    },
+    "10d": {
+     "n": 128,
+     "base_win": 48.7,
+     "base_med": -0.035,
+     "win": 44.5,
+     "med": -0.151,
+     "mean": -0.165,
+     "p10": -2.41,
+     "edge": -4.2
+    },
+    "21d": {
+     "n": 128,
+     "base_win": 49.0,
+     "base_med": -0.048,
+     "win": 41.4,
+     "med": -0.604,
+     "mean": -0.418,
+     "p10": -3.43,
+     "edge": -7.6
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 6,
+     "base_win": 52.7,
+     "base_med": 0.061,
+     "win": 33.3,
+     "med": -0.015,
+     "mean": 0.097,
+     "p10": -0.11,
+     "edge": -19.4
+    },
+    "10d": {
+     "n": 6,
+     "base_win": 52.1,
+     "base_med": 0.053,
+     "win": 50.0,
+     "med": 0.025,
+     "mean": 0.191,
+     "p10": -0.55,
+     "edge": -2.1
+    },
+    "21d": {
+     "n": 6,
+     "base_win": 59.2,
+     "base_med": 0.491,
+     "win": 66.7,
+     "med": 0.635,
+     "mean": 0.494,
+     "p10": -0.55,
+     "edge": 7.5
+    }
+   },
+   "last_events": [
+    "2026-06-05",
+    "2026-06-22",
+    "2026-06-29",
+    "2026-09-23"
+   ],
+   "now": {
+    "z200": 1.95,
+    "pct21": 86.6,
+    "pct5": 88.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -3.5 pts over base 49% (model) / median -0.15% - no trade"
+   }
+  },
+  {
+   "id": "DXY:E3_surge",
+   "instrument": "DXY",
+   "group": "index",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 59,
+     "base_win": 49.1,
+     "base_med": -0.02,
+     "win": 54.2,
+     "med": 0.171,
+     "mean": 0.205,
+     "p10": -1.21,
+     "edge": 5.1
+    },
+    "10d": {
+     "n": 59,
+     "base_win": 48.7,
+     "base_med": -0.035,
+     "win": 57.6,
+     "med": 0.308,
+     "mean": 0.495,
+     "p10": -1.63,
+     "edge": 8.9
+    },
+    "21d": {
+     "n": 59,
+     "base_win": 49.0,
+     "base_med": -0.048,
+     "win": 54.2,
+     "med": 0.235,
+     "mean": 0.205,
+     "p10": -3.98,
+     "edge": 5.2
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 3,
+     "base_win": 52.7,
+     "base_med": 0.061,
+     "win": 100.0,
+     "med": 0.707,
+     "mean": 0.597,
+     "p10": 0.32,
+     "edge": 47.3
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 52.1,
+     "base_med": 0.053,
+     "win": 100.0,
+     "med": 0.355,
+     "mean": 0.981,
+     "p10": 0.24,
+     "edge": 47.9
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 59.2,
+     "base_med": 0.491,
+     "win": 66.7,
+     "med": 1.582,
+     "mean": 1.265,
+     "p10": 0.3,
+     "edge": 7.5
+    }
+   },
+   "last_events": [
+    "2024-11-14",
+    "2026-03-13",
+    "2026-03-30",
+    "2026-06-23"
+   ],
+   "now": {
+    "z200": 1.95,
+    "pct21": 86.6,
+    "pct5": 88.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -3.797,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "UUP:E1_stretch_high",
+   "instrument": "UUP",
+   "group": "index",
+   "rule": "E1_stretch_high",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 59,
+     "base_win": 47.8,
+     "base_med": -0.038,
+     "win": 42.4,
+     "med": -0.068,
+     "mean": -0.15,
+     "p10": -1.56,
+     "edge": -5.4
+    },
+    "10d": {
+     "n": 59,
+     "base_win": 47.4,
+     "base_med": -0.077,
+     "win": 49.2,
+     "med": -0.102,
+     "mean": -0.073,
+     "p10": -2.37,
+     "edge": 1.8
+    },
+    "21d": {
+     "n": 59,
+     "base_win": 48.6,
+     "base_med": -0.072,
+     "win": 32.2,
+     "med": -0.766,
+     "mean": -0.615,
+     "p10": -3.57,
+     "edge": -16.4
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 1,
+     "base_win": 48.7,
+     "base_med": 0.0,
+     "win": 100.0,
+     "med": 0.14,
+     "mean": 0.14,
+     "p10": 0.14,
+     "edge": 51.3
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 46.0,
+     "base_med": -0.108,
+     "win": 100.0,
+     "med": 0.596,
+     "mean": 0.596,
+     "p10": 0.6,
+     "edge": 54.0
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 54.9,
+     "base_med": 0.218,
+     "win": 0.0,
+     "med": -0.175,
+     "mean": -0.175,
+     "p10": -0.18,
+     "edge": -54.9
+    }
+   },
+   "last_events": [
+    "2024-11-13",
+    "2024-11-21",
+    "2026-06-24",
+    "2026-09-29"
+   ],
+   "now": {
+    "z200": 2.04,
+    "pct21": 87.2,
+    "pct5": 91.1,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge +1.3 pts over base 47% (model) / median -0.10% - no trade"
+   }
+  },
+  {
+   "id": "UUP:E2_stretch",
+   "instrument": "UUP",
+   "group": "index",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 113,
+     "base_win": 47.8,
+     "base_med": -0.038,
+     "win": 43.4,
+     "med": -0.1,
+     "mean": -0.145,
+     "p10": -1.45,
+     "edge": -4.4
+    },
+    "10d": {
+     "n": 113,
+     "base_win": 47.4,
+     "base_med": -0.077,
+     "win": 41.6,
+     "med": -0.16,
+     "mean": -0.247,
+     "p10": -2.4,
+     "edge": -5.8
+    },
+    "21d": {
+     "n": 113,
+     "base_win": 48.6,
+     "base_med": -0.072,
+     "win": 30.1,
+     "med": -0.798,
+     "mean": -0.776,
+     "p10": -3.55,
+     "edge": -18.5
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 48.7,
+     "base_med": 0.0,
+     "win": 0.0,
+     "med": -0.071,
+     "mean": -0.071,
+     "p10": -0.1,
+     "edge": -48.7
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 46.0,
+     "base_med": -0.108,
+     "win": 0.0,
+     "med": -0.106,
+     "mean": -0.106,
+     "p10": -0.13,
+     "edge": -46.0
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 54.9,
+     "base_med": 0.218,
+     "win": 0.0,
+     "med": -0.247,
+     "mean": -0.247,
+     "p10": -0.3,
+     "edge": -54.9
+    }
+   },
+   "last_events": [
+    "2024-11-20",
+    "2026-06-22",
+    "2026-06-29",
+    "2026-09-23"
+   ],
+   "now": {
+    "z200": 2.04,
+    "pct21": 87.2,
+    "pct5": 91.1,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -4.7 pts over base 47% (model) / median -0.16% - no trade"
+   }
+  },
+  {
+   "id": "UUP:E3_surge",
+   "instrument": "UUP",
+   "group": "index",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 50,
+     "base_win": 47.8,
+     "base_med": -0.038,
+     "win": 52.0,
+     "med": 0.057,
+     "mean": 0.017,
+     "p10": -1.68,
+     "edge": 4.2
+    },
+    "10d": {
+     "n": 50,
+     "base_win": 47.4,
+     "base_med": -0.077,
+     "win": 54.0,
+     "med": 0.245,
+     "mean": 0.451,
+     "p10": -1.85,
+     "edge": 6.6
+    },
+    "21d": {
+     "n": 50,
+     "base_win": 48.6,
+     "base_med": -0.072,
+     "win": 46.0,
+     "med": -0.173,
+     "mean": -0.175,
+     "p10": -4.1,
+     "edge": -2.6
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 1,
+     "base_win": 48.7,
+     "base_med": 0.0,
+     "win": 0.0,
+     "med": -0.035,
+     "mean": -0.035,
+     "p10": -0.04,
+     "edge": -48.7
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 46.0,
+     "base_med": -0.108,
+     "win": 0.0,
+     "med": -0.141,
+     "mean": -0.141,
+     "p10": -0.14,
+     "edge": -46.0
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 54.9,
+     "base_med": 0.218,
+     "win": 0.0,
+     "med": -0.317,
+     "mean": -0.317,
+     "p10": -0.32,
+     "edge": -54.9
+    }
+   },
+   "last_events": [
+    "2022-11-02",
+    "2023-09-07",
+    "2024-11-12",
+    "2026-06-22"
+   ],
+   "now": {
+    "z200": 2.04,
+    "pct21": 87.2,
+    "pct5": 91.1,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -5.269,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "EURUSD:E1_stretch_high",
+   "instrument": "EURUSD",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 52,
+     "base_win": 50.1,
+     "base_med": 0.003,
+     "win": 55.8,
+     "med": 0.159,
+     "mean": -0.027,
+     "p10": -1.96,
+     "edge": 5.7
+    },
+    "10d": {
+     "n": 52,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 55.8,
+     "med": 0.295,
+     "mean": 0.082,
+     "p10": -2.87,
+     "edge": 5.8
+    },
+    "21d": {
+     "n": 52,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 46.2,
+     "med": -0.062,
+     "mean": -0.158,
+     "p10": -4.76,
+     "edge": -3.8
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 51.5,
+     "base_med": 0.036,
+     "win": 50.0,
+     "med": 0.525,
+     "mean": 0.525,
+     "p10": 0.07,
+     "edge": -1.5
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 51.6,
+     "base_med": 0.081,
+     "win": 100.0,
+     "med": 0.313,
+     "mean": 0.313,
+     "p10": 0.17,
+     "edge": 48.4
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 59.9,
+     "base_med": 0.52,
+     "win": 50.0,
+     "med": 1.357,
+     "mean": 1.357,
+     "p10": 0.11,
+     "edge": -9.9
+    }
+   },
+   "last_events": [
+    "2024-11-22",
+    "2026-03-16",
+    "2026-06-23",
+    "2026-09-29"
+   ],
+   "now": {
+    "z200": 2.09,
+    "pct21": 93.8,
+    "pct5": 94.3,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -4.147,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "EURUSD:E2_stretch",
+   "instrument": "EURUSD",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 123,
+     "base_win": 50.1,
+     "base_med": 0.003,
+     "win": 56.1,
+     "med": 0.157,
+     "mean": -0.05,
+     "p10": -1.91,
+     "edge": 6.0
+    },
+    "10d": {
+     "n": 123,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 48.8,
+     "med": -0.029,
+     "mean": -0.03,
+     "p10": -2.29,
+     "edge": -1.2
+    },
+    "21d": {
+     "n": 123,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 42.3,
+     "med": -0.218,
+     "mean": -0.332,
+     "p10": -4.18,
+     "edge": -7.7
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 6,
+     "base_win": 51.5,
+     "base_med": 0.036,
+     "win": 83.3,
+     "med": 0.235,
+     "mean": 0.396,
+     "p10": 0.06,
+     "edge": 31.8
+    },
+    "10d": {
+     "n": 6,
+     "base_win": 51.6,
+     "base_med": 0.081,
+     "win": 50.0,
+     "med": -0.001,
+     "mean": 0.207,
+     "p10": -0.42,
+     "edge": -1.6
+    },
+    "21d": {
+     "n": 6,
+     "base_win": 59.9,
+     "base_med": 0.52,
+     "win": 50.0,
+     "med": 0.598,
+     "mean": 0.853,
+     "p10": -0.51,
+     "edge": -9.9
+    }
+   },
+   "last_events": [
+    "2026-06-23",
+    "2026-06-30",
+    "2026-07-14",
+    "2026-09-24"
+   ],
+   "now": {
+    "z200": 2.09,
+    "pct21": 93.8,
+    "pct5": 94.3,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -1.0 pts over base 50% (model) / median -0.03% - no trade"
+   }
+  },
+  {
+   "id": "EURUSD:E3_surge",
+   "instrument": "EURUSD",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 54,
+     "base_win": 50.1,
+     "base_med": 0.003,
+     "win": 57.4,
+     "med": 0.341,
+     "mean": 0.149,
+     "p10": -2.21,
+     "edge": 7.3
+    },
+    "10d": {
+     "n": 54,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 55.6,
+     "med": 0.129,
+     "mean": 0.286,
+     "p10": -2.91,
+     "edge": 5.6
+    },
+    "21d": {
+     "n": 54,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 51.9,
+     "med": 0.123,
+     "mean": 0.111,
+     "p10": -4.73,
+     "edge": 1.9
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 51.5,
+     "base_med": 0.036,
+     "win": 50.0,
+     "med": 0.289,
+     "mean": 0.289,
+     "p10": 0.02,
+     "edge": -1.5
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 51.6,
+     "base_med": 0.081,
+     "win": 100.0,
+     "med": 1.242,
+     "mean": 1.242,
+     "p10": 0.35,
+     "edge": 48.4
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 59.9,
+     "base_med": 0.52,
+     "win": 50.0,
+     "med": 1.055,
+     "mean": 1.055,
+     "p10": 0.05,
+     "edge": -9.9
+    }
+   },
+   "last_events": [
+    "2022-10-12",
+    "2024-11-12",
+    "2025-02-03",
+    "2026-06-23"
+   ],
+   "now": {
+    "z200": 2.09,
+    "pct21": 93.8,
+    "pct5": 94.3,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -10.199,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDJPY:E1_stretch_high",
+   "instrument": "USDJPY",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 62,
+     "base_win": 47.0,
+     "base_med": -0.074,
+     "win": 48.4,
+     "med": -0.163,
+     "mean": -0.223,
+     "p10": -1.69,
+     "edge": 1.4
+    },
+    "10d": {
+     "n": 62,
+     "base_win": 47.2,
+     "base_med": -0.103,
+     "win": 32.3,
+     "med": -0.662,
+     "mean": -0.537,
+     "p10": -3.14,
+     "edge": -14.9
+    },
+    "21d": {
+     "n": 62,
+     "base_win": 47.1,
+     "base_med": -0.156,
+     "win": 35.5,
+     "med": -1.078,
+     "mean": -1.198,
+     "p10": -5.29,
+     "edge": -11.6
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 1,
+     "base_win": 43.0,
+     "base_med": -0.131,
+     "win": 100.0,
+     "med": 0.48,
+     "mean": 0.48,
+     "p10": 0.48,
+     "edge": 57.0
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 43.1,
+     "base_med": -0.245,
+     "win": 100.0,
+     "med": 1.201,
+     "mean": 1.201,
+     "p10": 1.2,
+     "edge": 56.9
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 44.4,
+     "base_med": -0.291,
+     "win": 100.0,
+     "med": 0.896,
+     "mean": 0.896,
+     "p10": 0.9,
+     "edge": 55.6
+    }
+   },
+   "last_events": [
+    "2023-08-28",
+    "2024-05-01",
+    "2024-07-04",
+    "2025-11-20"
+   ],
+   "now": {
+    "z200": -0.41,
+    "pct21": 27.4,
+    "pct5": 54.4,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -10.6 pts over base 47% (model) / median -0.66% - no trade"
+   }
+  },
+  {
+   "id": "USDJPY:E2_stretch",
+   "instrument": "USDJPY",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 112,
+     "base_win": 47.0,
+     "base_med": -0.074,
+     "win": 38.4,
+     "med": -0.296,
+     "mean": -0.267,
+     "p10": -1.69,
+     "edge": -8.6
+    },
+    "10d": {
+     "n": 112,
+     "base_win": 47.2,
+     "base_med": -0.103,
+     "win": 38.4,
+     "med": -0.521,
+     "mean": -0.462,
+     "p10": -2.87,
+     "edge": -8.8
+    },
+    "21d": {
+     "n": 112,
+     "base_win": 47.1,
+     "base_med": -0.156,
+     "win": 41.1,
+     "med": -1.02,
+     "mean": -0.867,
+     "p10": -5.06,
+     "edge": -6.0
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 3,
+     "base_win": 43.0,
+     "base_med": -0.131,
+     "win": 100.0,
+     "med": 0.619,
+     "mean": 0.634,
+     "p10": 0.51,
+     "edge": 57.0
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 43.1,
+     "base_med": -0.245,
+     "win": 33.3,
+     "med": -0.313,
+     "mean": 0.137,
+     "p10": -0.44,
+     "edge": -9.8
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 44.4,
+     "base_med": -0.291,
+     "win": 33.3,
+     "med": -0.298,
+     "mean": -0.24,
+     "p10": -1.11,
+     "edge": -11.1
+    }
+   },
+   "last_events": [
+    "2024-07-04",
+    "2025-10-31",
+    "2025-11-20",
+    "2026-03-13"
+   ],
+   "now": {
+    "z200": -0.41,
+    "pct21": 27.4,
+    "pct5": 54.4,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -7.2 pts over base 47% (model) / median -0.52% - no trade"
+   }
+  },
+  {
+   "id": "USDJPY:E3_surge",
+   "instrument": "USDJPY",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 40,
+     "base_win": 47.0,
+     "base_med": -0.074,
+     "win": 42.5,
+     "med": -0.4,
+     "mean": -0.442,
+     "p10": -1.78,
+     "edge": -4.5
+    },
+    "10d": {
+     "n": 40,
+     "base_win": 47.2,
+     "base_med": -0.103,
+     "win": 40.0,
+     "med": -0.377,
+     "mean": -0.539,
+     "p10": -3.08,
+     "edge": -7.2
+    },
+    "21d": {
+     "n": 40,
+     "base_win": 47.1,
+     "base_med": -0.156,
+     "win": 32.5,
+     "med": -1.902,
+     "mean": -1.35,
+     "p10": -5.09,
+     "edge": -14.6
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 43.0,
+     "base_med": -0.131
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 43.1,
+     "base_med": -0.245
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 44.4,
+     "base_med": -0.291
+    }
+   },
+   "last_events": [
+    "2022-09-02",
+    "2022-09-09",
+    "2022-10-18",
+    "2024-03-22"
+   ],
+   "now": {
+    "z200": -0.41,
+    "pct21": 27.4,
+    "pct5": 54.4,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -4.4 pts over base 47% (model) / median -0.38% - no trade"
+   }
+  },
+  {
+   "id": "GBPUSD:E1_stretch_high",
+   "instrument": "GBPUSD",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 60,
+     "base_win": 49.7,
+     "base_med": -0.005,
+     "win": 45.0,
+     "med": -0.175,
+     "mean": -0.064,
+     "p10": -1.84,
+     "edge": -4.7
+    },
+    "10d": {
+     "n": 60,
+     "base_win": 49.9,
+     "base_med": -0.001,
+     "win": 55.0,
+     "med": 0.357,
+     "mean": 0.007,
+     "p10": -3.34,
+     "edge": 5.1
+    },
+    "21d": {
+     "n": 60,
+     "base_win": 50.9,
+     "base_med": 0.061,
+     "win": 50.0,
+     "med": 0.026,
+     "mean": -0.026,
+     "p10": -2.58,
+     "edge": -0.9
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 50.6,
+     "base_med": 0.051,
+     "win": 50.0,
+     "med": 0.931,
+     "mean": 0.931,
+     "p10": -0.22,
+     "edge": -0.6
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 51.1,
+     "base_med": 0.044,
+     "win": 100.0,
+     "med": 0.719,
+     "mean": 0.719,
+     "p10": 0.5,
+     "edge": 48.9
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 63.2,
+     "base_med": 0.467,
+     "win": 100.0,
+     "med": 2.225,
+     "mean": 2.225,
+     "p10": 1.04,
+     "edge": 36.8
+    }
+   },
+   "last_events": [
+    "2022-09-02",
+    "2022-09-22",
+    "2025-01-10",
+    "2025-01-20"
+   ],
+   "now": {
+    "z200": 1.91,
+    "pct21": 94.4,
+    "pct5": 93.0,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -3.37,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "GBPUSD:E2_stretch",
+   "instrument": "GBPUSD",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 133,
+     "base_win": 49.7,
+     "base_med": -0.005,
+     "win": 46.6,
+     "med": -0.098,
+     "mean": -0.145,
+     "p10": -2.02,
+     "edge": -3.1
+    },
+    "10d": {
+     "n": 133,
+     "base_win": 49.9,
+     "base_med": -0.001,
+     "win": 51.1,
+     "med": 0.033,
+     "mean": -0.142,
+     "p10": -2.84,
+     "edge": 1.2
+    },
+    "21d": {
+     "n": 133,
+     "base_win": 50.9,
+     "base_med": 0.061,
+     "win": 51.1,
+     "med": 0.093,
+     "mean": -0.366,
+     "p10": -3.71,
+     "edge": 0.2
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 3,
+     "base_win": 50.6,
+     "base_med": 0.051,
+     "win": 66.7,
+     "med": 0.579,
+     "mean": 0.164,
+     "p10": -0.64,
+     "edge": 16.1
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 51.1,
+     "base_med": 0.044,
+     "win": 66.7,
+     "med": 1.731,
+     "mean": 1.035,
+     "p10": 0.05,
+     "edge": 15.6
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 63.2,
+     "base_med": 0.467,
+     "win": 100.0,
+     "med": 1.11,
+     "mean": 1.451,
+     "p10": 0.72,
+     "edge": 36.8
+    }
+   },
+   "last_events": [
+    "2025-01-09",
+    "2025-01-16",
+    "2026-06-25",
+    "2026-09-24"
+   ],
+   "now": {
+    "z200": 1.91,
+    "pct21": 94.4,
+    "pct5": 93.0,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -44.104,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "GBPUSD:E3_surge",
+   "instrument": "GBPUSD",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 62,
+     "base_win": 49.7,
+     "base_med": -0.005,
+     "win": 43.5,
+     "med": -0.294,
+     "mean": -0.358,
+     "p10": -3.18,
+     "edge": -6.2
+    },
+    "10d": {
+     "n": 62,
+     "base_win": 49.9,
+     "base_med": -0.001,
+     "win": 50.0,
+     "med": 0.024,
+     "mean": 0.034,
+     "p10": -3.42,
+     "edge": 0.1
+    },
+    "21d": {
+     "n": 62,
+     "base_win": 50.9,
+     "base_med": 0.061,
+     "win": 53.2,
+     "med": 0.54,
+     "mean": -0.35,
+     "p10": -5.58,
+     "edge": 2.3
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 50.6,
+     "base_med": 0.051,
+     "win": 100.0,
+     "med": 0.634,
+     "mean": 0.634,
+     "p10": 0.5,
+     "edge": 49.4
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 51.1,
+     "base_med": 0.044,
+     "win": 100.0,
+     "med": 2.229,
+     "mean": 2.229,
+     "p10": 1.93,
+     "edge": 48.9
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 63.2,
+     "base_med": 0.467,
+     "win": 100.0,
+     "med": 2.227,
+     "mean": 2.227,
+     "p10": 1.87,
+     "edge": 36.8
+    }
+   },
+   "last_events": [
+    "2022-10-11",
+    "2022-11-04",
+    "2025-01-14",
+    "2026-03-31"
+   ],
+   "now": {
+    "z200": 1.91,
+    "pct21": 94.4,
+    "pct5": 93.0,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -62.0,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "AUDUSD:E1_stretch_high",
+   "instrument": "AUDUSD",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 60,
+     "base_win": 51.4,
+     "base_med": 0.054,
+     "win": 60.0,
+     "med": 0.175,
+     "mean": 0.298,
+     "p10": -1.55,
+     "edge": 8.6
+    },
+    "10d": {
+     "n": 60,
+     "base_win": 51.6,
+     "base_med": 0.076,
+     "win": 55.0,
+     "med": 0.246,
+     "mean": 0.35,
+     "p10": -3.29,
+     "edge": 3.4
+    },
+    "21d": {
+     "n": 60,
+     "base_win": 51.7,
+     "base_med": 0.103,
+     "win": 50.0,
+     "med": -0.063,
+     "mean": -0.704,
+     "p10": -5.45,
+     "edge": -1.7
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 3,
+     "base_win": 57.5,
+     "base_med": 0.219,
+     "win": 100.0,
+     "med": 0.657,
+     "mean": 2.058,
+     "p10": 0.36,
+     "edge": 42.5
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 58.9,
+     "base_med": 0.333,
+     "win": 100.0,
+     "med": 2.241,
+     "mean": 3.131,
+     "p10": 0.98,
+     "edge": 41.1
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 66.7,
+     "base_med": 0.718,
+     "win": 100.0,
+     "med": 1.89,
+     "mean": 3.231,
+     "p10": 0.65,
+     "edge": 33.3
+    }
+   },
+   "last_events": [
+    "2024-12-19",
+    "2025-01-02",
+    "2025-01-13",
+    "2025-04-07"
+   ],
+   "now": {
+    "z200": 0.36,
+    "pct21": 89.6,
+    "pct5": 96.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -5.132,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "AUDUSD:E2_stretch",
+   "instrument": "AUDUSD",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 119,
+     "base_win": 51.4,
+     "base_med": 0.054,
+     "win": 51.3,
+     "med": 0.062,
+     "mean": -0.047,
+     "p10": -2.33,
+     "edge": -0.1
+    },
+    "10d": {
+     "n": 119,
+     "base_win": 51.6,
+     "base_med": 0.076,
+     "win": 50.4,
+     "med": 0.056,
+     "mean": -0.112,
+     "p10": -3.51,
+     "edge": -1.2
+    },
+    "21d": {
+     "n": 119,
+     "base_win": 51.7,
+     "base_med": 0.103,
+     "win": 50.4,
+     "med": 0.022,
+     "mean": -0.384,
+     "p10": -5.89,
+     "edge": -1.3
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 3,
+     "base_win": 57.5,
+     "base_med": 0.219,
+     "win": 66.7,
+     "med": 0.657,
+     "mean": 1.905,
+     "p10": -0.01,
+     "edge": 9.2
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 58.9,
+     "base_med": 0.333,
+     "win": 100.0,
+     "med": 2.241,
+     "mean": 2.961,
+     "p10": 0.57,
+     "edge": 41.1
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 66.7,
+     "base_med": 0.718,
+     "win": 66.7,
+     "med": 1.89,
+     "mean": 2.815,
+     "p10": -0.35,
+     "edge": 0.0
+    }
+   },
+   "last_events": [
+    "2024-12-26",
+    "2025-01-03",
+    "2025-01-13",
+    "2025-04-07"
+   ],
+   "now": {
+    "z200": 0.36,
+    "pct21": 89.6,
+    "pct5": 96.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -26.105,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -1.0 pts over base 52% (model) / median +0.06% - no trade"
+   }
+  },
+  {
+   "id": "AUDUSD:E3_surge",
+   "instrument": "AUDUSD",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 59,
+     "base_win": 51.4,
+     "base_med": 0.054,
+     "win": 55.9,
+     "med": 0.161,
+     "mean": 0.357,
+     "p10": -2.21,
+     "edge": 4.5
+    },
+    "10d": {
+     "n": 59,
+     "base_win": 51.6,
+     "base_med": 0.076,
+     "win": 50.8,
+     "med": 0.208,
+     "mean": 0.524,
+     "p10": -2.72,
+     "edge": -0.8
+    },
+    "21d": {
+     "n": 59,
+     "base_win": 51.7,
+     "base_med": 0.103,
+     "win": 54.2,
+     "med": 0.175,
+     "mean": 0.319,
+     "p10": -5.32,
+     "edge": 2.5
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 3,
+     "base_win": 57.5,
+     "base_med": 0.219,
+     "win": 100.0,
+     "med": 1.867,
+     "mean": 2.903,
+     "p10": 1.66,
+     "edge": 42.5
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 58.9,
+     "base_med": 0.333,
+     "win": 100.0,
+     "med": 3.455,
+     "mean": 3.61,
+     "p10": 1.4,
+     "edge": 41.1
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 66.7,
+     "base_med": 0.718,
+     "win": 100.0,
+     "med": 1.165,
+     "mean": 3.149,
+     "p10": 0.88,
+     "edge": 33.3
+    }
+   },
+   "last_events": [
+    "2024-12-19",
+    "2025-02-03",
+    "2025-02-28",
+    "2025-04-07"
+   ],
+   "now": {
+    "z200": 0.36,
+    "pct21": 89.6,
+    "pct5": 96.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -6.625,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -0.6 pts over base 52% (model) / median +0.21% - no trade"
+   }
+  },
+  {
+   "id": "NZDUSD:E1_stretch_high",
+   "instrument": "NZDUSD",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 63,
+     "base_win": 51.1,
+     "base_med": 0.042,
+     "win": 50.8,
+     "med": 0.101,
+     "mean": -0.158,
+     "p10": -2.32,
+     "edge": -0.3
+    },
+    "10d": {
+     "n": 63,
+     "base_win": 50.8,
+     "base_med": 0.05,
+     "win": 47.6,
+     "med": -0.433,
+     "mean": -0.136,
+     "p10": -3.08,
+     "edge": -3.2
+    },
+    "21d": {
+     "n": 63,
+     "base_win": 50.5,
+     "base_med": 0.04,
+     "win": 46.0,
+     "med": -0.39,
+     "mean": -0.403,
+     "p10": -5.26,
+     "edge": -4.5
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 50.6,
+     "base_med": 0.023,
+     "win": 100.0,
+     "med": 0.265,
+     "mean": 0.265,
+     "p10": 0.15,
+     "edge": 49.4
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 49.3,
+     "base_med": -0.017,
+     "win": 100.0,
+     "med": 1.412,
+     "mean": 1.412,
+     "p10": 0.71,
+     "edge": 50.7
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 52.2,
+     "base_med": 0.114,
+     "win": 100.0,
+     "med": 0.97,
+     "mean": 0.97,
+     "p10": 0.74,
+     "edge": 47.8
+    }
+   },
+   "last_events": [
+    "2024-12-19",
+    "2025-01-02",
+    "2025-01-13",
+    "2026-09-29"
+   ],
+   "now": {
+    "z200": 2.21,
+    "pct21": 98.5,
+    "pct5": 87.3,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -2.3 pts over base 51% (model) / median -0.43% - no trade"
+   }
+  },
+  {
+   "id": "NZDUSD:E2_stretch",
+   "instrument": "NZDUSD",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 138,
+     "base_win": 51.1,
+     "base_med": 0.042,
+     "win": 45.7,
+     "med": -0.131,
+     "mean": -0.196,
+     "p10": -2.54,
+     "edge": -5.4
+    },
+    "10d": {
+     "n": 138,
+     "base_win": 50.8,
+     "base_med": 0.05,
+     "win": 47.8,
+     "med": -0.097,
+     "mean": -0.246,
+     "p10": -3.82,
+     "edge": -3.0
+    },
+    "21d": {
+     "n": 138,
+     "base_win": 50.5,
+     "base_med": 0.04,
+     "win": 47.1,
+     "med": -0.222,
+     "mean": -0.469,
+     "p10": -5.7,
+     "edge": -3.4
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 5,
+     "base_win": 50.6,
+     "base_med": 0.023,
+     "win": 80.0,
+     "med": 0.264,
+     "mean": 1.053,
+     "p10": -0.47,
+     "edge": 29.4
+    },
+    "10d": {
+     "n": 5,
+     "base_win": 49.3,
+     "base_med": -0.017,
+     "win": 80.0,
+     "med": 0.298,
+     "mean": 1.971,
+     "p10": -0.22,
+     "edge": 30.7
+    },
+    "21d": {
+     "n": 5,
+     "base_win": 52.2,
+     "base_med": 0.114,
+     "win": 100.0,
+     "med": 2.336,
+     "mean": 2.725,
+     "p10": 0.62,
+     "edge": 47.8
+    }
+   },
+   "last_events": [
+    "2025-04-07",
+    "2025-11-05",
+    "2026-06-24",
+    "2026-09-24"
+   ],
+   "now": {
+    "z200": 2.21,
+    "pct21": 98.5,
+    "pct5": 87.3,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -2.5 pts over base 51% (model) / median -0.10% - no trade"
+   }
+  },
+  {
+   "id": "NZDUSD:E3_surge",
+   "instrument": "NZDUSD",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 64,
+     "base_win": 51.1,
+     "base_med": 0.042,
+     "win": 60.9,
+     "med": 0.297,
+     "mean": 0.36,
+     "p10": -2.28,
+     "edge": 9.8
+    },
+    "10d": {
+     "n": 64,
+     "base_win": 50.8,
+     "base_med": 0.05,
+     "win": 65.6,
+     "med": 0.724,
+     "mean": 0.631,
+     "p10": -2.89,
+     "edge": 14.8
+    },
+    "21d": {
+     "n": 64,
+     "base_win": 50.5,
+     "base_med": 0.04,
+     "win": 57.8,
+     "med": 0.868,
+     "mean": 0.837,
+     "p10": -3.83,
+     "edge": 7.3
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 4,
+     "base_win": 50.6,
+     "base_med": 0.023,
+     "win": 100.0,
+     "med": 1.072,
+     "mean": 1.913,
+     "p10": 0.21,
+     "edge": 49.4
+    },
+    "10d": {
+     "n": 4,
+     "base_win": 49.3,
+     "base_med": -0.017,
+     "win": 100.0,
+     "med": 1.463,
+     "mean": 2.676,
+     "p10": 0.24,
+     "edge": 50.7
+    },
+    "21d": {
+     "n": 4,
+     "base_win": 52.2,
+     "base_med": 0.114,
+     "win": 100.0,
+     "med": 2.488,
+     "mean": 3.335,
+     "p10": 1.52,
+     "edge": 47.8
+    }
+   },
+   "last_events": [
+    "2025-03-03",
+    "2025-04-07",
+    "2025-11-05",
+    "2026-06-24"
+   ],
+   "now": {
+    "z200": 2.21,
+    "pct21": 98.5,
+    "pct5": 87.3,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -0.995,
+    "kelly_q": 0.0,
+    "brier": 3.39,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDCAD:E1_stretch_high",
+   "instrument": "USDCAD",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 56,
+     "base_win": 50.2,
+     "base_med": 0.008,
+     "win": 50.0,
+     "med": -0.001,
+     "mean": -0.322,
+     "p10": -2.05,
+     "edge": -0.2
+    },
+    "10d": {
+     "n": 56,
+     "base_win": 50.1,
+     "base_med": 0.004,
+     "win": 48.2,
+     "med": -0.048,
+     "mean": -0.263,
+     "p10": -3.34,
+     "edge": -1.9
+    },
+    "21d": {
+     "n": 56,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 50.0,
+     "med": 0.008,
+     "mean": -0.441,
+     "p10": -4.14,
+     "edge": 0.0
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 52.5,
+     "base_med": 0.027,
+     "win": 50.0,
+     "med": 1.097,
+     "mean": 1.097,
+     "p10": -0.12,
+     "edge": -2.5
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 52.4,
+     "base_med": 0.05,
+     "win": 50.0,
+     "med": 1.635,
+     "mean": 1.635,
+     "p10": 0.05,
+     "edge": -2.4
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 51.6,
+     "base_med": 0.061,
+     "win": 100.0,
+     "med": 1.201,
+     "mean": 1.201,
+     "p10": 0.93,
+     "edge": 48.4
+    }
+   },
+   "last_events": [
+    "2024-12-09",
+    "2024-12-18",
+    "2025-02-03",
+    "2026-06-19"
+   ],
+   "now": {
+    "z200": 1.73,
+    "pct21": 95.0,
+    "pct5": 95.5,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -1.3 pts over base 50% (model) / median -0.05% - no trade"
+   }
+  },
+  {
+   "id": "USDCAD:E2_stretch",
+   "instrument": "USDCAD",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 126,
+     "base_win": 50.2,
+     "base_med": 0.008,
+     "win": 56.3,
+     "med": 0.107,
+     "mean": 0.006,
+     "p10": -1.71,
+     "edge": 6.1
+    },
+    "10d": {
+     "n": 126,
+     "base_win": 50.1,
+     "base_med": 0.004,
+     "win": 56.3,
+     "med": 0.317,
+     "mean": 0.106,
+     "p10": -1.9,
+     "edge": 6.2
+    },
+    "21d": {
+     "n": 126,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 56.3,
+     "med": 0.242,
+     "mean": 0.059,
+     "p10": -3.65,
+     "edge": 6.3
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 5,
+     "base_win": 52.5,
+     "base_med": 0.027,
+     "win": 80.0,
+     "med": 0.126,
+     "mean": 0.429,
+     "p10": -0.57,
+     "edge": 27.5
+    },
+    "10d": {
+     "n": 5,
+     "base_win": 52.4,
+     "base_med": 0.05,
+     "win": 80.0,
+     "med": 0.479,
+     "mean": 0.917,
+     "p10": -0.48,
+     "edge": 27.6
+    },
+    "21d": {
+     "n": 5,
+     "base_win": 51.6,
+     "base_med": 0.061,
+     "win": 80.0,
+     "med": 1.056,
+     "mean": 0.463,
+     "p10": -1.13,
+     "edge": 28.4
+    }
+   },
+   "last_events": [
+    "2026-06-18",
+    "2026-06-25",
+    "2026-07-02",
+    "2026-09-25"
+   ],
+   "now": {
+    "z200": 1.73,
+    "pct21": 95.0,
+    "pct5": 95.5,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -3.682,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDCAD:E3_surge",
+   "instrument": "USDCAD",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 61,
+     "base_win": 50.2,
+     "base_med": 0.008,
+     "win": 54.1,
+     "med": 0.285,
+     "mean": -0.002,
+     "p10": -2.43,
+     "edge": 3.9
+    },
+    "10d": {
+     "n": 61,
+     "base_win": 50.1,
+     "base_med": 0.004,
+     "win": 63.9,
+     "med": 0.306,
+     "mean": -0.019,
+     "p10": -2.33,
+     "edge": 13.8
+    },
+    "21d": {
+     "n": 61,
+     "base_win": 50.0,
+     "base_med": 0.0,
+     "win": 59.0,
+     "med": 0.582,
+     "mean": -0.09,
+     "p10": -4.04,
+     "edge": 9.0
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 3,
+     "base_win": 52.5,
+     "base_med": 0.027,
+     "win": 66.7,
+     "med": 1.055,
+     "mean": 1.083,
+     "p10": -0.13,
+     "edge": 14.2
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 52.4,
+     "base_med": 0.05,
+     "win": 66.7,
+     "med": 0.123,
+     "mean": 1.131,
+     "p10": -0.26,
+     "edge": 14.3
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 51.6,
+     "base_med": 0.061,
+     "win": 100.0,
+     "med": 0.931,
+     "mean": 1.111,
+     "p10": 0.87,
+     "edge": 48.4
+    }
+   },
+   "last_events": [
+    "2025-02-03",
+    "2025-02-28",
+    "2026-06-19",
+    "2026-09-28"
+   ],
+   "now": {
+    "z200": 1.73,
+    "pct21": 95.0,
+    "pct5": 95.5,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -3.337,
+    "kelly_q": 0.0,
+    "brier": 1.32,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDCHF:E1_stretch_high",
+   "instrument": "USDCHF",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 37,
+     "base_win": 50.1,
+     "base_med": 0.006,
+     "win": 48.6,
+     "med": -0.144,
+     "mean": 0.453,
+     "p10": -1.26,
+     "edge": -1.5
+    },
+    "10d": {
+     "n": 37,
+     "base_win": 50.4,
+     "base_med": 0.019,
+     "win": 45.9,
+     "med": -0.165,
+     "mean": 0.69,
+     "p10": -2.32,
+     "edge": -4.5
+    },
+    "21d": {
+     "n": 37,
+     "base_win": 51.8,
+     "base_med": 0.104,
+     "win": 64.9,
+     "med": 0.674,
+     "mean": 1.842,
+     "p10": -2.98,
+     "edge": 13.1
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 1,
+     "base_win": 50.8,
+     "base_med": 0.017,
+     "win": 100.0,
+     "med": 0.422,
+     "mean": 0.422,
+     "p10": 0.42,
+     "edge": 49.2
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 53.2,
+     "base_med": 0.091,
+     "win": 100.0,
+     "med": 0.556,
+     "mean": 0.556,
+     "p10": 0.56,
+     "edge": 46.8
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 55.5,
+     "base_med": 0.36,
+     "win": 0.0,
+     "med": -0.528,
+     "mean": -0.528,
+     "p10": -0.53,
+     "edge": -55.5
+    }
+   },
+   "last_events": [
+    "2022-05-11",
+    "2022-11-04",
+    "2026-06-25",
+    "2026-09-25"
+   ],
+   "now": {
+    "z200": 2.68,
+    "pct21": 98.0,
+    "pct5": 97.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -2.7 pts over base 50% (model) / median -0.17% - no trade"
+   }
+  },
+  {
+   "id": "USDCHF:E2_stretch",
+   "instrument": "USDCHF",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 83,
+     "base_win": 50.1,
+     "base_med": 0.006,
+     "win": 57.8,
+     "med": 0.176,
+     "mean": 0.367,
+     "p10": -1.41,
+     "edge": 7.7
+    },
+    "10d": {
+     "n": 82,
+     "base_win": 50.4,
+     "base_med": 0.019,
+     "win": 59.8,
+     "med": 0.438,
+     "mean": 0.727,
+     "p10": -2.61,
+     "edge": 9.4
+    },
+    "21d": {
+     "n": 82,
+     "base_win": 51.8,
+     "base_med": 0.104,
+     "win": 69.5,
+     "med": 0.7,
+     "mean": 1.536,
+     "p10": -2.3,
+     "edge": 17.7
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 4,
+     "base_win": 50.8,
+     "base_med": 0.017,
+     "win": 50.0,
+     "med": 0.158,
+     "mean": 0.177,
+     "p10": -0.35,
+     "edge": -0.8
+    },
+    "10d": {
+     "n": 3,
+     "base_win": 53.2,
+     "base_med": 0.091,
+     "win": 66.7,
+     "med": 0.088,
+     "mean": 0.015,
+     "p10": -0.43,
+     "edge": 13.5
+    },
+    "21d": {
+     "n": 3,
+     "base_win": 55.5,
+     "base_med": 0.36,
+     "win": 33.3,
+     "med": -0.255,
+     "mean": -0.312,
+     "p10": -0.96,
+     "edge": -22.2
+    }
+   },
+   "last_events": [
+    "2026-06-29",
+    "2026-07-14",
+    "2026-09-18",
+    "2026-09-25"
+   ],
+   "now": {
+    "z200": 2.68,
+    "pct21": 98.0,
+    "pct5": 97.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -2.335,
+    "kelly_q": 0.0,
+    "brier": 1.39,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDCHF:E3_surge",
+   "instrument": "USDCHF",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 34,
+     "base_win": 50.1,
+     "base_med": 0.006,
+     "win": 50.0,
+     "med": -0.005,
+     "mean": 0.288,
+     "p10": -1.03,
+     "edge": -0.1
+    },
+    "10d": {
+     "n": 33,
+     "base_win": 50.4,
+     "base_med": 0.019,
+     "win": 48.5,
+     "med": -0.133,
+     "mean": 0.5,
+     "p10": -2.57,
+     "edge": -1.9
+    },
+    "21d": {
+     "n": 33,
+     "base_win": 51.8,
+     "base_med": 0.104,
+     "win": 63.6,
+     "med": 0.686,
+     "mean": 0.98,
+     "p10": -3.35,
+     "edge": 11.8
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 50.8,
+     "base_med": 0.017,
+     "win": 50.0,
+     "med": -0.113,
+     "mean": -0.113,
+     "p10": -0.23,
+     "edge": -0.8
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 53.2,
+     "base_med": 0.091,
+     "win": 100.0,
+     "med": 0.516,
+     "mean": 0.516,
+     "p10": 0.52,
+     "edge": 46.8
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 55.5,
+     "base_med": 0.36,
+     "win": 0.0,
+     "med": -0.255,
+     "mean": -0.255,
+     "p10": -0.25,
+     "edge": -55.5
+    }
+   },
+   "last_events": [
+    "2022-11-04",
+    "2026-06-22",
+    "2026-09-17",
+    "2026-09-29"
+   ],
+   "now": {
+    "z200": 2.68,
+    "pct21": 98.0,
+    "pct5": 97.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -1.1 pts over base 50% (model) / median -0.13% - no trade"
+   }
+  },
+  {
+   "id": "USDSEK:E1_stretch_high",
+   "instrument": "USDSEK",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 74,
+     "base_win": 50.2,
+     "base_med": 0.005,
+     "win": 56.8,
+     "med": 0.201,
+     "mean": 0.05,
+     "p10": -2.03,
+     "edge": 6.6
+    },
+    "10d": {
+     "n": 73,
+     "base_win": 49.0,
+     "base_med": -0.053,
+     "win": 53.4,
+     "med": 0.255,
+     "mean": 0.266,
+     "p10": -1.86,
+     "edge": 4.4
+    },
+    "21d": {
+     "n": 73,
+     "base_win": 48.7,
+     "base_med": -0.105,
+     "win": 41.1,
+     "med": -0.48,
+     "mean": -0.408,
+     "p10": -4.49,
+     "edge": -7.6
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 55.1,
+     "base_med": 0.133,
+     "win": 50.0,
+     "med": -0.171,
+     "mean": -0.171,
+     "p10": -0.54,
+     "edge": -5.1
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 52.3,
+     "base_med": 0.097,
+     "win": 100.0,
+     "med": 0.362,
+     "mean": 0.362,
+     "p10": 0.36,
+     "edge": 47.7
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 60.4,
+     "base_med": 0.677,
+     "win": 100.0,
+     "med": 0.396,
+     "mean": 0.396,
+     "p10": 0.4,
+     "edge": 39.6
+    }
+   },
+   "last_events": [
+    "2024-11-21",
+    "2026-06-24",
+    "2026-09-17",
+    "2026-09-24"
+   ],
+   "now": {
+    "z200": 2.51,
+    "pct21": 95.0,
+    "pct5": 94.2,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -5.059,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDSEK:E2_stretch",
+   "instrument": "USDSEK",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": true,
+   "full": {
+    "5d": {
+     "n": 146,
+     "base_win": 50.2,
+     "base_med": 0.005,
+     "win": 43.2,
+     "med": -0.244,
+     "mean": -0.243,
+     "p10": -2.55,
+     "edge": -7.0
+    },
+    "10d": {
+     "n": 145,
+     "base_win": 49.0,
+     "base_med": -0.053,
+     "win": 42.8,
+     "med": -0.28,
+     "mean": -0.385,
+     "p10": -3.44,
+     "edge": -6.2
+    },
+    "21d": {
+     "n": 145,
+     "base_win": 48.7,
+     "base_med": -0.105,
+     "win": 41.4,
+     "med": -0.507,
+     "mean": -0.618,
+     "p10": -5.05,
+     "edge": -7.3
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 5,
+     "base_win": 55.1,
+     "base_med": 0.133,
+     "win": 60.0,
+     "med": 0.253,
+     "mean": -0.207,
+     "p10": -1.2,
+     "edge": 4.9
+    },
+    "10d": {
+     "n": 4,
+     "base_win": 52.3,
+     "base_med": 0.097,
+     "win": 50.0,
+     "med": 0.196,
+     "mean": 0.041,
+     "p10": -0.76,
+     "edge": -2.3
+    },
+    "21d": {
+     "n": 4,
+     "base_win": 60.4,
+     "base_med": 0.677,
+     "win": 75.0,
+     "med": 1.268,
+     "mean": 0.919,
+     "p10": -0.42,
+     "edge": 14.6
+    }
+   },
+   "last_events": [
+    "2026-07-03",
+    "2026-07-14",
+    "2026-09-16",
+    "2026-09-23"
+   ],
+   "now": {
+    "z200": 2.51,
+    "pct21": 95.0,
+    "pct5": 94.2,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -5.3 pts over base 49% (model) / median -0.28% - no trade"
+   }
+  },
+  {
+   "id": "USDSEK:E3_surge",
+   "instrument": "USDSEK",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 66,
+     "base_win": 50.2,
+     "base_med": 0.005,
+     "win": 48.5,
+     "med": -0.041,
+     "mean": 0.035,
+     "p10": -2.38,
+     "edge": -1.7
+    },
+    "10d": {
+     "n": 65,
+     "base_win": 49.0,
+     "base_med": -0.053,
+     "win": 55.4,
+     "med": 0.255,
+     "mean": 0.023,
+     "p10": -2.89,
+     "edge": 6.4
+    },
+    "21d": {
+     "n": 65,
+     "base_win": 48.7,
+     "base_med": -0.105,
+     "win": 36.9,
+     "med": -0.677,
+     "mean": -0.598,
+     "p10": -5.31,
+     "edge": -11.8
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 55.1,
+     "base_med": 0.133,
+     "win": 0.0,
+     "med": -1.023,
+     "mean": -1.023,
+     "p10": -1.42,
+     "edge": -55.1
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 52.3,
+     "base_med": 0.097,
+     "win": 0.0,
+     "med": -0.537,
+     "mean": -0.537,
+     "p10": -0.54,
+     "edge": -52.3
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 60.4,
+     "base_med": 0.677,
+     "win": 0.0,
+     "med": -1.002,
+     "mean": -1.002,
+     "p10": -1.0,
+     "edge": -60.4
+    }
+   },
+   "last_events": [
+    "2022-10-12",
+    "2024-11-15",
+    "2026-06-22",
+    "2026-09-16"
+   ],
+   "now": {
+    "z200": 2.51,
+    "pct21": 95.0,
+    "pct5": 94.2,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -4.885,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDNOK:E1_stretch_high",
+   "instrument": "USDNOK",
+   "group": "g10",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 60,
+     "base_win": 51.1,
+     "base_med": 0.041,
+     "win": 53.3,
+     "med": 0.101,
+     "mean": -0.332,
+     "p10": -3.64,
+     "edge": 2.2
+    },
+    "10d": {
+     "n": 60,
+     "base_win": 49.3,
+     "base_med": -0.032,
+     "win": 48.3,
+     "med": -0.055,
+     "mean": -0.47,
+     "p10": -4.22,
+     "edge": -1.0
+    },
+    "21d": {
+     "n": 60,
+     "base_win": 49.8,
+     "base_med": -0.017,
+     "win": 48.3,
+     "med": -0.144,
+     "mean": -0.68,
+     "p10": -7.71,
+     "edge": -1.5
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 57.4,
+     "base_med": 0.216
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 60.4,
+     "base_med": 0.366
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 66.6,
+     "base_med": 0.818
+    }
+   },
+   "last_events": [
+    "2022-10-03",
+    "2023-03-16",
+    "2023-05-24",
+    "2023-05-31"
+   ],
+   "now": {
+    "z200": -0.2,
+    "pct21": 81.5,
+    "pct5": 83.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -0.7 pts over base 49% (model) / median -0.06% - no trade"
+   }
+  },
+  {
+   "id": "USDNOK:E2_stretch",
+   "instrument": "USDNOK",
+   "group": "g10",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 136,
+     "base_win": 51.1,
+     "base_med": 0.041,
+     "win": 53.7,
+     "med": 0.111,
+     "mean": -0.142,
+     "p10": -3.27,
+     "edge": 2.6
+    },
+    "10d": {
+     "n": 136,
+     "base_win": 49.3,
+     "base_med": -0.032,
+     "win": 53.7,
+     "med": 0.098,
+     "mean": -0.36,
+     "p10": -4.26,
+     "edge": 4.4
+    },
+    "21d": {
+     "n": 136,
+     "base_win": 49.8,
+     "base_med": -0.017,
+     "win": 50.7,
+     "med": 0.012,
+     "mean": -0.665,
+     "p10": -5.76,
+     "edge": 0.9
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 57.4,
+     "base_med": 0.216
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 60.4,
+     "base_med": 0.366
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 66.6,
+     "base_med": 0.818
+    }
+   },
+   "last_events": [
+    "2023-06-07",
+    "2023-10-31",
+    "2024-10-22",
+    "2024-10-29"
+   ],
+   "now": {
+    "z200": -0.2,
+    "pct21": 81.5,
+    "pct5": 83.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -13.818,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDNOK:E3_surge",
+   "instrument": "USDNOK",
+   "group": "g10",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 51,
+     "base_win": 51.1,
+     "base_med": 0.041,
+     "win": 52.9,
+     "med": 0.163,
+     "mean": -0.614,
+     "p10": -4.23,
+     "edge": 1.8
+    },
+    "10d": {
+     "n": 51,
+     "base_win": 49.3,
+     "base_med": -0.032,
+     "win": 51.0,
+     "med": 0.04,
+     "mean": -0.452,
+     "p10": -5.48,
+     "edge": 1.7
+    },
+    "21d": {
+     "n": 51,
+     "base_win": 49.8,
+     "base_med": -0.017,
+     "win": 51.0,
+     "med": 0.307,
+     "mean": -0.933,
+     "p10": -7.34,
+     "edge": 1.2
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 57.4,
+     "base_med": 0.216
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 60.4,
+     "base_med": 0.366
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 66.6,
+     "base_med": 0.818
+    }
+   },
+   "last_events": [
+    "2022-07-12",
+    "2022-09-02",
+    "2022-09-19",
+    "2022-09-26"
+   ],
+   "now": {
+    "z200": -0.2,
+    "pct21": 81.5,
+    "pct5": 83.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -36.49,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDCNY:E1_stretch_high",
+   "instrument": "USDCNY",
+   "group": "em",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 35,
+     "base_win": 52.2,
+     "base_med": 0.004,
+     "win": 37.1,
+     "med": -0.253,
+     "mean": -0.252,
+     "p10": -1.15,
+     "edge": -15.1
+    },
+    "10d": {
+     "n": 35,
+     "base_win": 56.2,
+     "base_med": 0.026,
+     "win": 40.0,
+     "med": -0.341,
+     "mean": -0.289,
+     "p10": -1.22,
+     "edge": -16.2
+    },
+    "21d": {
+     "n": 35,
+     "base_win": 59.1,
+     "base_med": 0.09,
+     "win": 45.7,
+     "med": -0.071,
+     "mean": -0.449,
+     "p10": -2.14,
+     "edge": -13.4
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 65.4,
+     "base_med": 0.098
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 71.4,
+     "base_med": 0.205
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 79.0,
+     "base_med": 0.431
+    }
+   },
+   "last_events": [
+    "2022-09-16",
+    "2022-09-23",
+    "2022-10-19",
+    "2022-10-26"
+   ],
+   "now": {
+    "z200": -1.48,
+    "pct21": 41.7,
+    "pct5": 62.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -9.5 pts over base 56% (model) / median -0.34% - no trade"
+   }
+  },
+  {
+   "id": "USDCNY:E2_stretch",
+   "instrument": "USDCNY",
+   "group": "em",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 88,
+     "base_win": 52.2,
+     "base_med": 0.004,
+     "win": 38.6,
+     "med": -0.095,
+     "mean": -0.137,
+     "p10": -0.89,
+     "edge": -13.6
+    },
+    "10d": {
+     "n": 88,
+     "base_win": 56.2,
+     "base_med": 0.026,
+     "win": 39.8,
+     "med": -0.113,
+     "mean": -0.268,
+     "p10": -1.49,
+     "edge": -16.4
+    },
+    "21d": {
+     "n": 88,
+     "base_win": 59.1,
+     "base_med": 0.09,
+     "win": 44.3,
+     "med": -0.262,
+     "mean": -0.461,
+     "p10": -2.21,
+     "edge": -14.8
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 65.4,
+     "base_med": 0.098
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 71.4,
+     "base_med": 0.205
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 79.0,
+     "base_med": 0.431
+    }
+   },
+   "last_events": [
+    "2023-07-04",
+    "2023-08-29",
+    "2023-09-05",
+    "2023-09-22"
+   ],
+   "now": {
+    "z200": -1.48,
+    "pct21": 41.7,
+    "pct5": 62.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -12.8 pts over base 56% (model) / median -0.11% - no trade"
+   }
+  },
+  {
+   "id": "USDCNY:E3_surge",
+   "instrument": "USDCNY",
+   "group": "em",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 41,
+     "base_win": 52.2,
+     "base_med": 0.004,
+     "win": 34.1,
+     "med": -0.107,
+     "mean": -0.187,
+     "p10": -1.09,
+     "edge": -18.1
+    },
+    "10d": {
+     "n": 41,
+     "base_win": 56.2,
+     "base_med": 0.026,
+     "win": 36.6,
+     "med": -0.192,
+     "mean": -0.295,
+     "p10": -1.56,
+     "edge": -19.6
+    },
+    "21d": {
+     "n": 41,
+     "base_win": 59.1,
+     "base_med": 0.09,
+     "win": 39.0,
+     "med": -0.423,
+     "mean": -0.639,
+     "p10": -2.57,
+     "edge": -20.1
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 65.4,
+     "base_med": 0.098
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 71.4,
+     "base_med": 0.205
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 79.0,
+     "base_med": 0.431
+    }
+   },
+   "last_events": [
+    "2022-10-26",
+    "2022-11-03",
+    "2023-08-17",
+    "2023-08-29"
+   ],
+   "now": {
+    "z200": -1.48,
+    "pct21": 41.7,
+    "pct5": 62.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -12.2 pts over base 56% (model) / median -0.19% - no trade"
+   }
+  },
+  {
+   "id": "USDMXN:E1_stretch_high",
+   "instrument": "USDMXN",
+   "group": "em",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 56,
+     "base_win": 52.1,
+     "base_med": 0.07,
+     "win": 58.9,
+     "med": 0.372,
+     "mean": 0.178,
+     "p10": -2.76,
+     "edge": 6.8
+    },
+    "10d": {
+     "n": 56,
+     "base_win": 53.0,
+     "base_med": 0.119,
+     "win": 58.9,
+     "med": 0.8,
+     "mean": 0.077,
+     "p10": -5.07,
+     "edge": 5.9
+    },
+    "21d": {
+     "n": 56,
+     "base_win": 53.0,
+     "base_med": 0.18,
+     "win": 64.3,
+     "med": 1.193,
+     "mean": 0.6,
+     "p10": -4.11,
+     "edge": 11.3
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 55.4,
+     "base_med": 0.158
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 61.3,
+     "base_med": 0.352
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 71.3,
+     "base_med": 1.061
+    }
+   },
+   "last_events": [
+    "2024-06-10",
+    "2024-08-02",
+    "2024-08-28",
+    "2024-09-11"
+   ],
+   "now": {
+    "z200": 1.13,
+    "pct21": 94.2,
+    "pct5": 96.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": -1.083,
+    "kelly_q": 0.0,
+    "brier": 1.44,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDMXN:E2_stretch",
+   "instrument": "USDMXN",
+   "group": "em",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 144,
+     "base_win": 52.1,
+     "base_med": 0.07,
+     "win": 48.6,
+     "med": -0.033,
+     "mean": -0.262,
+     "p10": -3.45,
+     "edge": -3.5
+    },
+    "10d": {
+     "n": 144,
+     "base_win": 53.0,
+     "base_med": 0.119,
+     "win": 49.3,
+     "med": -0.027,
+     "mean": -0.415,
+     "p10": -5.1,
+     "edge": -3.7
+    },
+    "21d": {
+     "n": 144,
+     "base_win": 53.0,
+     "base_med": 0.18,
+     "win": 48.6,
+     "med": -0.134,
+     "mean": -0.558,
+     "p10": -6.25,
+     "edge": -4.4
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 55.4,
+     "base_med": 0.158
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 61.3,
+     "base_med": 0.352
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 71.3,
+     "base_med": 1.061
+    }
+   },
+   "last_events": [
+    "2024-10-31",
+    "2024-11-07",
+    "2024-11-14",
+    "2024-11-22"
+   ],
+   "now": {
+    "z200": 1.13,
+    "pct21": 94.2,
+    "pct5": 96.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -3.2 pts over base 53% (model) / median -0.03% - no trade"
+   }
+  },
+  {
+   "id": "USDMXN:E3_surge",
+   "instrument": "USDMXN",
+   "group": "em",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 71,
+     "base_win": 52.1,
+     "base_med": 0.07,
+     "win": 50.7,
+     "med": 0.037,
+     "mean": -0.411,
+     "p10": -4.04,
+     "edge": -1.4
+    },
+    "10d": {
+     "n": 71,
+     "base_win": 53.0,
+     "base_med": 0.119,
+     "win": 49.3,
+     "med": -0.083,
+     "mean": -0.802,
+     "p10": -6.75,
+     "edge": -3.7
+    },
+    "21d": {
+     "n": 71,
+     "base_win": 53.0,
+     "base_med": 0.18,
+     "win": 52.1,
+     "med": 0.415,
+     "mean": -0.875,
+     "p10": -6.18,
+     "edge": -0.9
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 55.4,
+     "base_med": 0.158,
+     "win": 100.0,
+     "med": 2.351,
+     "mean": 2.351,
+     "p10": 2.08,
+     "edge": 44.6
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 61.3,
+     "base_med": 0.352,
+     "win": 100.0,
+     "med": 2.924,
+     "mean": 2.924,
+     "p10": 2.02,
+     "edge": 38.7
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 71.3,
+     "base_med": 1.061,
+     "win": 100.0,
+     "med": 1.422,
+     "mean": 1.422,
+     "p10": 0.88,
+     "edge": 28.7
+    }
+   },
+   "last_events": [
+    "2024-08-23",
+    "2024-11-15",
+    "2025-01-02",
+    "2025-02-03"
+   ],
+   "now": {
+    "z200": 1.13,
+    "pct21": 94.2,
+    "pct5": 96.6,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -2.7 pts over base 53% (model) / median -0.08% - no trade"
+   }
+  },
+  {
+   "id": "USDZAR:E1_stretch_high",
+   "instrument": "USDZAR",
+   "group": "em",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 74,
+     "base_win": 51.3,
+     "base_med": 0.062,
+     "win": 50.0,
+     "med": -0.01,
+     "mean": -0.325,
+     "p10": -3.91,
+     "edge": -1.3
+    },
+    "10d": {
+     "n": 74,
+     "base_win": 51.5,
+     "base_med": 0.097,
+     "win": 51.4,
+     "med": 0.05,
+     "mean": -0.829,
+     "p10": -6.94,
+     "edge": -0.1
+    },
+    "21d": {
+     "n": 74,
+     "base_win": 50.5,
+     "base_med": 0.05,
+     "win": 58.1,
+     "med": 1.126,
+     "mean": -0.705,
+     "p10": -7.16,
+     "edge": 7.6
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 57.2,
+     "base_med": 0.207,
+     "win": 100.0,
+     "med": 1.344,
+     "mean": 1.344,
+     "p10": 0.92,
+     "edge": 42.8
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 62.4,
+     "base_med": 0.464,
+     "win": 100.0,
+     "med": 3.332,
+     "mean": 3.332,
+     "p10": 3.23,
+     "edge": 37.6
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 67.8,
+     "base_med": 1.002,
+     "win": 100.0,
+     "med": 4.412,
+     "mean": 4.412,
+     "p10": 3.69,
+     "edge": 32.2
+    }
+   },
+   "last_events": [
+    "2023-05-18",
+    "2023-05-26",
+    "2025-01-13",
+    "2025-04-07"
+   ],
+   "now": {
+    "z200": -0.12,
+    "pct21": 86.5,
+    "pct5": 71.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -28.862,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -0.1 pts over base 52% (model) / median +0.05% - no trade"
+   }
+  },
+  {
+   "id": "USDZAR:E2_stretch",
+   "instrument": "USDZAR",
+   "group": "em",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 141,
+     "base_win": 51.3,
+     "base_med": 0.062,
+     "win": 51.1,
+     "med": 0.016,
+     "mean": -0.189,
+     "p10": -3.87,
+     "edge": -0.2
+    },
+    "10d": {
+     "n": 141,
+     "base_win": 51.5,
+     "base_med": 0.097,
+     "win": 53.2,
+     "med": 0.102,
+     "mean": -0.334,
+     "p10": -4.71,
+     "edge": 1.7
+    },
+    "21d": {
+     "n": 141,
+     "base_win": 50.5,
+     "base_med": 0.05,
+     "win": 54.6,
+     "med": 0.243,
+     "mean": -0.713,
+     "p10": -7.39,
+     "edge": 4.1
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 4,
+     "base_win": 57.2,
+     "base_med": 0.207,
+     "win": 75.0,
+     "med": 1.7,
+     "mean": 1.413,
+     "p10": -0.05,
+     "edge": 17.8
+    },
+    "10d": {
+     "n": 4,
+     "base_win": 62.4,
+     "base_med": 0.464,
+     "win": 100.0,
+     "med": 2.814,
+     "mean": 2.817,
+     "p10": 2.26,
+     "edge": 37.6
+    },
+    "21d": {
+     "n": 4,
+     "base_win": 67.8,
+     "base_med": 1.002,
+     "win": 100.0,
+     "med": 3.689,
+     "mean": 3.792,
+     "p10": 2.53,
+     "edge": 32.2
+    }
+   },
+   "last_events": [
+    "2025-01-09",
+    "2025-01-16",
+    "2025-04-07",
+    "2025-04-14"
+   ],
+   "now": {
+    "z200": -0.12,
+    "pct21": 86.5,
+    "pct5": 71.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -13.379,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDZAR:E3_surge",
+   "instrument": "USDZAR",
+   "group": "em",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 67,
+     "base_win": 51.3,
+     "base_med": 0.062,
+     "win": 50.7,
+     "med": 0.009,
+     "mean": 0.135,
+     "p10": -3.47,
+     "edge": -0.6
+    },
+    "10d": {
+     "n": 67,
+     "base_win": 51.5,
+     "base_med": 0.097,
+     "win": 50.7,
+     "med": 0.635,
+     "mean": 0.017,
+     "p10": -4.49,
+     "edge": -0.8
+    },
+    "21d": {
+     "n": 67,
+     "base_win": 50.5,
+     "base_med": 0.05,
+     "win": 53.7,
+     "med": 0.325,
+     "mean": -0.866,
+     "p10": -8.16,
+     "edge": 3.2
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 2,
+     "base_win": 57.2,
+     "base_med": 0.207,
+     "win": 50.0,
+     "med": 0.789,
+     "mean": 0.789,
+     "p10": -1.82,
+     "edge": -7.2
+    },
+    "10d": {
+     "n": 2,
+     "base_win": 62.4,
+     "base_med": 0.464,
+     "win": 100.0,
+     "med": 2.978,
+     "mean": 2.978,
+     "p10": 1.29,
+     "edge": 37.6
+    },
+    "21d": {
+     "n": 2,
+     "base_win": 67.8,
+     "base_med": 1.002,
+     "win": 100.0,
+     "med": 4.857,
+     "mean": 4.857,
+     "p10": 3.86,
+     "edge": 32.2
+    }
+   },
+   "last_events": [
+    "2023-04-11",
+    "2023-05-12",
+    "2025-04-03",
+    "2025-04-11"
+   ],
+   "now": {
+    "z200": -0.12,
+    "pct21": 86.5,
+    "pct5": 71.6,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -1.833,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -0.6 pts over base 52% (model) / median +0.64% - no trade"
+   }
+  },
+  {
+   "id": "USDBRL:E1_stretch_high",
+   "instrument": "USDBRL",
+   "group": "em",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 68,
+     "base_win": 49.7,
+     "base_med": -0.006,
+     "win": 41.2,
+     "med": -0.53,
+     "mean": -0.082,
+     "p10": -3.33,
+     "edge": -8.5
+    },
+    "10d": {
+     "n": 68,
+     "base_win": 50.1,
+     "base_med": 0.011,
+     "win": 38.2,
+     "med": -0.949,
+     "mean": -0.995,
+     "p10": -5.4,
+     "edge": -11.9
+    },
+    "21d": {
+     "n": 68,
+     "base_win": 49.8,
+     "base_med": -0.013,
+     "win": 35.3,
+     "med": -1.776,
+     "mean": -2.053,
+     "p10": -10.14,
+     "edge": -14.5
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 1,
+     "base_win": 58.0,
+     "base_med": 0.3,
+     "win": 100.0,
+     "med": 3.083,
+     "mean": 3.083,
+     "p10": 3.08,
+     "edge": 42.0
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 58.9,
+     "base_med": 0.409,
+     "win": 100.0,
+     "med": 4.568,
+     "mean": 4.568,
+     "p10": 4.57,
+     "edge": 41.1
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 61.5,
+     "base_med": 0.73,
+     "win": 100.0,
+     "med": 6.754,
+     "mean": 6.754,
+     "p10": 6.75,
+     "edge": 38.5
+    }
+   },
+   "last_events": [
+    "2024-11-29",
+    "2024-12-09",
+    "2024-12-17",
+    "2025-01-02"
+   ],
+   "now": {
+    "z200": 0.46,
+    "pct21": 59.4,
+    "pct5": 93.8,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -8.7 pts over base 50% (model) / median -0.95% - no trade"
+   }
+  },
+  {
+   "id": "USDBRL:E2_stretch",
+   "instrument": "USDBRL",
+   "group": "em",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 134,
+     "base_win": 49.7,
+     "base_med": -0.006,
+     "win": 45.5,
+     "med": -0.699,
+     "mean": -0.487,
+     "p10": -4.54,
+     "edge": -4.2
+    },
+    "10d": {
+     "n": 134,
+     "base_win": 50.1,
+     "base_med": 0.011,
+     "win": 39.6,
+     "med": -0.77,
+     "mean": -0.966,
+     "p10": -5.87,
+     "edge": -10.5
+    },
+    "21d": {
+     "n": 134,
+     "base_win": 49.8,
+     "base_med": -0.013,
+     "win": 40.3,
+     "med": -0.966,
+     "mean": -1.678,
+     "p10": -8.98,
+     "edge": -9.5
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 1,
+     "base_win": 58.0,
+     "base_med": 0.3,
+     "win": 100.0,
+     "med": 3.083,
+     "mean": 3.083,
+     "p10": 3.08,
+     "edge": 42.0
+    },
+    "10d": {
+     "n": 1,
+     "base_win": 58.9,
+     "base_med": 0.409,
+     "win": 100.0,
+     "med": 4.568,
+     "mean": 4.568,
+     "p10": 4.57,
+     "edge": 41.1
+    },
+    "21d": {
+     "n": 1,
+     "base_win": 61.5,
+     "base_med": 0.73,
+     "win": 100.0,
+     "med": 6.754,
+     "mean": 6.754,
+     "p10": 6.75,
+     "edge": 38.5
+    }
+   },
+   "last_events": [
+    "2024-12-06",
+    "2024-12-16",
+    "2024-12-23",
+    "2025-01-02"
+   ],
+   "now": {
+    "z200": 0.46,
+    "pct21": 59.4,
+    "pct5": 93.8,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -8.8 pts over base 50% (model) / median -0.77% - no trade"
+   }
+  },
+  {
+   "id": "USDBRL:E3_surge",
+   "instrument": "USDBRL",
+   "group": "em",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 60,
+     "base_win": 49.7,
+     "base_med": -0.006,
+     "win": 51.7,
+     "med": 0.15,
+     "mean": -0.035,
+     "p10": -4.06,
+     "edge": 2.0
+    },
+    "10d": {
+     "n": 60,
+     "base_win": 50.1,
+     "base_med": 0.011,
+     "win": 50.0,
+     "med": -0.055,
+     "mean": -0.512,
+     "p10": -5.71,
+     "edge": -0.1
+    },
+    "21d": {
+     "n": 60,
+     "base_win": 49.8,
+     "base_med": -0.013,
+     "win": 48.3,
+     "med": -0.168,
+     "mean": -1.387,
+     "p10": -8.04,
+     "edge": -1.5
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 0,
+     "base_win": 58.0,
+     "base_med": 0.3
+    },
+    "10d": {
+     "n": 0,
+     "base_win": 58.9,
+     "base_med": 0.409
+    },
+    "21d": {
+     "n": 0,
+     "base_win": 61.5,
+     "base_med": 0.73
+    }
+   },
+   "last_events": [
+    "2024-04-17",
+    "2024-07-02",
+    "2024-11-29",
+    "2024-12-19"
+   ],
+   "now": {
+    "z200": 0.46,
+    "pct21": 59.4,
+    "pct5": 93.8,
+    "hi65": true
+   },
+   "sizing_10d": {
+    "kelly_f": 0.0,
+    "kelly_q": 0.0,
+    "brier": 0.0,
+    "blend": 0.0,
+    "why": "Brier edge -0.1 pts over base 50% (model) / median -0.06% - no trade"
+   }
+  },
+  {
+   "id": "USDKRW:E1_stretch_high",
+   "instrument": "USDKRW",
+   "group": "em",
+   "rule": "E1_stretch_high",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 70,
+     "base_win": 50.6,
+     "base_med": 0.018,
+     "win": 50.0,
+     "med": -0.009,
+     "mean": -0.058,
+     "p10": -1.74,
+     "edge": -0.6
+    },
+    "10d": {
+     "n": 70,
+     "base_win": 50.7,
+     "base_med": 0.026,
+     "win": 57.1,
+     "med": 0.263,
+     "mean": -0.069,
+     "p10": -2.25,
+     "edge": 6.4
+    },
+    "21d": {
+     "n": 70,
+     "base_win": 49.8,
+     "base_med": -0.009,
+     "win": 55.7,
+     "med": 0.449,
+     "mean": -0.221,
+     "p10": -3.77,
+     "edge": 5.9
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 4,
+     "base_win": 50.1,
+     "base_med": 0.014,
+     "win": 50.0,
+     "med": 0.137,
+     "mean": 0.291,
+     "p10": -0.13,
+     "edge": -0.1
+    },
+    "10d": {
+     "n": 4,
+     "base_win": 46.8,
+     "base_med": -0.17,
+     "win": 75.0,
+     "med": 1.316,
+     "mean": 1.186,
+     "p10": -0.15,
+     "edge": 28.2
+    },
+    "21d": {
+     "n": 4,
+     "base_win": 47.6,
+     "base_med": -0.093,
+     "win": 75.0,
+     "med": 1.91,
+     "mean": 1.317,
+     "p10": -0.05,
+     "edge": 27.4
+    }
+   },
+   "last_events": [
+    "2025-01-02",
+    "2026-03-16",
+    "2026-03-27",
+    "2026-06-04"
+   ],
+   "now": {
+    "z200": -2.07,
+    "pct21": 22.8,
+    "pct5": 13.5,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -4.554,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDKRW:E2_stretch",
+   "instrument": "USDKRW",
+   "group": "em",
+   "rule": "E2_stretch",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 149,
+     "base_win": 50.6,
+     "base_med": 0.018,
+     "win": 55.0,
+     "med": 0.16,
+     "mean": -0.027,
+     "p10": -2.06,
+     "edge": 4.4
+    },
+    "10d": {
+     "n": 149,
+     "base_win": 50.7,
+     "base_med": 0.026,
+     "win": 58.4,
+     "med": 0.345,
+     "mean": 0.024,
+     "p10": -2.44,
+     "edge": 7.7
+    },
+    "21d": {
+     "n": 149,
+     "base_win": 49.8,
+     "base_med": -0.009,
+     "win": 58.4,
+     "med": 0.466,
+     "mean": 0.096,
+     "p10": -4.0,
+     "edge": 8.6
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 11,
+     "base_win": 50.1,
+     "base_med": 0.014,
+     "win": 54.5,
+     "med": 0.129,
+     "mean": 0.124,
+     "p10": -0.42,
+     "edge": 4.4
+    },
+    "10d": {
+     "n": 11,
+     "base_win": 46.8,
+     "base_med": -0.17,
+     "win": 36.4,
+     "med": -0.175,
+     "mean": 0.369,
+     "p10": -0.58,
+     "edge": -10.4
+    },
+    "21d": {
+     "n": 11,
+     "base_win": 47.6,
+     "base_med": -0.093,
+     "win": 63.6,
+     "med": 1.659,
+     "mean": 1.158,
+     "p10": -1.17,
+     "edge": 16.0
+    }
+   },
+   "last_events": [
+    "2026-05-20",
+    "2026-06-02",
+    "2026-06-09",
+    "2026-06-26"
+   ],
+   "now": {
+    "z200": -2.07,
+    "pct21": 22.8,
+    "pct5": 13.5,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -3.15,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  },
+  {
+   "id": "USDKRW:E3_surge",
+   "instrument": "USDKRW",
+   "group": "em",
+   "rule": "E3_surge",
+   "firing_today": false,
+   "full": {
+    "5d": {
+     "n": 66,
+     "base_win": 50.6,
+     "base_med": 0.018,
+     "win": 53.0,
+     "med": 0.117,
+     "mean": -0.194,
+     "p10": -3.34,
+     "edge": 2.4
+    },
+    "10d": {
+     "n": 66,
+     "base_win": 50.7,
+     "base_med": 0.026,
+     "win": 56.1,
+     "med": 0.296,
+     "mean": -0.127,
+     "p10": -3.53,
+     "edge": 5.4
+    },
+    "21d": {
+     "n": 66,
+     "base_win": 49.8,
+     "base_med": -0.009,
+     "win": 59.1,
+     "med": 0.414,
+     "mean": -0.36,
+     "p10": -4.74,
+     "edge": 9.3
+    }
+   },
+   "since_2025": {
+    "5d": {
+     "n": 8,
+     "base_win": 50.1,
+     "base_med": 0.014,
+     "win": 87.5,
+     "med": 0.473,
+     "mean": 0.597,
+     "p10": -0.01,
+     "edge": 37.4
+    },
+    "10d": {
+     "n": 8,
+     "base_win": 46.8,
+     "base_med": -0.17,
+     "win": 50.0,
+     "med": 0.548,
+     "mean": 0.884,
+     "p10": -0.34,
+     "edge": 3.2
+    },
+    "21d": {
+     "n": 8,
+     "base_win": 47.6,
+     "base_med": -0.093,
+     "win": 62.5,
+     "med": 0.28,
+     "mean": 0.524,
+     "p10": -1.22,
+     "edge": 14.9
+    }
+   },
+   "last_events": [
+    "2026-03-04",
+    "2026-03-19",
+    "2026-03-31",
+    "2026-06-05"
+   ],
+   "now": {
+    "z200": -2.07,
+    "pct21": 22.8,
+    "pct5": 13.5,
+    "hi65": false
+   },
+   "sizing_10d": {
+    "kelly_f": -4.075,
+    "kelly_q": 0.0,
+    "brier": 1.0,
+    "blend": 0.0,
+    "why": ""
+   }
+  }
+ ],
+ "firing_today": [
+  "DXY:E2_stretch",
+  "UUP:E1_stretch_high",
+  "UUP:E2_stretch",
+  "EURUSD:E1_stretch_high",
+  "EURUSD:E2_stretch",
+  "GBPUSD:E2_stretch",
+  "NZDUSD:E1_stretch_high",
+  "NZDUSD:E2_stretch",
+  "USDCAD:E2_stretch",
+  "USDCAD:E3_surge",
+  "USDCHF:E1_stretch_high",
+  "USDCHF:E2_stretch",
+  "USDCHF:E3_surge",
+  "USDSEK:E1_stretch_high",
+  "USDSEK:E2_stretch"
+ ]
+}

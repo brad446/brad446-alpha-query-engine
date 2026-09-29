@@ -913,8 +913,8 @@ def _integrity_panel():
 
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
-                       for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html")])
-    _sfx = {"pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "zone": " — Auto Zone"}.get(active, "")
+                       for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html")])
+    _sfx = {"pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "zone": " — Auto Zone", "macro": " — Macro"}.get(active, "")
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
 <meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1639,4 +1639,9 @@ try:                                                                   # AUTO ZO
     (OUT / "zone.html").write_text(chrome("zone", zone_view.body()), encoding="utf-8")
 except Exception as _ze:
     print(f"zone tab skipped: {_ze}")
+try:                                                                   # MACRO dials (Brad 2026-09-29): FX vs the dollar, US rates, global curves
+    import macro_view
+    (OUT / "macro.html").write_text(chrome("macro", macro_view.body()), encoding="utf-8")
+except Exception as _me:
+    print(f"macro tab skipped: {_me}")
 print(f"Saved: Desk + Deployments + Exits + P&L(today ${open_total:,}) + Completed(Aug ${_aug_real:,} · {len(closed_live)}) + Historic(Jul ${st['total']:,})  ·  {n_open} open + {len(closed_live)} closed · {len(live_curve)} curve pts")

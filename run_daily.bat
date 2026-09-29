@@ -105,6 +105,7 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 rem macro studies (Brad 2026-09-28): global rates curve/vigilante/spread ideas + FX dollar ideas -> research_macro/*_ideas.json (build_day_plan reads the rates file)
 %PY% research_macro\global_rates_study.py >> %LOG% 2>&1
 %PY% research_macro\fx_dollar_study.py >> %LOG% 2>&1
+%PY% research_macro\fx_exhaustion_study.py >> %LOG% 2>&1
 %PY% testing15.py >> %LOG% 2>&1
 %PY% trade_types.py >> %LOG% 2>&1
 %PY% testing_hub.py >> %LOG% 2>&1

@@ -39,6 +39,7 @@ Set-Location $repo
 "-- zone_engine exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe build_radar_slate.py *>> $log
 & C:\Python314\python.exe integrity_check.py *>> $log
+& C:\Python314\python.exe macro_dials.py *>> $log
 & C:\Python314\python.exe aqi_trading.py *>> $log
 & "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
 "-- deploy (trading) exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
