@@ -1,0 +1,35 @@
+{
+ "tranches": 1,
+ "date": "2026-09-30",
+ "built": "2026-09-30 09:50",
+ "source": "Brad 2026-09-30 09:49: 'buy 1 Rbob and CRAK at a 5% weight' - gap study energy_fut live trigger (HO +5.9%, RB +3.9% on IBKR Nov contracts)",
+ "legs": [
+  {
+   "id": "d30_rb_gap",
+   "ticker": "RB=F",
+   "contract": "RBX26",
+   "structure": "futures_long",
+   "dir": "long",
+   "sym_disp": "RBOB Nov26 (RBX26)",
+   "target_ct": 1,
+   "margin_per": 6500,
+   "feed": "Gap Study",
+   "ladder_exempt": false,
+   "horizon_d": 10,
+   "horizon_src": "manual",
+   "note": "Gap study (energy futures, regime since Mar 1 2026): RBOB gapped +3.9% at the 09:30 print on the IBKR Nov contract (HO +5.9%; Brent's Yahoo +3.2% was a roll artifact, IBKR Dec +2.8%). Group: 20 events, 70% up over ~10 sessions, median +5.05%; RB n=2, HO n=5 - ALL in March 2026 (~4 independent dates, one war-escalation episode). Blend 7.5% at face value. OVERRIDE CONFIRMED: Brad chose 1 RBX26 (~$137k notional, 11% NAV) after it was labeled above the 7.5% Blend cap. Futures margin ladder (+ breakeven stop) on $6,500/ct; 10-session horizon."
+  },
+  {
+   "id": "d30_crak_gap",
+   "ticker": "CRAK",
+   "structure": "long_equity",
+   "side": "Long",
+   "target_usd": 62500,
+   "feed": "Gap Study",
+   "ladder_exempt": false,
+   "horizon_d": 10,
+   "sym": "CRAK long (5% NAV) - refiners on the products gap",
+   "note": "Brad 2026-09-30: CRAK at a 5% weight on the energy-futures gap trigger (products +4-6%). Below the trigger's 7.5% Blend. CRAK after the 4 regime trigger dates (all March 2026): 10d +1.5 / +6.3 / +1.1 / -1.6% (3/4 up, median ~+1.3%) vs gasoline (UGA) +8.5 / +11.0 / +4.3 / -4.8% - refiners captured far less of the move. House ladder; 10-session horizon."
+  }
+ ]
+}

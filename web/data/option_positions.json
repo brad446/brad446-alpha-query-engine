@@ -4755,7 +4755,7 @@
   "horizon_d": 14,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 13,
+  "days_on": 14,
   "bw_lots": 4,
   "tp_fired": [
    0,
@@ -4790,7 +4790,7 @@
   "horizon_d": 14,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 12,
+  "days_on": 13,
   "feed": "AI Buy-Writes"
  },
  {
@@ -5689,7 +5689,7 @@
   "horizon_d": 24,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 8,
+  "days_on": 9,
   "peak_pnl": 2148,
   "feed": "Best Trades"
  },
@@ -5819,7 +5819,7 @@
   "horizon_d": 22,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 6,
+  "days_on": 7,
   "peak_pnl": 1210
  },
  {
@@ -5880,15 +5880,17 @@
   "sym": "PGR long (7.5%) - Testing 15",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 464,
+  "shares": 371,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 201.9242,
   "open_dt": "2026-09-24",
   "status": "filled",
-  "realized": 0,
+  "realized": 751,
   "orig_qty": 464,
-  "tp_fired": [],
+  "tp_fired": [
+   0
+  ],
   "cl_fired": [],
   "ladder_exempt": false,
   "note": "Day plan 2026-09-24 - Testing 15 #11: Ensemble 25 long edge +11 (73% vs 62% base, n137, med 2.47%); house Kelly p* 0.695 b 0.82 f 0.323 -> q 8.1% -> 7.5% NAV",
@@ -5896,8 +5898,9 @@
   "horizon_d": 10,
   "horizon_src": "single",
   "horizon_ext": 0,
-  "days_on": 6,
-  "peak_pnl": 3670
+  "days_on": 7,
+  "peak_pnl": 3786,
+  "l1_price": 210.0
  },
  {
   "id": "d24_adp_t15",
@@ -6102,7 +6105,7 @@
   "ladder_exempt": false,
   "note": "Day candidates 2026-09-25 - Testing 15 #12: Ensemble 25 76% vs 67% base, n127, med +2.59%; house Kelly -> 7.5% NAV. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): filled 597 sh @ the IBKR 10:28 print 157.00.",
   "horizon_ext": 0,
-  "days_on": 5,
+  "days_on": 6,
   "peak_pnl": 519
  },
  {
@@ -6127,7 +6130,7 @@
   "ladder_exempt": false,
   "note": "Day candidates 2026-09-25 - Testing 15 #15: Ensemble 25 70% vs 60% base, n127, med +4.68%; house Kelly -> 7.5% NAV. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): filled 307 sh @ the IBKR 10:28 print 305.79.",
   "horizon_ext": 0,
-  "days_on": 5,
+  "days_on": 6,
   "peak_pnl": 1292
  },
  {
@@ -6158,7 +6161,7 @@
   "horizon_d": 21,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 5,
+  "days_on": 6,
   "peak_pnl": -228
  },
  {
@@ -6262,7 +6265,7 @@
    "10/10"
   ],
   "note": "Testing 15 #5: SPY/TLT SHORT ~21d (Ensemble 25), win 56% vs base 35% (n=45), median +0.41%. DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Blend sized it 0 (Kelly f -2.84); Brad chose Brier's size 2.11% NAV per leg (26,375 USD), 10 tranches today. Long TLT / short SPY. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 21 sessions. | T1/10 2026-09-28 10:08: bought 33 @ 78.72 (print) -> 33 sh, avg 78.72 | T2/10 2026-09-28 10:38: bought 33 @ 78.54 (print) -> 66 sh, avg 78.63 | T3/10 2026-09-28 11:08: bought 33 @ 78.39 (print) -> 99 sh, avg 78.55 | T4/10 2026-09-28 11:38: bought 33 @ 78.38 (print) -> 132 sh, avg 78.51 | T5/10 2026-09-28 12:08: bought 33 @ 78.41 (print) -> 165 sh, avg 78.49 | T6/10 2026-09-28 12:38: bought 33 @ 78.48 (print) -> 198 sh, avg 78.49 | T7/10 2026-09-28 13:08: bought 33 @ 78.39 (print) -> 231 sh, avg 78.47 | T8/10 2026-09-28 13:38: bought 33 @ 78.50 (print) -> 264 sh, avg 78.47 | T9/10 2026-09-28 14:08: bought 33 @ 78.62 (print) -> 297 sh, avg 78.49 | T10/10 2026-09-28 14:38: bought 33 @ 78.48 (print) -> 330 sh, avg 78.49 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "tltspy_d28_spy",
@@ -6298,7 +6301,7 @@
    "10/10"
   ],
   "note": "Testing 15 #5: SPY/TLT SHORT ~21d (Ensemble 25), win 56% vs base 35% (n=45), median +0.41%. DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Blend sized it 0 (Kelly f -2.84); Brad chose Brier's size 2.11% NAV per leg (26,375 USD), 10 tranches today. Long TLT / short SPY. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 21 sessions. | T1/10 2026-09-28 10:08: shorted 3 @ 767.84 (print) -> 3 sh, avg 767.84 | T2/10 2026-09-28 10:38: shorted 3 @ 766.64 (print) -> 6 sh, avg 767.24 | T3/10 2026-09-28 11:08: shorted 3 @ 765.39 (print) -> 9 sh, avg 766.62 | T4/10 2026-09-28 11:38: shorted 3 @ 765.67 (print) -> 12 sh, avg 766.38 | T5/10 2026-09-28 12:08: shorted 3 @ 765.69 (print) -> 15 sh, avg 766.25 | T6/10 2026-09-28 12:38: shorted 3 @ 767.66 (print) -> 18 sh, avg 766.48 | T7/10 2026-09-28 13:08: shorted 3 @ 766.53 (print) -> 21 sh, avg 766.49 | T8/10 2026-09-28 13:38: shorted 3 @ 767.00 (print) -> 24 sh, avg 766.55 | T9/10 2026-09-28 14:08: shorted 3 @ 767.21 (print) -> 27 sh, avg 766.63 | T10/10 2026-09-28 14:38: shorted 3 @ 766.71 (print) -> 30 sh, avg 766.63 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "xlyxlp_d28_xly",
@@ -6334,7 +6337,7 @@
    "10/10"
   ],
   "note": "Weekly Spreads Weekly Star XLY/XLP (week of Sep 21). Since-Nov-2024 regime view: n=33, 58% win, median +0.1% over ~2w -> LONG the ratio (the all-time view says SHORT: n=99, 55%, +0.42%). DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Kelly+Brier Blend sized it 0 (Kelly f -13.1, Brier 1.0% floor); Brad chose equal weight 5% NAV per leg (62,500 USD), 10 tranches today. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 10 sessions. | T1/10 2026-09-28 10:15: bought 57 @ 109.59 (print) -> 57 sh, avg 109.59 | T2/10 2026-09-28 10:45: bought 57 @ 109.39 (print) -> 114 sh, avg 109.49 | T3/10 2026-09-28 11:15: bought 57 @ 109.25 (print) -> 171 sh, avg 109.41 | T4/10 2026-09-28 11:45: bought 57 @ 109.10 (print) -> 228 sh, avg 109.33 | T5/10 2026-09-28 12:15: bought 57 @ 109.03 (print) -> 285 sh, avg 109.27 | T6/10 2026-09-28 12:45: bought 57 @ 109.28 (print) -> 342 sh, avg 109.27 | T7/10 2026-09-28 13:15: bought 57 @ 109.53 (print) -> 399 sh, avg 109.31 | T8/10 2026-09-28 14:15: bought 57 @ 109.47 (print) -> 456 sh, avg 109.33 | T9/10 2026-09-28 14:45: bought 57 @ 109.40 (print) -> 513 sh, avg 109.34 | T10/10 2026-09-28 15:15: bought 57 @ 109.11 (print) -> 570 sh, avg 109.32 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "xlyxlp_d28_xlp",
@@ -6370,7 +6373,7 @@
    "10/10"
   ],
   "note": "Weekly Spreads Weekly Star XLY/XLP (week of Sep 21). Since-Nov-2024 regime view: n=33, 58% win, median +0.1% over ~2w -> LONG the ratio (the all-time view says SHORT: n=99, 55%, +0.42%). DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Kelly+Brier Blend sized it 0 (Kelly f -13.1, Brier 1.0% floor); Brad chose equal weight 5% NAV per leg (62,500 USD), 10 tranches today. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 10 sessions. | T1/10 2026-09-28 10:15: shorted 75 @ 82.47 (print) -> 75 sh, avg 82.47 | T2/10 2026-09-28 10:45: shorted 75 @ 82.43 (print) -> 150 sh, avg 82.45 | T3/10 2026-09-28 11:15: shorted 76 @ 82.22 (print) -> 226 sh, avg 82.37 | T4/10 2026-09-28 11:45: shorted 76 @ 82.18 (print) -> 302 sh, avg 82.33 | T5/10 2026-09-28 12:15: shorted 76 @ 82.06 (print) -> 378 sh, avg 82.27 | T6/10 2026-09-28 12:45: shorted 76 @ 82.22 (print) -> 454 sh, avg 82.26 | T7/10 2026-09-28 13:15: shorted 75 @ 82.25 (print) -> 529 sh, avg 82.26 | T8/10 2026-09-28 14:15: shorted 75 @ 82.25 (print) -> 604 sh, avg 82.26 | T9/10 2026-09-28 14:45: shorted 75 @ 82.27 (print) -> 679 sh, avg 82.26 | T10/10 2026-09-28 15:15: shorted 75 @ 82.29 (print) -> 754 sh, avg 82.26 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "gldgdxj_d28_gld",
@@ -6406,7 +6409,7 @@
    "10/10"
   ],
   "note": "Weekly Spreads Weekly Star GDXJ/GLD (week of Sep 21). Since-Nov-2024 regime view: n=26, 58% win, median +1.2% over ~1w -> SHORT the ratio: long GLD / short GDXJ (all-time agrees: n=84, 64%, +1.69%). DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Kelly+Brier Blend sized it 0 (Kelly f -0.61; Brier 2.0%); Brad chose equal weight 5% NAV per leg, then (09:55) topped it up to the Blend on the Testing-15 stats: 5.98% per leg (74,748 USD; Kelly 4.46% + Brier 7.5%), 10 tranches today. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 5 sessions. | T1/10 2026-09-28 10:18: bought 19 @ 379.55 (print) -> 19 sh, avg 379.55 | T2/10 2026-09-28 10:48: bought 19 @ 377.32 (print) -> 38 sh, avg 378.44 | T3/10 2026-09-28 11:18: bought 19 @ 378.05 (print) -> 57 sh, avg 378.31 | T4/10 2026-09-28 11:48: bought 19 @ 377.56 (print) -> 76 sh, avg 378.12 | T5/10 2026-09-28 12:18: bought 19 @ 378.48 (print) -> 95 sh, avg 378.19 | T6/10 2026-09-28 12:48: bought 19 @ 378.73 (print) -> 114 sh, avg 378.28 | T7/10 2026-09-28 13:18: bought 19 @ 379.21 (print) -> 133 sh, avg 378.41 | T8/10 2026-09-28 14:18: bought 19 @ 379.07 (print) -> 152 sh, avg 378.50 | T9/10 2026-09-28 14:48: bought 19 @ 379.38 (print) -> 171 sh, avg 378.59 | T10/10 2026-09-28 15:18: bought 19 @ 378.97 (print) -> 190 sh, avg 378.63 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "gldgdxj_d28_gdxj",
@@ -6442,7 +6445,7 @@
    "10/10"
   ],
   "note": "Weekly Spreads Weekly Star GDXJ/GLD (week of Sep 21). Since-Nov-2024 regime view: n=26, 58% win, median +1.2% over ~1w -> SHORT the ratio: long GLD / short GDXJ (all-time agrees: n=84, 64%, +1.69%). DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Kelly+Brier Blend sized it 0 (Kelly f -0.61; Brier 2.0%); Brad chose equal weight 5% NAV per leg, then (09:55) topped it up to the Blend on the Testing-15 stats: 5.98% per leg (74,748 USD; Kelly 4.46% + Brier 7.5%), 10 tranches today. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 5 sessions. | T1/10 2026-09-28 10:18: shorted 64 @ 115.81 (print) -> 64 sh, avg 115.81 | T2/10 2026-09-28 10:48: shorted 65 @ 114.52 (print) -> 129 sh, avg 115.16 | T3/10 2026-09-28 11:18: shorted 65 @ 114.77 (print) -> 194 sh, avg 115.03 | T4/10 2026-09-28 11:48: shorted 65 @ 114.29 (print) -> 259 sh, avg 114.84 | T5/10 2026-09-28 12:18: shorted 64 @ 115.07 (print) -> 323 sh, avg 114.89 | T6/10 2026-09-28 12:48: shorted 64 @ 115.15 (print) -> 387 sh, avg 114.93 | T7/10 2026-09-28 13:18: shorted 64 @ 115.37 (print) -> 451 sh, avg 114.99 | T8/10 2026-09-28 14:18: shorted 64 @ 115.07 (print) -> 515 sh, avg 115.00 | T9/10 2026-09-28 14:48: shorted 64 @ 115.18 (print) -> 579 sh, avg 115.02 | T10/10 2026-09-28 15:18: shorted 65 @ 114.75 (print) -> 644 sh, avg 115.00 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "d28_mpc_t15",
@@ -6465,7 +6468,7 @@
   "feed": "Testing 15",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "days_on": 2,
+  "days_on": 3,
   "peak_pnl": 1618
  },
  {
@@ -6529,7 +6532,7 @@
   "horizon_d": 25,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "lqd_es_lqd_nov20_101_99_bps",
@@ -6558,12 +6561,12 @@
    "und_close_below": 101,
    "time_stop": "2026-11-19",
    "src": "AQI-ES-2026-LQD-01",
-   "checked": "2026-09-28"
+   "checked": "2026-09-29"
   },
   "horizon_d": 40,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "d28_de_10s30s_steep",
@@ -6600,13 +6603,13 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 1.3,
+   "last": 2.8,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-09-29 12:15",
+   "last_ts": "2026-09-30 09:45",
    "peak": 4.5
   },
-  "days_on": 2
+  "days_on": 3
  },
  {
   "id": "gldslv_d29_gld",
@@ -6635,7 +6638,7 @@
    "3/3"
   ],
   "note": "GLD/SLV ratio LONG (Brad 2026-09-29: 'a signal in our ratio spreads to buy GLD/SLV'). OVERRIDE CONFIRMED (Brad 2026-09-29 ~09:25): no GLD/SLV signal was found in the desk ratio feeds (spread screen, Weekly Spreads, Spread Lab, Outside Reversal as of Sep 28), so there is no Kelly/Brier/Blend size; Brad knowingly chose 200,000 USD per leg (16% NAV each, above the 7.5% per-leg cap; GLD long ~22% NAV with the GLD/GDXJ pair). Long GLD / short SLV, equal dollars, 3 tranches 09:40/10:05/10:40. Pair-specific exits (tripwires _PAIR_LEVELS, Brad 09:26 'a 200k weight would at best create a 20k profit or -5k loss'): STOP -2.5% ratio = all out (about -5k); take-profits 20/30/30/20 at +2.5/+5/+7.5/+10% (about +20k best); house ratchet after a TP. Brad CONFIRMED (09:28) knowing the ratio moves ~2.8%/day (1y) and that from a random day the -2.5% stop was hit first 79-84% of the time vs +10% first 7-13% (last 3y / since Mar-26). Horizon 21 sessions. Note: the SI-01 silver-reclaim watcher may buy SLV long (~41k) - opposite side of this short leg. | T1/3 2026-09-29 09:40: bought 174 @ 381.38 (print) -> 174 sh, avg 381.38 | T2/3 2026-09-29 10:05: bought 174 @ 381.99 (print) -> 348 sh, avg 381.69 | T3/3 2026-09-29 10:40: bought 174 @ 382.02 (print) -> 522 sh, avg 381.80",
-  "days_on": 1
+  "days_on": 2
  },
  {
   "id": "gldslv_d29_slv",
@@ -6664,6 +6667,82 @@
    "3/3"
   ],
   "note": "GLD/SLV ratio LONG (Brad 2026-09-29: 'a signal in our ratio spreads to buy GLD/SLV'). OVERRIDE CONFIRMED (Brad 2026-09-29 ~09:25): no GLD/SLV signal was found in the desk ratio feeds (spread screen, Weekly Spreads, Spread Lab, Outside Reversal as of Sep 28), so there is no Kelly/Brier/Blend size; Brad knowingly chose 200,000 USD per leg (16% NAV each, above the 7.5% per-leg cap; GLD long ~22% NAV with the GLD/GDXJ pair). Long GLD / short SLV, equal dollars, 3 tranches 09:40/10:05/10:40. Pair-specific exits (tripwires _PAIR_LEVELS, Brad 09:26 'a 200k weight would at best create a 20k profit or -5k loss'): STOP -2.5% ratio = all out (about -5k); take-profits 20/30/30/20 at +2.5/+5/+7.5/+10% (about +20k best); house ratchet after a TP. Brad CONFIRMED (09:28) knowing the ratio moves ~2.8%/day (1y) and that from a random day the -2.5% stop was hit first 79-84% of the time vs +10% first 7-13% (last 3y / since Mar-26). Horizon 21 sessions. Note: the SI-01 silver-reclaim watcher may buy SLV long (~41k) - opposite side of this short leg. | T1/3 2026-09-29 09:40: shorted 1211 @ 55.02 (print) -> 1211 sh, avg 55.02 | T2/3 2026-09-29 10:05: shorted 1208 @ 55.15 (print) -> 2419 sh, avg 55.09 | T3/3 2026-09-29 10:40: shorted 1206 @ 55.26 (print) -> 3625 sh, avg 55.14",
-  "days_on": 1
+  "days_on": 2
+ },
+ {
+  "id": "d30_ibit_nov20_47_54_cs",
+  "ticker": "IBIT",
+  "structure": "call_spread",
+  "premium_kind": "debit",
+  "sym": "IBIT Nov20 47/54 call spread - BTC 82k/95k translation (OVERRIDE, 0.75% NAV)",
+  "short_strike": 54.0,
+  "long_strike": 47.0,
+  "strike": null,
+  "expiry": "2026-11-20",
+  "mult": 100,
+  "side": "Long",
+  "contracts": 34,
+  "entry_prem": 2.68,
+  "status": "filled",
+  "realized": 0,
+  "open_dt": "2026-09-30",
+  "dyn_target": 34,
+  "ladder_exempt": false,
+  "feed": "Event Studies",
+  "cl_fired": [],
+  "tp_fired": [],
+  "note": "Brad 2026-09-30: 'Buy the IBIT Nov 20 47/54 call spread for about $2.55 - the direct translation of the 82k/95k BTC spread; pays 1.75:1, breaks even at BTC ~87.3k (+2.4%), worth about +74% at the study's 6-week median.' OVERRIDE CONFIRMED (09:45): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0; Brad knowingly overrode (reason: the 1.75:1 asymmetry) at the house 0.75% NAV option-risk cap ($9,375). At the 09:41 print IBIT was $47.72 / BTC $84,250, so the $49.55 breakeven is +3.9% (the +2.4% quoted assumed BTC ~85.3k). Bought at the natural debit; cap raised by Brad 09:48 from $2.60 to $2.70 (natural was $2.68, mid $2.62, IBIT $47.94). Exits: house option ladder; IBIT daily CLOSE < 39.80 (brief's BTC ~70k invalidation, stricter than its weekly close); time stop Nov 13 close (brief: unresolved by mid-Nov = thesis failure).",
+  "brief_exits": {
+   "und_close_below": 39.8,
+   "time_stop": "2026-11-13",
+   "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit"
+  }
+ },
+ {
+  "id": "d30_rb_gap",
+  "ticker": "RB=F",
+  "sym": "RBOB Nov26 (RBX26) long future",
+  "side": "Long",
+  "structure": "long_equity",
+  "asset_class": "future",
+  "contracts": 1,
+  "mult": 42000,
+  "premium_kind": "debit",
+  "entry_prem": 3.2538,
+  "open_dt": "2026-09-30",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 1,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": false,
+  "contract": "RBX26",
+  "margin_per": 6500,
+  "feed": "Gap Study",
+  "horizon_d": 10,
+  "horizon_src": "manual",
+  "note": "Gap study (energy futures, regime since Mar 1 2026): RBOB gapped +3.9% at the 09:30 print on the IBKR Nov contract (HO +5.9%; Brent's Yahoo +3.2% was a roll artifact, IBKR Dec +2.8%). Group: 20 events, 70% up over ~10 sessions, median +5.05%; RB n=2, HO n=5 - ALL in March 2026 (~4 independent dates, one war-escalation episode). Blend 7.5% at face value. OVERRIDE CONFIRMED: Brad chose 1 RBX26 (~$137k notional, 11% NAV) after it was labeled above the 7.5% Blend cap. Futures margin ladder (+ breakeven stop) on $6,500/ct; 10-session horizon."
+ },
+ {
+  "id": "d30_crak_gap",
+  "ticker": "CRAK",
+  "sym": "CRAK long (5% NAV) - refiners on the products gap",
+  "side": "Long",
+  "structure": "long_equity",
+  "shares": 981,
+  "mult": 1,
+  "premium_kind": "debit",
+  "entry_prem": 63.708,
+  "open_dt": "2026-09-30",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 981,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": false,
+  "note": "Brad 2026-09-30: CRAK at a 5% weight on the energy-futures gap trigger (products +4-6%). Below the trigger's 7.5% Blend. CRAK after the 4 regime trigger dates (all March 2026): 10d +1.5 / +6.3 / +1.1 / -1.6% (3/4 up, median ~+1.3%) vs gasoline (UGA) +8.5 / +11.0 / +4.3 / -4.8% - refiners captured far less of the move. House ladder; 10-session horizon.",
+  "feed": "Gap Study",
+  "horizon_d": 10,
+  "horizon_src": "manual"
  }
 ]

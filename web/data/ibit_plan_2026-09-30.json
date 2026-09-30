@@ -1,0 +1,31 @@
+{
+ "tranches": 1,
+ "date": "2026-09-30",
+ "built": "2026-09-30 09:46",
+ "source": "Brad 2026-09-30: IBIT Nov 20 47/54 call spread (translation of the BTC 82k/95k spread), OVERRIDE CONFIRMED at 0.75% NAV risk",
+ "legs": [
+  {
+   "id": "d30_ibit_nov20_47_54_cs",
+   "ticker": "IBIT",
+   "structure": "call_spread",
+   "premium_kind": "debit",
+   "side": "Long",
+   "long_strike": 47.0,
+   "short_strike": 54.0,
+   "expiry": "2026-11-20",
+   "mult": 100,
+   "target_risk": 9375,
+   "fill": "natural",
+   "max_debit": 2.7,
+   "feed": "Event Studies",
+   "ladder_exempt": false,
+   "brief_exits": {
+    "und_close_below": 39.8,
+    "time_stop": "2026-11-13",
+    "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit"
+   },
+   "sym": "IBIT Nov20 47/54 call spread - BTC 82k/95k translation (OVERRIDE, 0.75% NAV)",
+   "note": "Brad 2026-09-30: 'Buy the IBIT Nov 20 47/54 call spread for about $2.55 - the direct translation of the 82k/95k BTC spread; pays 1.75:1, breaks even at BTC ~87.3k (+2.4%), worth about +74% at the study's 6-week median.' OVERRIDE CONFIRMED (09:45): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0; Brad knowingly overrode (reason: the 1.75:1 asymmetry) at the house 0.75% NAV option-risk cap ($9,375). At the 09:41 print IBIT was $47.72 / BTC $84,250, so the $49.55 breakeven is +3.9% (the +2.4% quoted assumed BTC ~85.3k). Bought at the natural debit; cap raised by Brad 09:48 from $2.60 to $2.70 (natural was $2.68, mid $2.62, IBIT $47.94). Exits: house option ladder; IBIT daily CLOSE < 39.80 (brief's BTC ~70k invalidation, stricter than its weekly close); time stop Nov 13 close (brief: unresolved by mid-Nov = thesis failure)."
+  }
+ ]
+}
