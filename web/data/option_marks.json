@@ -1428,5 +1428,17 @@
   "premium_kind": "debit",
   "mult": 1,
   "shares": 981
+ },
+ "d30_cop_bps": {
+  "entry": 1.62,
+  "entry_dt": "2026-09-30",
+  "mark": 1.62,
+  "asof": "2026-09-30 09:52",
+  "spot": 126.0,
+  "structure": "bull_put_spread",
+  "premium_kind": "credit",
+  "detail": "S 124p 2.35 / L 115p 0.35 · width 9",
+  "contracts": 12,
+  "mult": 100
  }
 }

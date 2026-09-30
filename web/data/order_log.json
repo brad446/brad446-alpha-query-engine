@@ -21326,5 +21326,21 @@
   "usd": 62498,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-09-30 09:52",
+  "date": "2026-09-30",
+  "id": "d30_cop_bps",
+  "sym": "COP Oct16 124/115 bull put spread (Blend 0.75% NAV risk) - Testing 15",
+  "action": "sell",
+  "side": "Short",
+  "qty": 12,
+  "unit": "spread",
+  "px": 1.62,
+  "kind": "spread",
+  "detail": "TWAP 1/1 - sold 12 @ 1.62 cr (natural (bid/ask)) -> 12/12",
+  "usd": 1944,
+  "realized": null,
+  "status": "filled"
  }
 ]

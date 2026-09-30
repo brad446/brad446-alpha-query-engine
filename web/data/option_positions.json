@@ -6744,5 +6744,31 @@
   "feed": "Gap Study",
   "horizon_d": 10,
   "horizon_src": "manual"
+ },
+ {
+  "id": "d30_cop_bps",
+  "ticker": "COP",
+  "structure": "bull_put_spread",
+  "premium_kind": "credit",
+  "sym": "COP Oct16 124/115 bull put spread (Blend 0.75% NAV risk) - Testing 15",
+  "short_strike": 124.0,
+  "long_strike": 115.0,
+  "strike": null,
+  "expiry": "2026-10-16",
+  "mult": 100,
+  "side": "Short",
+  "contracts": 12,
+  "entry_prem": 1.62,
+  "status": "filled",
+  "realized": 0,
+  "open_dt": "2026-09-30",
+  "dyn_target": 12,
+  "ladder_exempt": false,
+  "feed": "Testing 15",
+  "cl_fired": [],
+  "tp_fired": [],
+  "note": "Testing 15 #2 (Sep 30): COP long ~21d, win 76% vs 54% base (n=127, med +3.78%; Ensemble 25 + STORM 50). Best Trades top structure (Sep 29 15:40, live chain): Oct-16 124/115 bull put spread ~2.06 credit, risk 6.94, POP 80%, EV +13.4%, Kelly f 0.66 (best growth of COP structures). Blend for options: min(f/4, 0.75%) and Brier 7.5% both at the cap -> 0.75% NAV risk ($9,375). Sold at the natural credit, never below 1.60. House credit-spread ladder; horizon = expiry.",
+  "horizon_d": 12,
+  "horizon_src": "manual"
  }
 ]
