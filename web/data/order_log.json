@@ -21374,5 +21374,37 @@
   "usd": 40840,
   "realized": 2152,
   "status": "filled"
+ },
+ {
+  "ts": "2026-09-30 14:30",
+  "date": "2026-09-30",
+  "id": "d30_rb_gap",
+  "sym": "RBOB Nov26 (RBX26) long future",
+  "action": "sell",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 3.2693,
+  "kind": "future",
+  "detail": "FUTURES RATCHET STOP (tape replay since 2026-09-30 14:15) - zone 1 (+20) banked, ratchet stop +10 (price 3.2693) hit at 14:19; 1 ct @ 3.2693",
+  "usd": 137311,
+  "realized": 651,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-09-30 16:00",
+  "date": "2026-09-30",
+  "id": "d25_mu_call_spread",
+  "sym": "MU 2026-10-23 1090/1260 bull call spread - Best Trades",
+  "action": "cut",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 41.15,
+  "kind": "options",
+  "detail": "DESK close 100% 16:00 - sold 1 @ 41.15 (closing mark 16:00; spot 1065.06); exit MU ahead of earnings at the closing prints (Brad)",
+  "usd": 4115,
+  "realized": -990,
+  "status": "filled"
  }
 ]

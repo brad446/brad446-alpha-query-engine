@@ -6148,25 +6148,28 @@
   "expiry": "2026-10-23",
   "mult": 100,
   "side": "Long",
-  "contracts": 1,
+  "contracts": 0,
   "orig_qty": 1,
   "dyn_target": 1,
   "entry_prem": 51.05,
   "feed": "Best Trades",
   "status": "filled",
-  "realized": 0,
+  "realized": -990,
   "open_dt": "2026-09-25",
   "cl_fired": [
    0
   ],
   "tp_fired": [],
   "ladder_exempt": false,
-  "note": "Day candidates 2026-09-25 - Best Trades 10:03: Ensemble 25 edge +18, POP 66%, EV +91% of risk. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): 1 @ 51.05 db off the IBKR 10:28 bid/ask bought C1090 @ 73.15, sold C1260 @ 22.10; risk $5,105 (0.75% NAV cap).",
+  "note": "Day candidates 2026-09-25 - Best Trades 10:03: Ensemble 25 edge +18, POP 66%, EV +91% of risk. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): 1 @ 51.05 db off the IBKR 10:28 bid/ask bought C1090 @ 73.15, sold C1260 @ 22.10; risk $5,105 (0.75% NAV cap). | DESK close 100% 2026-09-30 16:00: sold 1 @ 41.15 = -990; exit MU ahead of earnings at the closing prints (Brad)",
   "horizon_d": 21,
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 6,
-  "peak_pnl": -228
+  "peak_pnl": -228,
+  "closed": true,
+  "exit_px": 41.15,
+  "exit_dt": "2026-09-30 16:00"
  },
  {
   "id": "d25_amd_long_call",
@@ -6565,7 +6568,7 @@
    "und_close_below": 101,
    "time_stop": "2026-11-19",
    "src": "AQI-ES-2026-LQD-01",
-   "checked": "2026-09-29"
+   "checked": "2026-09-30"
   },
   "horizon_d": 40,
   "horizon_src": "expiry",
@@ -6607,10 +6610,10 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 5.6,
+   "last": 5.9,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-09-30 13:46",
+   "last_ts": "2026-09-30 16:00",
    "peak": 6.4
   },
   "days_on": 3
@@ -6699,7 +6702,8 @@
   "brief_exits": {
    "und_close_below": 39.8,
    "time_stop": "2026-11-13",
-   "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit"
+   "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit",
+   "checked": "2026-09-30"
   },
   "horizon_d": 38,
   "horizon_src": "expiry",
@@ -6713,13 +6717,13 @@
   "side": "Long",
   "structure": "long_equity",
   "asset_class": "future",
-  "contracts": 1,
+  "contracts": 0,
   "mult": 42000,
   "premium_kind": "debit",
   "entry_prem": 3.2538,
   "open_dt": "2026-09-30",
   "status": "filled",
-  "realized": 0,
+  "realized": 651,
   "orig_qty": 1,
   "tp_fired": [],
   "cl_fired": [],
@@ -6729,7 +6733,7 @@
   "feed": "Gap Study",
   "horizon_d": 10,
   "horizon_src": "manual",
-  "note": "Gap study (energy futures, regime since Mar 1 2026): RBOB gapped +3.9% at the 09:30 print on the IBKR Nov contract (HO +5.9%; Brent's Yahoo +3.2% was a roll artifact, IBKR Dec +2.8%). Group: 20 events, 70% up over ~10 sessions, median +5.05%; RB n=2, HO n=5 - ALL in March 2026 (~4 independent dates, one war-escalation episode). Blend 7.5% at face value. OVERRIDE CONFIRMED: Brad chose 1 RBX26 (~$137k notional, 11% NAV) after it was labeled above the 7.5% Blend cap. Futures margin ladder (+ breakeven stop) on $6,500/ct; 10-session horizon.",
+  "note": "Gap study (energy futures, regime since Mar 1 2026): RBOB gapped +3.9% at the 09:30 print on the IBKR Nov contract (HO +5.9%; Brent's Yahoo +3.2% was a roll artifact, IBKR Dec +2.8%). Group: 20 events, 70% up over ~10 sessions, median +5.05%; RB n=2, HO n=5 - ALL in March 2026 (~4 independent dates, one war-escalation episode). Blend 7.5% at face value. OVERRIDE CONFIRMED: Brad chose 1 RBX26 (~$137k notional, 11% NAV) after it was labeled above the 7.5% Blend cap. Futures margin ladder (+ breakeven stop) on $6,500/ct; 10-session horizon. | EXIT-GUARD fully exited 2026-09-30 14:30.",
   "fm_ladder": {
    "base_qty": 1,
    "armed": "2026-09-30 10:00",
@@ -6738,12 +6742,13 @@
    ],
    "sl": [],
    "peak": 20.2,
-   "last": 12.8,
+   "last": 10.5,
    "margin": 6500,
    "stop_R": 10.0,
-   "last_ts": "2026-09-30 13:46"
+   "last_ts": "2026-09-30 14:30"
   },
-  "days_on": 1
+  "days_on": 1,
+  "closed": true
  },
  {
   "id": "d30_crak_gap",
