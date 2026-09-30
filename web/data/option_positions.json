@@ -4740,18 +4740,18 @@
   "structure": "long_equity",
   "premium_kind": "debit",
   "sym": "ANET long (400 sh) - AI washout buy-write",
-  "shares": 200,
+  "shares": 0,
   "contracts": null,
   "entry_prem": 193.44,
   "mult": 1,
   "side": "Long",
   "status": "filled",
-  "realized": 2090,
+  "realized": 4242,
   "open_dt": "2026-09-15",
   "orig_qty": 400,
   "asset_class": null,
   "ladder_exempt": true,
-  "note": "AI Infra washout dip-buy (customized event edge, LONG). 400 sh @ ~193.44 (6.2% of $1.25M, round-100). STAGED 11:28am 2026-09-15. Covered with -4 ATM 195 call exp 10/2 (1st Fri Oct).",
+  "note": "AI Infra washout dip-buy (customized event edge, LONG). 400 sh @ ~193.44 (6.2% of $1.25M, round-100). STAGED 11:28am 2026-09-15. Covered with -4 ATM 195 call exp 10/2 (1st Fri Oct). | EXIT 2026-09-30 13:55: sold 200 @ 204.2 (print) -> +2,152. exit both ANET positions at 1:55pm (Brad)",
   "horizon_d": 14,
   "horizon_src": "expiry",
   "horizon_ext": 0,
@@ -4762,7 +4762,8 @@
    1
   ],
   "cl_fired": [],
-  "feed": "AI Buy-Writes"
+  "feed": "AI Buy-Writes",
+  "closed": true
  },
  {
   "id": "anet_bw_cc",
@@ -4773,25 +4774,28 @@
   "strike": 195.0,
   "short_strike": 195.0,
   "expiry": "2026-10-02",
-  "contracts": 2,
+  "contracts": 0,
   "shares": null,
   "entry_prem": 7.62,
   "mult": 100,
   "side": "Short",
   "status": "filled",
-  "realized": -1048,
+  "realized": -1400,
   "open_dt": "2026-09-15",
   "orig_qty": 4,
   "asset_class": null,
   "ladder_exempt": true,
   "cl_fired": [],
   "tp_fired": [],
-  "note": "Covered call vs ANET long: sell 4 ATM 195 call @ 7.62 exp 10/2/2026 (1st Fri Oct). STAGED 11:28am; sell the ATM at fill. Credit $3,048.",
+  "note": "Covered call vs ANET long: sell 4 ATM 195 call @ 7.62 exp 10/2/2026 (1st Fri Oct). STAGED 11:28am; sell the ATM at fill. Credit $3,048. | DESK close 100% 2026-09-30 13:56: bought back 2 @ 9.38 = -352; exit both ANET positions at 1:55pm (Brad)",
   "horizon_d": 14,
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 13,
-  "feed": "AI Buy-Writes"
+  "feed": "AI Buy-Writes",
+  "closed": true,
+  "exit_px": 9.38,
+  "exit_dt": "2026-09-30 13:56"
  },
  {
   "id": "nflx_ensemble_short",
@@ -6603,11 +6607,11 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 2.8,
+   "last": 5.6,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-09-30 09:45",
-   "peak": 4.5
+   "last_ts": "2026-09-30 13:46",
+   "peak": 6.4
   },
   "days_on": 3
  },
@@ -6696,7 +6700,11 @@
    "und_close_below": 39.8,
    "time_stop": "2026-11-13",
    "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit"
-  }
+  },
+  "horizon_d": 38,
+  "horizon_src": "expiry",
+  "horizon_ext": 0,
+  "days_on": 1
  },
  {
   "id": "d30_rb_gap",
@@ -6721,7 +6729,21 @@
   "feed": "Gap Study",
   "horizon_d": 10,
   "horizon_src": "manual",
-  "note": "Gap study (energy futures, regime since Mar 1 2026): RBOB gapped +3.9% at the 09:30 print on the IBKR Nov contract (HO +5.9%; Brent's Yahoo +3.2% was a roll artifact, IBKR Dec +2.8%). Group: 20 events, 70% up over ~10 sessions, median +5.05%; RB n=2, HO n=5 - ALL in March 2026 (~4 independent dates, one war-escalation episode). Blend 7.5% at face value. OVERRIDE CONFIRMED: Brad chose 1 RBX26 (~$137k notional, 11% NAV) after it was labeled above the 7.5% Blend cap. Futures margin ladder (+ breakeven stop) on $6,500/ct; 10-session horizon."
+  "note": "Gap study (energy futures, regime since Mar 1 2026): RBOB gapped +3.9% at the 09:30 print on the IBKR Nov contract (HO +5.9%; Brent's Yahoo +3.2% was a roll artifact, IBKR Dec +2.8%). Group: 20 events, 70% up over ~10 sessions, median +5.05%; RB n=2, HO n=5 - ALL in March 2026 (~4 independent dates, one war-escalation episode). Blend 7.5% at face value. OVERRIDE CONFIRMED: Brad chose 1 RBX26 (~$137k notional, 11% NAV) after it was labeled above the 7.5% Blend cap. Futures margin ladder (+ breakeven stop) on $6,500/ct; 10-session horizon.",
+  "fm_ladder": {
+   "base_qty": 1,
+   "armed": "2026-09-30 10:00",
+   "tp": [
+    0
+   ],
+   "sl": [],
+   "peak": 20.2,
+   "last": 12.8,
+   "margin": 6500,
+   "stop_R": 10.0,
+   "last_ts": "2026-09-30 13:46"
+  },
+  "days_on": 1
  },
  {
   "id": "d30_crak_gap",
@@ -6743,7 +6765,8 @@
   "note": "Brad 2026-09-30: CRAK at a 5% weight on the energy-futures gap trigger (products +4-6%). Below the trigger's 7.5% Blend. CRAK after the 4 regime trigger dates (all March 2026): 10d +1.5 / +6.3 / +1.1 / -1.6% (3/4 up, median ~+1.3%) vs gasoline (UGA) +8.5 / +11.0 / +4.3 / -4.8% - refiners captured far less of the move. House ladder; 10-session horizon.",
   "feed": "Gap Study",
   "horizon_d": 10,
-  "horizon_src": "manual"
+  "horizon_src": "manual",
+  "days_on": 1
  },
  {
   "id": "d30_cop_bps",
@@ -6769,6 +6792,7 @@
   "tp_fired": [],
   "note": "Testing 15 #2 (Sep 30): COP long ~21d, win 76% vs 54% base (n=127, med +3.78%; Ensemble 25 + STORM 50). Best Trades top structure (Sep 29 15:40, live chain): Oct-16 124/115 bull put spread ~2.06 credit, risk 6.94, POP 80%, EV +13.4%, Kelly f 0.66 (best growth of COP structures). Blend for options: min(f/4, 0.75%) and Brier 7.5% both at the cap -> 0.75% NAV risk ($9,375). Sold at the natural credit, never below 1.60. House credit-spread ladder; horizon = expiry.",
   "horizon_d": 12,
-  "horizon_src": "manual"
+  "horizon_src": "manual",
+  "days_on": 1
  }
 ]

@@ -21342,5 +21342,37 @@
   "usd": 1944,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-09-30 13:56",
+  "date": "2026-09-30",
+  "id": "anet_bw_cc",
+  "sym": "ANET Oct2 195 call (-4, covered)",
+  "action": "cut",
+  "side": "Short",
+  "qty": 2,
+  "unit": "ct",
+  "px": 9.38,
+  "kind": "options",
+  "detail": "DESK close 100% 13:55 - bought back 2 @ 9.38 (live mark; spot 204.2); exit both ANET positions at 1:55pm (Brad)",
+  "usd": 1876,
+  "realized": -352,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-09-30 13:55",
+  "date": "2026-09-30",
+  "id": "anet_bw_stk",
+  "sym": "ANET long (400 sh) - AI washout buy-write",
+  "action": "sell",
+  "side": "Long",
+  "qty": 200,
+  "unit": "sh",
+  "px": 204.2,
+  "kind": "equity",
+  "detail": "DESK close 100% @ 13:55 print — sold 200 sh @ 204.2; exit both ANET positions at 1:55pm (Brad)",
+  "usd": 40840,
+  "realized": 2152,
+  "status": "filled"
  }
 ]
