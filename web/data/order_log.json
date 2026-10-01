@@ -21486,5 +21486,37 @@
   "usd": 88767,
   "realized": 0,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 09:45",
+  "date": "2026-10-01",
+  "id": "d01_xlu_bw_stk",
+  "sym": "XLU long (2300 sh) - MA-stretch buy-write (OVERRIDE, 7.5% cap)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 2300,
+  "unit": "sh",
+  "px": 39.22,
+  "kind": "equity",
+  "detail": "OPEN 2300 XLU @ 39.22 (09:45 1-min print) - buy-write core, OVERRIDE CONFIRMED at the 7.5% cap",
+  "usd": 90206,
+  "realized": 0,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 09:46",
+  "date": "2026-10-01",
+  "id": "d01_xlu_bw_cc",
+  "sym": "XLU Oct30 41 call (-23, covered)",
+  "action": "sell",
+  "side": "Short",
+  "qty": 23,
+  "unit": "ct",
+  "px": 0.42,
+  "kind": "options",
+  "detail": "SELL TO OPEN 23 XLU Oct30 41c @ 0.42 mid (spot 39.19) - covered vs 2300 sh",
+  "usd": 966,
+  "realized": 0,
+  "status": "filled"
  }
 ]
