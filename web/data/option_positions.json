@@ -6093,7 +6093,7 @@
   "sym": "VYM long (7.5%) - Testing 15",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 597,
+  "shares": 0,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 157.0,
@@ -6102,15 +6102,16 @@
   "horizon_d": 10,
   "horizon_src": "single",
   "status": "filled",
-  "realized": 0,
+  "realized": -1534,
   "open_dt": "2026-09-25",
   "cl_fired": [],
   "tp_fired": [],
   "ladder_exempt": false,
-  "note": "Day candidates 2026-09-25 - Testing 15 #12: Ensemble 25 76% vs 67% base, n127, med +2.59%; house Kelly -> 7.5% NAV. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): filled 597 sh @ the IBKR 10:28 print 157.00.",
+  "note": "Day candidates 2026-09-25 - Testing 15 #12: Ensemble 25 76% vs 67% base, n127, med +2.59%; house Kelly -> 7.5% NAV. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): filled 597 sh @ the IBKR 10:28 print 157.00. | EXIT 2026-10-01 11:09: sold 597 @ 154.43 (print) -> -1,534. exit VYM and AXP (Brad: at 10:58; the 10:59 task never started - catch-up at the current print)",
   "horizon_ext": 0,
   "days_on": 7,
-  "peak_pnl": 519
+  "peak_pnl": 519,
+  "closed": true
  },
  {
   "id": "d25_axp_t15",
@@ -6118,7 +6119,7 @@
   "sym": "AXP long (7.5%) - Testing 15",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 307,
+  "shares": 0,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 305.79,
@@ -6127,15 +6128,16 @@
   "horizon_d": 10,
   "horizon_src": "single",
   "status": "filled",
-  "realized": 0,
+  "realized": -2170,
   "open_dt": "2026-09-25",
   "cl_fired": [],
   "tp_fired": [],
   "ladder_exempt": false,
-  "note": "Day candidates 2026-09-25 - Testing 15 #15: Ensemble 25 70% vs 60% base, n127, med +4.68%; house Kelly -> 7.5% NAV. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): filled 307 sh @ the IBKR 10:28 print 305.79.",
+  "note": "Day candidates 2026-09-25 - Testing 15 #15: Ensemble 25 70% vs 60% base, n127, med +4.68%; house Kelly -> 7.5% NAV. BACK-DATED to 10:28 ET at Brad's instruction (booked 12:32): filled 307 sh @ the IBKR 10:28 print 305.79. | EXIT 2026-10-01 11:09: sold 307 @ 298.72 (print) -> -2,170. exit VYM and AXP (Brad: at 10:58; the 10:59 task never started - catch-up at the current print)",
   "horizon_ext": 0,
   "days_on": 7,
-  "peak_pnl": 1292
+  "peak_pnl": 1292,
+  "closed": true
  },
  {
   "id": "d25_mu_call_spread",
@@ -6527,17 +6529,19 @@
   "expiry": "2026-10-30",
   "mult": 100,
   "side": "Long",
-  "contracts": 20,
+  "contracts": 0,
   "entry_prem": 4.53,
   "status": "filled",
-  "realized": 0,
+  "realized": 2312,
   "open_dt": "2026-09-28",
   "dyn_target": 21,
   "ladder_exempt": true,
   "feed": "Event Studies",
   "cl_fired": [],
-  "tp_fired": [],
-  "note": "Event study AQI-ES-2026-LQD-01: LQD bearish outside week (-1.42%, 26-wk low) with SPY 0.4% from its high. 22 prior signals (2002-2025, rebuilt from Yahoo weekly bars): SPY 5-wk median -0.05%, mean -1.9%, 9 of 22 at or below -2.1%; a TAIL warning, not a direction call. Sized by the Blend rule: structure Kelly f 0.18 (Kelly/4 4.5%) + Brier 1% floor (raw 0.2%) -> both capped -> 0.75% NAV at risk. Bought at the natural debit, never above 5.00 (brief 3.71). Exits automated (exit_guard 2b): spread marks >= 7.40 -> close ALL (the brief says half off - automation closes all; Brad to confirm), time stop Oct 29 close. Manual tripwires (brief p.12): LQD WEEKLY close > 105.19 -> close; HYG weekly close < 77.67 -> add the Nov 755/725 at half size; next LQD down week led by IEF -> no add.",
+  "tp_fired": [
+   0
+  ],
+  "note": "Event study AQI-ES-2026-LQD-01: LQD bearish outside week (-1.42%, 26-wk low) with SPY 0.4% from its high. 22 prior signals (2002-2025, rebuilt from Yahoo weekly bars): SPY 5-wk median -0.05%, mean -1.9%, 9 of 22 at or below -2.1%; a TAIL warning, not a direction call. Sized by the Blend rule: structure Kelly f 0.18 (Kelly/4 4.5%) + Brier 1% floor (raw 0.2%) -> both capped -> 0.75% NAV at risk. Bought at the natural debit, never above 5.00 (brief 3.71). Exits automated (exit_guard 2b): spread marks >= 7.40 -> close ALL (the brief says half off - automation closes all; Brad to confirm), time stop Oct 29 close. Manual tripwires (brief p.12): LQD WEEKLY close > 105.19 -> close; HYG weekly close < 77.67 -> add the Nov 755/725 at half size; next LQD down week led by IEF -> no add. | lqd_es_spy_oct30_755_725_ps EXHAUSTION-OUT: peaked +28% past P1 (25%) then failed back to +23% - flatten balance @ P1 5.66 2026-10-01 11:00.",
   "brief_exits": {
    "tp_mark": 7.4,
    "time_stop": "2026-10-29",
@@ -6546,7 +6550,9 @@
   "horizon_d": 25,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 4
+  "days_on": 4,
+  "orig_qty": 20,
+  "closed": true
  },
  {
   "id": "lqd_es_lqd_nov20_101_99_bps",
@@ -6560,17 +6566,17 @@
   "expiry": "2026-11-20",
   "mult": 100,
   "side": "Short",
-  "contracts": 58,
+  "contracts": 0,
   "entry_prem": 0.43,
   "status": "filled",
-  "realized": 0,
+  "realized": -1160,
   "open_dt": "2026-09-28",
   "dyn_target": 58,
   "ladder_exempt": true,
   "feed": "Event Studies",
   "cl_fired": [],
   "tp_fired": [],
-  "note": "Event study AQI-ES-2026-LQD-01: LQD implied vol at the 99th pct (26 wk); LQD held up in the SPY tail cases except Sep 2008. After the 22 prior signals LQD was up over 8 weeks 77% of the time (median +1.2%) vs 65% base; 2 of 22 finished below 101-equivalent (2003, 2008). Blend: structure Kelly f 1.0 (Kelly/4 25%) + Brier 3.1% -> both capped -> 0.75% NAV at risk (the brief caps it at 0.5% - Brad chose the Blend). Sold at the natural credit, never below 0.35 (brief: work at 0.35 or better). Exits automated: LQD DAILY close < 101 -> close (stricter than the brief's weekly close), time stop Nov 19. Defined risk: max loss = width - credit.",
+  "note": "Event study AQI-ES-2026-LQD-01: LQD implied vol at the 99th pct (26 wk); LQD held up in the SPY tail cases except Sep 2008. After the 22 prior signals LQD was up over 8 weeks 77% of the time (median +1.2%) vs 65% base; 2 of 22 finished below 101-equivalent (2003, 2008). Blend: structure Kelly f 1.0 (Kelly/4 25%) + Brier 3.1% -> both capped -> 0.75% NAV at risk (the brief caps it at 0.5% - Brad chose the Blend). Sold at the natural credit, never below 0.35 (brief: work at 0.35 or better). Exits automated: LQD DAILY close < 101 -> close (stricter than the brief's weekly close), time stop Nov 19. Defined risk: max loss = width - credit. | DESK close 100% 2026-10-01 11:10: bought back 58 @ 0.63 = -1,160; exit LQD (Brad: at 10:58; the 10:59 task never started - catch-up at the current mark)",
   "brief_exits": {
    "und_close_below": 101,
    "time_stop": "2026-11-19",
@@ -6580,7 +6586,10 @@
   "horizon_d": 40,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 4
+  "days_on": 4,
+  "closed": true,
+  "exit_px": 0.63,
+  "exit_dt": "2026-10-01 11:10"
  },
  {
   "id": "d28_de_10s30s_steep",
@@ -6617,10 +6626,10 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 10.0,
+   "last": 9.5,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-10-01 10:28",
+   "last_ts": "2026-10-01 11:00",
    "peak": 10.0
   },
   "days_on": 4
@@ -6880,10 +6889,10 @@
    "tp": [],
    "sl": [],
    "peak": 2.3,
-   "last": 0.8,
+   "last": 1.6,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-01 10:28"
+   "last_ts": "2026-10-01 11:00"
   },
   "days_on": 1
  },
@@ -7047,10 +7056,10 @@
    "tp": [],
    "sl": [],
    "peak": 10.1,
-   "last": 10.1,
+   "last": 8.0,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-10-01 10:28"
+   "last_ts": "2026-10-01 11:00"
   },
   "days_on": 1
  }
