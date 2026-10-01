@@ -21406,5 +21406,21 @@
   "usd": 4115,
   "realized": -990,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 08:58",
+  "date": "2026-10-01",
+  "id": "d01_zb_nov20_103_105_cs",
+  "sym": "ZB Nov20 103/105 call spread (OZB on ZBZ6) - MA stretch (OVERRIDE, $15k risk)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 17,
+  "unit": "ct",
+  "px": 0.8438,
+  "kind": "options",
+  "detail": "OPEN 17 ZB Nov20 103/105 call spread @ 0.8438 pts mid (natural 0.8750; ZBZ6 102.59375) - OVERRIDE CONFIRMED, $15k risk",
+  "usd": 14345,
+  "realized": 0,
+  "status": "filled"
  }
 ]

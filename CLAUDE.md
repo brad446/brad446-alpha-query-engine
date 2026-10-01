@@ -50,7 +50,11 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
   converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
 - **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
-  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch.
+  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 43 mark_fop_ibkr.
+- **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
+  after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
+- **Option marks use only TODAY's market** (remark_options._leg, 2026-10-01): no bid/ask and no trade today -> keep the mark. Pre-market
+  chains are 0/0 and the old lastPrice fallback stamped yesterday's trades as marks (and run_hi/run_lo).
 - **Two-leg spreads** are valued at the last bar where BOTH legs traded (`ib_fetch.spread_sync`); Euro-BTP stops at 13:00 ET.
 - **yfinance**: allowed for option chains (IBKR's option feed isn't wired) and legacy study fetches; it has silently dropped
   whole dates (2026-09-22) — never trust a cross-section from it without a per-date count. Pre-market option chains are blank.

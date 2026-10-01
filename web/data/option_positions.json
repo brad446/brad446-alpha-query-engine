@@ -6610,10 +6610,10 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 7.3,
+   "last": 7.4,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-10-01 08:36",
+   "last_ts": "2026-10-01 09:00",
    "peak": 7.4
   },
   "days_on": 4
@@ -6799,5 +6799,35 @@
   "horizon_d": 12,
   "horizon_src": "manual",
   "days_on": 2
+ },
+ {
+  "id": "d01_zb_nov20_103_105_cs",
+  "ticker": "ZB",
+  "fop_class": "OZB",
+  "fop_exch": "CBOT",
+  "fut_month": "202612",
+  "structure": "call_spread",
+  "long_strike": 103.0,
+  "short_strike": 105.0,
+  "expiry": "2026-11-20",
+  "mult": 1000,
+  "sym": "ZB Nov20 103/105 call spread (OZB on ZBZ6) - MA stretch (OVERRIDE, $15k risk)",
+  "side": "Long",
+  "premium_kind": "debit",
+  "entry_prem": 0.8438,
+  "contracts": 17,
+  "orig_qty": 17,
+  "status": "filled",
+  "open_dt": "2026-10-01",
+  "asset_class": "future_option",
+  "realized": 0,
+  "ladder_exempt": false,
+  "feed": "MA Stretch",
+  "fill_cost": 14345,
+  "horizon_d": 37,
+  "horizon_src": "expiry",
+  "note": "Brad 2026-10-01: MA-stretch long ZBZ2026 - trade the 103/105 call spread ~4 weeks forward, $15k total risk. No 4-week ZB option is listed (weeklies end Oct 16; monthlies Oct 23 / Nov 20): Brad chose Nov 20 (OZB, on ZBZ6). OVERRIDE CONFIRMED (08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window, 20-session hold) - ZB is stretched LOW today (98/95/97 pct) but after the 14 prior low-stretch episodes (2007-2023) ZB was up 36% vs 51% base, median -0.18% -> Kelly 0, Brier 0, Blend 0. Brad knowingly overrode at $15k risk (1.2% NAV, above the 0.75% options cap). Filled 17 @ 0.8438 pts mid (natural 0.8750; ZBZ6 102.59375) = $14,345 debit = max loss. Max value 2.00 pts = $34,000; breakeven ZBZ6 103.844. Marked off IBKR by mark_fop_ibkr.py. Exits: house option ladder; time = expiry.",
+  "horizon_ext": 0,
+  "days_on": 1
  }
 ]
