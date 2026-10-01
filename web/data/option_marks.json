@@ -1327,7 +1327,7 @@
   "entry": 70.7363,
   "entry_dt": "2026-09-28",
   "mark": 71.2609,
-  "asof": "2026-10-01 09:45 · IBKR",
+  "asof": "2026-10-01 09:50 · IBKR",
   "spot": 71.2609,
   "structure": "long_equity",
   "premium_kind": "debit",
@@ -1469,19 +1469,19 @@
  "d01_es_dax_long": {
   "entry": 585.9876,
   "entry_dt": "2026-10-01",
-  "mark": 595.2566,
-  "asof": "2026-10-01 09:45 · IBKR",
-  "spot": 595.2566,
+  "mark": 609.4217,
+  "asof": "2026-10-01 09:50 · IBKR",
+  "spot": 609.4217,
   "structure": "long_equity",
   "premium_kind": "debit",
   "mult": 50.0,
   "contracts": 2,
-  "detail": "long 2 @ 585.9876 · mark 595.26 (IBKR)",
-  "sess_hi": 595.2566,
+  "detail": "long 2 @ 585.9876 · mark 609.42 (IBKR)",
+  "sess_hi": 609.4217,
   "sess_lo": 585.7274,
   "sess_open": 585.7274,
   "sess_date": "2026-10-01",
-  "run_hi": 595.2566,
+  "run_hi": 609.4217,
   "run_lo": 585.7274
  },
  "d01_cac_short": {
@@ -1520,5 +1520,23 @@
   "run_hi": 42.27,
   "run_lo": 42.1,
   "guard_held": false
+ },
+ "d01_gilt_bund": {
+  "entry": 2.4458,
+  "entry_dt": "2026-10-01",
+  "mark": 2.4458,
+  "asof": "2026-10-01 09:50 · IBKR",
+  "spot": 2.4458,
+  "structure": "short_index",
+  "premium_kind": "credit",
+  "mult": 1000.0,
+  "contracts": 10,
+  "detail": "short 10 @ 2.4458 · mark 2.45 (IBKR)",
+  "sess_hi": 2.4458,
+  "sess_lo": 2.4458,
+  "sess_open": 2.4458,
+  "sess_date": "2026-10-01",
+  "run_hi": 2.4458,
+  "run_lo": 2.4458
  }
 }

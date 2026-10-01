@@ -21518,5 +21518,21 @@
   "usd": 966,
   "realized": 0,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 09:49",
+  "date": "2026-10-01",
+  "id": "d01_gilt_bund",
+  "sym": "UK-DE 10y WIDER: short ICE Long Gilt Dec26 / long 0.8 Euro-Bund Dec26 (DV01-neutral) - 10 units (0.75% NAV cap)",
+  "action": "sell",
+  "side": "Short",
+  "qty": 10,
+  "unit": "ct",
+  "px": 2.4458,
+  "kind": "future",
+  "detail": "TWAP 1/1 - sold 10 spread units @ 2.4458 (RZ26 83.82 / GBLZ26 120.06 x 0.8) -> 10/10",
+  "usd": 1109089,
+  "realized": null,
+  "status": "filled"
  }
 ]
