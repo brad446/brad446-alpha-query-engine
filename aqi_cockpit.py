@@ -603,10 +603,13 @@ _TASK_LBL = [
     (r"AQI_BestTrades_(\d{4})", "Best Trades tranche"),
     (r"AQI_SPHB_SPLV_(\d{4})", "SPHB/SPLV pair tranche"),
     (r"AQI_Close_?(\w*)_(\d{4})", "Desk close"),
-    (r"AQI_TradeTypes_(\d{4})", "Trade-type engine re-price"),
+    (r"AQI_SI01_(\w+)", "Silver reclaim check (enters SLV if it confirms)"),
 ]
+# Recurring housekeeping, not orders (Brad 2026-10-01: "just want trades in that section"): the half-hour pass, the 15-min P&L pass
+# and the 15:40 trade-type re-price never place a trade, so they stay off the Deployments queue.
+_NOT_ORDERS = ("HourlyUpdate", "PnL15", "TradeTypes")
 def scheduled_orders():
-    """today's one-shot AQI_* Windows tasks still to fire (the recurring half-hour pass is excluded)."""
+    """today's one-shot AQI_* Windows tasks still to fire (recurring non-trading passes are excluded)."""
     try:
         out = subprocess.run(["schtasks", "/query", "/fo", "CSV", "/nh"], capture_output=True, text=True, timeout=20).stdout
     except Exception:
@@ -614,7 +617,7 @@ def scheduled_orders():
     now = datetime.now(); res = []
     for line in out.splitlines():
         parts = [x.strip('"') for x in line.split('","')]
-        if len(parts) < 3 or "AQI_" not in parts[0] or "HourlyUpdate" in parts[0]: continue
+        if len(parts) < 3 or "AQI_" not in parts[0] or any(k in parts[0] for k in _NOT_ORDERS): continue
         name = parts[0].lstrip("\\"); nxt = parts[1]
         try: t = datetime.strptime(nxt, "%m/%d/%Y %I:%M:%S %p")
         except Exception: continue
@@ -630,7 +633,10 @@ def working_html(ctx):
     try: plan = json.loads((BASE / "web" / "data" / "bt_deploy_plan.json").read_text(encoding="utf-8"))
     except Exception: plan = {}
     prog = ""
-    if plan.get("legs"):
+    # only a plan for THIS session (built today, or the evening of the previous business day) - an old plan's legs read as live orders
+    import numpy as _np
+    _prev = str(_np.busday_offset(_np.datetime64(now.strftime("%Y-%m-%d")), -1, roll="backward"))
+    if plan.get("legs") and str(plan.get("built", ""))[:10] >= _prev:
         spec = ctx["spec"]; lr = ""
         for l in plan["legs"]:
             sp = spec.get(l["id"], {}); have = int((sp.get("contracts") if sp.get("contracts") is not None else sp.get("shares")) or 0)
