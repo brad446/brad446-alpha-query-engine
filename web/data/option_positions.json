@@ -5824,7 +5824,7 @@
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 8,
-  "peak_pnl": 1210
+  "peak_pnl": 1305
  },
  {
   "id": "d24_vz_t15",
@@ -5903,7 +5903,7 @@
   "horizon_src": "single",
   "horizon_ext": 0,
   "days_on": 8,
-  "peak_pnl": 3786,
+  "peak_pnl": 3376,
   "l1_price": 210.0
  },
  {
@@ -6388,14 +6388,14 @@
   "sym": "GLD long - GLD/GDXJ ratio (12% gross)",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 190,
+  "shares": 152,
   "contracts": null,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 378.6313,
   "open_dt": "2026-09-28",
   "status": "filled",
-  "realized": 0,
+  "realized": 103,
   "orig_qty": 190,
   "tp_fired": [],
   "cl_fired": [],
@@ -6416,7 +6416,11 @@
    "10/10"
   ],
   "note": "Weekly Spreads Weekly Star GDXJ/GLD (week of Sep 21). Since-Nov-2024 regime view: n=26, 58% win, median +1.2% over ~1w -> SHORT the ratio: long GLD / short GDXJ (all-time agrees: n=84, 64%, +1.69%). DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Kelly+Brier Blend sized it 0 (Kelly f -0.61; Brier 2.0%); Brad chose equal weight 5% NAV per leg, then (09:55) topped it up to the Blend on the Testing-15 stats: 5.98% per leg (74,748 USD; Kelly 4.46% + Brier 7.5%), 10 tranches today. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 5 sessions. | T1/10 2026-09-28 10:18: bought 19 @ 379.55 (print) -> 19 sh, avg 379.55 | T2/10 2026-09-28 10:48: bought 19 @ 377.32 (print) -> 38 sh, avg 378.44 | T3/10 2026-09-28 11:18: bought 19 @ 378.05 (print) -> 57 sh, avg 378.31 | T4/10 2026-09-28 11:48: bought 19 @ 377.56 (print) -> 76 sh, avg 378.12 | T5/10 2026-09-28 12:18: bought 19 @ 378.48 (print) -> 95 sh, avg 378.19 | T6/10 2026-09-28 12:48: bought 19 @ 378.73 (print) -> 114 sh, avg 378.28 | T7/10 2026-09-28 13:18: bought 19 @ 379.21 (print) -> 133 sh, avg 378.41 | T8/10 2026-09-28 14:18: bought 19 @ 379.07 (print) -> 152 sh, avg 378.50 | T9/10 2026-09-28 14:48: bought 19 @ 379.38 (print) -> 171 sh, avg 378.59 | T10/10 2026-09-28 15:18: bought 19 @ 378.97 (print) -> 190 sh, avg 378.63 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 4
+  "days_on": 4,
+  "pair_tp_fired": [
+   0
+  ],
+  "pair_cl_fired": []
  },
  {
   "id": "gldgdxj_d28_gdxj",
@@ -6424,14 +6428,14 @@
   "sym": "GDXJ short - GLD/GDXJ ratio (12% gross)",
   "side": "Short",
   "structure": "short_index",
-  "shares": 644,
+  "shares": 515,
   "contracts": null,
   "mult": 1,
   "premium_kind": "credit",
   "entry_prem": 114.9965,
   "open_dt": "2026-09-28",
   "status": "filled",
-  "realized": 0,
+  "realized": 234,
   "orig_qty": 644,
   "tp_fired": [],
   "cl_fired": [],
@@ -6460,15 +6464,17 @@
   "sym": "MPC long (Blend 7.5%) - Testing 15",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 239,
+  "shares": 191,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 391.5593,
   "open_dt": "2026-09-28",
   "status": "filled",
-  "realized": 0,
+  "realized": 752,
   "orig_qty": 239,
-  "tp_fired": [],
+  "tp_fired": [
+   0
+  ],
   "cl_fired": [],
   "ladder_exempt": false,
   "note": "Testing 15 #1: MPC long ~21d, win 81% vs base 60% (n=319; Ensemble 25 + Daily Testing 86/60 n28; 4 buckets). Energy gate lifted by Brad 2026-09-28. Blend = Kelly 7.5% (f 0.71) + Brier 7.5% -> 7.5% NAV ($93,750). House 20/30/30/20 ladder + L1/L2 cuts; 21-session horizon.",
@@ -6476,7 +6482,8 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "days_on": 4,
-  "peak_pnl": 1618
+  "peak_pnl": 4830,
+  "l1_price": 407.22
  },
  {
   "id": "d28_hpe_t15",
@@ -6610,11 +6617,11 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 9.4,
+   "last": 10.0,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-10-01 09:45",
-   "peak": 9.4
+   "last_ts": "2026-10-01 10:28",
+   "peak": 10.0
   },
   "days_on": 4
  },
@@ -6688,17 +6695,17 @@
   "expiry": "2026-11-20",
   "mult": 100,
   "side": "Long",
-  "contracts": 34,
+  "contracts": 0,
   "entry_prem": 2.68,
   "status": "filled",
-  "realized": 0,
+  "realized": -1326,
   "open_dt": "2026-09-30",
   "dyn_target": 34,
   "ladder_exempt": false,
   "feed": "Event Studies",
   "cl_fired": [],
   "tp_fired": [],
-  "note": "Brad 2026-09-30: 'Buy the IBIT Nov 20 47/54 call spread for about $2.55 - the direct translation of the 82k/95k BTC spread; pays 1.75:1, breaks even at BTC ~87.3k (+2.4%), worth about +74% at the study's 6-week median.' OVERRIDE CONFIRMED (09:45): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0; Brad knowingly overrode (reason: the 1.75:1 asymmetry) at the house 0.75% NAV option-risk cap ($9,375). At the 09:41 print IBIT was $47.72 / BTC $84,250, so the $49.55 breakeven is +3.9% (the +2.4% quoted assumed BTC ~85.3k). Bought at the natural debit; cap raised by Brad 09:48 from $2.60 to $2.70 (natural was $2.68, mid $2.62, IBIT $47.94). Exits: house option ladder; IBIT daily CLOSE < 39.80 (brief's BTC ~70k invalidation, stricter than its weekly close); time stop Nov 13 close (brief: unresolved by mid-Nov = thesis failure).",
+  "note": "Brad 2026-09-30: 'Buy the IBIT Nov 20 47/54 call spread for about $2.55 - the direct translation of the 82k/95k BTC spread; pays 1.75:1, breaks even at BTC ~87.3k (+2.4%), worth about +74% at the study's 6-week median.' OVERRIDE CONFIRMED (09:45): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0; Brad knowingly overrode (reason: the 1.75:1 asymmetry) at the house 0.75% NAV option-risk cap ($9,375). At the 09:41 print IBIT was $47.72 / BTC $84,250, so the $49.55 breakeven is +3.9% (the +2.4% quoted assumed BTC ~85.3k). Bought at the natural debit; cap raised by Brad 09:48 from $2.60 to $2.70 (natural was $2.68, mid $2.62, IBIT $47.94). Exits: house option ladder; IBIT daily CLOSE < 39.80 (brief's BTC ~70k invalidation, stricter than its weekly close); time stop Nov 13 close (brief: unresolved by mid-Nov = thesis failure). | DESK close 100% 2026-10-01 10:30: sold 34 @ 2.29 = -1,326; exit the IBIT call spread fully (Brad 9:58 instruction; the 09:58 task never fired - my Set-ScheduledTask edit dropped its trigger - catch-up at the current mark)",
   "brief_exits": {
    "und_close_below": 39.8,
    "time_stop": "2026-11-13",
@@ -6708,7 +6715,11 @@
   "horizon_d": 38,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 2
+  "days_on": 2,
+  "peak_pnl": -816,
+  "closed": true,
+  "exit_px": 2.29,
+  "exit_dt": "2026-10-01 10:30"
  },
  {
   "id": "d30_rb_gap",
@@ -6771,7 +6782,8 @@
   "feed": "Gap Study",
   "horizon_d": 10,
   "horizon_src": "manual",
-  "days_on": 2
+  "days_on": 2,
+  "peak_pnl": 275
  },
  {
   "id": "d30_cop_bps",
@@ -6798,7 +6810,8 @@
   "note": "Testing 15 #2 (Sep 30): COP long ~21d, win 76% vs 54% base (n=127, med +3.78%; Ensemble 25 + STORM 50). Best Trades top structure (Sep 29 15:40, live chain): Oct-16 124/115 bull put spread ~2.06 credit, risk 6.94, POP 80%, EV +13.4%, Kelly f 0.66 (best growth of COP structures). Blend for options: min(f/4, 0.75%) and Brier 7.5% both at the cap -> 0.75% NAV risk ($9,375). Sold at the natural credit, never below 1.60. House credit-spread ladder; horizon = expiry.",
   "horizon_d": 12,
   "horizon_src": "manual",
-  "days_on": 2
+  "days_on": 2,
+  "peak_pnl": -168
  },
  {
   "id": "d01_zb_nov20_103_105_cs",
@@ -6828,7 +6841,8 @@
   "horizon_src": "expiry",
   "note": "Brad 2026-10-01: MA-stretch long ZBZ2026 - trade the 103/105 call spread ~4 weeks forward, $15k total risk. No 4-week ZB option is listed (weeklies end Oct 16; monthlies Oct 23 / Nov 20): Brad chose Nov 20 (OZB, on ZBZ6). OVERRIDE CONFIRMED (08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window, 20-session hold) - ZB is stretched LOW today (98/95/97 pct) but after the 14 prior low-stretch episodes (2007-2023) ZB was up 36% vs 51% base, median -0.18% -> Kelly 0, Brier 0, Blend 0. Brad knowingly overrode at $15k risk (1.2% NAV, above the 0.75% options cap). Filled 17 @ 0.8438 pts mid (natural 0.8750; ZBZ6 102.59375) = $14,345 debit = max loss. Max value 2.00 pts = $34,000; breakeven ZBZ6 103.844. Marked off IBKR by mark_fop_ibkr.py. Exits: house option ladder; time = expiry.",
   "horizon_ext": 0,
-  "days_on": 1
+  "days_on": 1,
+  "peak_pnl": 133
  },
  {
   "id": "d01_es_dax_long",
@@ -6865,11 +6879,11 @@
    "armed": "2026-10-01 09:30",
    "tp": [],
    "sl": [],
-   "peak": 0.9,
-   "last": 0.9,
+   "peak": 2.3,
+   "last": 0.8,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-01 09:45"
+   "last_ts": "2026-10-01 10:28"
   },
   "days_on": 1
  },
@@ -6940,7 +6954,8 @@
   "fill_cost": 88767,
   "note": "Brad 2026-10-01 09:29: replaces the CAC 40 futures short (d01_cac_short, 1 FCEV26 @ 7916.0 = $89,344 notional) with the EWQ ETF. Shorted 2100 sh @ 42.27 (09:33 1-min print) = $88,767 (same notional, whole 100s). OVERRIDE CONFIRMED (carried over from the CAC short): no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Exits: house stock ladder (20-30-30-20, L2 = stop the balance); horizon 10 sessions (single default).",
   "horizon_ext": 0,
-  "days_on": 1
+  "days_on": 1,
+  "peak_pnl": 672
  },
  {
   "id": "d01_xlu_bw_stk",
@@ -6959,11 +6974,15 @@
   "open_dt": "2026-10-01",
   "ladder_exempt": true,
   "bw_lots": 23,
-  "horizon_d": 21,
+  "horizon_d": 22,
   "horizon_src": "expiry",
   "feed": "MA Stretch",
   "fill_cost": 90206,
-  "note": "Brad 2026-10-01: MA stretch long XLU outright, sell upside calls against. OVERRIDE CONFIRMED (Brad 08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window) - XLU is only 1 of 3 today (92/95/76 pct); after the 20 prior low-stretch episodes (2002-2023) XLU was up 65% vs 60% base over 20 sessions, median +2.15% vs +1.07% -> Kelly 0, Brier 1.97%, Blend 0. Brad knowingly overrode at the house 7.5% stock cap (chose 'Override at cap $93.75k' over the $200k asked); 2,300 sh + 23 calls (whole 100-sh lots so the buy-write unit ladder stays covered). Bought 2300 @ 39.22 (09:45 1-min print). Covered with -23 Oct30 41 calls (~+4%, Brad's pick). Exits: buy-write unit ladder (exit_guard 1)."
+  "note": "Brad 2026-10-01: MA stretch long XLU outright, sell upside calls against. OVERRIDE CONFIRMED (Brad 08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window) - XLU is only 1 of 3 today (92/95/76 pct); after the 20 prior low-stretch episodes (2002-2023) XLU was up 65% vs 60% base over 20 sessions, median +2.15% vs +1.07% -> Kelly 0, Brier 1.97%, Blend 0. Brad knowingly overrode at the house 7.5% stock cap (chose 'Override at cap $93.75k' over the $200k asked); 2,300 sh + 23 calls (whole 100-sh lots so the buy-write unit ladder stays covered). Bought 2300 @ 39.22 (09:45 1-min print). Covered with -23 Oct30 41 calls (~+4%, Brad's pick). Exits: buy-write unit ladder (exit_guard 1).",
+  "tp_fired": [],
+  "cl_fired": [],
+  "horizon_ext": 0,
+  "days_on": 1
  },
  {
   "id": "d01_xlu_bw_cc",
@@ -6984,11 +7003,13 @@
   "realized": 0,
   "open_dt": "2026-10-01",
   "ladder_exempt": true,
-  "horizon_d": 21,
+  "horizon_d": 22,
   "horizon_src": "expiry",
   "feed": "MA Stretch",
   "fill_cost": 966,
-  "note": "Covered call vs XLU long (d01_xlu_bw_stk): sold 23 Oct30 41c @ 0.42 mid (spot 39.19), credit $966. OVERRIDE CONFIRMED (Brad 08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window) - XLU is only 1 of 3 today (92/95/76 pct); after the 20 prior low-stretch episodes (2002-2023) XLU was up 65% vs 60% base over 20 sessions, median +2.15% vs +1.07% -> Kelly 0, Brier 1.97%, Blend 0. Brad knowingly overrode at the house 7.5% stock cap (chose 'Override at cap $93.75k' over the $200k asked); 2,300 sh + 23 calls (whole 100-sh lots so the buy-write unit ladder stays covered)."
+  "note": "Covered call vs XLU long (d01_xlu_bw_stk): sold 23 Oct30 41c @ 0.42 mid (spot 39.19), credit $966. OVERRIDE CONFIRMED (Brad 08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window) - XLU is only 1 of 3 today (92/95/76 pct); after the 20 prior low-stretch episodes (2002-2023) XLU was up 65% vs 60% base over 20 sessions, median +2.15% vs +1.07% -> Kelly 0, Brier 1.97%, Blend 0. Brad knowingly overrode at the house 7.5% stock cap (chose 'Override at cap $93.75k' over the $200k asked); 2,300 sh + 23 calls (whole 100-sh lots so the buy-write unit ladder stays covered).",
+  "horizon_ext": 0,
+  "days_on": 1
  },
  {
   "id": "d01_gilt_bund",
@@ -7019,6 +7040,18 @@
   "feed": "Macro Studies",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "note": "Brad 2026-10-01 09:49: 'place the UK-German wider at the cap'. global_rates_study UK-DE_10y_wider__state (Tier A, asof 2026-09-30): UK 10y - Bund 10y spread WIDER over 21 sessions won 59.3% vs 51.8% base (+7.5 pts, n354, median +2.42bp); since 2025 78.3% (n23); no drift flag. House rates sizing (b=1): Kelly p* 0.587 -> q 4.3%; adapted Brier edge +7.0 pts (shrunk) -> 9.2% capped 7.5%; Blend 5.9% -> above the cap -> risk = 0.75% NAV = $9,375 max -> 10 units x ~$87/bp x 10bp = $8,700 (11 would be $9,570). Same structure as d24_gilt_bund (Sep 24, exited at the breakeven stop Sep 29, -$299) - a NEW position, Brad's re-entry. Value = 1.32318 x RZ26 - 0.8 x 1.12926 x GBLZ26 (USD, FX fixed at build); SHORT the spread = short Gilt / long Bund = UK-DE wider. Futures margin ladder on $3,700/unit (calibration, as d24) incl. the breakeven stop. 21-session horizon."
+  "note": "Brad 2026-10-01 09:49: 'place the UK-German wider at the cap'. global_rates_study UK-DE_10y_wider__state (Tier A, asof 2026-09-30): UK 10y - Bund 10y spread WIDER over 21 sessions won 59.3% vs 51.8% base (+7.5 pts, n354, median +2.42bp); since 2025 78.3% (n23); no drift flag. House rates sizing (b=1): Kelly p* 0.587 -> q 4.3%; adapted Brier edge +7.0 pts (shrunk) -> 9.2% capped 7.5%; Blend 5.9% -> above the cap -> risk = 0.75% NAV = $9,375 max -> 10 units x ~$87/bp x 10bp = $8,700 (11 would be $9,570). Same structure as d24_gilt_bund (Sep 24, exited at the breakeven stop Sep 29, -$299) - a NEW position, Brad's re-entry. Value = 1.32318 x RZ26 - 0.8 x 1.12926 x GBLZ26 (USD, FX fixed at build); SHORT the spread = short Gilt / long Bund = UK-DE wider. Futures margin ladder on $3,700/unit (calibration, as d24) incl. the breakeven stop. 21-session horizon.",
+  "fm_ladder": {
+   "base_qty": 10,
+   "armed": "2026-10-01 10:28",
+   "tp": [],
+   "sl": [],
+   "peak": 10.1,
+   "last": 10.1,
+   "margin": 3700,
+   "stop_R": null,
+   "last_ts": "2026-10-01 10:28"
+  },
+  "days_on": 1
  }
 ]
