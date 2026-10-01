@@ -128,7 +128,7 @@ for p in pos:
                 print(f"FUT-LADDER: {p['id']} {ev['why']}"); continue
             lbl = {"take": "FUTURES MARGIN LADDER", "stop": "FUTURES MARGIN LADDER stop", "ratchet": "FUTURES RATCHET STOP"}[ev["kind"]]
             det = f"{lbl} (tape replay since {since}) - {ev['why']}; {ev['qty']} ct @ {ev['px']}"
-            book(p, min(ev["qty"], qty(p)), ev["px"], ("cover" if short else ("sell" if ev["kind"] != "take" else "trim")), det, "future", "ct", int(mult))
+            book(p, min(ev["qty"], qty(p)), ev["px"], ("cover" if short else ("sell" if ev["kind"] != "take" else "trim")), det, "future", "ct", float(mult))
             if not a.dry:
                 if ev["kind"] == "take": fl["tp"] = sorted(set(fl["tp"]) | {ev["zone"] - 1})
                 elif ev["kind"] == "stop": fl["sl"] = sorted(set(fl["sl"]) | {ev["zone"] - 1})
@@ -150,7 +150,7 @@ for p in pos:
         rung = (f"+{FM_TP[max(tp)][0]}" if (tp and not sl) else f"{FM_SL[max(sl)][0]}")
         det = (f"FUTURES MARGIN LADDER - reading {M:+.0f} (P&L ${ppc:,.0f}/ct on ${mg:,.0f} margin) crossed {rung}: to {cum}% of {base} out; "
                f"{n} ct @ the current mark {mark}")
-        book(p, n, round(float(mark), 4), ("cover" if short else "sell") if sl and not tp else ("cover" if short else "trim"), det, "future", "ct", int(mult))
+        book(p, n, round(float(mark), 4), ("cover" if short else "sell") if sl and not tp else ("cover" if short else "trim"), det, "future", "ct", float(mult))
         if not a.dry and "shares" in p and p.get("shares") is not None: p["shares"] = qty(p)
     if stop_R is not None and live(p) and M <= stop_R:                          # RATCHET STOP - the balance goes
         px_at = lambda r: e + (-1 if short else 1) * r / 100 * mg / mult
@@ -162,7 +162,7 @@ for p in pos:
         det = (f"FUTURES RATCHET STOP - zone {max(banked)+1} (+{FM_TP[max(banked)][0]}) banked, reading fell to {M:+.0f} <= +{stop_R:g} "
                f"(back to {'halfway to entry' if max(banked) == 0 else 'zone ' + str(max(banked)) + ' +' + str(FM_TP[max(banked)-1][0])}); balance {qty(p)} ct @ "
                + (f"the stop level {fp:.4f}" if fresh else f"the current mark {fp:.4f} (catch-up - the retrace pre-dates the rule)"))
-        book(p, qty(p), round(fp, 4), "cover" if short else "sell", det, "future", "ct", int(mult))
+        book(p, qty(p), round(fp, 4), "cover" if short else "sell", det, "future", "ct", float(mult))
     # BREAKEVEN STOP (Brad 2026-09-29, Gilt/Bund: "should be stopped out after traveling to nearly profit 1 then back to entry"):
     #   once the reading has PEAKED at >= +10 (halfway to zone 1, the same halfway the ratchet uses) with no zone banked, a return to
     #   entry (reading <= 0) flattens the balance. Peak = best of the stored peak, this pass, the replayed tape and the marks' favorable
@@ -183,7 +183,7 @@ for p in pos:
         if not fresh: fp = float(mark)
         det = (f"FUTURES BREAKEVEN STOP - peaked at {peak:+.1f} (>= +{FM_BE_ARM:g}, zone 1 +{FM_TP[0][0]} never banked) and came back to "
                f"{M:+.1f}; balance {qty(p)} ct @ " + (f"entry {fp:.4f}" if fresh else f"the current mark {fp:.4f} (catch-up - the retrace pre-dates this pass)"))
-        book(p, qty(p), round(fp, 4), "cover" if short else "sell", det, "future", "ct", int(mult))
+        book(p, qty(p), round(fp, 4), "cover" if short else "sell", det, "future", "ct", float(mult))
     if not a.dry:
         fl["peak"] = round(peak, 1)
         fl["tp"] = sorted(set(fl["tp"]) | set(new_tp)); fl["sl"] = sorted(set(fl["sl"]) | set(new_sl)); fl["last"] = round(M, 1); fl["margin"] = mg
@@ -205,7 +205,7 @@ for p in pos:
         so = so if later else None                                  # the gap-open fill applies only to a session that opened after arming
     if hi is None or lo is None: continue
     short = p.get("side") == "Short"; fut = p.get("asset_class") == "future"          # a SHORT stops ABOVE and takes profit BELOW
-    kind, unit, mult = ("future" if fut else ("index" if short else "equity")), ("ct" if fut else "sh"), (int(p.get("mult") or 1) if fut else 1)
+    kind, unit, mult = ("future" if fut else ("index" if short else "equity")), ("ct" if fut else "sh"), (float(p.get("mult") or 1) if fut else 1)
     orig = int(xl.get("base_qty") or p.get("orig_qty") or qty(p)); done = set(p.get("xl_fired", [])); st = xl.get("stop")   # base = size when the levels were ARMED (manual covers before arming don't count)
     if st is not None and ((hi >= st) if short else (lo <= st)):
         gap = so is not None and ((so > st) if short else (so < st)); fp = round(so, 4) if gap else st

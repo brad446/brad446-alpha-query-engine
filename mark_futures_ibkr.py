@@ -82,7 +82,7 @@ def main():
         units = max(int(p.get("shares") or 0), int(p.get("contracts") or 0))
         if units <= 0:                                               # 2026-09-28: never mark an empty futures record as 1 lot (cotton phantom +$41,450)
             print(f"  {tk}: {p['id']} holds 0 contracts - not marked"); continue
-        mult = int(p.get("mult", 1))
+        mult = float(p.get("mult", 1))
         v = px                                                       # session hi/lo/open maintenance
         if prev.get("sess_date") == today and prev.get("sess_hi") is not None:
             shi = max(prev["sess_hi"], v); slo = min(prev["sess_lo"], v); sopen = prev.get("sess_open", v)
@@ -112,7 +112,7 @@ def main():
                 continue
             mk = marks[e["id"]]
             entry = float(mk["entry"]); px = float(mk["mark"]); pk = mk["premium_kind"]
-            units = int(mk["contracts"]); mult = int(mk["mult"])
+            units = int(mk["contracts"]); mult = float(mk["mult"])
             pnl = round(((entry - px) if pk == "credit" else (px - entry)) * mult * units)
             rlz = round(e.get("realized") or 0)
             e["mark"] = f"${px:.2f}"; e["open_pnl"] = pnl; e["pnl"] = pnl + rlz

@@ -94,11 +94,15 @@ _SPEC_EXCH = dict(_CONT_EXCH, **{
     "ZT": "CBOT", "ZF": "CBOT", "ZN": "CBOT", "ZB": "CBOT",              # US Treasury futures
     "EUR": "CME", "JPY": "CME", "GBP": "CME", "AUD": "CME", "CAD": "CME", "CHF": "CME", "MXP": "CME",   # CME FX (EUR = 6E, 125k)
     "GBL": "EUREX", "GBM": "EUREX", "GBS": "EUREX", "GBX": "EUREX", "BTP": "EUREX", "OAT": "EUREX",   # Eurex govvies (EUR)
-    "R": "ICEEU"})                                                       # ICE Long Gilt (GBP)
-_CCY = {"EUREX": "EUR", "ICEEU": "GBP"}                                  # contract currency by exchange (default USD)
+    "R": "ICEEU",                                                        # ICE Long Gilt (GBP)
+    "ES": "CME", "FDAX": "EUREX", "FCE": "MONEP"})                       # equity index: E-mini S&P, full DAX (EUR 25), CAC 40 (EUR 10) - 2026-10-01
+_CCY = {"EUREX": "EUR", "ICEEU": "GBP", "MONEP": "EUR"}                                  # contract currency by exchange (default USD)
 
 _TCLASS = {"EUR": "6E", "JPY": "6J", "GBP": "6B", "AUD": "6A", "CAD": "6C", "CHF": "6S", "MXP": "6M",   # CME FX: IBKR symbol -> trading class
-           "GBL": "FGBL", "GBM": "FGBM", "GBS": "FGBS", "GBX": "FGBX", "BTP": "FBTP", "OAT": "FOAT", "R": "R"}
+           "GBL": "FGBL", "GBM": "FGBM", "GBS": "FGBS", "GBX": "FGBX", "BTP": "FBTP", "OAT": "FOAT", "R": "R",
+           "ES": "ES", "FDAX": "FDAX", "FCE": "FCE"}
+# contract-code root -> IBKR SYMBOL where they differ (one IBKR symbol, several contract sizes): FDAXZ26 = DAX/FDAX, FCEV26 = CAC40/FCE
+_SYM = {"FDAX": "DAX", "FDXM": "DAX", "FDXS": "DAX", "FCE": "CAC40"}
 
 def hist_cont(ib, root, exch, duration="1 Y", bar="1 day", what="TRADES"):
     from ib_async import ContFuture
@@ -129,9 +133,10 @@ def hist_spec(ib, root, exch, yyyymm, duration="1 D", bar="1 day", what="TRADES"
     """OHLCV for a SPECIFIC futures contract month (not the continuous), e.g. HO 202611."""
     from ib_async import Future
     ccy = _CCY.get(exch, "USD")
-    c = Future(root, yyyymm, exch, currency=ccy, tradingClass=_TCLASS.get(root, root))   # tradingClass pins SI vs SIL, etc.
+    sym = _SYM.get(root, root)
+    c = Future(sym, yyyymm, exch, currency=ccy, tradingClass=_TCLASS.get(root, root))   # tradingClass pins SI vs SIL, FDAX vs FDXM, etc.
     if not ib.qualifyContracts(c):
-        c = Future(root, yyyymm, exch, currency=ccy)                     # retry without the hint
+        c = Future(sym, yyyymm, exch, currency=ccy)                     # retry without the hint
         if not ib.qualifyContracts(c):
             return None
     if exch == "ICEEU":                                                  # ib_async re-sends ICE's "YYYYMMDD HH:MM:SS GB" expiry, which IBKR rejects -

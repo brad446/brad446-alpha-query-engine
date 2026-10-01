@@ -21422,5 +21422,37 @@
   "usd": 14345,
   "realized": 0,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 09:19",
+  "date": "2026-10-01",
+  "id": "d01_es_dax_long",
+  "sym": "ES/DAX LONG: long 2 ES Dec26 / short 1 FDAX Dec26 (~$-neutral, 8% ES-heavy) - 2 units (OVERRIDE)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 2,
+  "unit": "ct",
+  "px": 585.9876,
+  "kind": "future",
+  "detail": "TWAP 1/1 - bought 2 spread units @ 585.9876 (ESZ26 7740.5 / FDAXZ26 25356.0 x 0.25) -> 2/2",
+  "usd": 774050,
+  "realized": null,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 09:19",
+  "date": "2026-10-01",
+  "id": "d01_cac_short",
+  "sym": "CAC 40 SHORT: 1 FCE Oct26 (OVERRIDE)",
+  "action": "sell",
+  "side": "Short",
+  "qty": 1,
+  "unit": "ct",
+  "px": 7916.0,
+  "kind": "future",
+  "detail": "SELL 1 FCEV26 (CAC 40 Oct) @ 7916.0 (IBKR) - OVERRIDE CONFIRMED",
+  "usd": 89344,
+  "realized": 0,
+  "status": "filled"
  }
 ]
