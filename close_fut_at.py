@@ -1,4 +1,4 @@
-﻿"""
+"""
 close_fut_at.py - close a FUTURES position (in full, or --qty N of it) at a given ET minute's 1-min close, priced off IBKR (the exact contract month).
   python close_fut_at.py --id zsx26_short --time 10:28 [--qty N] [--why "desk stop (Brad)"] [--no-rebuild]
   --qty N = partial exit (default: the whole position). Calendar spreads (contract + contract2) price as near - far, both legs' HH:MM bars.
@@ -31,9 +31,13 @@ LEGS = [ib_fetch.parse_contract(c) for c in (p0["contract"], p0.get("contract2")
 
 def _leg_close(ib, root, ym):
     from ib_async import Future
-    exch = ib_fetch._SPEC_EXCH[root]
-    c = Future(root, ym, exch, currency="USD", tradingClass=root)
-    if not ib.qualifyContracts(c): c = Future(root, ym, exch, currency="USD"); ib.qualifyContracts(c)
+    exch = ib_fetch._SPEC_EXCH[root]; ccy = ib_fetch._CCY.get(exch, "USD")          # 2026-10-01: EUR/GBP contracts (Eurex, ICE) + IBKR symbol map
+    sym = getattr(ib_fetch, "_SYM", {}).get(root, root); tcl = ib_fetch._TCLASS.get(root, root)
+    c = Future(sym, ym, exch, currency=ccy, tradingClass=tcl)
+    if not ib.qualifyContracts(c): c = Future(sym, ym, exch, currency=ccy); ib.qualifyContracts(c)
+    if exch == "ICEEU":                                                              # ICE expiry string is rejected - request by conId
+        from ib_async import Contract
+        c = Contract(secType="FUT", conId=c.conId, exchange=exch, currency=ccy)
     bars = ib.reqHistoricalData(c, endDateTime="", durationStr="7200 S", barSizeSetting="1 min", whatToShow="TRADES", useRTH=False, formatDate=2)
     seen = "?"
     for b in bars or []:
@@ -48,7 +52,10 @@ def bar_close_at(hhmm):
     finally:
         ib.disconnect()
     if any(v is None for v, _ in got): return None, " / ".join(s_ for _, s_ in got)
-    return (round(got[0][0] - got[1][0], 4) if len(got) == 2 else got[0][0]), hhmm
+    if len(got) == 2:                                   # spread value as the desk books it: fx_a*A - ratio2*fx_b*B (plain near - far when no fx/ratio)
+        fa, fb, r2 = float(p0.get("fx_a", 1)), float(p0.get("fx_b", 1)), float(p0.get("ratio2", 1))
+        return round(fa * got[0][0] - r2 * fb * got[1][0], 4), hhmm
+    return got[0][0], hhmm
 
 t0 = time.time(); px = None
 while time.time() - t0 < a.max_wait:
@@ -62,6 +69,10 @@ while time.time() - t0 < a.max_wait:
 if px is None:
     log(f"{a.id}: NO {a.time} print after {a.max_wait // 60} min - NOT closed. Close it manually."); sys.exit(1)
 
+for _ in range(40):                                     # never write while a mark pass runs (it would overwrite us, or we it)
+    _busy = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='powershell.exe'\" | Where-Object { $_.CommandLine -match 'pnl15|hourly_update' } | Measure-Object | Select-Object -ExpandProperty Count"], capture_output=True, text=True).stdout.strip()
+    if _busy in ("0", ""): break
+    log(f"{a.id}: mark pass running - waiting to write"); time.sleep(15)
 pos = json.loads(pp.read_text(encoding="utf-8")); mk = json.loads(mp.read_text(encoding="utf-8"))   # re-read: a pass may have written meanwhile
 p = next(x for x in pos if x["id"] == a.id)
 if p.get("closed"): log(f"{a.id}: closed by another process meanwhile - skip"); sys.exit(0)
