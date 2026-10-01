@@ -25,10 +25,24 @@ MK_PATH = WEB / "data" / "option_marks.json"
 BOOK_PATH = WEB / "data" / "trading_book.json"
 
 
+class _NoQuote(Exception):
+    """A leg has no price from TODAY (no bid/ask and no trade today) - the position keeps its existing mark."""
+
+
 def _leg(df, strike):
     row = df.iloc[(df["strike"] - float(strike)).abs().argmin()]
     b, a = float(row["bid"]), float(row["ask"])
-    mid = round((b + a) / 2, 2) if a > 0 else round(float(row["lastPrice"]), 2)
+    if a > 0:
+        mid = round((b + a) / 2, 2)
+    else:
+        # No quote. The last trade counts only if it printed TODAY (2026-10-01: pre-market chains are 0/0 and the last trade was
+        # yesterday's - e.g. SPY 755p 8.52 from 16:04 vs a 16:00 mid ~7.5 - which moved marks and the run high/low with no market).
+        import pandas as _pd
+        lt = _pd.Timestamp(row["lastTradeDate"])
+        lt = lt.tz_localize("UTC") if lt.tzinfo is None else lt
+        if lt.tz_convert("America/New_York").strftime("%Y-%m-%d") != _pd.Timestamp.now(tz="America/New_York").strftime("%Y-%m-%d"):
+            raise _NoQuote(f"{row['strike']} no quote, last trade {lt}")
+        mid = round(float(row["lastPrice"]), 2)
     return dict(mid=mid, bid=b, ask=a, iv=round(float(row["impliedVolatility"]) * 100, 1), strike=float(row["strike"]))
 
 
@@ -63,6 +77,14 @@ def _robust_ohlc(ticker):
         return None
 
 def price(p):
+    """Live mark for one position, or None when it can't be priced from TODAY's market (callers keep the existing mark / skip the fill)."""
+    try:
+        return _price(p)
+    except _NoQuote:
+        return None
+
+
+def _price(p):
     t = yf.Ticker(p["ticker"])
     _rob = _robust_ohlc(p["ticker"])
     if _rob and _rob != "EARLY":
