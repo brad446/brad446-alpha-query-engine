@@ -21454,5 +21454,37 @@
   "usd": 89344,
   "realized": 0,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 09:34",
+  "date": "2026-10-01",
+  "id": "d01_cac_short",
+  "sym": "CAC 40 SHORT: 1 FCE Oct26 (OVERRIDE)",
+  "action": "cover",
+  "side": "Short",
+  "qty": 1,
+  "unit": "ct",
+  "px": 7904.0,
+  "kind": "future",
+  "detail": "COVER 1 FCEV26 @ 7904.0 (IBKR) - swapped into an EWQ short (Brad)",
+  "usd": 89208,
+  "realized": 135,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 09:34",
+  "date": "2026-10-01",
+  "id": "d01_ewq_short",
+  "sym": "EWQ SHORT (2100 sh) - France, replaces the CAC 40 future (OVERRIDE)",
+  "action": "sell",
+  "side": "Short",
+  "qty": 2100,
+  "unit": "sh",
+  "px": 42.27,
+  "kind": "index",
+  "detail": "SHORT 2100 EWQ @ 42.27 (09:33 1-min print) - replaces the CAC 40 future (Brad)",
+  "usd": 88767,
+  "realized": 0,
+  "status": "filled"
  }
 ]

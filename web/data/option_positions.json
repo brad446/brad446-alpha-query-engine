@@ -6610,11 +6610,11 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 7.4,
+   "last": 8.6,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-10-01 09:00",
-   "peak": 7.4
+   "last_ts": "2026-10-01 09:30",
+   "peak": 8.6
   },
   "days_on": 4
  },
@@ -6859,7 +6859,19 @@
   "feed": "Desk Call",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "note": "Brad 2026-10-01 09:2x: 'Long ES/DAX ratio spread full or as close to dollar neutral as possible.' Chose 'Full only: 2 ES / 1 FDAX' (ES 7734.75 x $50 = $386.7k/ct; FDAX 25332 x EUR25 x 1.1284 = $714.7k/ct -> 2 ES $773.5k vs 1 FDAX $714.7k: ~8% net long ES, ~$59k). OVERRIDE CONFIRMED: no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Context at entry: SPX/DAX(USD) at its 1y HIGH (100th pct, +5.2% in 21 sessions); dollar-neutral spread daily sd 0.99% (1y) -> 21-session 1sd ~4.5% = ~+/-$35k (2.8% NAV, above the 0.75% risk cap). Value per unit = ES - 0.25 x 1.12865 x FDAX (fx fixed at entry), mult 50, 2 units = 2 ES / 1 FDAX. fm_margin $50,000/unit is a CALIBRATION (~ES $23k + half an FDAX ~$28k; margins aren't on the read-only API): the futures margin ladder's -20% step = ~-$10k/unit (~2.6% adverse on the spread), -40% = ~5.2%; TP +20% = ~+2.6%. Horizon 21 sessions (manual)."
+  "note": "Brad 2026-10-01 09:2x: 'Long ES/DAX ratio spread full or as close to dollar neutral as possible.' Chose 'Full only: 2 ES / 1 FDAX' (ES 7734.75 x $50 = $386.7k/ct; FDAX 25332 x EUR25 x 1.1284 = $714.7k/ct -> 2 ES $773.5k vs 1 FDAX $714.7k: ~8% net long ES, ~$59k). OVERRIDE CONFIRMED: no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Context at entry: SPX/DAX(USD) at its 1y HIGH (100th pct, +5.2% in 21 sessions); dollar-neutral spread daily sd 0.99% (1y) -> 21-session 1sd ~4.5% = ~+/-$35k (2.8% NAV, above the 0.75% risk cap). Value per unit = ES - 0.25 x 1.12865 x FDAX (fx fixed at entry), mult 50, 2 units = 2 ES / 1 FDAX. fm_margin $50,000/unit is a CALIBRATION (~ES $23k + half an FDAX ~$28k; margins aren't on the read-only API): the futures margin ladder's -20% step = ~-$10k/unit (~2.6% adverse on the spread), -40% = ~5.2%; TP +20% = ~+2.6%. Horizon 21 sessions (manual).",
+  "fm_ladder": {
+   "base_qty": 2,
+   "armed": "2026-10-01 09:30",
+   "tp": [],
+   "sl": [],
+   "peak": 0.3,
+   "last": 0.3,
+   "margin": 50000,
+   "stop_R": null,
+   "last_ts": "2026-10-01 09:30"
+  },
+  "days_on": 1
  },
  {
   "id": "d01_cac_short",
@@ -6869,14 +6881,14 @@
   "side": "Short",
   "structure": "short_index",
   "asset_class": "future",
-  "contracts": 1,
-  "shares": 1,
+  "contracts": 0,
+  "shares": 0,
   "mult": 11.2865,
   "premium_kind": "credit",
   "entry_prem": 7916.0,
   "open_dt": "2026-10-01",
   "status": "filled",
-  "realized": 0,
+  "realized": 135,
   "orig_qty": 1,
   "tp_fired": [],
   "cl_fired": [],
@@ -6885,7 +6897,47 @@
   "fm_margin": 8500,
   "feed": "Desk Call",
   "horizon_d": 10,
-  "horizon_src": "manual (front-month expiry Oct 16)",
-  "note": "Brad 2026-10-01: short CAC 40 futures, 1 contract. Chose 'Short 1 FCE Oct' (front month FCEV6, expires Oct 16 - roll or exit by Oct 15). OVERRIDE CONFIRMED: no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Sold 1 @ 7916.0 (IBKR 1-min) = EUR79,160 = $89,344 notional (7.1% NAV). Context: CAC at its 4th pct of 1y, -4.5% in 21 sessions; daily sd 0.87% (1y) -> 21-session 1sd ~4.0% = ~+/-$3.6k. mult = EUR10 x 1.12865 USD/EUR fixed at entry (P&L in USD at entry FX). fm_margin $8,500 is a CALIBRATION (~Euronext initial margin; not on the read-only API): -20% step = ~$1.7k (~1.9% adverse), -40% = ~3.8%."
+  "horizon_src": "single",
+  "note": "Brad 2026-10-01: short CAC 40 futures, 1 contract. Chose 'Short 1 FCE Oct' (front month FCEV6, expires Oct 16 - roll or exit by Oct 15). OVERRIDE CONFIRMED: no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Sold 1 @ 7916.0 (IBKR 1-min) = EUR79,160 = $89,344 notional (7.1% NAV). Context: CAC at its 4th pct of 1y, -4.5% in 21 sessions; daily sd 0.87% (1y) -> 21-session 1sd ~4.0% = ~+/-$3.6k. mult = EUR10 x 1.12865 USD/EUR fixed at entry (P&L in USD at entry FX). fm_margin $8,500 is a CALIBRATION (~Euronext initial margin; not on the read-only API): -20% step = ~$1.7k (~1.9% adverse), -40% = ~3.8%. | SWAPPED to EWQ (Brad 09:29: 'rather than the cac 40 futures, lets use the EWQ etf'): covered 1 @ 7904.0 (IBKR) = +135 at 2026-10-01 09:34.",
+  "fm_ladder": {
+   "base_qty": 1,
+   "armed": "2026-10-01 09:30",
+   "tp": [],
+   "sl": [],
+   "peak": 1.1,
+   "last": 1.1,
+   "margin": 8500,
+   "stop_R": null,
+   "last_ts": "2026-10-01 09:30"
+  },
+  "horizon_ext": 0,
+  "days_on": 1,
+  "closed": true,
+  "exit_px": 7904.0,
+  "exit_dt": "2026-10-01 09:34"
+ },
+ {
+  "id": "d01_ewq_short",
+  "ticker": "EWQ",
+  "structure": "short_index",
+  "premium_kind": "credit",
+  "side": "Short",
+  "status": "filled",
+  "sym": "EWQ SHORT (2100 sh) - France, replaces the CAC 40 future (OVERRIDE)",
+  "shares": 2100,
+  "orig_qty": 2100,
+  "contracts": null,
+  "entry_prem": 42.27,
+  "mult": 1,
+  "realized": 0,
+  "open_dt": "2026-10-01",
+  "ladder_exempt": false,
+  "tp_fired": [],
+  "cl_fired": [],
+  "horizon_d": 10,
+  "horizon_src": "single default",
+  "feed": "Desk Call",
+  "fill_cost": 88767,
+  "note": "Brad 2026-10-01 09:29: replaces the CAC 40 futures short (d01_cac_short, 1 FCEV26 @ 7916.0 = $89,344 notional) with the EWQ ETF. Shorted 2100 sh @ 42.27 (09:33 1-min print) = $88,767 (same notional, whole 100s). OVERRIDE CONFIRMED (carried over from the CAC short): no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Exits: house stock ladder (20-30-30-20, L2 = stop the balance); horizon 10 sessions (single default)."
  }
 ]
