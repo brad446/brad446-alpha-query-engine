@@ -53,6 +53,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 43 mark_fop_ibkr.
 - **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
   after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
+  `mult` = USD per quoted point; `fop_mult` = IBKR's multiplier when different (corn OZC: mult 50 = $/cent, fop_mult 5000 bu).
+- **brief_exits** (exit_guard 2b) keys: tp_mark, stop_mark, und_close_above/below (16:00 pass), cond_time_stop {date, unless_mark_le}, time_stop.
 - **Option marks use only TODAY's market** (remark_options._leg, 2026-10-01): no bid/ask and no trade today -> keep the mark. Pre-market
   chains are 0/0 and the old lastPrice fallback stamped yesterday's trades as marks (and run_hi/run_lo).
 - **Two-leg spreads** are valued at the last bar where BOTH legs traded (`ib_fetch.spread_sync`); Euro-BTP stops at 13:00 ET.

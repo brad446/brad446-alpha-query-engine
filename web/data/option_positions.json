@@ -6626,11 +6626,11 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 9.5,
+   "last": 11.6,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-10-01 11:00",
-   "peak": 10.0
+   "last_ts": "2026-10-01 11:15",
+   "peak": 11.6
   },
   "days_on": 4
  },
@@ -6889,10 +6889,10 @@
    "tp": [],
    "sl": [],
    "peak": 2.3,
-   "last": 1.6,
+   "last": 0.6,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-01 11:00"
+   "last_ts": "2026-10-01 11:15"
   },
   "days_on": 1
  },
@@ -7056,11 +7056,52 @@
    "tp": [],
    "sl": [],
    "peak": 10.1,
-   "last": 8.0,
+   "last": 7.4,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-10-01 11:00"
+   "last_ts": "2026-10-01 11:15"
   },
   "days_on": 1
+ },
+ {
+  "id": "d01_zc_nov20_520_540_bcs",
+  "ticker": "ZC",
+  "fop_class": "OZC",
+  "fop_exch": "CBOT",
+  "fut_month": "202612",
+  "structure": "bear_call_spread",
+  "short_strike": 520.0,
+  "long_strike": 540.0,
+  "expiry": "2026-11-20",
+  "mult": 50,
+  "fop_mult": 5000,
+  "sym": "ZC Nov20 520/540 bear call spread (OZC on ZCZ6) - AQI-ES-2026-ZC-01 (OVERRIDE, 1% risk)",
+  "side": "Short",
+  "premium_kind": "credit",
+  "entry_prem": 3.125,
+  "contracts": 14,
+  "orig_qty": 14,
+  "status": "filled",
+  "open_dt": "2026-10-01",
+  "asset_class": "future_option",
+  "realized": 0,
+  "ladder_exempt": true,
+  "feed": "Event Studies",
+  "fill_cost": 2188,
+  "horizon_d": 35,
+  "horizon_src": "expiry (flat Nov 19)",
+  "brief_exits": {
+   "tp_mark": 1.6,
+   "stop_mark": 6.5,
+   "und_close_above": 529,
+   "und_close_below": null,
+   "cond_time_stop": {
+    "date": "2026-11-09",
+    "unless_mark_le": 0.75
+   },
+   "time_stop": "2026-11-19",
+   "src": "AQI-ES-2026-ZC-01 trade ticket"
+  },
+  "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch."
  }
 ]

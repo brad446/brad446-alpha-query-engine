@@ -223,6 +223,9 @@ for p in pos:
 #   und_close_*  a DAILY CLOSE of the underlying through the level -> close. Judged at the 16:00 pass on the last print, or -
 #                if that pass was missed - at the next pass on the official close, filled at that pass's mark (never back-dated)
 #   time_stop    close at the 16:00 pass on that date, or the first pass after it
+#   stop_mark    spread marks at/above it (credit) or at/below it (debit) -> STOP, close all at the current mark (2026-10-01, ZC-01: 2x credit)
+#   cond_time_stop {"date": D, "unless_mark_le": X} -> at the 16:00 pass on D (or the first pass after) close all UNLESS the mark is <= X
+#                (credit) / >= X (debit)  (ZC-01: close before the Nov 10 WASDE unless the spread is 0.75 or less)
 def _session_close(tk, day):
     try:
         import yfinance as yf
@@ -238,8 +241,11 @@ for p in pos:
     m = mk.get(p["id"], {}); mark = m.get("mark")
     if mark is None: continue
     credit = p.get("premium_kind") == "credit"; why = None
+    sm = be.get("stop_mark")
+    if sm is not None and ((mark >= sm) if credit else (mark <= sm)):
+        why = f"STOP - spread marks {mark:.2f} {'>=' if credit else '<='} {sm}"
     tp = be.get("tp_mark")
-    if tp is not None and ((mark <= tp) if credit else (mark >= tp)):
+    if why is None and tp is not None and ((mark <= tp) if credit else (mark >= tp)):
         why = f"TAKE PROFIT - spread marks {mark:.2f} {'<=' if credit else '>='} {tp}"
     if why is None and (be.get("und_close_above") is not None or be.get("und_close_below") is not None) and be.get("checked", "") < _last_sess \
             and _last_sess >= str(p.get("open_dt", ""))[:10]:
@@ -251,6 +257,11 @@ for p in pos:
     ts_ = be.get("time_stop")
     if why is None and ts_ and (_today > ts_ or (_today == ts_ and _at_close)):
         why = f"TIME STOP {ts_} close"
+    cts = be.get("cond_time_stop")
+    if why is None and cts and (_today > cts["date"] or (_today == cts["date"] and _at_close)):
+        keep = (mark <= cts["unless_mark_le"]) if credit else (mark >= cts["unless_mark_le"])
+        if not keep: why = f"EVENT TIME STOP {cts['date']} - spread {mark:.2f} not {'<=' if credit else '>='} {cts['unless_mark_le']}"
+        elif not a.dry: be["cond_time_stop"] = None                    # condition met: hold through, rule retired
     if why:
         book(p, qty(p), round(float(mark), 2), "cover" if credit else "sell", f"{why} ({be.get('src', 'brief')}) - closed all at the mark", "spread", "spread", int(p.get("mult") or 100))
 

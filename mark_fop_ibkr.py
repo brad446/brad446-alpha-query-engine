@@ -8,7 +8,8 @@ position that carries `fop_class` (IBKR trading class, e.g. "OZB") and is not `n
 
 Position fields used: ticker (futures root, e.g. ZB), fop_class, fop_exch (default CBOT), fut_month (YYYYMM, the underlying),
 structure (call_spread / put_spread / bull_put_spread / bear_call_spread / long_call / long_put / short_call / short_put),
-long_strike / short_strike or strike, expiry (YYYY-MM-DD), mult (1000 for ZB), contracts, entry_prem, premium_kind.
+long_strike / short_strike or strike, expiry (YYYY-MM-DD), mult = USD per quoted point (1000 for ZB; 50 for corn, quoted in cents),
+fop_mult = IBKR's contract multiplier when it differs from mult (corn: 5000 bu), contracts, entry_prem, premium_kind.
 IBKR client id 43.   python mark_fop_ibkr.py
 """
 import json, math, sys
@@ -48,7 +49,7 @@ def quote(ib, p):
     mids, nat, parts = 0.0, 0.0, []
     tick = []
     for k, r, sgn in legs_of(p):
-        c = ib.qualifyContracts(FuturesOption(p["ticker"], exp, float(k), r, exch, tradingClass=p["fop_class"], multiplier=str(p.get("mult", 1000))))
+        c = ib.qualifyContracts(FuturesOption(p["ticker"], exp, float(k), r, exch, tradingClass=p["fop_class"], multiplier=str(p.get("fop_mult", p.get("mult", 1000)))))
         if not c:
             print(f"  {p['id']}: {k}{r} {exp} not found on IBKR"); return None
         tick.append((k, r, sgn, ib.reqMktData(c[0], "", False, False)))
@@ -60,7 +61,8 @@ def quote(ib, p):
             print(f"  {p['id']}: {k}{r} has no two-sided quote (bid {t.bid} ask {t.ask}) - keep the existing mark"); return None
         m = (t.bid + t.ask) / 2
         mids += sgn * m; nat += sgn * (t.ask if sgn > 0 else t.bid)
-        parts.append(f"{'L' if sgn > 0 else 'S'} {k:g}{r.lower()} {m:.4f}")
+        held_long = (sgn > 0) != (p["structure"] in ("bull_put_spread", "bear_call_spread", "short_call", "short_put"))   # credit: the +1 leg is the SHORT one
+        parts.append(f"{'L' if held_long else 'S'} {k:g}{r.lower()} {m:.4f}")
     return dict(mark=round(mids, 4), natural=round(nat, 4), spot=round(spot, 5) if spot else None, detail=" / ".join(parts))
 
 
