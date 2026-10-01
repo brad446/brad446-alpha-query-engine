@@ -6484,7 +6484,7 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "days_on": 4,
-  "peak_pnl": 4830,
+  "peak_pnl": 4527,
   "l1_price": 407.22
  },
  {
@@ -6626,11 +6626,11 @@
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 11.6,
+   "last": 13.4,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-10-01 11:15",
-   "peak": 11.6
+   "last_ts": "2026-10-01 12:15",
+   "peak": 13.4
   },
   "days_on": 4
  },
@@ -6820,7 +6820,7 @@
   "horizon_d": 12,
   "horizon_src": "manual",
   "days_on": 2,
-  "peak_pnl": -168
+  "peak_pnl": 108
  },
  {
   "id": "d01_zb_nov20_103_105_cs",
@@ -6851,7 +6851,7 @@
   "note": "Brad 2026-10-01: MA-stretch long ZBZ2026 - trade the 103/105 call spread ~4 weeks forward, $15k total risk. No 4-week ZB option is listed (weeklies end Oct 16; monthlies Oct 23 / Nov 20): Brad chose Nov 20 (OZB, on ZBZ6). OVERRIDE CONFIRMED (08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window, 20-session hold) - ZB is stretched LOW today (98/95/97 pct) but after the 14 prior low-stretch episodes (2007-2023) ZB was up 36% vs 51% base, median -0.18% -> Kelly 0, Brier 0, Blend 0. Brad knowingly overrode at $15k risk (1.2% NAV, above the 0.75% options cap). Filled 17 @ 0.8438 pts mid (natural 0.8750; ZBZ6 102.59375) = $14,345 debit = max loss. Max value 2.00 pts = $34,000; breakeven ZBZ6 103.844. Marked off IBKR by mark_fop_ibkr.py. Exits: house option ladder; time = expiry.",
   "horizon_ext": 0,
   "days_on": 1,
-  "peak_pnl": 133
+  "peak_pnl": 265
  },
  {
   "id": "d01_es_dax_long",
@@ -6889,10 +6889,10 @@
    "tp": [],
    "sl": [],
    "peak": 2.3,
-   "last": 0.6,
+   "last": 2.0,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-01 11:15"
+   "last_ts": "2026-10-01 12:15"
   },
   "days_on": 1
  },
@@ -6947,15 +6947,17 @@
   "side": "Short",
   "status": "filled",
   "sym": "EWQ SHORT (2100 sh) - France, replaces the CAC 40 future (OVERRIDE)",
-  "shares": 2100,
+  "shares": 1680,
   "orig_qty": 2100,
   "contracts": null,
   "entry_prem": 42.27,
   "mult": 1,
-  "realized": 0,
+  "realized": 176,
   "open_dt": "2026-10-01",
   "ladder_exempt": false,
-  "tp_fired": [],
+  "tp_fired": [
+   0
+  ],
   "cl_fired": [],
   "horizon_d": 10,
   "horizon_src": "single",
@@ -6964,7 +6966,8 @@
   "note": "Brad 2026-10-01 09:29: replaces the CAC 40 futures short (d01_cac_short, 1 FCEV26 @ 7916.0 = $89,344 notional) with the EWQ ETF. Shorted 2100 sh @ 42.27 (09:33 1-min print) = $88,767 (same notional, whole 100s). OVERRIDE CONFIRMED (carried over from the CAC short): no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Exits: house stock ladder (20-30-30-20, L2 = stop the balance); horizon 10 sessions (single default).",
   "horizon_ext": 0,
   "days_on": 1,
-  "peak_pnl": 672
+  "peak_pnl": 945,
+  "l1_price": 41.85
  },
  {
   "id": "d01_xlu_bw_stk",
@@ -7056,10 +7059,10 @@
    "tp": [],
    "sl": [],
    "peak": 10.1,
-   "last": 7.4,
+   "last": 5.1,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-10-01 11:15"
+   "last_ts": "2026-10-01 12:15"
   },
   "days_on": 1
  },
@@ -7088,8 +7091,8 @@
   "ladder_exempt": true,
   "feed": "Event Studies",
   "fill_cost": 2188,
-  "horizon_d": 35,
-  "horizon_src": "expiry (flat Nov 19)",
+  "horizon_d": 37,
+  "horizon_src": "expiry",
   "brief_exits": {
    "tp_mark": 1.6,
    "stop_mark": 6.5,
@@ -7102,6 +7105,37 @@
    "time_stop": "2026-11-19",
    "src": "AQI-ES-2026-ZC-01 trade ticket"
   },
-  "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch."
+  "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch.",
+  "horizon_ext": 0,
+  "days_on": 1
+ },
+ {
+  "id": "d01_ibit_nov20_47_54_cs",
+  "ticker": "IBIT",
+  "structure": "call_spread",
+  "premium_kind": "debit",
+  "sym": "IBIT Nov20 47/54 call spread - BTC 82k/95k translation, RE-ENTRY (OVERRIDE)",
+  "short_strike": 54.0,
+  "long_strike": 47.0,
+  "strike": null,
+  "expiry": "2026-11-20",
+  "mult": 100,
+  "side": "Long",
+  "contracts": 34,
+  "entry_prem": 2.34,
+  "status": "filled",
+  "realized": 0,
+  "open_dt": "2026-10-01",
+  "dyn_target": 34,
+  "ladder_exempt": false,
+  "feed": "Event Studies",
+  "cl_fired": [],
+  "tp_fired": [],
+  "note": "RE-ENTRY (Brad 2026-10-01 12:06: 'buyback our IBIT call spread at 12:28 in the same structure as we exited'). Same structure as d30_ibit_nov20_47_54_cs (bought Sep 30 @ 2.68 natural, x34; sold today 10:30 @ 2.29 mid, -$1,326): Nov20 47/54 call spread x34, filled at the MID (as the exit was). OVERRIDE CONFIRMED (re-entry of Brad's Sep 30 override): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0. Same brief exits: IBIT daily CLOSE < 39.80 (BTC ~70k invalidation), time stop Nov 13 close; house option ladder. Debit cap 2.70 (Sep 30's).",
+  "brief_exits": {
+   "und_close_below": 39.8,
+   "time_stop": "2026-11-13",
+   "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit"
+  }
  }
 ]

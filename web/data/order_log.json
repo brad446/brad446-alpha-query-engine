@@ -21694,5 +21694,37 @@
   "usd": 2188,
   "realized": 0,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 11:45",
+  "date": "2026-10-01",
+  "id": "d01_ewq_short",
+  "sym": "EWQ SHORT (2100 sh) - France, replaces the CAC 40 future (OVERRIDE)",
+  "action": "trim",
+  "side": "Short",
+  "qty": 420,
+  "unit": "sh",
+  "px": 41.85,
+  "kind": "index",
+  "detail": "AUTO take-profit 20% · R1 @ 41.85 (static rung · session low print)",
+  "usd": 17577,
+  "realized": 176,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 12:28",
+  "date": "2026-10-01",
+  "id": "d01_ibit_nov20_47_54_cs",
+  "sym": "IBIT Nov20 47/54 call spread - BTC 82k/95k translation, RE-ENTRY (OVERRIDE)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 34,
+  "unit": "spread",
+  "px": 2.34,
+  "kind": "spread",
+  "detail": "TWAP 1/1 - bought 34 @ 2.34 dr (mid) -> 34/34",
+  "usd": 7956,
+  "realized": null,
+  "status": "filled"
  }
 ]
