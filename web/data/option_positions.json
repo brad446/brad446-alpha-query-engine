@@ -6056,7 +6056,7 @@
   "structure": "short_index",
   "asset_class": "future",
   "contracts": 0,
-  "shares": 10,
+  "shares": 0,
   "mult": 1000.0,
   "premium_kind": "credit",
   "entry_prem": 2.7978,
@@ -6603,14 +6603,14 @@
   "side": "Long",
   "structure": "long_equity",
   "asset_class": "future",
-  "contracts": 7,
-  "shares": 7,
+  "contracts": 0,
+  "shares": 0,
   "mult": 1000.0,
   "premium_kind": "debit",
   "entry_prem": 70.7363,
   "open_dt": "2026-09-28",
   "status": "filled",
-  "realized": 0,
+  "realized": 5741,
   "orig_qty": 7,
   "tp_fired": [],
   "cl_fired": [],
@@ -6620,19 +6620,20 @@
   "feed": "Macro Studies",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "note": "global_rates_study DE_10s30s_steep__lo65 (Brad 2026-09-28): DE 10s30s at a 65-session low (32bp; -17bp in 21 sessions, 3rd pct of 2y). Steeper side won 62.3% of 154 de-overlapped events vs 49.6% base over 21 sessions (edge +12.7 pts, median +3.0bp); since 2025 83% (n6) but that base is 68% (drift). House rates Kelly p* 0.606 (b=1) q 5.3% and Brier (edge +12.7) both above the cap -> risk 0.75% NAV = $9,375 max; 7 units = 7 FGBL / 4 FGBX (the largest size with whole Buxl contracts; ratio 0.5714 vs the study's 1/1.73) = DV01 $111.2/bp per unit (Bund 97.8 EUR x 1.1369, study approx) -> $7,784 at 10bp (0.62% NAV). Value = 1.1369 x (Bund - 0.5714 x Buxl) USD, long = steeper. fm_margin $5,560/unit is a CALIBRATION (Eurex margin not available on the read-only API): the futures margin ladder's -20% step = ~10bp adverse, -40% = ~20bp. 21-session horizon.",
+  "note": "global_rates_study DE_10s30s_steep__lo65 (Brad 2026-09-28): DE 10s30s at a 65-session low (32bp; -17bp in 21 sessions, 3rd pct of 2y). Steeper side won 62.3% of 154 de-overlapped events vs 49.6% base over 21 sessions (edge +12.7 pts, median +3.0bp); since 2025 83% (n6) but that base is 68% (drift). House rates Kelly p* 0.606 (b=1) q 5.3% and Brier (edge +12.7) both above the cap -> risk 0.75% NAV = $9,375 max; 7 units = 7 FGBL / 4 FGBX (the largest size with whole Buxl contracts; ratio 0.5714 vs the study's 1/1.73) = DV01 $111.2/bp per unit (Bund 97.8 EUR x 1.1369, study approx) -> $7,784 at 10bp (0.62% NAV). Value = 1.1369 x (Bund - 0.5714 x Buxl) USD, long = steeper. fm_margin $5,560/unit is a CALIBRATION (Eurex margin not available on the read-only API): the futures margin ladder's -20% step = ~10bp adverse, -40% = ~20bp. 21-session horizon. | EXIT 2026-10-01 15:45: sold 7 @ 71.5565 (IBKR GBLZ26-GBXZ26 15:45 ET 1-min close) -> +5,741; 0 left. take profit - 100% off at 15:45 (Brad)",
   "fm_ladder": {
    "base_qty": 7,
    "armed": "2026-09-28 11:30",
    "tp": [],
    "sl": [],
-   "last": 13.4,
+   "last": 14.3,
    "margin": 5560,
    "stop_R": null,
-   "last_ts": "2026-10-01 12:15",
-   "peak": 13.4
+   "last_ts": "2026-10-01 15:45",
+   "peak": 14.8
   },
-  "days_on": 4
+  "days_on": 4,
+  "closed": true
  },
  {
   "id": "gldslv_d29_gld",
@@ -6888,11 +6889,11 @@
    "armed": "2026-10-01 09:30",
    "tp": [],
    "sl": [],
-   "peak": 2.3,
-   "last": 2.0,
+   "peak": 5.9,
+   "last": 5.9,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-01 12:15"
+   "last_ts": "2026-10-01 16:00"
   },
   "days_on": 1
  },
@@ -7059,10 +7060,10 @@
    "tp": [],
    "sl": [],
    "peak": 10.1,
-   "last": 5.1,
+   "last": 8.1,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-10-01 12:15"
+   "last_ts": "2026-10-01 16:00"
   },
   "days_on": 1
  },
@@ -7103,7 +7104,8 @@
     "unless_mark_le": 0.75
    },
    "time_stop": "2026-11-19",
-   "src": "AQI-ES-2026-ZC-01 trade ticket"
+   "src": "AQI-ES-2026-ZC-01 trade ticket",
+   "checked": "2026-10-01"
   },
   "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch.",
   "horizon_ext": 0,
@@ -7135,7 +7137,12 @@
   "brief_exits": {
    "und_close_below": 39.8,
    "time_stop": "2026-11-13",
-   "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit"
-  }
+   "src": "AQI-ES-2026-BTC-01 invalidation (BTC ~70k = IBIT 39.80) + mid-Nov time exit",
+   "checked": "2026-10-01"
+  },
+  "horizon_d": 37,
+  "horizon_src": "expiry",
+  "horizon_ext": 0,
+  "days_on": 1
  }
 ]

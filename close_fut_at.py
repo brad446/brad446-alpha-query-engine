@@ -80,7 +80,9 @@ held = int(p.get("shares") or p.get("contracts") or 0); e = float(p["entry_prem"
 q = min(a.qty, held) if a.qty else held; left = held - q; full = left <= 0
 cname = p["contract"] + (f"-{p['contract2']}" if p.get("contract2") else "")
 rl = round(((e - px) if short else (px - e)) * q * mult)
-p["realized"] = round(float(p.get("realized", 0))) + rl; p[("contracts" if p.get("contracts") is not None else "shares")] = left
+p["realized"] = round(float(p.get("realized", 0))) + rl
+for _k in ("contracts", "shares"):                       # futures spreads carry BOTH fields - zero/trim both (2026-10-01: DE left shares 7)
+    if p.get(_k) is not None: p[_k] = left
 if full: p["closed"] = True
 else:
     import re as _re

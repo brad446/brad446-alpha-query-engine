@@ -21726,5 +21726,21 @@
   "usd": 7956,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-01 15:45",
+  "date": "2026-10-01",
+  "id": "d28_de_10s30s_steep",
+  "sym": "DE 10s30s STEEPENER: long 7 Euro-Bund Dec26 / short 4 Euro-Buxl Dec26 (DV01-neutral) - 7 units",
+  "action": "sell",
+  "side": "Long",
+  "qty": 7,
+  "unit": "ct",
+  "px": 71.5565,
+  "kind": "future",
+  "detail": "DESK close 100% @ 15:45 ET - sold 7 GBLZ26-GBXZ26 @ 71.5565 (IBKR 1-min close); 0 left; take profit - 100% off at 15:45 (Brad)",
+  "usd": 500895,
+  "realized": 5741,
+  "status": "filled"
  }
 ]
