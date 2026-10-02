@@ -5906,7 +5906,7 @@
   "horizon_src": "single",
   "horizon_ext": 0,
   "days_on": 9,
-  "peak_pnl": 3580,
+  "peak_pnl": 3729,
   "l1_price": 210.0
  },
  {
@@ -6471,26 +6471,28 @@
   "sym": "MPC long (Blend 7.5%) - Testing 15",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 191,
+  "shares": 0,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 391.5593,
   "open_dt": "2026-09-28",
   "status": "filled",
-  "realized": 752,
+  "realized": 3893,
   "orig_qty": 239,
   "tp_fired": [
    0
   ],
   "cl_fired": [],
   "ladder_exempt": false,
-  "note": "Testing 15 #1: MPC long ~21d, win 81% vs base 60% (n=319; Ensemble 25 + Daily Testing 86/60 n28; 4 buckets). Energy gate lifted by Brad 2026-09-28. Blend = Kelly 7.5% (f 0.71) + Brier 7.5% -> 7.5% NAV ($93,750). House 20/30/30/20 ladder + L1/L2 cuts; 21-session horizon.",
+  "note": "Testing 15 #1: MPC long ~21d, win 81% vs base 60% (n=319; Ensemble 25 + Daily Testing 86/60 n28; 4 buckets). Energy gate lifted by Brad 2026-09-28. Blend = Kelly 7.5% (f 0.71) + Brier 7.5% -> 7.5% NAV ($93,750). House 20/30/30/20 ladder + L1/L2 cuts; 21-session horizon. | EXIT 2026-10-02 10:28: sold 71 @ 409.34 (print) -> +1,262. fully liquidate MPC at 10:28 (Brad)",
   "feed": "Testing 15",
   "horizon_d": 21,
   "horizon_src": "manual",
   "days_on": 5,
   "peak_pnl": 5717,
-  "l1_price": 407.22
+  "l1_price": 407.22,
+  "r1_split": true,
+  "closed": true
  },
  {
   "id": "d28_hpe_t15",
@@ -6863,7 +6865,7 @@
   "note": "Brad 2026-10-01: MA-stretch long ZBZ2026 - trade the 103/105 call spread ~4 weeks forward, $15k total risk. No 4-week ZB option is listed (weeklies end Oct 16; monthlies Oct 23 / Nov 20): Brad chose Nov 20 (OZB, on ZBZ6). OVERRIDE CONFIRMED (08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window, 20-session hold) - ZB is stretched LOW today (98/95/97 pct) but after the 14 prior low-stretch episodes (2007-2023) ZB was up 36% vs 51% base, median -0.18% -> Kelly 0, Brier 0, Blend 0. Brad knowingly overrode at $15k risk (1.2% NAV, above the 0.75% options cap). Filled 17 @ 0.8438 pts mid (natural 0.8750; ZBZ6 102.59375) = $14,345 debit = max loss. Max value 2.00 pts = $34,000; breakeven ZBZ6 103.844. Marked off IBKR by mark_fop_ibkr.py. Exits: house option ladder; time = expiry.",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 2258
+  "peak_pnl": 2655
  },
  {
   "id": "d01_es_dax_long",
@@ -6901,10 +6903,10 @@
    "tp": [],
    "sl": [],
    "peak": 5.9,
-   "last": 3.9,
+   "last": 3.6,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-02 10:00"
+   "last_ts": "2026-10-02 10:30"
   },
   "days_on": 2
  },
@@ -7137,10 +7139,10 @@
   "expiry": "2026-11-20",
   "mult": 100,
   "side": "Long",
-  "contracts": 27,
+  "contracts": 0,
   "entry_prem": 2.34,
   "status": "filled",
-  "realized": 441,
+  "realized": 2007,
   "open_dt": "2026-10-01",
   "dyn_target": 34,
   "ladder_exempt": false,
@@ -7149,7 +7151,7 @@
   "tp_fired": [
    0
   ],
-  "note": "RE-ENTRY (Brad 2026-10-01 12:06: 'buyback our IBIT call spread at 12:28 in the same structure as we exited'). Same structure as d30_ibit_nov20_47_54_cs (bought Sep 30 @ 2.68 natural, x34; sold today 10:30 @ 2.29 mid, -$1,326): Nov20 47/54 call spread x34, filled at the MID (as the exit was). OVERRIDE CONFIRMED (re-entry of Brad's Sep 30 override): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0. Same brief exits: IBIT daily CLOSE < 39.80 (BTC ~70k invalidation), time stop Nov 13 close; house option ladder. Debit cap 2.70 (Sep 30's).",
+  "note": "RE-ENTRY (Brad 2026-10-01 12:06: 'buyback our IBIT call spread at 12:28 in the same structure as we exited'). Same structure as d30_ibit_nov20_47_54_cs (bought Sep 30 @ 2.68 natural, x34; sold today 10:30 @ 2.29 mid, -$1,326): Nov20 47/54 call spread x34, filled at the MID (as the exit was). OVERRIDE CONFIRMED (re-entry of Brad's Sep 30 override): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0. Same brief exits: IBIT daily CLOSE < 39.80 (BTC ~70k invalidation), time stop Nov 13 close; house option ladder. Debit cap 2.70 (Sep 30's). | R1 rule exit 2026-10-02 10:30.",
   "brief_exits": {
    "und_close_below": 39.8,
    "time_stop": "2026-11-13",
@@ -7160,8 +7162,9 @@
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 782,
-  "orig_qty": 34
+  "peak_pnl": 1728,
+  "orig_qty": 34,
+  "closed": true
  },
  {
   "id": "d02_mu_t15",
@@ -7184,7 +7187,7 @@
   "feed": "Testing 15",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "peak_pnl": 532,
+  "peak_pnl": 587,
   "days_on": 1
  },
  {
@@ -7213,6 +7216,111 @@
   "horizon_d": 21,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 1
+  "days_on": 1,
+  "peak_pnl": -139
+ },
+ {
+  "id": "iwfiwd_d02_iwf",
+  "ticker": "IWF",
+  "sym": "IWF long - IWF/IWD ratio (32% gross)",
+  "side": "Long",
+  "structure": "long_equity",
+  "shares": 521,
+  "contracts": null,
+  "mult": 1,
+  "premium_kind": "debit",
+  "entry_prem": 127.73999786376953,
+  "open_dt": "2026-10-02",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 521,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": true,
+  "pair_ladder": "IWF/IWD",
+  "horizon_d": 21,
+  "horizon_src": "manual",
+  "tranche_log": [
+   "1/3"
+  ],
+  "note": "Testing 15 (Ensemble 25): IWF/IWD long 72% vs 58% base, n43, median +1.02% over ~21 sessions (+4.5% / 10d +2.4 lead). OVERRIDE CONFIRMED (Brad 2026-10-02): house Kelly 0 (median too small for the odds), Brier 4.0% -> Blend 0; Brad's size $200k per side (16% NAV/leg, 32% gross) in 3 tranches. House ratio-pair ladder (tripwires); 21-session horizon. | T1/3 2026-10-02 10:38: bought 521 @ 127.74 (print) -> 521 sh, avg 127.74"
+ },
+ {
+  "id": "iwfiwd_d02_iwd",
+  "ticker": "IWD",
+  "sym": "IWD short - IWF/IWD ratio (32% gross)",
+  "side": "Short",
+  "structure": "short_index",
+  "shares": 266,
+  "contracts": null,
+  "mult": 1,
+  "premium_kind": "credit",
+  "entry_prem": 249.8065948486328,
+  "open_dt": "2026-10-02",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 266,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": true,
+  "pair_ladder": "IWF/IWD",
+  "horizon_d": 21,
+  "horizon_src": "manual",
+  "tranche_log": [
+   "1/3"
+  ],
+  "note": "Testing 15 (Ensemble 25): IWF/IWD long 72% vs 58% base, n43, median +1.02% over ~21 sessions (+4.5% / 10d +2.4 lead). OVERRIDE CONFIRMED (Brad 2026-10-02): house Kelly 0 (median too small for the odds), Brier 4.0% -> Blend 0; Brad's size $200k per side (16% NAV/leg, 32% gross) in 3 tranches. House ratio-pair ladder (tripwires); 21-session horizon. | T1/3 2026-10-02 10:38: shorted 266 @ 249.81 (print) -> 266 sh, avg 249.81"
+ },
+ {
+  "id": "spyrsp_d02_spy",
+  "ticker": "SPY",
+  "sym": "SPY long - SPY/RSP ratio (48% gross)",
+  "side": "Long",
+  "structure": "long_equity",
+  "shares": 129,
+  "contracts": null,
+  "mult": 1,
+  "premium_kind": "debit",
+  "entry_prem": 772.1661987304688,
+  "open_dt": "2026-10-02",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 129,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": true,
+  "pair_ladder": "SPY/RSP",
+  "horizon_d": 21,
+  "horizon_src": "manual",
+  "tranche_log": [
+   "1/3"
+  ],
+  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: bought 129 @ 772.17 (print) -> 129 sh, avg 772.17"
+ },
+ {
+  "id": "spyrsp_d02_rsp",
+  "ticker": "RSP",
+  "sym": "RSP short - SPY/RSP ratio (48% gross)",
+  "side": "Short",
+  "structure": "short_index",
+  "shares": 475,
+  "contracts": null,
+  "mult": 1,
+  "premium_kind": "credit",
+  "entry_prem": 210.41000366210938,
+  "open_dt": "2026-10-02",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 475,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": true,
+  "pair_ladder": "SPY/RSP",
+  "horizon_d": 21,
+  "horizon_src": "manual",
+  "tranche_log": [
+   "1/3"
+  ],
+  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: shorted 475 @ 210.41 (print) -> 475 sh, avg 210.41"
  }
 ]
