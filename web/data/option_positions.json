@@ -7047,7 +7047,7 @@
   "structure": "short_index",
   "asset_class": "future",
   "contracts": 0,
-  "shares": 10,
+  "shares": 0,
   "mult": 1000.0,
   "premium_kind": "credit",
   "entry_prem": 2.4458,

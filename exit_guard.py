@@ -41,6 +41,9 @@ def book(p, n, px, action, detail, kind, unit, mult=1):
     line = f"{p['id']}: {action} {n}{unit} @ {px} = {rl:+,} -> {left} left | {detail}"; fired.append(line); print(("DRY " if a.dry else "") + line)
     if a.dry: return rl
     p.setdefault("orig_qty", qty(p)); p["realized"] = round(float(p.get("realized", 0))) + rl; p[qkey(p)] = left
+    if p.get("asset_class") == "future":                 # futures spreads carry BOTH contracts and shares - keep them in step (2026-10-02)
+        for _k in ("contracts", "shares"):
+            if p.get(_k) is not None: p[_k] = left
     append_order(ts=TS, id=p["id"], sym=p["sym"], action=action, side=p.get("side", "Long"), qty=n, unit=unit, px=px, kind=kind,
                  detail=detail, usd=round(px * n * mult), realized=rl, status="filled")
     m = mk.setdefault(p["id"], {}); m["contracts"] = left
