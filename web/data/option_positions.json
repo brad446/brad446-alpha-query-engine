@@ -5809,22 +5809,25 @@
   "expiry": "2026-10-23",
   "mult": 100,
   "side": "Short",
-  "contracts": 5,
+  "contracts": 0,
   "entry_prem": 16.86,
   "status": "filled",
-  "realized": 0,
+  "realized": -1585,
   "open_dt": "2026-09-24",
   "dyn_target": 5,
   "ladder_exempt": false,
   "feed": "Best Trades",
   "cl_fired": [],
   "tp_fired": [],
-  "note": "Day plan 2026-09-24 - Best Trades 2026-09-24 09:48: Weekly Ideas edge +15, POP 81.3%, EV +25.1% of risk, g 7.74",
+  "note": "Day plan 2026-09-24 - Best Trades 2026-09-24 09:48: Weekly Ideas edge +15, POP 81.3%, EV +25.1% of risk, g 7.74 | DESK close 100% 2026-10-02 10:00: bought back 5 @ 20.03 = -1,585; DESK ERROR (Brad 2026-10-02): should have exited with MU on Sep 30 ahead of sector earnings - too correlated to hold; loss booked at the 10:00 mark (-1,585)",
   "horizon_d": 22,
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 9,
-  "peak_pnl": 1305
+  "peak_pnl": 1305,
+  "closed": true,
+  "exit_px": 20.03,
+  "exit_dt": "2026-10-02 10:00"
  },
  {
   "id": "d24_vz_t15",
@@ -6898,10 +6901,10 @@
    "tp": [],
    "sl": [],
    "peak": 5.9,
-   "last": 5.0,
+   "last": 3.9,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-02 09:45"
+   "last_ts": "2026-10-02 10:00"
   },
   "days_on": 2
  },
@@ -7134,16 +7137,18 @@
   "expiry": "2026-11-20",
   "mult": 100,
   "side": "Long",
-  "contracts": 34,
+  "contracts": 27,
   "entry_prem": 2.34,
   "status": "filled",
-  "realized": 0,
+  "realized": 441,
   "open_dt": "2026-10-01",
   "dyn_target": 34,
   "ladder_exempt": false,
   "feed": "Event Studies",
   "cl_fired": [],
-  "tp_fired": [],
+  "tp_fired": [
+   0
+  ],
   "note": "RE-ENTRY (Brad 2026-10-01 12:06: 'buyback our IBIT call spread at 12:28 in the same structure as we exited'). Same structure as d30_ibit_nov20_47_54_cs (bought Sep 30 @ 2.68 natural, x34; sold today 10:30 @ 2.29 mid, -$1,326): Nov20 47/54 call spread x34, filled at the MID (as the exit was). OVERRIDE CONFIRMED (re-entry of Brad's Sep 30 override): on the study on file (AQI-ES-2026-BTC-01, n=4, +42d median -0.1%, 2/4 up) Kelly and Brier size it 0 -> Blend 0. Same brief exits: IBIT daily CLOSE < 39.80 (BTC ~70k invalidation), time stop Nov 13 close; house option ladder. Debit cap 2.70 (Sep 30's).",
   "brief_exits": {
    "und_close_below": 39.8,
@@ -7155,7 +7160,8 @@
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 2,
-  "peak_pnl": 782
+  "peak_pnl": 782,
+  "orig_qty": 34
  },
  {
   "id": "d02_mu_t15",
@@ -7203,6 +7209,10 @@
   "feed": "Testing 15",
   "cl_fired": [],
   "tp_fired": [],
-  "note": "MU option leg alongside the 85-share stock (Brad 2026-10-02: 'Stock + call spread'). Trade-type engine (best_trades 2026-10-01 19:39, Testing 15 MU idea, 80/63 n305, median excess +11.9% over 21 sessions): Long 1095c g 34.6 > THIS bull call spread 1095/1270 (16% wide) g 28.5, pop 69%, EV +105% of risk > stock g 12.7. Brad's wide-call-spread preference for higher-vol names. Sized to the house options cap 0.75% NAV = $9,375 risk at the live mid (cap 60.00 vs a stale/wide quote). Same idea as d02_mu_t15 - the two MU legs are one view (stock 7.5% NAV + this spread). Exits: house option ladder; expiry Oct 30."
+  "note": "MU option leg alongside the 85-share stock (Brad 2026-10-02: 'Stock + call spread'). Trade-type engine (best_trades 2026-10-01 19:39, Testing 15 MU idea, 80/63 n305, median excess +11.9% over 21 sessions): Long 1095c g 34.6 > THIS bull call spread 1095/1270 (16% wide) g 28.5, pop 69%, EV +105% of risk > stock g 12.7. Brad's wide-call-spread preference for higher-vol names. Sized to the house options cap 0.75% NAV = $9,375 risk at the live mid (cap 60.00 vs a stale/wide quote). Same idea as d02_mu_t15 - the two MU legs are one view (stock 7.5% NAV + this spread). Exits: house option ladder; expiry Oct 30.",
+  "horizon_d": 21,
+  "horizon_src": "expiry",
+  "horizon_ext": 0,
+  "days_on": 1
  }
 ]

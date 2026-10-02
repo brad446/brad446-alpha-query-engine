@@ -21886,5 +21886,37 @@
   "usd": 4891,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-02 10:00",
+  "date": "2026-10-02",
+  "id": "d01_ibit_nov20_47_54_cs",
+  "sym": "IBIT Nov20 47/54 call spread - BTC 82k/95k translation, RE-ENTRY (OVERRIDE)",
+  "action": "trim",
+  "side": "Long",
+  "qty": 7,
+  "unit": "ct",
+  "px": 2.97,
+  "kind": "spread",
+  "detail": "d01_ibit_nov20_47_54_cs debit spread 27% captured >= TP1 (25%): take 20% @ mkt",
+  "usd": 2079,
+  "realized": 441,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-02 10:00",
+  "date": "2026-10-02",
+  "id": "d24_wdc_bull_put_spread",
+  "sym": "WDC 2026-10-23 420/455 bull put spread - Best Trades",
+  "action": "cut",
+  "side": "Short",
+  "qty": 5,
+  "unit": "ct",
+  "px": 20.03,
+  "kind": "options",
+  "detail": "DESK close 100% 10:00 - bought back 5 @ 20.03 (closing mark 10:00; spot 418.04); DESK ERROR (Brad 2026-10-02): should have exited with MU on Sep 30 ahead of sector earnings - too correlated to hold; loss booked at the 10:00 mark (-1,585)",
+  "usd": 10015,
+  "realized": -1585,
+  "status": "filled"
  }
 ]
