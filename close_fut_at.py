@@ -70,7 +70,8 @@ if px is None:
     log(f"{a.id}: NO {a.time} print after {a.max_wait // 60} min - NOT closed. Close it manually."); sys.exit(1)
 
 for _ in range(40):                                     # never write while a mark pass runs (it would overwrite us, or we it)
-    _busy = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='powershell.exe'\" | Where-Object { $_.CommandLine -match 'pnl15|hourly_update' } | Measure-Object | Select-Object -ExpandProperty Count"], capture_output=True, text=True).stdout.strip()
+    # match the SCRIPT FILE names with a literal '.ps1' ([.]), so this probe's own command line (which contains the pattern) never matches itself
+    _busy = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='powershell.exe'\" | Where-Object { $_.CommandLine -match 'pnl15[.]ps1|hourly_update[.]ps1' -and $_.CommandLine -notmatch 'Get-CimInstance' } | Measure-Object | Select-Object -ExpandProperty Count"], capture_output=True, text=True).stdout.strip()
     if _busy in ("0", ""): break
     log(f"{a.id}: mark pass running - waiting to write"); time.sleep(15)
 pos = json.loads(pp.read_text(encoding="utf-8")); mk = json.loads(mp.read_text(encoding="utf-8"))   # re-read: a pass may have written meanwhile
