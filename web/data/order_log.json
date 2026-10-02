@@ -22158,5 +22158,21 @@
   "usd": 99812,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-02 16:00",
+  "date": "2026-10-02",
+  "id": "d02_mu_t15",
+  "sym": "MU long (Blend 7.5%) - Testing 15",
+  "action": "sell",
+  "side": "Long",
+  "qty": 86,
+  "unit": "sh",
+  "px": 1074.89,
+  "kind": "equity",
+  "detail": "DESK close 100% @ official close 1074.89 (16:00) - sold 86 sh; Brad's instruction (booked after the bell at today's close)",
+  "usd": 92441,
+  "realized": -1167,
+  "status": "filled"
  }
 ]
