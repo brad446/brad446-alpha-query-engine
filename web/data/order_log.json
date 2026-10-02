@@ -22174,5 +22174,21 @@
   "usd": 92441,
   "realized": -1167,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-02 16:00",
+  "date": "2026-10-02",
+  "id": "d01_zb_nov20_103_105_cs",
+  "sym": "ZB Nov20 103/105 call spread (OZB on ZBZ6) - MA stretch (OVERRIDE, $15k risk)",
+  "action": "sell",
+  "side": "Long",
+  "qty": 17,
+  "unit": "ct",
+  "px": 0.875,
+  "kind": "options",
+  "detail": "DESK close 100% @ close 0.875 (IBKR leg mids 103c/105c, 15:00-16:59) - sold 17; Brad's instruction (booked after the close)",
+  "usd": 14875,
+  "realized": 530,
+  "status": "filled"
  }
 ]
