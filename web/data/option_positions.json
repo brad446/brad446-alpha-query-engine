@@ -6903,10 +6903,10 @@
    "tp": [],
    "sl": [],
    "peak": 5.9,
-   "last": 3.6,
+   "last": 3.0,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-02 10:30"
+   "last_ts": "2026-10-02 13:31"
   },
   "days_on": 2
  },
@@ -7225,15 +7225,15 @@
   "sym": "IWF long - IWF/IWD ratio (32% gross)",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 521,
+  "shares": 1568,
   "contracts": null,
   "mult": 1,
   "premium_kind": "debit",
-  "entry_prem": 127.73999786376953,
+  "entry_prem": 127.371,
   "open_dt": "2026-10-02",
   "status": "filled",
   "realized": 0,
-  "orig_qty": 521,
+  "orig_qty": 1568,
   "tp_fired": [],
   "cl_fired": [],
   "ladder_exempt": true,
@@ -7241,9 +7241,12 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "tranche_log": [
-   "1/3"
+   "1/3",
+   "2/3",
+   "3/3"
   ],
-  "note": "Testing 15 (Ensemble 25): IWF/IWD long 72% vs 58% base, n43, median +1.02% over ~21 sessions (+4.5% / 10d +2.4 lead). OVERRIDE CONFIRMED (Brad 2026-10-02): house Kelly 0 (median too small for the odds), Brier 4.0% -> Blend 0; Brad's size $200k per side (16% NAV/leg, 32% gross) in 3 tranches. House ratio-pair ladder (tripwires); 21-session horizon. | T1/3 2026-10-02 10:38: bought 521 @ 127.74 (print) -> 521 sh, avg 127.74"
+  "note": "Testing 15 (Ensemble 25): IWF/IWD long 72% vs 58% base, n43, median +1.02% over ~21 sessions (+4.5% / 10d +2.4 lead). OVERRIDE CONFIRMED (Brad 2026-10-02): house Kelly 0 (median too small for the odds), Brier 4.0% -> Blend 0; Brad's size $200k per side (16% NAV/leg, 32% gross) in 3 tranches. House ratio-pair ladder (tripwires); 21-session horizon. | T1/3 2026-10-02 10:38: bought 521 @ 127.74 (print) -> 521 sh, avg 127.74 | T2/3 2026-10-02 11:38: bought 524 @ 127.11 (print) -> 1045 sh, avg 127.42 | T3/3 2026-10-02 12:38: bought 523 @ 127.27 (print) -> 1568 sh, avg 127.37",
+  "days_on": 1
  },
  {
   "id": "iwfiwd_d02_iwd",
@@ -7251,15 +7254,15 @@
   "sym": "IWD short - IWF/IWD ratio (32% gross)",
   "side": "Short",
   "structure": "short_index",
-  "shares": 266,
+  "shares": 800,
   "contracts": null,
   "mult": 1,
   "premium_kind": "credit",
-  "entry_prem": 249.8065948486328,
+  "entry_prem": 249.4067,
   "open_dt": "2026-10-02",
   "status": "filled",
   "realized": 0,
-  "orig_qty": 266,
+  "orig_qty": 800,
   "tp_fired": [],
   "cl_fired": [],
   "ladder_exempt": true,
@@ -7267,9 +7270,12 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "tranche_log": [
-   "1/3"
+   "1/3",
+   "2/3",
+   "3/3"
   ],
-  "note": "Testing 15 (Ensemble 25): IWF/IWD long 72% vs 58% base, n43, median +1.02% over ~21 sessions (+4.5% / 10d +2.4 lead). OVERRIDE CONFIRMED (Brad 2026-10-02): house Kelly 0 (median too small for the odds), Brier 4.0% -> Blend 0; Brad's size $200k per side (16% NAV/leg, 32% gross) in 3 tranches. House ratio-pair ladder (tripwires); 21-session horizon. | T1/3 2026-10-02 10:38: shorted 266 @ 249.81 (print) -> 266 sh, avg 249.81"
+  "note": "Testing 15 (Ensemble 25): IWF/IWD long 72% vs 58% base, n43, median +1.02% over ~21 sessions (+4.5% / 10d +2.4 lead). OVERRIDE CONFIRMED (Brad 2026-10-02): house Kelly 0 (median too small for the odds), Brier 4.0% -> Blend 0; Brad's size $200k per side (16% NAV/leg, 32% gross) in 3 tranches. House ratio-pair ladder (tripwires); 21-session horizon. | T1/3 2026-10-02 10:38: shorted 266 @ 249.81 (print) -> 266 sh, avg 249.81 | T2/3 2026-10-02 11:38: shorted 267 @ 249.29 (print) -> 533 sh, avg 249.55 | T3/3 2026-10-02 12:38: shorted 267 @ 249.13 (print) -> 800 sh, avg 249.41",
+  "days_on": 1
  },
  {
   "id": "spyrsp_d02_spy",
@@ -7277,15 +7283,15 @@
   "sym": "SPY long - SPY/RSP ratio (48% gross)",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 129,
+  "shares": 387,
   "contracts": null,
   "mult": 1,
   "premium_kind": "debit",
-  "entry_prem": 772.1661987304688,
+  "entry_prem": 770.4054,
   "open_dt": "2026-10-02",
   "status": "filled",
   "realized": 0,
-  "orig_qty": 129,
+  "orig_qty": 387,
   "tp_fired": [],
   "cl_fired": [],
   "ladder_exempt": true,
@@ -7293,9 +7299,12 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "tranche_log": [
-   "1/3"
+   "1/3",
+   "2/3",
+   "3/3"
   ],
-  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: bought 129 @ 772.17 (print) -> 129 sh, avg 772.17"
+  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: bought 129 @ 772.17 (print) -> 129 sh, avg 772.17 | T2/3 2026-10-02 11:38: bought 129 @ 769.37 (print) -> 258 sh, avg 770.77 | T3/3 2026-10-02 12:38: bought 129 @ 769.68 (print) -> 387 sh, avg 770.41",
+  "days_on": 1
  },
  {
   "id": "spyrsp_d02_rsp",
@@ -7303,15 +7312,15 @@
   "sym": "RSP short - SPY/RSP ratio (48% gross)",
   "side": "Short",
   "structure": "short_index",
-  "shares": 475,
+  "shares": 1427,
   "contracts": null,
   "mult": 1,
   "premium_kind": "credit",
-  "entry_prem": 210.41000366210938,
+  "entry_prem": 209.9795,
   "open_dt": "2026-10-02",
   "status": "filled",
   "realized": 0,
-  "orig_qty": 475,
+  "orig_qty": 1427,
   "tp_fired": [],
   "cl_fired": [],
   "ladder_exempt": true,
@@ -7319,8 +7328,11 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "tranche_log": [
-   "1/3"
+   "1/3",
+   "2/3",
+   "3/3"
   ],
-  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: shorted 475 @ 210.41 (print) -> 475 sh, avg 210.41"
+  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: shorted 475 @ 210.41 (print) -> 475 sh, avg 210.41 | T2/3 2026-10-02 11:38: shorted 476 @ 209.84 (print) -> 951 sh, avg 210.12 | T3/3 2026-10-02 12:38: shorted 476 @ 209.69 (print) -> 1427 sh, avg 209.98",
+  "days_on": 1
  }
 ]
