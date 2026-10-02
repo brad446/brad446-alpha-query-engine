@@ -245,7 +245,7 @@ _PAIRS = [("XLE/TAN", "tan_long_xt", "xle_short_xt"), ("SPY/XLI", "xli_long_sx",
           ("SPY/XLE", "sxe_t15_spy", "sxe_t15_xle"), ("MSTR/IBIT", "mi_t15_mstr", "mi_t15_ibit"), ("XLK/XLP", "kp_t15_xlk", "kp_t15_xlp"),
           ("SPHB/SPLV", "sphb_splv_sphb", "sphb_splv_splv"),
           ("XLY/XLP", "xlyxlp_d28_xly", "xlyxlp_d28_xlp"), ("GLD/GDXJ", "gldgdxj_d28_gld", "gldgdxj_d28_gdxj"), ("TLT/SPY", "tltspy_d28_tlt", "tltspy_d28_spy"),
-          ("GLD/SLV", "gldslv_d29_gld", "gldslv_d29_slv")]   # Brad 2026-09-29 override, $200k/leg   # Weekly Spreads override (Brad 2026-09-28)   # Testing-15 deploys (deploy_at.py)
+          ("GLD/SLV", "gldslv_d29_gld", "gldslv_d29_slv"), ("IWF/IWD", "iwfiwd_d02_iwf", "iwfiwd_d02_iwd"), ("SPY/RSP", "spyrsp_d02_spy", "spyrsp_d02_rsp")]   # Brad 2026-09-29 override, $200k/leg   # Weekly Spreads override (Brad 2026-09-28)   # Testing-15 deploys (deploy_at.py)
 _TP, _CL, _FR = [4, 8, 12, 16], [-3, -6, -9, -12], [20, 30, 30, 20]
 # PER-PAIR LEVELS (Brad 2026-09-29, GLD/SLV: "the pair does not move like a regular trade... a $200k weight would at best create a
 #   $20k profit or -5k loss"): tp/cl in ratio %, fr = 20/30/30/20 tranche %, stop_idx = the cut index that flattens the balance.
