@@ -1,0 +1,255 @@
+{
+ "order": {
+  "sleeve": "securities",
+  "symbol": "MPC",
+  "instrument": "stock",
+  "side": "sell",
+  "desired": 341,
+  "fills": [
+   [
+    341,
+    407.22
+   ]
+  ],
+  "date": "2026-10-02"
+ },
+ "filled": 341,
+ "avg_price": 407.22,
+ "state_before": {
+  "securities": {
+   "ptr": 4
+  },
+  "futures": {
+   "RB": {
+    "small": null,
+    "rot": null
+   },
+   "FCE": {
+    "small": null,
+    "rot": null
+   }
+  }
+ },
+ "procedure": "securities block (s6)",
+ "accounts": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "w": 1250000.0,
+   "prop": true,
+   "special": false
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "w": 250000.0,
+   "prop": false,
+   "special": false
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "w": 500000.0,
+   "prop": false,
+   "special": false
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "w": 1000000.0,
+   "prop": false,
+   "special": false
+  },
+  {
+   "seq": 5,
+   "id": "TEST-C005",
+   "w": 250000.0,
+   "prop": false,
+   "special": false
+  },
+  {
+   "seq": 6,
+   "id": "TEST-P006",
+   "w": 300000.0,
+   "prop": true,
+   "special": false
+  }
+ ],
+ "rows": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "prop": true,
+   "weight": 1250000.0,
+   "target": 120.070423,
+   "appropriate": 120,
+   "alloc": 120,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 407.22
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "prop": false,
+   "weight": 250000.0,
+   "target": 24.014085,
+   "appropriate": 24,
+   "alloc": 24,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 407.22
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "prop": false,
+   "weight": 500000.0,
+   "target": 48.028169,
+   "appropriate": 48,
+   "alloc": 48,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 407.22
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "prop": false,
+   "weight": 1000000.0,
+   "target": 96.056338,
+   "appropriate": 97,
+   "alloc": 97,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 407.22
+  },
+  {
+   "seq": 5,
+   "id": "TEST-C005",
+   "prop": false,
+   "weight": 250000.0,
+   "target": 24.014085,
+   "appropriate": 24,
+   "alloc": 24,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 407.22
+  },
+  {
+   "seq": 6,
+   "id": "TEST-P006",
+   "prop": true,
+   "weight": 300000.0,
+   "target": 28.816901,
+   "appropriate": 28,
+   "alloc": 28,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 407.22
+  }
+ ],
+ "steps": [
+  {
+   "procedure": "full block, pro rata by NLV",
+   "residual_from": 4,
+   "next_start": 5
+  }
+ ],
+ "state_after": {
+  "securities": {
+   "ptr": 5
+  },
+  "futures": {
+   "RB": {
+    "small": null,
+    "rot": null
+   },
+   "FCE": {
+    "small": null,
+    "rot": null
+   }
+  }
+ },
+ "record_id": "AL-20261002-0027",
+ "booked_at": "2026-10-02 13:44:47",
+ "mode": "TEST",
+ "policy_status": "DRAFT - interpretations in allocation/README.md 'Open questions' need CCO sign-off before go-live",
+ "source": {
+  "desk_ts": "2026-10-02 10:15",
+  "desk_id": "d28_mpc_t15",
+  "desk_action": "trim",
+  "desk_qty": 120.0,
+  "desk_px": 407.22,
+  "desk_kind": "equity"
+ },
+ "register": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "name": "AlphaQuery Intelligence (proprietary - the AQI desk book)",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-06-29",
+   "trading_level": 1250000,
+   "nlv": 1250000,
+   "flows": []
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "name": "Test client A (minimum size)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "name": "Test client B",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 500000,
+   "nlv": 500000,
+   "flows": []
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "name": "Test client C",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 1000000,
+   "nlv": 1000000,
+   "flows": []
+  },
+  {
+   "seq": 5,
+   "id": "TEST-C005",
+   "name": "Test client D (like-sized to A)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 6,
+   "id": "TEST-P006",
+   "name": "Test principal account",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 300000,
+   "nlv": 300000,
+   "flows": []
+  }
+ ],
+ "schedule_entry": null
+}

@@ -1,0 +1,441 @@
+{
+ "month": "2026-10",
+ "records": 41,
+ "issues": {},
+ "fairness": {
+  "AQI-PROP": {
+   "FCE": {
+    "allocated": 20,
+    "pro_rata": 20.0
+   },
+   "EWQ": {
+    "allocated": 4200,
+    "pro_rata": 4199.9296
+   },
+   "XLU": {
+    "allocated": 2300,
+    "pro_rata": 2300.0
+   },
+   "XLU short_call 2026-10-30 41.0/41.0": {
+    "allocated": 23,
+    "pro_rata": 22.9167
+   },
+   "MPC": {
+    "allocated": 238,
+    "pro_rata": 239.1139
+   },
+   "GLD": {
+    "allocated": 559,
+    "pro_rata": 559.7476
+   },
+   "GDXJ": {
+    "allocated": 129,
+    "pro_rata": 129.1667
+   },
+   "IBIT call_spread 2026-11-20 47.0/54.0": {
+    "allocated": 105,
+    "pro_rata": 102.4884
+   },
+   "SPY put_spread 2026-10-30 755.0/725.0": {
+    "allocated": 20,
+    "pro_rata": 20.0
+   },
+   "LQD bull_put_spread 2026-11-20 99.0/101.0": {
+    "allocated": 57,
+    "pro_rata": 57.9167
+   },
+   "VYM": {
+    "allocated": 598,
+    "pro_rata": 597.0833
+   },
+   "AXP": {
+    "allocated": 307,
+    "pro_rata": 307.0833
+   },
+   "MU": {
+    "allocated": 85,
+    "pro_rata": 85.9155
+   },
+   "SLV": {
+    "allocated": 3625,
+    "pro_rata": 3625.0
+   },
+   "MU call_spread 2026-10-30 1095.0/1270.0": {
+    "allocated": 2,
+    "pro_rata": 1.0563
+   },
+   "WDC bull_put_spread 2026-10-23 420.0/455.0": {
+    "allocated": 5,
+    "pro_rata": 4.9296
+   },
+   "IWF": {
+    "allocated": 1567,
+    "pro_rata": 1567.9578
+   },
+   "IWD": {
+    "allocated": 800,
+    "pro_rata": 799.6479
+   },
+   "SPY": {
+    "allocated": 384,
+    "pro_rata": 386.6196
+   },
+   "RSP": {
+    "allocated": 1429,
+    "pro_rata": 1427.1126
+   }
+  },
+  "TEST-C002": {
+   "FCE": {
+    "allocated": 4,
+    "pro_rata": 4.0
+   },
+   "EWQ": {
+    "allocated": 840,
+    "pro_rata": 839.9859
+   },
+   "XLU": {
+    "allocated": 460,
+    "pro_rata": 460.0
+   },
+   "XLU short_call 2026-10-30 41.0/41.0": {
+    "allocated": 5,
+    "pro_rata": 4.5833
+   },
+   "MPC": {
+    "allocated": 47,
+    "pro_rata": 47.8228
+   },
+   "GLD": {
+    "allocated": 112,
+    "pro_rata": 111.9494
+   },
+   "GDXJ": {
+    "allocated": 25,
+    "pro_rata": 25.8333
+   },
+   "IBIT call_spread 2026-11-20 47.0/54.0": {
+    "allocated": 22,
+    "pro_rata": 20.4976
+   },
+   "SPY put_spread 2026-10-30 755.0/725.0": {
+    "allocated": 4,
+    "pro_rata": 4.0
+   },
+   "LQD bull_put_spread 2026-11-20 99.0/101.0": {
+    "allocated": 11,
+    "pro_rata": 11.5833
+   },
+   "VYM": {
+    "allocated": 120,
+    "pro_rata": 119.4167
+   },
+   "AXP": {
+    "allocated": 61,
+    "pro_rata": 61.4167
+   },
+   "MU": {
+    "allocated": 17,
+    "pro_rata": 17.1831
+   },
+   "SLV": {
+    "allocated": 725,
+    "pro_rata": 725.0
+   },
+   "MU call_spread 2026-10-30 1095.0/1270.0": {
+    "allocated": 0,
+    "pro_rata": 0.2113
+   },
+   "WDC bull_put_spread 2026-10-23 420.0/455.0": {
+    "allocated": 1,
+    "pro_rata": 0.9859
+   },
+   "IWF": {
+    "allocated": 314,
+    "pro_rata": 313.5916
+   },
+   "IWD": {
+    "allocated": 160,
+    "pro_rata": 159.9296
+   },
+   "SPY": {
+    "allocated": 77,
+    "pro_rata": 77.3238
+   },
+   "RSP": {
+    "allocated": 285,
+    "pro_rata": 285.4226
+   }
+  },
+  "TEST-C003": {
+   "FCE": {
+    "allocated": 8,
+    "pro_rata": 8.0
+   },
+   "EWQ": {
+    "allocated": 1680,
+    "pro_rata": 1679.9718
+   },
+   "XLU": {
+    "allocated": 920,
+    "pro_rata": 920.0
+   },
+   "XLU short_call 2026-10-30 41.0/41.0": {
+    "allocated": 9,
+    "pro_rata": 9.1667
+   },
+   "MPC": {
+    "allocated": 96,
+    "pro_rata": 95.6456
+   },
+   "GLD": {
+    "allocated": 224,
+    "pro_rata": 223.8991
+   },
+   "GDXJ": {
+    "allocated": 52,
+    "pro_rata": 51.6667
+   },
+   "IBIT call_spread 2026-11-20 47.0/54.0": {
+    "allocated": 40,
+    "pro_rata": 40.9954
+   },
+   "SPY put_spread 2026-10-30 755.0/725.0": {
+    "allocated": 8,
+    "pro_rata": 8.0
+   },
+   "LQD bull_put_spread 2026-11-20 99.0/101.0": {
+    "allocated": 24,
+    "pro_rata": 23.1667
+   },
+   "VYM": {
+    "allocated": 238,
+    "pro_rata": 238.8333
+   },
+   "AXP": {
+    "allocated": 123,
+    "pro_rata": 122.8333
+   },
+   "MU": {
+    "allocated": 35,
+    "pro_rata": 34.3662
+   },
+   "SLV": {
+    "allocated": 1450,
+    "pro_rata": 1450.0
+   },
+   "MU call_spread 2026-10-30 1095.0/1270.0": {
+    "allocated": 0,
+    "pro_rata": 0.4225
+   },
+   "WDC bull_put_spread 2026-10-23 420.0/455.0": {
+    "allocated": 2,
+    "pro_rata": 1.9718
+   },
+   "IWF": {
+    "allocated": 628,
+    "pro_rata": 627.1831
+   },
+   "IWD": {
+    "allocated": 318,
+    "pro_rata": 319.8592
+   },
+   "SPY": {
+    "allocated": 156,
+    "pro_rata": 154.6479
+   },
+   "RSP": {
+    "allocated": 570,
+    "pro_rata": 570.845
+   }
+  },
+  "TEST-C004": {
+   "FCE": {
+    "allocated": 16,
+    "pro_rata": 16.0
+   },
+   "EWQ": {
+    "allocated": 3360,
+    "pro_rata": 3359.9437
+   },
+   "XLU": {
+    "allocated": 1840,
+    "pro_rata": 1840.0
+   },
+   "XLU short_call 2026-10-30 41.0/41.0": {
+    "allocated": 18,
+    "pro_rata": 18.3333
+   },
+   "MPC": {
+    "allocated": 192,
+    "pro_rata": 191.291
+   },
+   "GLD": {
+    "allocated": 448,
+    "pro_rata": 447.7981
+   },
+   "GDXJ": {
+    "allocated": 104,
+    "pro_rata": 103.3333
+   },
+   "IBIT call_spread 2026-11-20 47.0/54.0": {
+    "allocated": 81,
+    "pro_rata": 81.9905
+   },
+   "SPY put_spread 2026-10-30 755.0/725.0": {
+    "allocated": 16,
+    "pro_rata": 16.0
+   },
+   "LQD bull_put_spread 2026-11-20 99.0/101.0": {
+    "allocated": 47,
+    "pro_rata": 46.3333
+   },
+   "VYM": {
+    "allocated": 477,
+    "pro_rata": 477.6667
+   },
+   "AXP": {
+    "allocated": 246,
+    "pro_rata": 245.6667
+   },
+   "MU": {
+    "allocated": 69,
+    "pro_rata": 68.7324
+   },
+   "SLV": {
+    "allocated": 2900,
+    "pro_rata": 2900.0
+   },
+   "MU call_spread 2026-10-30 1095.0/1270.0": {
+    "allocated": 0,
+    "pro_rata": 0.8451
+   },
+   "WDC bull_put_spread 2026-10-23 420.0/455.0": {
+    "allocated": 3,
+    "pro_rata": 3.9437
+   },
+   "IWF": {
+    "allocated": 1256,
+    "pro_rata": 1254.3662
+   },
+   "IWD": {
+    "allocated": 638,
+    "pro_rata": 639.7183
+   },
+   "SPY": {
+    "allocated": 312,
+    "pro_rata": 309.2958
+   },
+   "RSP": {
+    "allocated": 1140,
+    "pro_rata": 1141.6902
+   }
+  },
+  "TEST-C005": {
+   "MU": {
+    "allocated": 18,
+    "pro_rata": 17.1831
+   },
+   "EWQ": {
+    "allocated": 335,
+    "pro_rata": 335.9859
+   },
+   "GLD": {
+    "allocated": 105,
+    "pro_rata": 104.3661
+   },
+   "SLV": {
+    "allocated": 725,
+    "pro_rata": 725.0
+   },
+   "MU call_spread 2026-10-30 1095.0/1270.0": {
+    "allocated": 0,
+    "pro_rata": 0.2113
+   },
+   "IBIT call_spread 2026-11-20 47.0/54.0": {
+    "allocated": 6,
+    "pro_rata": 6.831
+   },
+   "WDC bull_put_spread 2026-10-23 420.0/455.0": {
+    "allocated": 1,
+    "pro_rata": 0.9859
+   },
+   "MPC": {
+    "allocated": 39,
+    "pro_rata": 38.2395
+   },
+   "IWF": {
+    "allocated": 313,
+    "pro_rata": 313.5916
+   },
+   "IWD": {
+    "allocated": 161,
+    "pro_rata": 159.9296
+   },
+   "SPY": {
+    "allocated": 78,
+    "pro_rata": 77.3238
+   },
+   "RSP": {
+    "allocated": 285,
+    "pro_rata": 285.4226
+   }
+  },
+  "TEST-P006": {
+   "MU": {
+    "allocated": 20,
+    "pro_rata": 20.6197
+   },
+   "EWQ": {
+    "allocated": 404,
+    "pro_rata": 403.1831
+   },
+   "GLD": {
+    "allocated": 125,
+    "pro_rata": 125.2395
+   },
+   "SLV": {
+    "allocated": 870,
+    "pro_rata": 870.0
+   },
+   "MU call_spread 2026-10-30 1095.0/1270.0": {
+    "allocated": 1,
+    "pro_rata": 0.2535
+   },
+   "IBIT call_spread 2026-11-20 47.0/54.0": {
+    "allocated": 7,
+    "pro_rata": 8.1971
+   },
+   "WDC bull_put_spread 2026-10-23 420.0/455.0": {
+    "allocated": 2,
+    "pro_rata": 1.1831
+   },
+   "MPC": {
+    "allocated": 46,
+    "pro_rata": 45.8873
+   },
+   "IWF": {
+    "allocated": 375,
+    "pro_rata": 376.3099
+   },
+   "IWD": {
+    "allocated": 194,
+    "pro_rata": 191.9154
+   },
+   "SPY": {
+    "allocated": 91,
+    "pro_rata": 92.7888
+   },
+   "RSP": {
+    "allocated": 344,
+    "pro_rata": 342.507
+   }
+  }
+ },
+ "participation": {},
+ "drift": {},
+ "true_up": [],
+ "exceptions": [],
+ "errors": [],
+ "verdict": "CLEAN"
+}

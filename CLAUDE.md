@@ -81,6 +81,14 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   replay + BREAKEVEN stop: a +10 peak with zone 1 unbanked, then back to entry -> flatten, Brad 2026-09-29); time rung (time_rung.py); add-guard (no adds after any exit/rung).
 - Fills at real prints only; catch-ups fill at the current mark; never back-dated unless Brad explicitly says so.
 
+## Trade allocation (go-live compliance, 2026-10-02)
+- `allocation/` = the Firm's Trade Allocation Policy as code (engine / run / review; README has the open questions for CCO sign-off).
+  Futures pro rata by trading level in Schedule A allocation units (micro/mini), .4/.6 rounding bands + drift ledger, rotation, small-partial
+  and partial procedures; securities pro rata by NLV whole shares; proprietary accounts LAST in partial fills; same average price for all.
+- SHADOW mode until go-live: `python -m allocation.run --shadow --date D` replays the desk's fills against the TEST register
+  (allocation/config/accounts.json). Book days in CHRONOLOGICAL order (rotation state). Monthly: `python -m allocation.review --month YYYY-MM`.
+- Records (allocation/records/YYYY-MM/*.json + .csv) are compliance books: 5-year retention (s10) - never delete; need an offsite copy.
+
 ## Gated event-study entries
 - `si_reclaim_watch.py` (AQI-ES-2026-SI-01, silver 65d-MA reclaim): tasks AQI_SI01_Close (13:45 weekdays to Oct 13) and AQI_SI01_Morning
   (09:40, confirms borderline reads on the official settle). Judges ONE contract (SIZ26) - Yahoo SI=F rolls contracts silently.

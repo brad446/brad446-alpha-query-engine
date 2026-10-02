@@ -1,0 +1,12 @@
+{
+  "_doc": "ACCOUNT REGISTER (Sections 3, 7, 8). seq = sequence number: assigned once (next integer) when the account is funded and authorized, NEVER changed while open. trading_level = notional the client directed (else NAV) - the futures pro-rata basis; nlv = net liquidation value - the securities pro-rata basis. flows = additions/withdrawals effective on their SETTLE date (standard .5 rounding applies to that account that day). THESE ARE TEST ACCOUNTS for shadow mode - replace with the live register at go-live.",
+  "mode": "TEST",
+  "accounts": [
+    {"seq": 1, "id": "AQI-PROP",  "name": "AlphaQuery Intelligence (proprietary - the AQI desk book)", "proprietary": true,  "status": "open", "opened": "2026-06-29", "trading_level": 1250000, "nlv": 1250000, "flows": []},
+    {"seq": 2, "id": "TEST-C002", "name": "Test client A (minimum size)",  "proprietary": false, "status": "open", "opened": "2026-10-01", "trading_level": 250000,  "nlv": 250000,  "flows": []},
+    {"seq": 3, "id": "TEST-C003", "name": "Test client B",                 "proprietary": false, "status": "open", "opened": "2026-10-01", "trading_level": 500000,  "nlv": 500000,  "flows": []},
+    {"seq": 4, "id": "TEST-C004", "name": "Test client C",                 "proprietary": false, "status": "open", "opened": "2026-10-01", "trading_level": 1000000, "nlv": 1000000, "flows": []},
+    {"seq": 5, "id": "TEST-C005", "name": "Test client D (like-sized to A)", "proprietary": false, "status": "open", "opened": "2026-10-02", "trading_level": 250000,  "nlv": 250000,  "flows": []},
+    {"seq": 6, "id": "TEST-P006", "name": "Test principal account",        "proprietary": true,  "status": "open", "opened": "2026-10-02", "trading_level": 300000,  "nlv": 300000,  "flows": []}
+  ]
+}

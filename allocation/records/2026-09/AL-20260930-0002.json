@@ -1,0 +1,147 @@
+{
+ "order": {
+  "sleeve": "futures",
+  "market": "RB",
+  "side": "buy",
+  "desired": 1,
+  "fills": [
+   [
+    1,
+    3.2538
+   ]
+  ],
+  "date": "2026-09-30"
+ },
+ "filled": 1,
+ "avg_price": 3.2538,
+ "state_before": {
+  "securities": {
+   "ptr": null
+  }
+ },
+ "unit": "RB",
+ "reduced": false,
+ "avg_price_available": true,
+ "procedure": "futures full fill (s4)",
+ "accounts": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "w": 1250000.0,
+   "prop": true,
+   "special": false
+  }
+ ],
+ "rows": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "prop": true,
+   "weight": 1250000.0,
+   "target": 1.0,
+   "rule": "<=.4 down",
+   "alloc": 1,
+   "drift": 0.0,
+   "price": 3.2538
+  }
+ ],
+ "steps": [],
+ "state_after": {
+  "securities": {
+   "ptr": null
+  },
+  "futures": {
+   "RB": {
+    "small": null,
+    "rot": null
+   }
+  }
+ },
+ "record_id": "AL-20260930-0002",
+ "booked_at": "2026-10-02 13:44:46",
+ "mode": "TEST",
+ "policy_status": "DRAFT - interpretations in allocation/README.md 'Open questions' need CCO sign-off before go-live",
+ "source": {
+  "desk_ts": "2026-09-30 09:49",
+  "desk_id": "d30_rb_gap",
+  "desk_action": "buy",
+  "desk_qty": 1.0,
+  "desk_px": 3.2538,
+  "desk_kind": "future"
+ },
+ "register": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "name": "AlphaQuery Intelligence (proprietary - the AQI desk book)",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-06-29",
+   "trading_level": 1250000,
+   "nlv": 1250000,
+   "flows": []
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "name": "Test client A (minimum size)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "name": "Test client B",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 500000,
+   "nlv": 500000,
+   "flows": []
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "name": "Test client C",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 1000000,
+   "nlv": 1000000,
+   "flows": []
+  },
+  {
+   "seq": 5,
+   "id": "TEST-C005",
+   "name": "Test client D (like-sized to A)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 6,
+   "id": "TEST-P006",
+   "name": "Test principal account",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 300000,
+   "nlv": 300000,
+   "flows": []
+  }
+ ],
+ "schedule_entry": {
+  "name": "RBOB Gasoline",
+  "unit": "RB",
+  "ratio": 1,
+  "reduced": false,
+  "policy": false
+ }
+}

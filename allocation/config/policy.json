@@ -1,0 +1,21 @@
+{
+  "policy": "AlphaQuery Intelligence, LLC - Trade Allocation Policy (Compliance Manual component)",
+  "source_doc": "C:/Users/bsul/Downloads/AlphaQuery Trade Allocation Policy.docx (received 2026-10-02)",
+  "adopted": "[date]",
+  "fcm": "[FCM]",
+  "introducing_broker": "RCM",
+  "securities_custodian": "Interactive Brokers LLC (master advisory account)",
+  "trade_accounting_vendor": "[vendor]",
+  "unit_per_trading_level_usd": 250000,
+  "unit_per_trading_level_note": "Section 4: 'a minimum of one allocation unit per $[250,000] of trading level' - BRACKETED in the policy; confirm before go-live",
+  "minimum_account_usd": 250000,
+  "rounding": {
+    "round_down_at_or_below": 0.4,
+    "round_up_at_or_above": 0.6,
+    "mid_band": "left unadjusted: the account receives the whole-unit part, the fraction is posted to the drift ledger and trued up at month end",
+    "add_withdraw_standard_round_at": 0.5
+  },
+  "retention_years": 5,
+  "readily_accessible_years": 2,
+  "status": "DRAFT - interpretations in allocation/README.md 'Open questions' need CCO sign-off before go-live"
+}

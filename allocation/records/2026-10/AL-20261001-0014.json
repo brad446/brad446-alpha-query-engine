@@ -1,0 +1,217 @@
+{
+ "order": {
+  "sleeve": "securities",
+  "symbol": "AXP",
+  "instrument": "stock",
+  "side": "sell",
+  "desired": 737,
+  "fills": [
+   [
+    737,
+    298.72
+   ]
+  ],
+  "date": "2026-10-01"
+ },
+ "filled": 737,
+ "avg_price": 298.72,
+ "state_before": {
+  "securities": {
+   "ptr": 3
+  },
+  "futures": {
+   "RB": {
+    "small": null,
+    "rot": null
+   },
+   "FCE": {
+    "small": null,
+    "rot": null
+   }
+  }
+ },
+ "procedure": "securities block (s6)",
+ "accounts": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "w": 1250000.0,
+   "prop": true,
+   "special": false
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "w": 250000.0,
+   "prop": false,
+   "special": false
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "w": 500000.0,
+   "prop": false,
+   "special": false
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "w": 1000000.0,
+   "prop": false,
+   "special": false
+  }
+ ],
+ "rows": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "prop": true,
+   "weight": 1250000.0,
+   "target": 307.083333,
+   "appropriate": 307,
+   "alloc": 307,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 298.72
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "prop": false,
+   "weight": 250000.0,
+   "target": 61.416667,
+   "appropriate": 61,
+   "alloc": 61,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 298.72
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "prop": false,
+   "weight": 500000.0,
+   "target": 122.833333,
+   "appropriate": 123,
+   "alloc": 123,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 298.72
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "prop": false,
+   "weight": 1000000.0,
+   "target": 245.666667,
+   "appropriate": 246,
+   "alloc": 246,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 298.72
+  }
+ ],
+ "steps": [
+  {
+   "procedure": "full block, pro rata by NLV",
+   "residual_from": 3,
+   "next_start": 1
+  }
+ ],
+ "state_after": {
+  "securities": {
+   "ptr": 1
+  },
+  "futures": {
+   "RB": {
+    "small": null,
+    "rot": null
+   },
+   "FCE": {
+    "small": null,
+    "rot": null
+   }
+  }
+ },
+ "record_id": "AL-20261001-0014",
+ "booked_at": "2026-10-02 13:44:47",
+ "mode": "TEST",
+ "policy_status": "DRAFT - interpretations in allocation/README.md 'Open questions' need CCO sign-off before go-live",
+ "source": {
+  "desk_ts": "2026-10-01 11:09",
+  "desk_id": "d25_axp_t15",
+  "desk_action": "sell",
+  "desk_qty": 307.0,
+  "desk_px": 298.72,
+  "desk_kind": "equity"
+ },
+ "register": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "name": "AlphaQuery Intelligence (proprietary - the AQI desk book)",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-06-29",
+   "trading_level": 1250000,
+   "nlv": 1250000,
+   "flows": []
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "name": "Test client A (minimum size)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "name": "Test client B",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 500000,
+   "nlv": 500000,
+   "flows": []
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "name": "Test client C",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 1000000,
+   "nlv": 1000000,
+   "flows": []
+  },
+  {
+   "seq": 5,
+   "id": "TEST-C005",
+   "name": "Test client D (like-sized to A)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 6,
+   "id": "TEST-P006",
+   "name": "Test principal account",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 300000,
+   "nlv": 300000,
+   "flows": []
+  }
+ ],
+ "schedule_entry": null
+}

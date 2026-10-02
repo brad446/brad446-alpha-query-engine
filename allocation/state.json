@@ -1,0 +1,15 @@
+{
+ "securities": {
+  "ptr": 2
+ },
+ "futures": {
+  "RB": {
+   "small": null,
+   "rot": null
+  },
+  "FCE": {
+   "small": null,
+   "rot": null
+  }
+ }
+}

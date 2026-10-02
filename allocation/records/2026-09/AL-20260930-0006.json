@@ -1,0 +1,152 @@
+{
+ "order": {
+  "sleeve": "securities",
+  "symbol": "ANET",
+  "instrument": "stock",
+  "side": "sell",
+  "desired": 200,
+  "fills": [
+   [
+    200,
+    204.2
+   ]
+  ],
+  "date": "2026-09-30"
+ },
+ "filled": 200,
+ "avg_price": 204.2,
+ "state_before": {
+  "securities": {
+   "ptr": null
+  },
+  "futures": {
+   "RB": {
+    "small": null,
+    "rot": null
+   }
+  }
+ },
+ "procedure": "securities block (s6)",
+ "accounts": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "w": 1250000.0,
+   "prop": true,
+   "special": false
+  }
+ ],
+ "rows": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "prop": true,
+   "weight": 1250000.0,
+   "target": 200.0,
+   "appropriate": 200,
+   "alloc": 200,
+   "rule": "whole shares + rotating residual",
+   "drift": 0.0,
+   "price": 204.2
+  }
+ ],
+ "steps": [
+  {
+   "procedure": "full block, pro rata by NLV",
+   "residual_from": null,
+   "next_start": null
+  }
+ ],
+ "state_after": {
+  "securities": {
+   "ptr": null
+  },
+  "futures": {
+   "RB": {
+    "small": null,
+    "rot": null
+   }
+  }
+ },
+ "record_id": "AL-20260930-0006",
+ "booked_at": "2026-10-02 13:44:46",
+ "mode": "TEST",
+ "policy_status": "DRAFT - interpretations in allocation/README.md 'Open questions' need CCO sign-off before go-live",
+ "source": {
+  "desk_ts": "2026-09-30 13:55",
+  "desk_id": "anet_bw_stk",
+  "desk_action": "sell",
+  "desk_qty": 200.0,
+  "desk_px": 204.2,
+  "desk_kind": "equity"
+ },
+ "register": [
+  {
+   "seq": 1,
+   "id": "AQI-PROP",
+   "name": "AlphaQuery Intelligence (proprietary - the AQI desk book)",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-06-29",
+   "trading_level": 1250000,
+   "nlv": 1250000,
+   "flows": []
+  },
+  {
+   "seq": 2,
+   "id": "TEST-C002",
+   "name": "Test client A (minimum size)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 3,
+   "id": "TEST-C003",
+   "name": "Test client B",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 500000,
+   "nlv": 500000,
+   "flows": []
+  },
+  {
+   "seq": 4,
+   "id": "TEST-C004",
+   "name": "Test client C",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-01",
+   "trading_level": 1000000,
+   "nlv": 1000000,
+   "flows": []
+  },
+  {
+   "seq": 5,
+   "id": "TEST-C005",
+   "name": "Test client D (like-sized to A)",
+   "proprietary": false,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 250000,
+   "nlv": 250000,
+   "flows": []
+  },
+  {
+   "seq": 6,
+   "id": "TEST-P006",
+   "name": "Test principal account",
+   "proprietary": true,
+   "status": "open",
+   "opened": "2026-10-02",
+   "trading_level": 300000,
+   "nlv": 300000,
+   "flows": []
+  }
+ ],
+ "schedule_entry": null
+}

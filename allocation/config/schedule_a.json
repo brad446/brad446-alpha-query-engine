@@ -1,0 +1,30 @@
+{
+  "_doc": "SCHEDULE A - markets and allocation units (Section 4). Maintained by the CCO. 'ratio' = allocation units per standard contract. reduced=false -> no smaller listed denomination: accounts whose share rounds to 0 participate by ROTATION (Section 4, 'Markets Without a Reduced Denomination'). Entries marked policy=true are the policy's own examples; the rest are DRAFT proposals for the markets the desk trades - CCO to confirm.",
+  "markets": {
+    "ES":   {"name": "E-mini S&P 500",              "unit": "MES", "ratio": 10, "reduced": true,  "policy": true},
+    "VX":   {"name": "CBOE VIX futures",            "unit": "VXM", "ratio": 10, "reduced": true,  "policy": true, "avg_price": false, "avg_price_note": "Section 4: average pricing may be unavailable (certain VIX executions) - allocate by the trade-accounting algorithm"},
+    "CL":   {"name": "Crude Oil (WTI)",             "unit": "MCL", "ratio": 10, "reduced": true,  "policy": true},
+    "GC":   {"name": "Gold",                        "unit": "MGC", "ratio": 10, "reduced": true,  "policy": true},
+    "NQ":   {"name": "E-mini Nasdaq-100",           "unit": "MNQ", "ratio": 10, "reduced": true,  "policy": false},
+    "RTY":  {"name": "E-mini Russell 2000",         "unit": "M2K", "ratio": 10, "reduced": true,  "policy": false},
+    "SI":   {"name": "Silver (5,000 oz)",           "unit": "SIL", "ratio": 5,  "reduced": true,  "policy": false, "note": "SIL = 1,000 oz"},
+    "HG":   {"name": "Copper",                      "unit": "MHG", "ratio": 10, "reduced": true,  "policy": false},
+    "NG":   {"name": "Natural Gas",                 "unit": "QG",  "ratio": 4,  "reduced": true,  "policy": false, "note": "QG e-mini = 2,500 MMBtu"},
+    "ZC":   {"name": "Corn",                        "unit": "XC",  "ratio": 5,  "reduced": true,  "policy": false, "note": "mini corn 1,000 bu"},
+    "ZS":   {"name": "Soybeans",                    "unit": "XK",  "ratio": 5,  "reduced": true,  "policy": false},
+    "ZW":   {"name": "Wheat",                       "unit": "XW",  "ratio": 5,  "reduced": true,  "policy": false},
+    "FDAX": {"name": "DAX (EUR 25)",                "unit": "FDXS","ratio": 25, "reduced": true,  "policy": false, "note": "Micro-DAX EUR 1"},
+    "EUR":  {"name": "Euro FX (6E)",                "unit": "M6E", "ratio": 10, "reduced": true,  "policy": false},
+    "HO":   {"name": "NY Harbor ULSD",              "unit": "HO",  "ratio": 1,  "reduced": false, "policy": false},
+    "RB":   {"name": "RBOB Gasoline",               "unit": "RB",  "ratio": 1,  "reduced": false, "policy": false},
+    "BZ":   {"name": "Brent",                       "unit": "BZ",  "ratio": 1,  "reduced": false, "policy": false},
+    "ZT":   {"name": "2-Year T-Note",               "unit": "ZT",  "ratio": 1,  "reduced": false, "policy": false},
+    "ZF":   {"name": "5-Year T-Note",               "unit": "ZF",  "ratio": 1,  "reduced": false, "policy": false},
+    "ZN":   {"name": "10-Year T-Note",              "unit": "ZN",  "ratio": 1,  "reduced": false, "policy": false},
+    "ZB":   {"name": "U.S. T-Bond",                 "unit": "ZB",  "ratio": 1,  "reduced": false, "policy": false},
+    "GBL":  {"name": "Euro-Bund",                   "unit": "GBL", "ratio": 1,  "reduced": false, "policy": false},
+    "GBX":  {"name": "Euro-Buxl",                   "unit": "GBX", "ratio": 1,  "reduced": false, "policy": false},
+    "R":    {"name": "ICE Long Gilt",               "unit": "R",   "ratio": 1,  "reduced": false, "policy": false},
+    "FCE":  {"name": "CAC 40 (EUR 10)",             "unit": "MFC", "ratio": 10, "reduced": true,  "policy": false}
+  }
+}
