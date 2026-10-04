@@ -39,6 +39,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   **integrity_check** → aqi_trading → deploy terminal → deploy research.
 - `AQI_PnL15` — `pnl15.ps1` at :15/:45 09:45–15:45 (Brad 2026-09-29): marks → exits → book → P&L → terminal only; skips while
   hourly_update.ps1 runs. (AQI_SI01_Close moved to 13:52 to stay off the 13:45 pass.)
+- `AQI_NightFutures` — `night_fut.ps1` every 30 min 18:30–07:30 (Brad 2026-10-04): Globex hours only (Sun 18:00 → Fri 17:00, skips the
+  17:00 halt); marks futures + futures options on IBKR (FOP 1-min MIDPOINT tape replay catches peaks between passes), runs ladder_exec +
+  exit_guard, rebuilds the book + terminal. No stock re-marks. Stands aside while hourly/pnl15/run_daily run; skips if TWS port 7496 is closed.
 - `AQ_Daily_Build` — `run_daily.bat` 18:30 (takes ~10h; ends ~5–7 AM): research pages, studies, scanners, build_rc_history →
   **stretch_model** → daily/weekly testing … storm50, ensemble, gap_regime, reversal_band, P&L chain, rates, semi_top5,
   regime_protocol, testing15, trade_types, testing_hub → deploys.
@@ -79,6 +82,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   `bt_rules.py` is the single rulebook. Best Trades structures must agree with the idea's direction (`trade_types.py`).
 - Exits: L2 cut = stop the balance; R1 stage (ladder.r1_actions); futures margin ladder (exit_guard 1b, ratchet + tape
   replay + BREAKEVEN stop: a +10 peak with zone 1 unbanked, then back to entry -> flatten, Brad 2026-09-29); time rung (time_rung.py); add-guard (no adds after any exit/rung).
+- **Option ratchet** (exit_guard 2c, Brad 2026-10-04 after ZB peaked +50% at 06:45 and closed +3.7%): any option position whose best gain
+  reached +25% of premium closes the balance when the gain falls to +5% or less (current mark). Skipped once the house ladder banked a take,
+  and for buy-write legs.
 - Fills at real prints only; catch-ups fill at the current mark; never back-dated unless Brad explicitly says so.
 
 ## Trade allocation (go-live compliance, 2026-10-02)

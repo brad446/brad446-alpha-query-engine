@@ -66,6 +66,37 @@ def quote(ib, p):
     return dict(mark=round(mids, 4), natural=round(nat, 4), spot=round(spot, 5) if spot else None, detail=" / ".join(parts))
 
 
+def tape_extremes(ib, p, since: str | None):
+    """(hi, lo) of the spread's 1-min MIDPOINT tape since `since` (ET 'YYYY-MM-DD HH:MM'), smoothed by a 5-bar rolling median so a
+    lone wide overnight quote can't fake a peak (2026-10-04: the ZB peak at 06:45 fell between passes and was never seen)."""
+    import pandas as pd
+    from ib_async import FuturesOption
+    exch = p.get("fop_exch", "CBOT"); exp = p["expiry"].replace("-", ""); series = []
+    for k, r, sgn in legs_of(p):
+        c = ib.qualifyContracts(FuturesOption(p["ticker"], exp, float(k), r, exch, tradingClass=p["fop_class"], multiplier=str(p.get("fop_mult", p.get("mult", 1000)))))
+        if not c:
+            return None, None
+        bars = ib.reqHistoricalData(c[0], endDateTime="", durationStr="2 D", barSizeSetting="1 min", whatToShow="MIDPOINT", useRTH=False, formatDate=2)
+        if not bars:
+            return None, None
+        s = pd.Series({pd.Timestamp(b.date).tz_convert("America/New_York").tz_localize(None): b.close for b in bars})
+        series.append(sgn * s)
+    sp = pd.concat(series, axis=1, join="inner").sum(axis=1).sort_index()
+    if since:
+        sp = sp[sp.index > pd.Timestamp(since)]
+    sp = sp.rolling(5, min_periods=5).median().dropna()
+    return (round(float(sp.max()), 4), round(float(sp.min()), 4)) if len(sp) else (None, None)
+
+
+def entry_ts(pid: str) -> str | None:
+    try:
+        ol = json.loads((D / "order_log.json").read_text(encoding="utf-8"))
+        ts = [o["ts"] for o in ol if o.get("id") == pid]
+        return min(ts) if ts else None
+    except Exception:
+        return None
+
+
 def main():
     P = json.loads(POS.read_text(encoding="utf-8"))
     todo = [p for p in P if p.get("asset_class") == "future_option" and p.get("fop_class") and not p.get("closed")
@@ -86,6 +117,13 @@ def main():
                 shi, slo, sopen = max(prev["sess_hi"], v), min(prev["sess_lo"], v), prev.get("sess_open", v)
             else:
                 shi = slo = sopen = v
+            try:                                             # tape replay since the last mark (or the fill): catch peaks between passes
+                since = str(prev.get("asof") or "")[:16] or entry_ts(pid)
+                th, tl = tape_extremes(ib, p, since)
+                if th is not None:
+                    shi, slo = max(shi, th), min(slo, tl)
+            except Exception as _e:
+                print(f"  {pid}: tape replay skipped ({str(_e)[:60]})")
             rhi = shi if prev.get("run_hi") is None else max(prev["run_hi"], shi)
             rlo = slo if prev.get("run_lo") is None else min(prev["run_lo"], slo)
             units, mult = int(p["contracts"]), int(p.get("mult", 1000))

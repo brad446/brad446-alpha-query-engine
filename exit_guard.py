@@ -268,6 +268,28 @@ for p in pos:
     if why:
         book(p, qty(p), round(float(mark), 2), "cover" if credit else "sell", f"{why} ({be.get('src', 'brief')}) - closed all at the mark", "spread", "spread", int(p.get("mult") or 100))
 
+# ---------- 2c. OPTION RATCHET (Brad 2026-10-02, after ZB: peaked +50% at 06:45, faded to +3.7% at the close) ----------
+#   Any option position (stock options or futures options, debit or credit, exempt or not): once its BEST gain reached +ARM% of the
+#   premium (run_hi for debit, run_lo for credit), a fall back to +FLOOR% or less closes the balance at the current mark. Skipped while
+#   the house ladder has banked a take (tp_fired) - its R1/entry-midpoint stop is tighter. Fills at the CURRENT mark, never back-dated.
+OPT_RATCHET_ARM, OPT_RATCHET_FLOOR = 0.25, 0.05
+for p in pos:
+    if not live(p) or p.get("structure") in ("long_equity", "short_index") or p.get("asset_class") == "future" or not p.get("expiry"):
+        continue
+    if p.get("tp_fired") or "_bw_" in p["id"]:          # ladder R1 stage active / buy-write leg (the unit ladder manages both legs)
+        continue
+    m = mk.get(p["id"], {}); mark = m.get("mark"); e = float(p.get("entry_prem") or 0)
+    credit = p.get("premium_kind") == "credit"; best = m.get("run_lo" if credit else "run_hi")
+    if mark is None or best is None or e <= 0:
+        continue
+    g_now = ((e - mark) if credit else (mark - e)) / e; g_pk = ((e - best) if credit else (best - e)) / e
+    if g_pk >= OPT_RATCHET_ARM and not a.dry:
+        p["ratchet"] = {"armed": True, "peak_gain_pct": round(g_pk * 100, 1)}
+    if g_pk >= OPT_RATCHET_ARM and g_now <= OPT_RATCHET_FLOOR:
+        book(p, qty(p), round(float(mark), 4), "cover" if credit else "sell",
+             f"OPTION RATCHET - best gain {g_pk*100:+.0f}% of premium (>= {OPT_RATCHET_ARM*100:.0f}%) faded to {g_now*100:+.1f}% (<= {OPT_RATCHET_FLOOR*100:.0f}%) - balance closed at the mark",
+             "options", "ct", float(p.get("mult") or 100))
+
 # ---------- 3. audit ----------
 for p in pos:
     if not live(p) or not p.get("ladder_exempt"): continue
