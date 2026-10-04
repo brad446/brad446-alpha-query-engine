@@ -45,6 +45,7 @@ research_nav = {
     "daily_testing.html": ("TESTING", "🧪 Daily Testing"),
     "weekly_testing.html": ("TESTING", "🗓 Weekly Ideas"),
     "weekly_spreads.html": ("TESTING", "🧩 Weekly Spreads"),
+    "ratio_regime.html":  ("TESTING", "🔀 Fade vs Momentum"),
     "methodology_long_bias.html": ("RESEARCH NOTES", "Why the Book Leans Long"),
     "methodology_edge_filter.html": ("RESEARCH NOTES", "Before & After the Edge Filter"),
     "daily_testing_commodities.html": ("TESTING", "🛢 Daily Testing · Commodities"),

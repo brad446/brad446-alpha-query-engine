@@ -474,6 +474,7 @@ _RESEARCH_NAV = [
         ("daily_testing_commodities.html","🛢 Daily Testing · Commodities"),
         ("weekly_testing.html", "🗓 Weekly Ideas"),
         ("weekly_spreads.html", "🧩 Weekly Spreads"),
+        ("ratio_regime.html",  "🔀 Fade vs Momentum"),
         ("ensemble25.html",    "🎼 Ensemble 25"),
         ("gap_regime.html",    "🕳 Gap-Open Regime"),
         ("reversal_band.html", "🔻 Reversal Band"),

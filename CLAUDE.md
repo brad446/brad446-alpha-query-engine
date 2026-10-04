@@ -92,7 +92,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   over 21 sessions vs each window's own base, in regime windows from Brad's stop points: All (2019+), Nov-21, Apr-23, Oct-30-23,
   Election-24 (11-05), Tariffs-25 (04-02), War-26 (03-01). Per-ratio call = most recent window with >= 10 events (edge >= 5, p < 0.10,
   median agrees) -> Kelly/Brier/Blend. Family-POOLED verdicts answer 'fade or momentum market' (pooled n is NOT independent - correlated
-  ratios). Nightly after pairs_study -> web/data/ratio_regime.json. Day one: all ratios FADE, strengthening (-3.6 Apr-23 ... -10.5 War-26).
+  ratios). Nightly after pairs_study -> web/data/ratio_regime.json + research page web/ratio_regime.html (TESTING > Fade vs Momentum: regime map,
+  today's regime-consistent candidates with Blend + HELD markers, every stretched ratio by window). Day one: all ratios FADE, strengthening (-3.6 Apr-23 ... -10.5 War-26).
 
 ## Trade allocation (go-live compliance, 2026-10-02)
 - `allocation/` = the Firm's Trade Allocation Policy as code (engine / run / review; README has the open questions for CCO sign-off).
