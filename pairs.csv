@@ -1,0 +1,110 @@
+# Alpha Query — Pairs / Spread Lab universe (imported from TradingView INDEX SPREADS)
+# Format: A,B,label,group  (ratio = A/B). '#'/blank lines ignored.
+# A,B,label,group
+SPY,IWM,SPY vs IWM,Breadth & Index
+IJR,IWM,IJR vs IWM,Breadth & Index
+^NDX,^RUT,Nasdaq 100 vs Russell 2000,Breadth & Index
+^RUI,^RUT,Russell 1000 vs Russell 2000,Breadth & Index
+QQQ,IWM,QQQ vs IWM,Breadth & Index
+QQQ,SPY,QQQ vs SPY,Breadth & Index
+^NDX,^GSPC,Nasdaq 100 vs S&P 500,Breadth & Index
+QQQ,IWV,QQQ vs IWV,Breadth & Index
+^RUT,^GSPC,Russell 2000 vs S&P 500,Breadth & Index
+XLP,SPY,XLP vs SPY,Sectors
+PSCE,IJR,PSCE vs IJR,Sectors
+XLI,SPY,XLI vs SPY,Sectors
+SPY,XHB,SPY vs XHB,Sectors
+SPY,XLE,SPY vs XLE,Sectors
+SPY,XLRE,SPY vs XLRE,Sectors
+SPY,XLF,SPY vs XLF,Sectors
+SPY,XLB,SPY vs XLB,Sectors
+SPY,XLU,SPY vs XLU,Sectors
+SPY,XLV,SPY vs XLV,Sectors
+XLY,XLP,XLY vs XLP,Sectors
+XLK,XLE,XLK vs XLE,Sectors
+XLK,XLP,XLK vs XLP,Sectors
+SMH,SPYV,SMH vs SPYV,Sectors
+SMH,IWD,SMH vs IWD,Sectors
+SOXX,SPYV,SOXX vs SPYV,Sectors
+SPY,XLI,SPY vs XLI,Sectors
+KBWB,XLF,KBWB vs XLF,Sectors
+KBWB,KRE,KBWB vs KRE,Sectors
+KRE,SPY,KRE vs SPY,Sectors
+KBWB,SPY,KBWB vs SPY,Sectors
+KRE,QQQ,KRE vs QQQ,Sectors
+XLE,TAN,XLE vs TAN,Sectors
+XLG,IJR,XLG vs IJR,Style / Factor
+^GSPC,RSP,S&P 500 vs S&P500 EW,Style / Factor
+SPY,RSP,SPY vs S&P500 EW,Style / Factor
+QQQ,QQQE,QQQ vs Nasdaq EW,Style / Factor
+XLG,RSP,XLG vs S&P500 EW,Style / Factor
+IWF,IWD,IWF vs IWD,Style / Factor
+SPMO,SPY,SPMO vs SPY,Style / Factor
+RSP,^GSPC,S&P500 EW vs S&P 500,Style / Factor
+RSP,QQQE,S&P500 EW vs Nasdaq EW,Style / Factor
+MTUM,RSP,MTUM vs S&P500 EW,Style / Factor
+MTUM,SPYV,MTUM vs SPYV,Style / Factor
+GC=F,^GSPC,Gold vs S&P 500,Metals & Miners
+GDX,GDXJ,GDX vs GDXJ,Metals & Miners
+SLV,SIL,SLV vs SIL,Metals & Miners
+GLD,GDX,GLD vs GDX,Metals & Miners
+GC=F,^DJI,Gold vs Dow,Metals & Miners
+GDX,GLD,GDX vs GLD,Metals & Miners
+GDXJ,GLD,GDXJ vs GLD,Metals & Miners
+NEM,GC=F,NEM vs Gold,Metals & Miners
+NEM,GLD,NEM vs GLD,Metals & Miners
+GLD,QQQ,GLD vs QQQ,Metals & Miners
+GC=F,^NDX,Gold vs Nasdaq 100,Metals & Miners
+NQ=F,CL=F,Nasdaq fut vs Crude oil,Macro / Futures
+ES=F,ZN=F,S&P fut vs 10Y note fut,Macro / Futures
+SPY,TLT,SPY vs TLT,Macro / Futures
+IWM,TLT,IWM vs TLT,Macro / Futures
+^TNX,^GSPC,US 10Y yield vs S&P 500,Macro / Futures
+SPY,EWC,SPY vs EWC,International
+EEM,SPY,EEM vs SPY,International
+EMXC,SPY,EMXC vs SPY,International
+EWC,SPY,EWC vs SPY,International
+FXI,SPY,FXI vs SPY,International
+AAPL,QQQ,AAPL vs QQQ,Single stocks
+HD,WMT,HD vs WMT,Single stocks
+SPY,HD,SPY vs HD,Single stocks
+META,QQQ,META vs QQQ,Single stocks
+MSTR,IBIT,MSTR vs IBIT,Crypto & MSTR
+BTC-USD,MSTR,Bitcoin vs MSTR,Crypto & MSTR
+MSTR,BTC-USD,MSTR vs Bitcoin,Crypto & MSTR
+C+JPM+MS+GS+BAC+WFC,KRE,US big banks vs KRE (regionals),Sectors
+SPHB,SPLV,High-beta vs Low-vol,Style / Factor
+IWM,SPY,Small vs Large,Breadth & Index
+HYG,LQD,High-yield vs Inv-grade,Macro / Futures
+COPX,GLD,Copper miners vs Gold,Metals & Miners
+SMH,SPY,Semis vs S&P,Sectors
+SMHEW,SMH,Semis EW vs SMH (concentration premium),Sectors
+SMH,SMHEW,SMH vs Semis EW (mega-cap premium),Sectors
+SMHEW,SPY,Semis EW vs S&P,Sectors
+SPYV,SPMO,Value vs Momentum,Style / Factor
+SPYV,SPY,Value vs SPY,Style / Factor
+SMH,QQQE,Semis vs Nasdaq EW,Sectors
+DRAM,QQQE,DRAM vs Nasdaq EW,Sectors
+# --- volatility & correlation (vol-regime relative value) ---
+VXX,VXZ,VIX term structure (short vs mid),Volatility & Correlation
+^VVIX,^VIX,Vol-of-vol vs VIX,Volatility & Correlation
+^SKEW,^VIX,Tail risk (SKEW) vs VIX,Volatility & Correlation
+^MOVE,^VIX,Bond vol vs equity vol,Volatility & Correlation
+^VIX,^VXN,S&P vs Nasdaq implied vol,Volatility & Correlation
+^OVX,^VIX,Oil vol vs equity vol,Volatility & Correlation
+^GVZ,^VIX,Gold vol vs equity vol,Volatility & Correlation
+AIWIN,AIRISK,AI Winners vs AI At-Risk (GS de-grossing),Thematic / AI
+AIWIN,SMH,AI Winners vs Semis (Software vs Semis proxy),Thematic / AI
+AIRISK,SMH,AI Infra At-Risk vs Semis,Thematic / AI
+# XAW-40 factor block (Brad 2026-10-04: factors as spread ratio trades)
+MTUM,SPY,Momentum vs SPY,Style / Factor
+MTUM,USMV,Momentum vs Min-Vol,Style / Factor
+MTUM,VLUE,Momentum vs Enhanced Value,Style / Factor
+QUAL,SPY,Quality vs SPY,Style / Factor
+QUAL,USMV,Quality vs Min-Vol,Style / Factor
+USMV,SPY,Min-Vol vs SPY,Style / Factor
+SPLV,SPY,Low-Vol vs SPY,Style / Factor
+VLUE,SPY,Enhanced Value vs SPY,Style / Factor
+VLUE,SPYV,Enhanced vs Plain Value,Style / Factor
+XMMO,MDY,MidCap Momentum vs MidCap,Style / Factor
+XMMO,MTUM,Mid vs Large Momentum,Style / Factor
