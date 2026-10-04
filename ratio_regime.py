@@ -16,7 +16,7 @@ if its a fade or a momentum trade... create stop points: Nov 21, April 23, Oct 3
             window -> Blend (both must see an edge).
   OUT       web/data/ratio_regime.json   (python ratio_regime.py; reads web/data/pair_universe.json written by pairs_study.py)
 """
-import json, math, sys
+import json, math, re, sys
 from pathlib import Path
 import numpy as np, pandas as pd
 from scipy.stats import binomtest
@@ -158,7 +158,7 @@ def held_pairs():
     return out
 
 
-def render(out):
+def render(out, ZC=None, DATES=None, ST=None):
     """web/ratio_regime.html - research site, TESTING > Fade vs Momentum."""
     try:
         from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer, _fmt_stamp
@@ -180,7 +180,9 @@ def render(out):
         return f'<td style="background:{bg}" title="{tip}"><b>{e:+.1f}</b>{(" " + tag) if tag else ""}<span>n{v["n"]}</span></td>'
 
     fams = ["ALL"] + sorted(k for k in out["pooled"] if k != "ALL")
-    regime = "".join(f'<tr><th>{"All ratios" if f == "ALL" else f}</th>' + "".join(cell(out["pooled"][f].get(w)) for w in W) + "</tr>" for f in fams)
+    pid = lambda f: "pc_" + re.sub(r"[^A-Za-z0-9]", "_", f)
+    regime = "".join(f'<tr><th>{"All ratios" if f == "ALL" else f}</th>' + "".join(cell(out["pooled"][f].get(w)) for w in W)
+                     + f'<td id="{pid(f)}" class="yours">-</td></tr>' for f in fams)
     nz = lambda t: ALIAS.get(t, t)                                    # index twins (^GSPC = SPY, ^NDX = QQQ, ...)
     held = {(nz(h["long"]), nz(h["short"])) for h in out.get("held", [])}
 
@@ -222,6 +224,21 @@ def render(out):
         why = rej.get(x["pair"], {}).get("why", "candidate" if x["pair"] in cset else "")
         srows += (f'<tr><td><b>{x["pair"]}</b>{heldmark(*x["pair"].split("/"))}</td><td class="sm">{x["group"]}</td>'
                   f'<td>{x["state"]} {x["zc"]:+.2f}</td>{cells}<td>{v["call"]}</td><td class="sm">{why}</td></tr>')
+    import re as _re
+    meta = [{"pair": x["pair"], "label": x["label"], "group": x["group"], "zc": x["zc"], "state": x["state"],
+             "held": heldmark(*x["pair"].split("/"))} for x in out["rows"]]
+    rrdata = {"H": H, "min_n": MIN_N, "edge": EDGE_PTS, "pmax": P_MAX, "default_start": "2023-10-30", "dates": DATES or [],
+              "zc": ZC or {}, "st": ST or {}, "meta": meta}
+    JS = open(Path(__file__).resolve().parent / "ratio_regime_explorer.js", encoding="utf-8").read().replace("__RRDATA__", json.dumps(rrdata, separators=(",", ":")))
+    btns = "".join(f'<button class="stbtn" data-d="{d or "2019-01-01"}" onclick="setStart(&#39;{d or "2019-01-01"}&#39;)">{w}<span>{d or "2019"}</span></button>' for w, d in WINDOWS)
+    EXPLORER = f"""<h2 id="explore">3 &middot; Explorer: pick any starting point, click any ratio for every event and its outcome</h2>
+<div class="stbar">{btns}<label class="cust">custom start <input type="date" id="cust" min="2019-01-01" onchange="if(this.value)setStart(this.value)"></label>
+<label class="cust"><input type="checkbox" onchange="SHOWALL=this.checked;run()"> show unstretched ratios too</label><span class="sm" id="xstat"></span></div>
+<div class="note" style="margin-top:4px">From <b id="stLbl">-</b>: events, win vs base, median and verdict are recomputed in your browser for every ratio, on TODAY's stretch side, with the house rules (n &ge; {MIN_N}, {EDGE_PTS:.0f}+ pts, p &lt; {P_MAX}). The regime map's last column follows the same start. <span id="xcount"></span></div>
+<div class="tw"><table><thead><tr><th>Ratio</th><th>Family</th><th>Today</th><th>Side tested</th><th>Events</th><th>Momentum win vs base</th><th>Edge (pts)</th><th>Median signed</th><th>p</th><th>Verdict</th></tr></thead><tbody id="xtb"><tr><td colspan="10">loading...</td></tr></tbody></table></div>
+<div id="det" class="det" hidden><h2 id="detH"></h2><div class="kpis" id="detK"></div><div id="detC"></div>
+<div class="tw" style="margin-top:10px"><table><thead><tr><th>Event date</th><th>Stretch</th><th>zc</th><th>Ratio</th><th>+5</th><th>+10</th><th>+{H}</th><th>Best / worst inside {H}</th><th>Outcome</th></tr></thead><tbody id="detT"></tbody></table></div>
+<div class="note">Outcomes are ratio moves from the event close. Best / worst are measured in the stretch's direction (momentum). Markers: triangle-down = rich, triangle-up = cheap; green = it kept going, red = it snapped back.</div></div>"""
     CSS = """<style>:root{--acc:#1B7A6E;--line:#E2E8EC;--mut:#5F6E78;--ink:#14212B}
 body{margin:0;background:#F6F8F9;color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .wrap{max-width:1400px;margin:0 auto;padding:18px 16px 30px}h1{font-size:22px;margin:6px 0;text-wrap:balance}h2{font-size:16px;margin:26px 0 6px}
@@ -238,6 +255,13 @@ td.f{color:#9C2F23;font-weight:600}td.m{color:#0F6B5F;font-weight:600}
 .note{font-size:11.5px;color:var(--mut);margin-top:10px;line-height:1.6;max-width:1000px}
 .kpis{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
 .kpi b{display:block;font-size:20px}.kpi span{font-size:11.5px;color:var(--mut)}
+.stbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.stbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font:600 12px system-ui;cursor:pointer;color:var(--ink)}
+.stbtn span{display:block;font-weight:400;font-size:10.5px;color:var(--mut)}.stbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}.stbtn.on span{color:#DDF1EE}
+.stbtn:focus-visible,.clk:focus-visible{outline:2px solid #E8A838;outline-offset:2px}.cust{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;margin-left:6px}
+tr.clk{cursor:pointer}tr.clk:hover td{background:#F2F7F8}tr.sel td{background:#E6F2F0}.call.X{background:#EEF2F4;color:#5F6E78}
+.det{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}.det h2{margin:4px 0 6px}.det .kpi{min-width:280px}.det .kpi b{font-size:15px}
+td.yours{border-left:2px solid #E8A838}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>"""
     allp = out["pooled"].get("ALL", {})
     latest = next((w for w in reversed(W) if allp.get(w)), None)
@@ -261,16 +285,18 @@ td.f{color:#9C2F23;font-weight:600}td.m{color:#0F6B5F;font-weight:600}
 <div class="kpi"><b>{len(out["candidates"])}</b><span>regime-consistent candidates ({nadm} with n &ge; {MIN_N})</span></div>
 <div class="kpi"><b>{nbl}</b><span>admissible with a positive Blend</span></div></div>
 <h2>1 &middot; Regime map: momentum edge vs base, by family and window</h2>
-<div class="tw"><table><thead><tr><th>Family</th>{"".join(f"<th>{w}</th>" for w in W)}</tr></thead><tbody>{regime}</tbody></table></div>
+<div class="tw"><table><thead><tr><th>Family</th>{"".join(f"<th>{w}</th>" for w in W)}<th>Your start</th></tr></thead><tbody>{regime}</tbody></table></div>
 <div class="note">Pooled across every stretch event of every ratio in the family (both sides). Pooled episodes are NOT independent - near-duplicate ratios stretch on the same days - so read the n and the p-values as optimistic: a direction, not a sized edge.</div>
 <h2>2 &middot; Today's candidates: stretched, the family has a direction, and the ratio's own record agrees</h2>
 <div class="tw"><table><thead><tr><th>Ratio</th><th>Stretch</th><th>Call</th><th>Trade</th><th>Evidence window</th><th>Win vs base</th><th>Median</th><th>p</th><th>Kelly / Brier / Blend</th><th>Own record, recent windows</th><th>Family</th></tr></thead><tbody>{crow or no_c}</tbody></table></div>
 <div class="note">Inverse pairs and index twins are collapsed to one line. Faded rows have fewer than {MIN_N} episodes - below the house minimum. Blend = house Kelly + adapted Brier on the evidence window (both must see an edge); small median ratio moves usually size to 0 even with high win rates. HELD markers flag desk ratio pairs held the same or the opposite way.</div>
-<h2>3 &middot; Every stretched ratio: momentum edge by window (today's stretch side)</h2>
+{EXPLORER}
+<h2>4 &middot; Every stretched ratio: momentum edge by window (today's stretch side)</h2>
 <div class="tw"><table><thead><tr><th>Ratio</th><th>Family</th><th>Stretch</th>{"".join(f"<th>{w}</th>" for w in W)}<th>Verdict</th><th>Candidate filter</th></tr></thead><tbody>{srows}</tbody></table></div>
 <div class="note">Data: Spread Lab daily closes (Yahoo, from 2018) through {out["asof"]}. Only events whose {H}-session window has fully elapsed are counted. Educational research, not advice.</div>
 </div>
 {foot}
+{JS}
 </body></html>"""
     (D / "web" / "ratio_regime.html").write_text(html, encoding="utf-8")
     print(f"Saved: web/ratio_regime.html ({len(html):,} bytes) - {len(out['candidates'])} candidates, {nadm} admissible")
@@ -279,7 +305,7 @@ td.f{color:#9C2F23;font-weight:600}td.m{color:#0F6B5F;font-weight:600}
 def main():
     u = json.loads((D / "web/data/pair_universe.json").read_text(encoding="utf-8"))
     dates = pd.to_datetime(u["dates"]); px = {k: pd.Series(v, index=dates, dtype="float64") for k, v in u["px"].items()}
-    rows = []
+    rows = []; ZC = {}; ST = {}
     for a, b, label, group in load_pairs():
         if a not in px or b not in px:
             continue
@@ -287,6 +313,9 @@ def main():
         if len(r) < ZLOOK + 300:
             continue
         zc = zc_series(r); fwd = r.shift(-H) / r - 1
+        _zr = zc.reindex(dates).values
+        ZC[f"{a}/{b}"] = [None if (v is None or not np.isfinite(v)) else round(float(v), 2) for v in _zr]                 # display only
+        ST[f"{a}/{b}"] = "".join("-" if not np.isfinite(v) else ("R" if v >= 1 else ("C" if v <= -1 else ".")) for v in _zr)  # exact state
         zl = zc.dropna()
         if zl.empty:
             continue
@@ -342,7 +371,7 @@ def main():
     out["candidates"], out["filtered"] = candidates(out)
     out["held"] = held_pairs()
     (D / "web/data/ratio_regime.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-    render(out)
+    render(out, ZC, u["dates"], ST)
     st = [x for x in rows if x["state"] != "neutral"]
     calls = [x for x in st if x["verdict"]["call"] in ("MOMENTUM", "FADE")]
     print("POOLED (all stretch events, both sides) - momentum win vs base, by family and window:")
