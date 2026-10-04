@@ -87,6 +87,13 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   and for buy-write legs.
 - Fills at real prints only; catch-ups fill at the current mark; never back-dated unless Brad explicitly says so.
 
+## Fade vs momentum by regime (ratio_regime.py, Brad 2026-10-04)
+- Every pairs.csv ratio: a Spread Lab stretch (zc >= +1 / <= -1, rebuilt causally) is scored as MOMENTUM (kept going) or FADE (reversed)
+  over 21 sessions vs each window's own base, in regime windows from Brad's stop points: All (2019+), Nov-21, Apr-23, Oct-30-23,
+  Election-24 (11-05), Tariffs-25 (04-02), War-26 (03-01). Per-ratio call = most recent window with >= 10 events (edge >= 5, p < 0.10,
+  median agrees) -> Kelly/Brier/Blend. Family-POOLED verdicts answer 'fade or momentum market' (pooled n is NOT independent - correlated
+  ratios). Nightly after pairs_study -> web/data/ratio_regime.json. Day one: all ratios FADE, strengthening (-3.6 Apr-23 ... -10.5 War-26).
+
 ## Trade allocation (go-live compliance, 2026-10-02)
 - `allocation/` = the Firm's Trade Allocation Policy as code (engine / run / review; README has the open questions for CCO sign-off).
   Futures pro rata by trading level in Schedule A allocation units (micro/mini), .4/.6 rounding bands + drift ledger, rotation, small-partial

@@ -50,6 +50,8 @@ for %%S in (meta_qqq lly_echo psce_ijr spmo_spyv mdy_spy rareearth spy_rsp dolla
   echo [%date% %time%] Building %%S_study.py >> %LOG%
   %PY% %%S_study.py >> %LOG% 2>&1
 )
+:: fade vs momentum by regime window (Brad 2026-10-04) - reads web/data/pair_universe.json written by pairs_study above
+%PY% ratio_regime.py >> %LOG% 2>&1
 echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% trigger_portal.py >> %LOG% 2>&1
 %PY% large_movers.py >> %LOG% 2>&1
