@@ -56,7 +56,7 @@ function pooled(){
   td.title=`momentum win ${(w*100).toFixed(1)}% vs base ${(b*100).toFixed(1)}%, p ${p.toFixed(4)}`;td.innerHTML=`<b>${e>=0?'+':''}${e.toFixed(1)}</b>${tag}<span>n${f.n}</span>`;}}
 function detail(pair,scroll){
  OPEN=pair;document.querySelectorAll('#xtb tr').forEach(t=>t.classList.toggle('sel',t.querySelector('b')&&t.querySelector('b').textContent===pair));
- const s=series(pair),m=RR.meta.find(x=>x.pair===pair);if(!s)return;const j0=startPos(s,START),box=document.getElementById('det');box.hidden=false;
+ const s=series(pair),m=RR.meta.find(x=>x.pair===pair);if(!s)return;const j0=startPos(s,START),box=document.getElementById('pop');if(box.hidden){box.hidden=false;document.body.classList.add('noscroll');LASTFOCUS=document.activeElement;setTimeout(()=>{const b=box.querySelector('.popx');if(b)b.focus();},0);}
  const R=events(pair,1,START),C=events(pair,-1,START),vR=verdict(R,1),vC=verdict(C,-1);
  const sum=(v,lbl)=>v.n?`<div class="kpi"><b>${lbl}: ${v.call}</b><span>n${v.n} &middot; momentum ${(v.w*100).toFixed(0)}% vs base ${(v.b*100).toFixed(0)}% (${v.edge>=0?'+':''}${v.edge.toFixed(1)}) &middot; median ${pct(v.ms)} &middot; p ${v.p.toFixed(3)}</span></div>`:`<div class="kpi"><b>${lbl}: no events</b><span>since ${START}</span></div>`;
  document.getElementById('detH').innerHTML=`${pair} <span class="sm">${m?m.label:''} &middot; from ${START} &middot; today ${m?m.state+' '+m.zc.toFixed(2):''}</span>`;
@@ -70,7 +70,24 @@ function detail(pair,scroll){
    yaxis:{domain:[0.36,1],title:'ratio',gridcolor:'#EEF2F4'},yaxis2:{domain:[0,0.28],title:'zc',gridcolor:'#EEF2F4',zeroline:true},xaxis:{anchor:'y2',gridcolor:'#EEF2F4'},
    shapes:[1,-1].map(v=>({type:'line',xref:'paper',x0:0,x1:1,yref:'y2',y0:v,y1:v,line:{color:'#9AA8B1',width:1,dash:'dot'}}))},{displaylogo:false,responsive:true});
  document.getElementById('detT').innerHTML=all.map(e=>`<tr><td>${e.date}</td><td>${e.side>0?'rich':'cheap'}</td><td>${e.z.toFixed(2)}</td><td>${e.lvl.toPrecision(5)}</td><td>${pct(e.f5)}</td><td>${pct(e.f10)}</td><td>${pct(e.f21)}</td><td>${pct(e.side*e.mfe)} / ${pct(e.side*e.mae)}</td><td><span class="call ${e.mom?'M':'F'}">${e.mom?'MOMENTUM':'FADE'}</span></td></tr>`).reverse().join('')||'<tr><td colspan="9">No events since this start.</td></tr>';
- if(scroll)box.scrollIntoView({behavior:'smooth',block:'start'});}
+ spaghetti(pair,s,j0,R.ev,C.ev);
+ if(scroll)box.scrollTop=0;}
+let LASTFOCUS=null;
+function closePop(){const box=document.getElementById('pop');if(box.hidden)return;box.hidden=true;document.body.classList.remove('noscroll');OPEN=null;document.querySelectorAll('#xtb tr').forEach(t=>t.classList.remove('sel'));try{Plotly.purge('detC');Plotly.purge('detS');}catch(e){}if(LASTFOCUS&&LASTFOCUS.focus)LASTFOCUS.focus();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop();});
+function spaghetti(pair,s,j0,rich,cheap){                // forward path of the ratio after each event, per side, vs the window's any-day median path
+ const T=[...Array(H+1).keys()],path=j=>T.map(t=>j+t<s.v.length?(s.v[j+t]/s.v[j]-1)*100:null);
+ const base=T.map(t=>{if(t===0)return 0;const a=[];for(let j=j0;j+t<s.v.length;j++)a.push((s.v[j+t]/s.v[j]-1)*100);return med(a);});
+ const tr=[],ann=[];const sides=[[rich,'Rich stretches','x','y'],[cheap,'Cheap stretches','x2','y2']];
+ for(const [ev,title,xa,ya] of sides){
+  for(const e of ev){const p=path(e.j);tr.push({x:T,y:p,mode:'lines',line:{width:1.1,color:e.mom?'rgba(27,122,110,.55)':'rgba(176,58,46,.55)'},xaxis:xa,yaxis:ya,showlegend:false,
+   hovertemplate:e.date+' '+(title.startsWith('Rich')?'rich':'cheap')+' z '+e.z.toFixed(2)+'<br>+%{x}: %{y:.2f}%<br>'+(e.mom?'MOMENTUM':'FADE')+'<extra></extra>'});}
+  if(ev.length){const mp=T.map(t=>med(ev.map(e=>path(e.j)[t]).filter(v=>v!=null)));tr.push({x:T,y:mp,mode:'lines',line:{width:3.2,color:'#14212B'},name:'median of events',xaxis:xa,yaxis:ya,showlegend:xa==='x',hovertemplate:'median +%{x}: %{y:.2f}%<extra></extra>'});}
+  tr.push({x:T,y:base,mode:'lines',line:{width:2,color:'#8b98a8',dash:'dash'},name:'any day (base)',xaxis:xa,yaxis:ya,showlegend:xa==='x',hovertemplate:'any day +%{x}: %{y:.2f}%<extra></extra>'});
+  const k=ev.filter(e=>e.mom).length;ann.push({text:`<b>${title}</b> - ${ev.length} event${ev.length===1?'':'s'}${ev.length?` - ${k} momentum / ${ev.length-k} fade`:''}`,xref:xa==='x'?'x domain':'x2 domain',yref:ya==='y'?'y domain':'y2 domain',x:0,y:1.12,showarrow:false,xanchor:'left',font:{size:12}});}
+ Plotly.newPlot('detS',tr,{grid:{rows:1,columns:2,pattern:'independent'},height:400,margin:{l:52,r:16,t:40,b:40},paper_bgcolor:'#fff',plot_bgcolor:'#fff',font:{size:12,color:'#14212B'},
+  legend:{orientation:'h',y:-0.18},annotations:ann,hovermode:'closest',xaxis:{title:'sessions after the event',gridcolor:'#EEF2F4',dtick:5},xaxis2:{title:'sessions after the event',gridcolor:'#EEF2F4',dtick:5},
+  yaxis:{title:'% from the event close',gridcolor:'#EEF2F4',zeroline:true,zerolinecolor:'#9AA8B1'},yaxis2:{gridcolor:'#EEF2F4',zeroline:true,zerolinecolor:'#9AA8B1'}},{displaylogo:false,responsive:true});}
 
 window.addEventListener('load',()=>{
  document.getElementById('xstat').textContent='loading the Spread Lab closes...';

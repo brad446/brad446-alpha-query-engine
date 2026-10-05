@@ -231,14 +231,22 @@ def render(out, ZC=None, DATES=None, ST=None):
               "zc": ZC or {}, "st": ST or {}, "meta": meta}
     JS = open(Path(__file__).resolve().parent / "ratio_regime_explorer.js", encoding="utf-8").read().replace("__RRDATA__", json.dumps(rrdata, separators=(",", ":")))
     btns = "".join(f'<button class="stbtn" data-d="{d or "2019-01-01"}" onclick="setStart(&#39;{d or "2019-01-01"}&#39;)">{w}<span>{d or "2019"}</span></button>' for w, d in WINDOWS)
-    EXPLORER = f"""<h2 id="explore">3 &middot; Explorer: pick any starting point, click any ratio for every event and its outcome</h2>
+    EXPLORER = f"""<h2 id="explore">3 &middot; Explorer: pick any starting point, click any ratio to pop out its chart, spaghetti and every event</h2>
 <div class="stbar">{btns}<label class="cust">custom start <input type="date" id="cust" min="2019-01-01" onchange="if(this.value)setStart(this.value)"></label>
 <label class="cust"><input type="checkbox" onchange="SHOWALL=this.checked;run()"> show unstretched ratios too</label><span class="sm" id="xstat"></span></div>
 <div class="note" style="margin-top:4px">From <b id="stLbl">-</b>: events, win vs base, median and verdict are recomputed in your browser for every ratio, on TODAY's stretch side, with the house rules (n &ge; {MIN_N}, {EDGE_PTS:.0f}+ pts, p &lt; {P_MAX}). The regime map's last column follows the same start. <span id="xcount"></span></div>
 <div class="tw"><table><thead><tr><th>Ratio</th><th>Family</th><th>Today</th><th>Side tested</th><th>Events</th><th>Momentum win vs base</th><th>Edge (pts)</th><th>Median signed</th><th>p</th><th>Verdict</th></tr></thead><tbody id="xtb"><tr><td colspan="10">loading...</td></tr></tbody></table></div>
-<div id="det" class="det" hidden><h2 id="detH"></h2><div class="kpis" id="detK"></div><div id="detC"></div>
-<div class="tw" style="margin-top:10px"><table><thead><tr><th>Event date</th><th>Stretch</th><th>zc</th><th>Ratio</th><th>+5</th><th>+10</th><th>+{H}</th><th>Best / worst inside {H}</th><th>Outcome</th></tr></thead><tbody id="detT"></tbody></table></div>
-<div class="note">Outcomes are ratio moves from the event close. Best / worst are measured in the stretch's direction (momentum). Markers: triangle-down = rich, triangle-up = cheap; green = it kept going, red = it snapped back.</div></div>"""
+<div id="pop" class="pop" hidden onclick="if(event.target===this)closePop()"><div class="popbox" role="dialog" aria-modal="true" aria-labelledby="detH">
+<div class="pophead"><h2 id="detH"></h2><button class="popx" onclick="closePop()" aria-label="Close">&times;</button></div>
+<div class="kpis" id="detK"></div>
+<h3 class="ph">Ratio since the start, every event marked</h3><div id="detC"></div>
+<h3 class="ph">Spaghetti: the ratio's path after each event (% from the event close)</h3>
+<div class="sm" style="margin:-4px 0 6px">One thin line per event in your window - green = it kept going (momentum), red = it snapped back (fade). Thick line = median of the events; dashed = any day in the same window (the base). Rich and cheap events are split because 'up' means opposite things for them.</div>
+<div id="detS"></div>
+<h3 class="ph">Every event and its outcome</h3>
+<div class="tw"><table><thead><tr><th>Event date</th><th>Stretch</th><th>zc</th><th>Ratio</th><th>+5</th><th>+10</th><th>+{H}</th><th>Best / worst inside {H}</th><th>Outcome</th></tr></thead><tbody id="detT"></tbody></table></div>
+<div class="note">Outcomes are ratio moves from the event close. Best / worst are measured in the stretch's direction (momentum). Markers on the ratio chart: triangle-down = rich, triangle-up = cheap. Close with &times;, Esc or a click outside.</div>
+</div></div>"""
     CSS = """<style>:root{--acc:#1B7A6E;--line:#E2E8EC;--mut:#5F6E78;--ink:#14212B}
 body{margin:0;background:#F6F8F9;color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .wrap{max-width:1400px;margin:0 auto;padding:18px 16px 30px}h1{font-size:22px;margin:6px 0;text-wrap:balance}h2{font-size:16px;margin:26px 0 6px}
@@ -259,7 +267,12 @@ td.f{color:#9C2F23;font-weight:600}td.m{color:#0F6B5F;font-weight:600}
 .stbtn span{display:block;font-weight:400;font-size:10.5px;color:var(--mut)}.stbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}.stbtn.on span{color:#DDF1EE}
 .stbtn:focus-visible,.clk:focus-visible{outline:2px solid #E8A838;outline-offset:2px}.cust{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;margin-left:6px}
 tr.clk{cursor:pointer}tr.clk:hover td{background:#F2F7F8}tr.sel td{background:#E6F2F0}.call.X{background:#EEF2F4;color:#5F6E78}
-.det{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}.det h2{margin:4px 0 6px}.det .kpi{min-width:280px}.det .kpi b{font-size:15px}
+.pop{position:fixed;inset:0;background:rgba(20,33,43,.55);z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding:3vh 2vw;overflow-y:auto}
+.pop[hidden]{display:none}.popbox{background:#fff;border-radius:14px;width:min(1280px,100%);padding:14px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.pophead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:sticky;top:-14px;background:#fff;padding-top:6px;z-index:2}
+.pophead h2{margin:2px 0 4px}.popx{border:0;background:#EEF2F4;border-radius:8px;font-size:22px;line-height:1;width:36px;height:36px;cursor:pointer;color:var(--ink)}
+.popx:hover{background:#DDE5E9}.popx:focus-visible{outline:2px solid #E8A838}.ph{font-size:14px;margin:14px 0 4px;color:#2B3A44}
+.popbox .kpi{min-width:280px}.popbox .kpi b{font-size:15px}body.noscroll{overflow:hidden}
 td.yours{border-left:2px solid #E8A838}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>"""
