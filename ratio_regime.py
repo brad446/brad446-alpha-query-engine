@@ -231,6 +231,17 @@ def render(out, ZC=None, DATES=None, ST=None):
               "zc": ZC or {}, "st": ST or {}, "meta": meta}
     JS = open(Path(__file__).resolve().parent / "ratio_regime_explorer.js", encoding="utf-8").read().replace("__RRDATA__", json.dumps(rrdata, separators=(",", ":")))
     btns = "".join(f'<button class="stbtn" data-d="{d or "2019-01-01"}" onclick="setStart(&#39;{d or "2019-01-01"}&#39;)">{w}<span>{d or "2019"}</span></button>' for w, d in WINDOWS)
+    QUERY = f"""<h2 id="ask">Ask the data</h2>
+<div class="qwrap"><div class="qrow"><input id="qbox" type="text" placeholder="e.g. what happens when SPY/XLU trades above 1.85 on the z score over 21 days" onkeydown="if(event.key==='Enter')runQuery()" aria-label="Ask a question about a ratio">
+<button class="pdfb" onclick="runQuery()">Run</button></div>
+<div class="qex">Try: <a href="#" onclick="qTry('what happens when SPY/XLU trades above 1.85 on the z score');return false">SPY/XLU above 1.85 z</a>
+<a href="#" onclick="qTry('GLD/QQQ below -1.5 z score over 10 days since 2023');return false">GLD/QQQ below -1.5 z, 10 days, since 2023</a>
+<a href="#" onclick="qTry('SPY/RSP crosses above 1.5 z score since the election');return false">SPY/RSP crosses above 1.5 z since the election</a></div>
+<div class="qctl">Adjust: horizon <input id="qH" type="number" min="1" max="63" value="{H}" onchange="runQuery()"> sessions &middot; from <input id="qS" type="date" min="2019-01-01" onchange="runQuery()">
+&middot; events <select id="qM" onchange="runQuery()"><option value="stint">every stint (one per horizon)</option><option value="cross">first day of each cross</option></select></div>
+<div id="qrb" class="qrb"></div>
+<div class="note">Plain English in, an exact test out: the box only translates your words (any ratio in the Spread Lab universe; z-score or ratio level; above / below / crosses; a horizon; a start) and shows what it will run - every number is computed from the data. Results open in the pop-out with the chart, spaghetti, every event and the PDF button.</div></div>
+"""
     EXPLORER = f"""<h2 id="explore">3 &middot; Explorer: pick any starting point, click any ratio to pop out its chart, spaghetti and every event</h2>
 <div class="stbar">{btns}<label class="cust">custom start <input type="date" id="cust" min="2019-01-01" onchange="if(this.value)setStart(this.value)"></label>
 <label class="cust"><input type="checkbox" onchange="SHOWALL=this.checked;run()"> show unstretched ratios too</label><span class="sm" id="xstat"></span></div>
@@ -241,10 +252,10 @@ def render(out, ZC=None, DATES=None, ST=None):
 <div class="kpis" id="detK"></div>
 <h3 class="ph">Ratio since the start, every event marked</h3><div id="detC"></div>
 <h3 class="ph">Spaghetti: the ratio's path after each event (% from the event close)</h3>
-<div class="sm" style="margin:-4px 0 6px">One thin line per event in your window - green = it kept going (momentum), red = it snapped back (fade). Thick line = median of the events; dashed = any day in the same window (the base). Rich and cheap events are split because 'up' means opposite things for them.</div>
+<div class="sm" id="spagCap" style="margin:-4px 0 6px">One thin line per event in your window - green = it kept going (momentum), red = it snapped back (fade). Thick line = median of the events; dashed = any day in the same window (the base). Rich and cheap events are split because 'up' means opposite things for them.</div>
 <div id="detS"></div>
 <h3 class="ph">Every event and its outcome</h3>
-<div class="tw"><table><thead><tr><th>Event date</th><th>Stretch</th><th>zc</th><th>Ratio</th><th>+5</th><th>+10</th><th>+{H}</th><th>Best / worst inside {H}</th><th>Outcome</th></tr></thead><tbody id="detT"></tbody></table></div>
+<div class="tw"><table><thead><tr><th>Event date</th><th id="thS">Stretch</th><th>zc</th><th>Ratio</th><th>+5</th><th>+10</th><th id="thH">+{H}</th><th id="thBW">Best / worst inside {H}</th><th>Outcome</th></tr></thead><tbody id="detT"></tbody></table></div>
 <div class="note">Outcomes are ratio moves from the event close. Best / worst are measured in the stretch's direction (momentum). Markers on the ratio chart: triangle-down = rich, triangle-up = cheap. Close with &times;, Esc or a click outside.</div>
 </div></div>"""
     CSS = """<style>:root{--acc:#1B7A6E;--line:#E2E8EC;--mut:#5F6E78;--ink:#14212B}
@@ -276,6 +287,11 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#F2F7F8}tr.sel td{background:#E
 .pdfb:hover{background:#15635A}.pdfb:disabled{opacity:.6;cursor:wait}.pdfb:focus-visible{outline:2px solid #E8A838;outline-offset:2px}.popx:focus-visible{outline:2px solid #E8A838}.ph{font-size:14px;margin:14px 0 4px;color:#2B3A44}
 .popbox .kpi{min-width:280px}.popbox .kpi b{font-size:15px}body.noscroll{overflow:hidden}
 td.yours{border-left:2px solid #E8A838}
+.qwrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.qrow{display:flex;gap:8px}
+#qbox{flex:1;font:14px system-ui;padding:10px 12px;border:1px solid #C9D3D8;border-radius:8px}#qbox:focus-visible{outline:2px solid #E8A838}
+.qex{font-size:12px;color:var(--mut);margin:8px 0 4px}.qex a{color:var(--acc);margin-right:12px}.qctl{font-size:12px;color:var(--mut);margin:6px 0}
+.qctl input,.qctl select{font:12px system-ui;padding:3px 6px;border:1px solid #C9D3D8;border-radius:6px}.qctl input[type=number]{width:56px}
+.qrb{margin-top:8px;font-size:13px}.qerr{color:#9C2F23;font-weight:600}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>"""
     allp = out["pooled"].get("ALL", {})
@@ -305,6 +321,7 @@ td.yours{border-left:2px solid #E8A838}
 <h2>2 &middot; Today's candidates: stretched, the family has a direction, and the ratio's own record agrees</h2>
 <div class="tw"><table><thead><tr><th>Ratio</th><th>Stretch</th><th>Call</th><th>Trade</th><th>Evidence window</th><th>Win vs base</th><th>Median</th><th>p</th><th>Kelly / Brier / Blend</th><th>Own record, recent windows</th><th>Family</th></tr></thead><tbody>{crow or no_c}</tbody></table></div>
 <div class="note">Inverse pairs and index twins are collapsed to one line. Faded rows have fewer than {MIN_N} episodes - below the house minimum. Blend = house Kelly + adapted Brier on the evidence window (both must see an edge); small median ratio moves usually size to 0 even with high win rates. HELD markers flag desk ratio pairs held the same or the opposite way.</div>
+{QUERY}
 {EXPLORER}
 <h2>4 &middot; Every stretched ratio: momentum edge by window (today's stretch side)</h2>
 <div class="tw"><table><thead><tr><th>Ratio</th><th>Family</th><th>Stretch</th>{"".join(f"<th>{w}</th>" for w in W)}<th>Verdict</th><th>Candidate filter</th></tr></thead><tbody>{srows}</tbody></table></div>
