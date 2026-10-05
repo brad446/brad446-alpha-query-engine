@@ -19,6 +19,11 @@ mk  = json.load(open(D + "web/data/option_marks.json", encoding="utf-8"))
 pl  = json.load(open(D + "production_list.json", encoding="utf-8"))
 
 CUT_BAL = 1   # cut rung index at which the BALANCE is stopped out (1 = L2)  # L2 STOP-OUT (Brad 2026-09-22): a stock that reaches cut level 2 is an AUTOMATIC stop-out of the BALANCE - no L3/L4 tranches
+def lot(frac, orig):
+    """tranche size for a rung. ROUNDS UP TO AT LEAST 1 (Brad 2026-10-05): 20% of a 1-contract MU call spread rounded to 0, so its L1 cut
+    (-25%) was silently skipped and the position could only exit at L2 (-50%). On a small lot a rung now takes at least one unit."""
+    return max(1, round(frac / 100 * orig)) if orig > 0 else 0
+
 def qty_of(p): return int(p.get("contracts") or p.get("shares") or 0)
 def set_qty(p, q):
     """write the remaining size to the key that actually HOLDS the size. Option specs carry both keys
@@ -66,7 +71,7 @@ for p in pos:
             k = len(cl_fired)
             while k < 4 and beyond(apeak, cl[k], adv): events.append(("cut", k, cl[k])); k += 1
         for tag, i, stock_lv in events:
-            tr = round(g["fracs"][i] / 100 * orig)
+            tr = lot(g["fracs"][i], orig)
             if tag == "cut" and i >= CUT_BAL: tr = q; cl_fired.update(range(4))   # L2 STOP-OUT (Brad 2026-09-22): a stock that reaches cut level 2 is an AUTOMATIC stop-out of the BALANCE - no L3/L4 tranches
             tr = min(tr, q)
             if tr <= 0: continue
@@ -138,7 +143,7 @@ for p in pos:
         (tp_fired if tag == "take" else cl_fired).add(i)
 
     for tag, i, fp, mode in evs:
-        tr = round(g["fracs"][i] / 100 * orig)
+        tr = lot(g["fracs"][i], orig)
         if tr <= 0: continue
         tr = min(tr, q)
         if tag == "cut" and i >= CUT_BAL: tr = q; cl_fired.update(range(4))   # L2 STOP-OUT (Brad 2026-09-22): a stock that reaches cut level 2 is an AUTOMATIC stop-out of the BALANCE - no L3/L4 tranches

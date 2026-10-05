@@ -22222,5 +22222,21 @@
   "usd": 1463000,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-05 10:14",
+  "date": "2026-10-05",
+  "id": "d02_mu_oct30_1095_1270_cs",
+  "sym": "MU Oct30 1095/1270 call spread (16% wide) - Testing 15, with the stock",
+  "action": "trim",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 33.58,
+  "kind": "options",
+  "detail": "AUTO cut-loss L1 CATCH-UP @ 33.58 (today's mark) - 1 contract = full exit. The L1 cut (36.68, -25%) was crossed but 20% of a 1-lot rounded to 0 contracts and was skipped; rule fixed (a rung takes at least 1 unit), Brad 2026-10-05",
+  "usd": 3358,
+  "realized": -1533,
+  "status": "filled"
  }
 ]

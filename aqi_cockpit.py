@@ -108,6 +108,8 @@ class Book:
                 "feed": feed_of(ls), "spec": ls}
 
     # ── the next exits for one position (price events + time) ──
+    # (mark_past: a level the mark is already BEYOND is flagged, not shown as "x% away" - Brad 2026-10-05, the MU L1 cut read
+    #  "9.2% away" while the mark sat 9% past it and the rung had not fired)
     def events(self, p):
         sp = self.spec.get(p.get("id"), {}); pid = p.get("id", ""); tk = tick_of(p); out = []
         mk = num(p.get("mark")); ex = self.c["exit_plan"](p)
@@ -148,7 +150,7 @@ class Book:
                 ev("stop", "mid stop · " + ("final 30%" if sp.get("r1_split") else "balance"), mid, cur, basis, "Auto-ladder · R1 rule")
             elif nu >= 2: ev("stop", f"ratchet (R{nu-1})", ex["up"][nu - 2], cur, basis, "Auto-ladder")
             elif nd < 4: ev("stop", f"L{nd+1} cut" + (" · L2 = all out" if nd == 1 else ""), ex["dn"][nd], cur, basis, "Auto-ladder")
-        return out
+        return mark_past(out)
 
     def pair_events(self, q):
         out = []
@@ -163,7 +165,7 @@ class Book:
         else:
             k = len(q["clf"])
             if k < 4: ev("stop", f"L{k+1} {PAIR_CL[k]}%" + (" · L2 = all out" if k == 1 else ""), PAIR_CL[k])
-        return out
+        return mark_past(out)
 
     def time_info(self, sp):
         hz = int(sp.get("horizon_d") or 0) + int(sp.get("horizon_ext") or 0); don = int(sp.get("days_on") or 0)
@@ -241,6 +243,16 @@ def attention_html(B, ctx):
         body = "".join(f'<div class="arow {u}"><span class="adot"></span><span class="acat">{c}</span><span class="atxt">{t}</span><span class="aval">{v}</span></div>' for _, _, u, c, t, v in rows[:14])
     return f'<div class="ksec"><h3>Needs attention <span>{len(rows)}</span></h3><div class="arail">{body}</div></div>'
 
+def mark_past(evs):
+    """take and stop bracket the mark; a level on the far side of the mark (vs the opposite rung) has been crossed without firing."""
+    tk = next((e for e in evs if e["kind"] == "take"), None); st = next((e for e in evs if e["kind"] == "stop"), None)
+    if tk and st and tk["level"] != st["level"] and tk["cur"] == st["cur"]:
+        up = tk["level"] > st["level"]; c = tk["cur"]
+        for e in evs:
+            past = (c <= e["level"] if up else c >= e["level"]) if e["kind"] == "stop" else (c >= e["level"] if up else c <= e["level"])
+            if past: e["past"] = True; e["dist"] = 0.0
+    return evs
+
 def book_rows(B, ctx):
     """one row per TRADE: pairs combined, buy-write stock + call combined, singles as-is."""
     rows = []; nav = B.nav
@@ -278,8 +290,8 @@ def book_html(B, ctx):
     def nxt(n):
         if not n: return '<span class="dim">&mdash;</span>'
         c = NEG_C if n["kind"] == "stop" else POS_C; hot = " hot" if n["dist"] < 1.5 else ""
-        return (f'<span class="nx{hot}"><b style="color:{c}">{esc(n["label"])}</b> {f2(n["level"])} '
-                f'<span class="dim">{n["dist"]:.1f}% away</span></span>')
+        far = (f'<b style="color:{NEG_C}">PAST &middot; not fired</b>' if n.get("past") else f'<span class="dim">{n["dist"]:.1f}% away</span>')
+        return (f'<span class="nx{hot}"><b style="color:{c}">{esc(n["label"])}</b> {f2(n["level"])} {far}</span>')
     def tcell(t):
         col = NEG_C if t["due"] else (WARN_C if t["soon"] else MUTED_C)
         return f'<span style="color:{col};font-weight:700">{t["txt"]}{" &#9201;" if (t["due"] or t["soon"]) else ""}</span>'
