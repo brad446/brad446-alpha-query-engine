@@ -607,17 +607,25 @@ _TASK_LBL = [
 ]
 # Recurring housekeeping, not orders (Brad 2026-10-01: "just want trades in that section"): the half-hour pass, the 15-min P&L pass
 # and the 15:40 trade-type re-price never place a trade, so they stay off the Deployments queue.
-_NOT_ORDERS = ("HourlyUpdate", "PnL15", "TradeTypes")
+# Brad 2026-10-05: "this section is ONLY to be used for pending orders, not updates". Marks / P&L / night-futures / catch-up /
+# plan-refresh passes never place an order. Any task with more than one trigger row is a recurring pass (schtasks prints one
+# row per trigger - AQI_NightFutures alone printed 27), so it is excluded too, and every task shows at most once.
+_NOT_ORDERS = ("HourlyUpdate", "PnL15", "TradeTypes", "NightFutures", "Catchup", "Refresh", "Watch", "Mark", "Update")
 def scheduled_orders():
-    """today's one-shot AQI_* Windows tasks still to fire (recurring non-trading passes are excluded)."""
+    """today's one-shot AQI_* ORDER tasks still to fire (recurring passes, refreshes and catch-ups are excluded; one row per task)."""
     try:
         out = subprocess.run(["schtasks", "/query", "/fo", "CSV", "/nh"], capture_output=True, text=True, timeout=20).stdout
     except Exception:
         return []
     now = datetime.now(); res = []
-    for line in out.splitlines():
-        parts = [x.strip('"') for x in line.split('","')]
+    rows = [[x.strip('"') for x in line.split('","')] for line in out.splitlines()]
+    from collections import Counter
+    ntrig = Counter(r[0] for r in rows if r)
+    seen = set()
+    for parts in rows:
         if len(parts) < 3 or "AQI_" not in parts[0] or any(k in parts[0] for k in _NOT_ORDERS): continue
+        if ntrig[parts[0]] > 1 or parts[0] in seen: continue
+        seen.add(parts[0])
         name = parts[0].lstrip("\\"); nxt = parts[1]
         try: t = datetime.strptime(nxt, "%m/%d/%Y %I:%M:%S %p")
         except Exception: continue
