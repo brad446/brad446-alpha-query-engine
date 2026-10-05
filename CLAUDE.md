@@ -34,7 +34,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 
 ## Schedule (Windows Task Scheduler, machine clock = ET)
 - `AQI_HourlyUpdate` — `hourly_update.ps1`, 17 fixed triggers 08:00–16:00 every :00/:30, Mon–Fri. Chain: remark_options →
-  mark_futures_ibkr → sa_mark → ladder_exec → exit_guard → time_rung → tripwires → cl_watch → live_protocol → risk_model →
+  mark_futures_ibkr → sa_mark → ladder_exec → exit_guard → time_rung → tripwires → cl_watch → live_protocol → risk_model → **margin_whatif** →
   pnl_history → stretch_book → gap_regime --live → testing15 → testing_hub → **zone_engine** → build_radar_slate →
   **integrity_check** → aqi_trading → deploy terminal → deploy research.
 - `AQI_PnL15` — `pnl15.ps1` at :15/:45 09:45–15:45 (Brad 2026-09-29): marks → exits → book → P&L → terminal only; skips while
@@ -53,7 +53,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
   converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
 - **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
-  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps).
+  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only).
 - **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
   after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
   `mult` = USD per quoted point; `fop_mult` = IBKR's multiplier when different (corn OZC: mult 50 = $/cent, fop_mult 5000 bu).
@@ -97,6 +97,14 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   median agrees) -> Kelly/Brier/Blend. Family-POOLED verdicts answer 'fade or momentum market' (pooled n is NOT independent - correlated
   ratios). Nightly after pairs_study -> web/data/ratio_regime.json + research page web/ratio_regime.html (TESTING > Fade vs Momentum: regime map,
   today's regime-consistent candidates with Blend + HELD markers, every stretched ratio by window). Day one: all ratios FADE, strengthening (-3.6 Apr-23 ... -10.5 War-26).
+
+## Margin - IBKR what-if (Risk tab 4b, Brad 2026-10-05)
+- `margin_whatif.py` (hourly, after risk_model) sends IBKR a WHAT-IF order per open trade (whatIf=True: margin returned, nothing transmitted;
+  it checks reqAllOpenOrders = 0 after) -> web/data/margin_whatif.json -> Risk tab "4b Margin". Spreads/pairs/buy-write as one BAG combo
+  (SMART stock combos need NonGuaranteed=1); cross-exchange pairs leg by leg; long options add the premium paid (-equityWithLoanChange).
+- Caveat: the connected account is REG T with ~USD 100 and no positions, so each trade is margined STANDALONE (30% house concentration
+  per trade, no cross-trade offsets) - the total is an upper bound. No ICE Europe permission (Gilt legs not priced). ZN/ZB has no IBKR
+  combo definition (legs, spread credit not counted). Day one: maint $567k = 45% NAV vs the Risk tab's 137% gross.
 
 ## Trade allocation (go-live compliance, 2026-10-02)
 - `allocation/` = the Firm's Trade Allocation Policy as code (engine / run / review; README has the open questions for CCO sign-off).

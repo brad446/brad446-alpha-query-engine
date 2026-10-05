@@ -10,6 +10,7 @@ TWO tabs:
 """
 import json, sys, math
 from datetime import datetime
+from html import escape as _hesc
 from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -59,6 +60,10 @@ try:
     riskm = json.loads((BASE / "web" / "data" / "risk_model.json").read_text(encoding="utf-8"))    # Trading Risk model (Grant)
 except Exception:
     riskm = None
+try:
+    marginw = json.loads((BASE / "web" / "data" / "margin_whatif.json").read_text(encoding="utf-8"))   # IBKR what-if margin per trade (margin_whatif.py)
+except Exception:
+    marginw = None
 try:
     PH = json.loads((BASE / "web" / "data" / "pnl_history.json").read_text(encoding="utf-8")).get("trades", {})   # per-trade DAILY P&L ledger (pnl_history.py)
 except Exception:
@@ -1586,6 +1591,36 @@ if riskm:
         _card(f'{X["conc_pct"]}%', "Largest position", sub=X["conc_name"][:24]),
         _card(f'{X["corr"]}', "P&L corr to SPY", _alpha_col, "alpha, not beta" if X["corr"] < 0.4 else "market-linked"),
     ])
+    # ---- 4b · margin: IBKR's own what-if numbers (Brad 2026-10-05) ----
+    margin_block = ""
+    if marginw:
+        MT = marginw["tot"]; _stale = marginw["asof"][:10] != datetime.now().strftime("%Y-%m-%d")
+        _mx = "".join(
+            f'<tr><td class="pos">{_hesc(r["name"][:46])}</td><td class="l dim">{_hesc(r["how"])}</td>'
+            + (f'<td class="num">${r["init"]:,}</td><td class="num"><b>${r["maint"]:,}</b></td><td class="num">{r["maint_pct_nav"]:.1f}%</td>'
+               if r["maint"] is not None else '<td class="num dim" colspan="3">not priced</td>')
+            + (f'<td class="num">${r["cash_basis"]:,}</td>' if r.get("cash_basis") is not None else '<td class="num dim">futures</td>')
+            + f'<td class="l dim" style="white-space:normal">{_hesc(r["note"] or "")}</td></tr>'
+            for r in marginw["rows"])
+        _miss = [r["name"].split(":")[0][:24] for r in marginw["rows"] if r["maint"] is None]
+        _mc = _cards([
+            _card(f'{MT["maint_pct"]}%', "Capital used (IBKR maint.)", "#e3b341", f'${MT["maint"]:,} of ${marginw["nav"]/1e6:.2f}M'),
+            _card(f'{MT["init_pct"]}%', "Initial margin", sub=f'${MT["init"]:,} &middot; needed to put the book on today'),
+            _card(f'{MT["cushion_pct"]}%', "Excess liquidity", UP if MT["cushion_pct"] >= 30 else DN, f'${MT["excess_liq"]:,} = NAV &minus; maintenance'),
+            _card(f'${MT["avail_funds"]:,}', "Available funds", "#39c5cf", "NAV &minus; initial: room for new trades"),
+            _card(f'{X["gross_pct"]}%', "Risk-tab gross (for comparison)", sub="cash for securities + table SPAN for futures"),
+            _card(f'{MT["n_ok"]}/{MT["n"]}', "Trades priced by IBKR", DN if _miss else UP, ("missing: " + ", ".join(_miss)) if _miss else "all priced"),
+        ])
+        margin_block = f"""
+  <div class="sec" style="margin-top:8px"><h2>4b &middot; Margin &mdash; IBKR's own numbers</h2><div class="d">For every open trade IBKR was sent a <b>what-if order</b>
+  (whatIf = true: IBKR computes the margin and returns it; nothing is transmitted). Spreads, pairs and the buy-write go in as one combo so the hedge credit IBKR
+  actually gives is counted; long options add the premium paid. <b>Read with care:</b> the connected IBKR account is a <b>Reg T</b> margin account (not Portfolio
+  Margin) with ~$100 in it, so each trade is margined <b>standalone</b> &mdash; IBKR's 30% concentration charge on single names and shorts bites per trade, and
+  nothing offsets <i>across</i> trades. The total is a sum of standalone requirements: an <b>upper-bound</b> reading of capital used. Long/short ETF pairs get no
+  pair credit under Reg T (a pair costs both legs' margin). As of <b>{marginw["asof"]}</b>{' <b style="color:#f85149">&middot; STALE (not today)</b>' if _stale else ''}.</div></div>
+  {_mc}
+  {_tbl(["Trade", "Asked IBKR as", "Initial", "Maintenance", "% NAV", "Risk-tab basis", "Note"], _mx)}
+"""
     risk_body = f"""
   <div class="hero"><div>
     <div class="hl">Trading Risk Model</div>
@@ -1618,6 +1653,7 @@ if riskm:
   <div class="sec" style="margin-top:8px"><h2>4 · Exposure &amp; risk budget</h2><div class="d">Forward risk on a <b>margin-blended</b> basis (cash for equities/options, <b>margin for futures</b> — a copper lot is ~$5.5k of margin, not $167k of cash). Risk budget = 0.75%/trade (${X['cap']:,}) per the TEF mandate; {X['n_open']} positions open.</div></div>
   {_p4}
   <div class="sec"><div class="panel"><div style="font-size:12px;color:#8b98a8;margin-bottom:6px;font-weight:700">Exposure by sleeve (margin-blended) &middot; long {X.get("long_pct", 0)}% / short {X.get("short_pct", 0)}% of NAV</div>{_cl_rows}</div></div>
+  {margin_block}
   <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Theme concentration</h2><div class="d">One bet wearing several tickers. Any theme over 20% of NAV is flagged on the Desk.</div></div>
   {_tbl(["Theme", "Gross % NAV", "Net % NAV", "Names"], "".join(f'<tr><td class="pos">{t["theme"]}</td><td class="num" style="color:{"#e3b341" if t["gross_pct"] >= 20 and t["theme"] != "Other" else "#c9d3df"}"><b>{t["gross_pct"]}%</b></td><td class="num">{t["net_pct"]:+}%</td><td class="l dim" style="white-space:normal">{", ".join(t["names"])}</td></tr>' for t in X.get("themes", [])))}
   <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Scenario &amp; stress grid</h2><div class="d">Estimated 1-day book impact under shocks — equity via SPY beta, commodities on futures notional, rates on bond duration, plus the historical worst-case.</div></div>
