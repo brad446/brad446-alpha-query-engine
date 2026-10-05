@@ -164,13 +164,13 @@ for pr in PROPOSED:
 # ══════════════ the page ══════════════
 RG_JS = r"""// regime_popout.js - SHARED regime chart pop-outs (written by regime_protocol.py; included by the Protocol page, the Testing Hub and the idea pages)
 var RG_META=null; const UP='#1B7A43', DN='#C0392B', INK='#14212B', MUT='#63727E';
-const RG_CSS='#rgM{display:none;position:fixed;inset:0;background:rgba(15,25,32,.55);z-index:99999;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#14212B;text-align:left}#rgM .card{background:#fff;border-radius:14px;width:min(1180px,100%);max-height:94vh;overflow:auto;padding:16px 20px 14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}#rgM h3{margin:0;font-size:16px;color:#14212B}#rgM .sub{font-size:12px;color:#63727E;margin:3px 0 8px;line-height:1.5}#rgM button{width:auto;display:inline-block;margin-top:0;box-shadow:none}#rgM .x{float:right;font:inherit;font-size:12px;font-weight:700;border:1px solid #DCE4E8;background:#fff;color:#14212B;border-radius:8px;padding:4px 10px;cursor:pointer}#rgM .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}#rgM .tabs button{font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border:1px solid #DCE4E8;background:#fff;color:#63727E;border-radius:8px;cursor:pointer}#rgM .tabs button.on{background:#2C5468;color:#fff;border-color:#2C5468}#rgM .lnk{font-size:11.5px;font-weight:700;color:#2C5468;text-decoration:none;margin-left:8px}.rgbtn{font:inherit;font-size:10.5px;font-weight:800;padding:2px 8px;border:1px solid #2C5468;background:#fff;color:#2C5468;border-radius:8px;cursor:pointer;margin-left:6px;white-space:nowrap}.rgbtn:hover{background:#2C5468;color:#fff}';
+const RG_CSS='#rgM{display:none;position:fixed;inset:0;background:rgba(15,25,32,.55);z-index:99999;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#14212B;text-align:left}#rgM .card{background:#fff;border-radius:14px;width:min(1180px,100%);max-height:94vh;overflow:auto;padding:16px 20px 14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}#rgM h3{margin:0;font-size:16px;color:#14212B}#rgM .sub{font-size:12px;color:#63727E;margin:3px 0 8px;line-height:1.5}#rgM button{width:auto;display:inline-block;margin-top:0;box-shadow:none}#rgM .x{float:right;font:inherit;font-size:12px;font-weight:700;border:1px solid #DCE4E8;background:#fff;color:#14212B;border-radius:8px;padding:4px 10px;cursor:pointer}#rgM .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}#rgM .tabs button{font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border:1px solid #DCE4E8;background:#fff;color:#63727E;border-radius:8px;cursor:pointer}#rgM .tabs button.on{background:#2C5468;color:#fff;border-color:#2C5468}#rgM .lnk{font-size:11.5px;font-weight:700;color:#2C5468;text-decoration:none;margin-left:8px}.rgbtn{font:inherit;font-size:10.5px;font-weight:800;padding:2px 8px;border:1px solid #2C5468;background:#fff;color:#2C5468;border-radius:8px;cursor:pointer;margin-left:6px;white-space:nowrap}.rgbtn:hover{background:#2C5468;color:#fff}#rgM .x.pdf{background:#1B7A6E;color:#fff;border-color:#1B7A6E;margin-right:6px}#rgM .x.pdf:disabled{opacity:.6;cursor:wait}#rgM .x:focus-visible{outline:2px solid #E8A838;outline-offset:2px}';
 (function(){const st=document.createElement('style');st.textContent=RG_CSS;document.head.appendChild(st);})();
 function rgScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('missing '+src));document.head.appendChild(e);});}
 async function rgInit(){
   if(!document.getElementById('rgM')){
     const m=document.createElement('div');m.id='rgM';m.onclick=e=>{if(e.target===m)rgClose()};
-    m.innerHTML='<div class="card"><button class="x" onclick="rgClose()">Close &#10005;</button><h3 id="rgT"></h3><div class="sub" id="rgS"></div><div class="tabs" id="rgTabs"></div><div id="rgP" style="height:520px"></div></div>';document.body.appendChild(m);}
+    m.innerHTML='<div class="card"><button class="x" onclick="rgClose()">Close &#10005;</button><button class="x pdf" id="rgPdfB" onclick="rgPdf()">&#11015; Download PDF</button><h3 id="rgT"></h3><div class="sub" id="rgS"></div><div class="tabs" id="rgTabs"></div><div id="rgP" style="height:520px"></div></div>';document.body.appendChild(m);}
   if(typeof Plotly==='undefined') await rgScript('https://cdn.plot.ly/plotly-2.27.0.min.js');
   if(!RG_META){await rgScript('data/regime_meta.js?v='+Date.now());RG_META=window.RG_META_DATA;}
 }
@@ -263,6 +263,38 @@ async function rgAnalog(which){
   else if(which==='corr'){rgShow('Rolling 63-session correlation of crude with the 10-year and with 2s10s',day0+' Solid = crude ~ 10-year · dashed = crude ~ 2s10s. Watch whether the dashed blue line keeps climbing toward the 1990 pattern.');anCorr(A,'rgP');}
   else{const k=which.slice(4), lbl=(A.legs.find(z=>z[0]===k)||[k,k])[1];
     rgShow('Crude vs '+lbl+' — now against 1990','<b>Left:</b> rolling 63-session correlation of crude with '+lbl+', aligned at day 0. <b>Right:</b> every week as a dot — crude\'s weekly return against the weekly change in '+lbl+' — with the fitted line and r for the 1990 shock, the 1990 unwind, and now. Same slope and same sign = the leg matches.');anLeg(A,'rgP',k);}
+}
+
+// ---- PDF of the open pop-out: EVERY tab on its own page (jsPDF lazy-loaded from cdnjs) - Brad 2026-10-05 ----
+async function rgPdfLib(){if(!(window.jspdf&&window.jspdf.jsPDF))await rgScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF;}
+function rgWaitPlot(prev){return new Promise(ok=>{const t0=Date.now();(function chk(){const g=document.getElementById('rgP');if(g&&g.data&&g.data!==prev&&g.querySelector('.main-svg'))return setTimeout(ok,250);if(Date.now()-t0>4000)return ok();setTimeout(chk,120);})();});}
+async function rgSnap(){const g=document.getElementById('rgP');return {t:document.getElementById('rgT').innerText,s:document.getElementById('rgS').innerText,
+  img:(g&&g.data)?await Plotly.toImage(g,{format:'jpeg',width:1400,height:640,scale:2}):null};}
+async function rgPdf(){
+  const btn=document.getElementById('rgPdfB'),lbl=btn.innerHTML;btn.disabled=true;btn.textContent='Building PDF...';
+  try{
+    const JsPDF=await rgPdfLib(),tabs=[...document.querySelectorAll('#rgTabs button')],cur=tabs.findIndex(b=>b.classList.contains('on'));
+    const pages=[];
+    if(tabs.length>1){for(const b of tabs){const prev=(document.getElementById('rgP')||{}).data;b.click();await rgWaitPlot(prev);const sn=await rgSnap();sn.tab=b.textContent;pages.push(sn);}
+      if(cur>=0){const prev=(document.getElementById('rgP')||{}).data;tabs[cur].click();await rgWaitPlot(prev);}}
+    else pages.push(await rgSnap());
+    const doc=new JsPDF({orientation:'landscape',unit:'pt',format:'letter'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=34;
+    const ink=[20,33,43],mut=[99,114,126];
+    pages.forEach((p,i)=>{if(i)doc.addPage();
+      doc.setFillColor(27,122,110);doc.rect(0,0,W,42,'F');doc.setFillColor(212,88,10);doc.rect(0,42,W,3,'F');
+      doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('ALPHA QUERY',M,27);
+      doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text('Regime Protocol'+(p.tab?'  |  '+p.tab:''),W-M,27,{align:'right'});
+      let y=66;doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.setFontSize(14);const tl=doc.splitTextToSize(p.t||'',W-2*M);doc.text(tl,M,y);y+=tl.length*16;
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...mut);const sl=doc.splitTextToSize((p.s||'').replace(/\u00b7/g,'|'),W-2*M);doc.text(sl.slice(0,6),M,y);y+=Math.min(sl.length,6)*11+6;
+      if(p.img){let iw=W-2*M,ih=iw*640/1400;const room=H-36-y;if(ih>room){ih=room;iw=ih*1400/640;}doc.addImage(p.img,'JPEG',M+(W-2*M-iw)/2,y,iw,ih);}
+      else{doc.setTextColor(...mut);doc.text('(no chart on this tab)',M,y+20);}});
+    const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(...mut);
+      doc.text('Alpha Query  |  Educational research, not investment advice. Historical, hypothetical results; past outcomes do not predict future results.  |  generated '+new Date().toLocaleString(),M,H-14);
+      doc.text('page '+i+' of '+n,W-M,H-14,{align:'right'});}
+    const nm=(pages[0].t||'regime').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+    window.__rgLastPdf={pages:n,kb:Math.round(doc.output('arraybuffer').byteLength/1024),name:'Regime_'+nm+'.pdf'};
+    doc.save('Regime_'+nm+'.pdf');
+  }catch(e){alert('PDF could not be built: '+e.message);}finally{btn.disabled=false;btn.innerHTML=lbl;}
 }
 // inline (always-visible) analog chart on the Protocol page
 async function rgAnalogInline(id,which){const el=document.getElementById(id);if(!el)return;try{if(typeof Plotly==='undefined')await rgScript('https://cdn.plot.ly/plotly-2.27.0.min.js');const A=await rgLoad('analog');
