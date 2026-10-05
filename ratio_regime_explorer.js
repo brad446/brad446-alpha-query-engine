@@ -75,6 +75,48 @@ function detail(pair,scroll){
 let LASTFOCUS=null;
 function closePop(){const box=document.getElementById('pop');if(box.hidden)return;box.hidden=true;document.body.classList.remove('noscroll');OPEN=null;document.querySelectorAll('#xtb tr').forEach(t=>t.classList.remove('sel'));try{Plotly.purge('detC');Plotly.purge('detS');}catch(e){}if(LASTFOCUS&&LASTFOCUS.focus)LASTFOCUS.focus();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop();});
+/* ---- PDF export of the pop-out (jsPDF + autoTable from cdnjs, loaded on first use) ---- */
+function loadScript(src){return new Promise((ok,no)=>{if([...document.scripts].some(x=>x.src===src))return ok();const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>no(new Error('could not load '+src));document.head.appendChild(t);});}
+async function pdfLibs(){
+ if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+ const probe=new window.jspdf.jsPDF();if(typeof probe.autoTable!=='function')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+ return window.jspdf.jsPDF;}
+async function buildPdf(){
+ if(!OPEN)throw new Error('open a spread first');
+ const JsPDF=await pdfLibs(),pair=OPEN,m=RR.meta.find(x=>x.pair===pair)||{},doc=new JsPDF({orientation:'landscape',unit:'pt',format:'letter'});
+ const W=doc.internal.pageSize.getWidth(),Hh=doc.internal.pageSize.getHeight(),M=36;let y=M;
+ const teal=[27,122,110],ink=[20,33,43],mut=[95,110,120];
+ doc.setFillColor(...teal);doc.rect(0,0,W,46,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('ALPHA QUERY',M,29);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Fade vs Momentum - ratio regimes',W-M,22,{align:'right'});doc.text('closes through '+(PX&&PX.asof||''),W-M,36,{align:'right'});
+ doc.setFillColor(212,88,10);doc.rect(0,46,W,3,'F');y=74;
+ doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(pair+'  '+(m.label||''),M,y);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...mut);
+ doc.text(`Window from ${START}  |  today: ${m.state||''} (zc ${m.zc!=null?(m.zc>=0?'+':'')+m.zc.toFixed(2):'-'})  |  event = Spread Lab zc beyond +/-1, one per ${H} sessions; outcome over ${H} sessions vs the window's own base`,M,y+15);
+ y+=34;
+ const kp=[...document.querySelectorAll('#detK .kpi')].map(k=>[k.querySelector('b')?k.querySelector('b').innerText:'',k.querySelector('span')?k.querySelector('span').innerText:'']);
+ const bw=(W-2*M-12)/2;kp.forEach((k,i)=>{const x=M+i*(bw+12);doc.setDrawColor(226,232,236);doc.setFillColor(246,248,249);doc.roundedRect(x,y,bw,40,5,5,'FD');
+  doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(k[0],x+10,y+16);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...mut);doc.text(doc.splitTextToSize(k[1].replace(/\u00b7/g,'|'),bw-20),x+10,y+29);});
+ y+=54;
+ const img=async(id,w,h)=>Plotly.toImage(document.getElementById(id),{format:'jpeg',width:w,height:h,scale:2});   // JPEG: no alpha, ~50x smaller than PNG in jsPDF
+ const c1=await img('detC',1400,600),c2=await img('detS',1400,520);const iw=W-2*M;
+ doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Ratio since the start, every event marked (zc below)',M,y);y+=6;
+ let ih=iw*600/1400;if(y+ih>Hh-M){ih=Hh-M-y;}doc.addImage(c1,'JPEG',M,y,iw*(ih/(iw*600/1400)),ih);
+ doc.addPage();y=M+10;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...ink);doc.text('Spaghetti: the ratio\'s path after each event (% from the event close) - green = momentum, red = fade; thick = median, dashed = any day',M,y);y+=8;
+ doc.addImage(c2,'JPEG',M,y,iw,iw*520/1400);y+=iw*520/1400+16;
+ const rows=[...document.querySelectorAll('#detT tr')].map(tr=>[...tr.children].map(td=>td.innerText.replace(/\u2212/g,'-')));
+ doc.addPage();doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...ink);doc.text(`Every event and its outcome (${rows.length})`,M,M+10);
+ doc.autoTable({startY:M+18,head:[['Event date','Stretch','zc','Ratio','+5','+10','+'+H,'Best / worst inside '+H,'Outcome']],body:rows,theme:'grid',
+  styles:{fontSize:8.5,cellPadding:3,textColor:ink},headStyles:{fillColor:[238,243,245],textColor:mut,fontStyle:'bold'},margin:{left:M,right:M},
+  didParseCell:d=>{if(d.section==='body'&&d.column.index===8){d.cell.styles.fontStyle='bold';d.cell.styles.textColor=d.cell.raw==='MOMENTUM'?[15,107,95]:[156,47,35];}}});
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...mut);
+  doc.text('Alpha Query  |  Educational research, not investment advice. Historical, hypothetical results; past outcomes do not predict future results.  |  generated '+new Date().toLocaleString(),M,Hh-16);
+  doc.text(`page ${i} of ${n}`,W-M,Hh-16,{align:'right'});}
+ return doc;}
+async function downloadPdf(){
+ const b=document.getElementById('pdfBtn'),t=b.innerHTML;b.disabled=true;b.textContent='Building PDF...';
+ try{const doc=await buildPdf();doc.save(`FadeMomentum_${OPEN.replace(/[^A-Za-z0-9]+/g,'-')}_from-${START}.pdf`);}
+ catch(e){alert('PDF could not be built: '+e.message);}finally{b.disabled=false;b.innerHTML=t;}}
+
 function spaghetti(pair,s,j0,rich,cheap){                // forward path of the ratio after each event, per side, vs the window's any-day median path
  const T=[...Array(H+1).keys()],path=j=>T.map(t=>j+t<s.v.length?(s.v[j+t]/s.v[j]-1)*100:null);
  const base=T.map(t=>{if(t===0)return 0;const a=[];for(let j=j0;j+t<s.v.length;j++)a.push((s.v[j+t]/s.v[j]-1)*100);return med(a);});

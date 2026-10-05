@@ -237,7 +237,7 @@ def render(out, ZC=None, DATES=None, ST=None):
 <div class="note" style="margin-top:4px">From <b id="stLbl">-</b>: events, win vs base, median and verdict are recomputed in your browser for every ratio, on TODAY's stretch side, with the house rules (n &ge; {MIN_N}, {EDGE_PTS:.0f}+ pts, p &lt; {P_MAX}). The regime map's last column follows the same start. <span id="xcount"></span></div>
 <div class="tw"><table><thead><tr><th>Ratio</th><th>Family</th><th>Today</th><th>Side tested</th><th>Events</th><th>Momentum win vs base</th><th>Edge (pts)</th><th>Median signed</th><th>p</th><th>Verdict</th></tr></thead><tbody id="xtb"><tr><td colspan="10">loading...</td></tr></tbody></table></div>
 <div id="pop" class="pop" hidden onclick="if(event.target===this)closePop()"><div class="popbox" role="dialog" aria-modal="true" aria-labelledby="detH">
-<div class="pophead"><h2 id="detH"></h2><button class="popx" onclick="closePop()" aria-label="Close">&times;</button></div>
+<div class="pophead"><h2 id="detH"></h2><div class="popbtns"><button class="pdfb" id="pdfBtn" onclick="downloadPdf()">&#11015; Download PDF</button><button class="popx" onclick="closePop()" aria-label="Close">&times;</button></div></div>
 <div class="kpis" id="detK"></div>
 <h3 class="ph">Ratio since the start, every event marked</h3><div id="detC"></div>
 <h3 class="ph">Spaghetti: the ratio's path after each event (% from the event close)</h3>
@@ -271,7 +271,9 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#F2F7F8}tr.sel td{background:#E
 .pop[hidden]{display:none}.popbox{background:#fff;border-radius:14px;width:min(1280px,100%);padding:14px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .pophead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:sticky;top:-14px;background:#fff;padding-top:6px;z-index:2}
 .pophead h2{margin:2px 0 4px}.popx{border:0;background:#EEF2F4;border-radius:8px;font-size:22px;line-height:1;width:36px;height:36px;cursor:pointer;color:var(--ink)}
-.popx:hover{background:#DDE5E9}.popx:focus-visible{outline:2px solid #E8A838}.ph{font-size:14px;margin:14px 0 4px;color:#2B3A44}
+.popx:hover{background:#DDE5E9}.popbtns{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.pdfb{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:8px 12px;font:600 12.5px system-ui;cursor:pointer;white-space:nowrap}
+.pdfb:hover{background:#15635A}.pdfb:disabled{opacity:.6;cursor:wait}.pdfb:focus-visible{outline:2px solid #E8A838;outline-offset:2px}.popx:focus-visible{outline:2px solid #E8A838}.ph{font-size:14px;margin:14px 0 4px;color:#2B3A44}
 .popbox .kpi{min-width:280px}.popbox .kpi b{font-size:15px}body.noscroll{overflow:hidden}
 td.yours{border-left:2px solid #E8A838}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
