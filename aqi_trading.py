@@ -1641,9 +1641,18 @@ if riskm:
     <div class="hl">Trading Risk Model</div>
     <div class="hv">Are we paid for the risk we take?</div>
   </div>
+    {f'<div class="hstat"><span class="v">{pmm["tot"]["maint_pct"]}%</span><span class="s">capital used (PM)</span></div>' if pmm else ''}
     <div class="hstat"><span class="v">{P['sharpe']}</span><span class="s">Sharpe</span></div>
     <div class="hstat"><span class="v" style="font-size:14px">as of {riskm['asof']}</span><span class="s">carved from Grant, <i>Trading Risk</i></span></div>
   </div>
+  {margin_block}
+  <div class="sec" style="margin-top:8px"><h2>4 · Exposure &amp; risk budget</h2><div class="d">Forward risk on a <b>margin-blended</b> basis (cash for equities/options, <b>margin for futures</b> — a copper lot is ~$5.5k of margin, not $167k of cash). Risk budget = 0.75%/trade (${X['cap']:,}) per the TEF mandate; {X['n_open']} positions open.</div></div>
+  {_p4}
+  <div class="sec"><div class="panel"><div style="font-size:12px;color:#8b98a8;margin-bottom:6px;font-weight:700">Exposure by sleeve (margin-blended) &middot; long {X.get("long_pct", 0)}% / short {X.get("short_pct", 0)}% of NAV</div>{_cl_rows}</div></div>
+  <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Theme concentration</h2><div class="d">One bet wearing several tickers. Any theme over 20% of NAV is flagged on the Desk.</div></div>
+  {_tbl(["Theme", "Gross % NAV", "Net % NAV", "Names"], "".join(f'<tr><td class="pos">{t["theme"]}</td><td class="num" style="color:{"#e3b341" if t["gross_pct"] >= 20 and t["theme"] != "Other" else "#c9d3df"}"><b>{t["gross_pct"]}%</b></td><td class="num">{t["net_pct"]:+}%</td><td class="l dim" style="white-space:normal">{", ".join(t["names"])}</td></tr>' for t in X.get("themes", [])))}
+  <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Scenario &amp; stress grid</h2><div class="d">Estimated 1-day book impact under shocks — equity via SPY beta, commodities on futures notional, rates on bond duration, plus the historical worst-case.</div></div>
+  {_tbl(["Scenario", "P&amp;L impact", "% of NAV"], _scen)}
   <div class="sec" style="margin-top:8px"><h2>1 · Performance &amp; risk-adjusted returns</h2><div class="d">Return earned per unit of risk — the core Grant question. Sharpe/Sortino annualized off {P['days']} trading days; both are elevated by the smooth model curve &amp; short sample.</div></div>
   {_p1}
   <div class="sec"><div class="panel">{curve_svg(riskm['eq_x'], riskm['eq_y'])}</div></div>
@@ -1665,14 +1674,6 @@ if riskm:
   {CK.feed_table(riskm, _open_by_feed)}
   <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Win rate &times; slugging &mdash; Grant's diagnostic grid</h2><div class="d">Each strategy plotted by daily hit rate (x) against slugging ratio (y = avg win / avg loss). We <b>engineer opposite corners on purpose</b>: credit spreads live bottom-right (many small wins, slug&lt;1), directional/ratio sleeves top-left (few big wins, slug&gt;1). A sleeve drifting out of its box &mdash; especially slugging falling &mdash; is Grant's early warning that winners are being cut short or losers run. Dot size = trade count, color = realized P&amp;L.</div></div>
   <div class="sec"><div class="panel">{_quad_svg(T["strat"], "s")}</div></div>
-  <div class="sec" style="margin-top:8px"><h2>4 · Exposure &amp; risk budget</h2><div class="d">Forward risk on a <b>margin-blended</b> basis (cash for equities/options, <b>margin for futures</b> — a copper lot is ~$5.5k of margin, not $167k of cash). Risk budget = 0.75%/trade (${X['cap']:,}) per the TEF mandate; {X['n_open']} positions open.</div></div>
-  {_p4}
-  <div class="sec"><div class="panel"><div style="font-size:12px;color:#8b98a8;margin-bottom:6px;font-weight:700">Exposure by sleeve (margin-blended) &middot; long {X.get("long_pct", 0)}% / short {X.get("short_pct", 0)}% of NAV</div>{_cl_rows}</div></div>
-  {margin_block}
-  <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Theme concentration</h2><div class="d">One bet wearing several tickers. Any theme over 20% of NAV is flagged on the Desk.</div></div>
-  {_tbl(["Theme", "Gross % NAV", "Net % NAV", "Names"], "".join(f'<tr><td class="pos">{t["theme"]}</td><td class="num" style="color:{"#e3b341" if t["gross_pct"] >= 20 and t["theme"] != "Other" else "#c9d3df"}"><b>{t["gross_pct"]}%</b></td><td class="num">{t["net_pct"]:+}%</td><td class="l dim" style="white-space:normal">{", ".join(t["names"])}</td></tr>' for t in X.get("themes", [])))}
-  <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Scenario &amp; stress grid</h2><div class="d">Estimated 1-day book impact under shocks — equity via SPY beta, commodities on futures notional, rates on bond duration, plus the historical worst-case.</div></div>
-  {_tbl(["Scenario", "P&amp;L impact", "% of NAV"], _scen)}
 """
 else:
     risk_body = '<div class="empty">Risk model not built yet — run <b>risk_model.py</b>.</div>'
