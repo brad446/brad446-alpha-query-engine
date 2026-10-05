@@ -22190,5 +22190,37 @@
   "usd": 14875,
   "realized": 530,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-05 07:41",
+  "date": "2026-10-05",
+  "id": "d05_gilt_bund",
+  "sym": "UK-DE 10y WIDER: short ICE Long Gilt Dec26 / long 0.8 Euro-Bund Dec26 (DV01-neutral) - 10 units (0.75% NAV cap)",
+  "action": "sell",
+  "side": "Short",
+  "qty": 10,
+  "unit": "ct",
+  "px": 2.8325,
+  "kind": "future",
+  "detail": "TWAP 1/1 - sold 10 spread units @ 2.8325 (RZ26 84.31 / GBLZ26 121.16 x 0.8) -> 10/10",
+  "usd": 1114646,
+  "realized": null,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-05 07:41",
+  "date": "2026-10-05",
+  "id": "d05_us_10s30s_steep",
+  "sym": "US 10s30s STEEPENER: long 14 ZN Dec26 / short 8 ZB Dec26 (DV01-neutral) - 14 units (0.75% NAV cap)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 14,
+  "unit": "ct",
+  "px": 45.6637,
+  "kind": "future",
+  "detail": "TWAP 1/1 - bought 14 spread units @ 45.6637 (ZNZ26 104.5 / ZBZ26 102.96875 x 0.5714) -> 14/14",
+  "usd": 1463000,
+  "realized": null,
+  "status": "filled"
  }
 ]
