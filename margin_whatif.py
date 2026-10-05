@@ -223,6 +223,13 @@ def run_trade(t):
 if not port_open():
     print(f"margin_whatif: TWS port {PORT} closed - kept the last {OUT.name}"); sys.exit(0)
 
+import logging
+class _Quiet(logging.Filter):      # IBKR answers every what-if with "order rejected: equity must exceed the margin" (code 201) on the tiny
+    def filter(self, rec):         # connected account - expected, the margin still comes back; keep it out of hourly_update.log
+        m = rec.getMessage()
+        return not ("Error 201" in m or "Error 10349" in m or "Error 10090" in m or "orderStatus: No order found" in m)
+for _n in ("ib_async.wrapper", "ib_async.client", "ib_async.ib"):
+    logging.getLogger(_n).addFilter(_Quiet())
 ib = IB(); ib.RaiseRequestErrors = False
 ib.connect("127.0.0.1", PORT, clientId=CLIENT_ID, timeout=20, readonly=False)   # what-if needs a non-read-only session; this script never places orders
 acct = {v.tag: f(v.value) for v in ib.accountSummary() if v.tag in ("NetLiquidation", "MaintMarginReq", "InitMarginReq", "ExcessLiquidity")}
