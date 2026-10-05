@@ -110,7 +110,56 @@ M1 = dl(ALL_TK, period="1d", interval="1m", prepost=False)
 # spurious RBOB -7%/-8% and HO -5% "gap" three mornings running (Sep 16-18). For =F tickers today's gap is measured
 # like-for-like on ONE series: the previous session's last RTH 1-min print vs today's first RTH print.
 M1F = dl(FUT_TK, period="5d", interval="1m", prepost=False) if FUT_TK else None
+# IBKR FRONT-MONTH GAPS (2026-10-05): RBOB printed a fake +5.98% "gap" at 09:31 - Yahoo's 1-min bars for today were not out
+# yet, so the old fallback compared today's DAILY open (already on the Nov contract) with yesterday's 1-min close (Oct). The gap
+# is now measured on IBKR's DATED front-month contract (nearest expiry more than 2 days out): the prior session's last RTH 1-min
+# close vs today's first RTH 1-min print ON THE SAME CONTRACT - a roll cannot create a gap. Yahoo (below) is only the fallback.
+def _ibkr_fut_gaps(tks):
+    out = {}
+    try:
+        import ib_fetch
+        from ib_async import Future
+        ib, _ = ib_fetch.connect(client_id=47, retries=1)
+    except Exception as e:
+        print(f"  [ibkr gaps] IBKR unavailable ({str(e)[:60]}) - Yahoo fallback")
+        return out
+    try:
+        cut = (pd.Timestamp(TODAY_ET) + pd.Timedelta(days=2)).strftime("%Y%m%d")
+        for tk in tks:
+            root = tk.replace("=F", ""); exch = ib_fetch._SPEC_EXCH.get(root, "NYMEX")
+            try:
+                cds = ib.reqContractDetails(Future(root, exchange=exch, currency=ib_fetch._CCY.get(exch, "USD")))
+                fronts = sorted((c for c in cds if c.contract.lastTradeDateOrContractMonth[:8] > cut),
+                                key=lambda c: c.contract.lastTradeDateOrContractMonth)
+                if not fronts:
+                    continue
+                fc = fronts[0].contract; cmonth = fronts[0].contractMonth     # CONTRACT month (Nov = 202611), not the last trade date (Oct 20)
+                bars = ib_fetch.hist_spec(ib, root, exch, cmonth, duration="3 D", bar="1 min")
+                if bars is None or not len(bars):
+                    continue
+                s = bars.copy(); s.index = pd.to_datetime(s.index)
+                rth = s.between_time(RTH0, RTH1)
+                today = rth[[t.date() == TODAY_ET for t in rth.index]]; prev = rth[[t.date() < TODAY_ET for t in rth.index]]
+                if not len(prev):
+                    continue
+                if not len(today):
+                    out[tk] = ("pending", fc.localSymbol); continue          # today's RTH print not out yet: NO gap yet
+                g = (float(today["Open"].iloc[0]) / float(prev["Close"].iloc[-1]) - 1.0) * 100.0
+                out[tk] = (g, fc.localSymbol)
+                print(f"  [ibkr gaps] {tk} on {fc.localSymbol}: prev RTH close {float(prev['Close'].iloc[-1])} ({prev.index[-1]:%m-%d %H:%M}) "
+                      f"-> today first RTH {float(today['Open'].iloc[0])} ({today.index[0]:%H:%M}) = {g:+.2f}%")
+            except Exception as e:
+                print(f"  [ibkr gaps] {tk}: {str(e)[:70]} - Yahoo fallback")
+    finally:
+        ib.disconnect()
+    return out
+IBKR_FUT_GAPS = _ibkr_fut_gaps(FUT_TK) if FUT_TK else {}
+
+
 def fut_gap(tk, d=None):
+    ig = IBKR_FUT_GAPS.get(tk)
+    if ig is not None:
+        return None if ig[0] == "pending" else ig[0]           # IBKR answered for the same contract - authoritative
     c = _col(M1F, tk, "Close"); o = _col(M1F, tk, "Open")
     if c is None or o is None or not len(c):
         return None
@@ -124,10 +173,8 @@ def fut_gap(tk, d=None):
         return None
     if len(today):
         t_open = float(today.iloc[0])
-    elif d is not None and len(d) and d.index[-1].date() == TODAY_ET:
-        t_open = float(d["open"].iloc[-1])      # Yahoo publishes futures 1-min bars ~10-15 min late; today's DAILY row is already on
-    else:                                        # the new contract month, so its open is like-for-like with the 1-min prior close
-        return None
+    else:                                        # no 1-min print for today yet (Yahoo is ~10-15 min late). The old fallback to today's DAILY
+        return None                              # open was the 2026-10-05 RBOB +5.98% bug (daily row on Nov vs 1-min close on Oct) - removed
     # ROLL GUARD (2026-09-25): Yahoo can switch contract months INSIDE its own 1-min series overnight - Brent printed one
     # -6.62% bar at 03:30 and a fake -8.07% "gap" while WTI was -2.2%. A genuine overnight move builds over many bars; a single
     # 1-min jump >= ROLL_JUMP% between yesterday's RTH close and now is a roll, so it is taken OUT of the gap (and logged).
