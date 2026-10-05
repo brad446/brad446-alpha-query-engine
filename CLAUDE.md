@@ -98,7 +98,18 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   ratios). Nightly after pairs_study -> web/data/ratio_regime.json + research page web/ratio_regime.html (TESTING > Fade vs Momentum: regime map,
   today's regime-consistent candidates with Blend + HELD markers, every stretched ratio by window). Day one: all ratios FADE, strengthening (-3.6 Apr-23 ... -10.5 War-26).
 
-## Margin - IBKR what-if (Risk tab 4b, Brad 2026-10-05)
+## Margin - PORTFOLIO MARGIN is the basis (Risk tab 4b, Brad 2026-10-05: the AQI account will be an IBKR PM account)
+- `pm_margin.py` (hourly + pnl15, after margin_whatif) -> web/data/pm_margin.json. SECURITIES on IBKR's published PM method run on desk marks:
+  class = one underlying (stock + options; same name nets across trades), 10-point stress: +/-15% stocks / sector / other ETFs,
+  +6/-8% high-cap broad-index ETFs (SPY IWF IWD RSP - RSP/IWD classification to confirm), +/-10% small-cap; options BS-repriced with IV
+  implied from the mark + IBKR vol shocks (broad IV +/-75%, others +/-150%, floor 1%); option min $0.375 x mult; broad-index group offsets
+  90% of gains; IBKR house concentration (2 riskiest +/-30%, rest +/-5%, joint direction; 'each adverse' shown as a sensitivity);
+  initial = 110% maint. FUTURES are not PM products: SPAN / IBKR what-if numbers (Gilt falls back to the desk fm_ladder margin).
+- Day one: PM maint $265k = 21% NAV (securities $96k + futures $170k) vs Reg T $567k = 45%; ETF pairs SPY/RSP $2.3k, IWF/IWD $1.7k under PM
+  (vs $165k / $110k Reg T). Each-adverse concentration sensitivity = 32% NAV.
+- When the PM account is live: margin_whatif.py's what-if numbers become the true PM figures - compare them to pm_margin and fix the assumptions.
+
+## Margin - IBKR what-if (feeds pm_margin; Brad 2026-10-05)
 - `margin_whatif.py` (hourly, after risk_model) sends IBKR a WHAT-IF order per open trade (whatIf=True: margin returned, nothing transmitted;
   it checks reqAllOpenOrders = 0 after) -> web/data/margin_whatif.json -> Risk tab "4b Margin". Spreads/pairs/buy-write as one BAG combo
   (SMART stock combos need NonGuaranteed=1); cross-exchange pairs leg by leg; long options add the premium paid (-equityWithLoanChange).

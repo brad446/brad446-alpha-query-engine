@@ -27,6 +27,8 @@ Set-Location $repo
 & C:\Python314\python.exe risk_model.py *>> $log
 & C:\Python314\python.exe margin_whatif.py *>> $log
 "-- margin_whatif exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+& C:\Python314\python.exe pm_margin.py *>> $log
+"-- pm_margin exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe pnl_history.py *>> $log
 "-- pnl_history exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe stretch_book.py *>> $log

@@ -65,6 +65,10 @@ try:
 except Exception:
     marginw = None
 try:
+    pmm = json.loads((BASE / "web" / "data" / "pm_margin.json").read_text(encoding="utf-8"))   # Portfolio Margin model (pm_margin.py)
+except Exception:
+    pmm = None
+try:
     PH = json.loads((BASE / "web" / "data" / "pnl_history.json").read_text(encoding="utf-8")).get("trades", {})   # per-trade DAILY P&L ledger (pnl_history.py)
 except Exception:
     PH = {}
@@ -1591,35 +1595,46 @@ if riskm:
         _card(f'{X["conc_pct"]}%', "Largest position", sub=X["conc_name"][:24]),
         _card(f'{X["corr"]}', "P&L corr to SPY", _alpha_col, "alpha, not beta" if X["corr"] < 0.4 else "market-linked"),
     ])
-    # ---- 4b · margin: IBKR's own what-if numbers (Brad 2026-10-05) ----
+    # ---- 4b · margin under IBKR PORTFOLIO MARGIN (Brad 2026-10-05: the AQI account will meet the PM criteria) ----
     margin_block = ""
-    if marginw:
-        MT = marginw["tot"]; _stale = marginw["asof"][:10] != datetime.now().strftime("%Y-%m-%d")
-        _mx = "".join(
-            f'<tr><td class="pos">{_hesc(r["name"][:46])}</td><td class="l dim">{_hesc(r["how"])}</td>'
-            + (f'<td class="num">${r["init"]:,}</td><td class="num"><b>${r["maint"]:,}</b></td><td class="num">{r["maint_pct_nav"]:.1f}%</td>'
-               if r["maint"] is not None else '<td class="num dim" colspan="3">not priced</td>')
-            + (f'<td class="num">${r["cash_basis"]:,}</td>' if r.get("cash_basis") is not None else '<td class="num dim">futures</td>')
-            + f'<td class="l dim" style="white-space:normal">{_hesc(r["note"] or "")}</td></tr>'
-            for r in marginw["rows"])
-        _miss = [r["name"].split(":")[0][:24] for r in marginw["rows"] if r["maint"] is None]
+    if pmm:
+        PT = pmm["tot"]; _today = datetime.now().strftime("%Y-%m-%d")
+        _stale = pmm["asof"][:10] != _today or (pmm.get("whatif_asof") or "")[:10] != _today
+        _adv_m = PT["fut_maint"] + max(PT["sec_tims"], PT["conc_adverse"])
+        def _m(v): return f"${v:,}" if v is not None else '<span class="dim">&mdash;</span>'
+        _rows = "".join(
+            f'<tr><td class="pos">{_hesc(r["name"][:46])}</td><td class="l dim" style="white-space:normal">{_hesc(r["basis"])}</td>'
+            f'<td class="num"><b>{_m(r["pm_maint"])}</b></td><td class="num">{_m(r["pm_init"])}</td>'
+            f'<td class="num">{((r["pm_maint"] or 0) / pmm["nav"] * 100):.1f}%</td><td class="num dim">{_m(r["regt_maint"])}</td></tr>'
+            for r in pmm["rows"])
+        _cls = "".join(f'<tr><td class="pos">{c["und"]}</td><td class="l dim">{c["group"]}</td><td class="num">{c["range"]}</td>'
+                       f'<td class="num dn">{_m(-c["worst"]) if c["worst"] < 0 else "$0"}</td><td class="l dim" style="white-space:normal">{_hesc(c["note"])}</td></tr>'
+                       for c in pmm["classes"])
+        _grp = "".join(f'<tr><td class="pos">{g}</td><td class="l dim">{", ".join(v["classes"])}</td><td class="num">${v["no_offset"]:,}</td><td class="num"><b>${v["req"]:,}</b></td></tr>'
+                       for g, v in pmm["groups"].items())
         _mc = _cards([
-            _card(f'{MT["maint_pct"]}%', "Capital used (IBKR maint.)", "#e3b341", f'${MT["maint"]:,} of ${marginw["nav"]/1e6:.2f}M'),
-            _card(f'{MT["init_pct"]}%', "Initial margin", sub=f'${MT["init"]:,} &middot; needed to put the book on today'),
-            _card(f'{MT["cushion_pct"]}%', "Excess liquidity", UP if MT["cushion_pct"] >= 30 else DN, f'${MT["excess_liq"]:,} = NAV &minus; maintenance'),
-            _card(f'${MT["avail_funds"]:,}', "Available funds", "#39c5cf", "NAV &minus; initial: room for new trades"),
-            _card(f'{X["gross_pct"]}%', "Risk-tab gross (for comparison)", sub="cash for securities + table SPAN for futures"),
-            _card(f'{MT["n_ok"]}/{MT["n"]}', "Trades priced by IBKR", DN if _miss else UP, ("missing: " + ", ".join(_miss)) if _miss else "all priced"),
+            _card(f'{PT["maint_pct"]}%', "Capital used (PM maintenance)", "#e3b341", f'${PT["maint"]:,} of ${pmm["nav"]/1e6:.2f}M'),
+            _card(f'{PT["init_pct"]}%', "Initial margin", sub=f'${PT["init"]:,} &middot; 110% of maint. on securities'),
+            _card(f'{PT["cushion_pct"]}%', "Excess liquidity", UP if PT["cushion_pct"] >= 30 else DN, f'${PT["excess_liq"]:,} = NAV &minus; maintenance'),
+            _card(f'${PT["avail_funds"]:,}', "Available funds", "#39c5cf", "NAV &minus; initial: room for new trades"),
+            _card(f'${PT["sec_maint"]:,} / ${PT["fut_maint"]:,}', "Securities (TIMS) / futures (SPAN)", sub=f'concentration test ${PT["conc"]:,} &middot; {"BINDS" if PT["conc_binds"] else "does not bind"}'),
+            _card(f'{round(_adv_m / pmm["nav"] * 100, 1)}%', "If concentration = each adverse", "#e3b341", f'${_adv_m:,} &middot; {" + ".join(PT["conc_top"])} each moved 30% against us'),
+            _card(f'{round(PT["regt_sum"] / pmm["nav"] * 100, 1)}%', "Same book under Reg T", sub=f'${PT["regt_sum"]:,} &middot; IBKR what-if, standalone'),
         ])
         margin_block = f"""
-  <div class="sec" style="margin-top:8px"><h2>4b &middot; Margin &mdash; IBKR's own numbers</h2><div class="d">For every open trade IBKR was sent a <b>what-if order</b>
-  (whatIf = true: IBKR computes the margin and returns it; nothing is transmitted). Spreads, pairs and the buy-write go in as one combo so the hedge credit IBKR
-  actually gives is counted; long options add the premium paid. <b>Read with care:</b> the connected IBKR account is a <b>Reg T</b> margin account (not Portfolio
-  Margin) with ~$100 in it, so each trade is margined <b>standalone</b> &mdash; IBKR's 30% concentration charge on single names and shorts bites per trade, and
-  nothing offsets <i>across</i> trades. The total is a sum of standalone requirements: an <b>upper-bound</b> reading of capital used. Long/short ETF pairs get no
-  pair credit under Reg T (a pair costs both legs' margin). As of <b>{marginw["asof"]}</b>{' <b style="color:#f85149">&middot; STALE (not today)</b>' if _stale else ''}.</div></div>
+  <div class="sec" style="margin-top:8px"><h2>4b &middot; Margin &mdash; Portfolio Margin (the AQI account)</h2><div class="d">The AQI account is being opened as an
+  IBKR <b>Portfolio Margin</b> account, so capital used is measured on PM rules. <b>Securities</b> (stocks, ETFs, equity options) are margined the way IBKR
+  publishes it: every underlying is stressed over 10 points of its range (<b>&plusmn;15%</b> single stocks, sector and other ETFs; <b>+6% / &minus;8%</b> high-cap
+  broad-index ETFs; options repriced with IBKR's vol shocks), the worst loss is the requirement, classes in the broad-index group offset at <b>90%</b>, and IBKR's
+  house test (2 riskiest underlyings &plusmn;30%, the rest &plusmn;5%) applies if larger. Initial = 110% of maintenance. <b>Futures are not PM products</b>: they carry
+  exchange SPAN / IBKR house margin, taken from IBKR's own what-if numbers. Computed on desk marks as of <b>{pmm["asof"]}</b> (futures what-if {pmm.get("whatif_asof") or "n/a"}){' <b style="color:#f85149">&middot; STALE</b>' if _stale else ''}.
+  <b>To confirm when the PM account is live</b> (IBKR's what-if will then give the exact PM figure per trade): which ETFs OCC treats as high-cap broad-based
+  (RSP, IWD here) and the concentration test's direction.</div></div>
   {_mc}
-  {_tbl(["Trade", "Asked IBKR as", "Initial", "Maintenance", "% NAV", "Risk-tab basis", "Note"], _mx)}
+  {_tbl(["Trade", "Margin basis", "PM maintenance", "PM initial", "% NAV", "Reg T today"], _rows)}
+  <div class="sec" style="margin-top:6px"><h2 style="font-size:14px">Stress by underlying (TIMS class)</h2><div class="d">Worst loss for each underlying across its stress range &mdash; positions from different trades in the same name net here (both SPY legs are one class).</div></div>
+  {_tbl(["Underlying", "Product group", "Stress range", "Worst loss", "Note"], _cls)}
+  {_tbl(["Product group", "Classes", "Without offsets", "With 90% offset"], _grp)}
 """
     risk_body = f"""
   <div class="hero"><div>
