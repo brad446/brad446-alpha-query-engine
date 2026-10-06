@@ -117,16 +117,20 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   per trade, no cross-trade offsets) - the total is an upper bound. No ICE Europe permission (Gilt legs not priced). ZN/ZB has no IBKR
   combo definition (legs, spread credit not counted). Day one: maint $567k = 45% NAV vs the Risk tab's 137% gross.
 
-## MA Stretch Lab (research TESTING > MA Stretch Lab, Brad 2026-10-06: "total odds ideas around MA stretch")
-- `ma_stretch_lab.py` (nightly after stretch_model) -> web/data/stretch_lab.json + stretch_lab_lib.json (every name's odds, page lookup) ->
-  `stretch_lab_page.py` -> web/stretch_lab.html. Legs = 21/65/200 SMA distance as a causal 756-session percentile; L2 = 2 of 3 legs >= 95th
-  (or <= 5th), L3 = all 3; one event per episode (10-session gap). Total odds at +5/10/21/63: P(up), median, IQR, MAE vs the name's base.
-- VERDICTS ARE GROUP-LEVEL (stocks / equity ETFs / bond ETFs / futures), one observation per event WEEK vs the group's weekly base, called on
-  pre-2023 data, BH multiple-testing q <= 0.20, confirmed on 2023+. Name-level cells are DISPLAY ONLY: day one 5,108 cells -> 1,871 looked
-  like edges -> 0 survived the correction. Group level: 56 -> 19 verdicts -> 3 admitted (equity ETFs stretched-high 5d FADE; bond ETFs
-  stretched-high 5d FADE; futures stretched-high 10d MOMENTUM). Single stocks: no group edge. Cash-like ETFs (vol < 3%) excluded.
-- Trades (names in an admitted group setup whose own record does not disagree) feed ONLY the Auto Zone book `stretchlab` (+ twins). Desk = later,
-  if it earns it (Protocols tab).
+## MA Stretch Lab = daily stretch SCANNER (research TESTING > MA Stretch Lab, Brad 2026-10-06)
+- Spec (Brad): stocks / ETFs / commodities / ratio spreads that sit at the 95-100th or 0-5th percentile of their HISTORICAL stretch on the 5, 21, 65
+  or 200-day MA; flag anything meeting AT LEAST 1 of the 4. `ma_stretch_lab.py` (nightly after stretch_model; ~15 min) -> web/data/stretch_lab.json +
+  stretch_lab_lib.json (lookup) -> `stretch_lab_page.py` -> web/stretch_lab.html (filters: class / side / leg / min legs). 437 instruments =
+  rc_hist (stocks, equity ETFs, bond ETFs, futures) + pairs.csv ratios (pair_universe.json closes, 2018+). Percentile = EXPANDING over the
+  instrument's own history (causal, >= 504 sessions). Odds per triggered leg at +5/10/21/63 from every past episode of that leg/side.
+- VERDICTS: group (5 classes) x leg x side x horizon; every event scored vs ITS OWN instrument's base (hit rate and return over its normal drift -
+  direction-neutral, so ratio orientation / trend can't fake a fade); one observation per event week; t-test; called pre-2023, BH q <= 0.20,
+  confirmed 2023+. Day one: 148 cells -> 26 admitted - stocks: 65d and 200d stretches FADE over 5-10d both sides (t ~3); ratios: 21d/65d fade;
+  equity ETFs: short-horizon lows bounce, 65d highs fade. (The FIRST version used the group's raw weekly base and wrongly admitted 'fades' that
+  were just the ratio basket's drift - fixed same day.)
+- Shadow trades need an admitted group cell, the instrument's own record not disagreeing, a Blend > 0, and a tradeable instrument (no ^index
+  ratios). Data-suspect guard: a one-day move > 50% in the last 63 sessions is excluded (CTVA 77.65 -> 12.57 on 2026-10-01, spin-off).
+  Trades feed ONLY the Auto Zone book `stretchlab`. Testing Hub bucket 'slab'.
 
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol

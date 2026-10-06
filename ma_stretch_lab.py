@@ -1,133 +1,85 @@
-"""ma_stretch_lab.py - the MA STRETCH LAB: total odds for MA-stretch setups, with the honesty gates (Brad 2026-10-06: "I am trying to get
-more into the total odds ideas around MA stretch ... how do we create MA stretch modeling for potential trades").
+"""ma_stretch_lab.py - the MA STRETCH LAB: a daily stretch SCANNER with total odds and honest gates (Brad 2026-10-06).
 
-UNIVERSE   web/data/rc_hist (~358 stocks, ETFs, futures; daily closes 2011+).
-STRETCH    for the 21 / 65 / 200-day SMA: distance = close / SMA - 1, ranked against the name's OWN trailing 756 sessions (today included, no
-           look-ahead) -> a 0-100 percentile per leg. A leg is HOT high at >= 95, hot low at <= 5.
-EVENT      LEVEL L2 = >= 2 legs hot on the same side; L3 = all 3. One entry per episode: the first day of the state after >= 10 sessions
-           without it (overlapping days are one event, not ten).
-TOTAL ODDS for every name x side x level x horizon (5 / 10 / 21 / 63 sessions): P(up), median, 25th / 75th percentile, the median worst
-           excursion inside the window (MAE, in the trade's direction), and the name's own BASE P(up) over the same window - plus a
-           regime split (events since the War-26 stop point, 2026-03-01).
-VERDICT    decided on TRAIN data only (events before 2023-01-01), shrunk toward the universe pool on the same side/level/horizon
-           (lambda = n / (n + 10)):  FADE  = the stretch reverses (low -> up, high -> down) by >= 5 pts of P(up) over base with the median
-           agreeing;  MOMENTUM = it keeps going by the same margin;  otherwise no verdict. Fade vs momentum is MEASURED, never assumed.
-GATES      (1) multiple testing: a one-sided binomial p of the name's train wins vs its base, Benjamini-Hochberg across EVERY cell tested
-           -> q <= 0.20;  (2) out of sample: 2023+ events must win in the verdict's direction more often than that window's base
-           (>= 3 events, else 'thin');  (3) >= 8 train events.
-TRADE      admitted setups only: the horizon with the best shrunk edge -> direction, house Kelly / Brier / Blend (ratio_regime.size), a
-           structure (<= 10 sessions: stock / futures; longer: credit spread in the trade's direction on low-vol names, wide 8-16% debit
-           spread on higher-vol names - Brad's preferences; options priced at deploy), exits (take profit as the stretch normalises:
-           21d leg back inside its 25-75th pct; stop = the name's 90th-pct MAE; time = horizon), Portfolio Margin estimate.
-           SHADOW FIRST: the trades feed the Auto Zone book 'stretchlab' only; nothing reaches the desk until it earns it (Protocols tab).
+  "render stocks/etfs/commodities and ratio spreads that are registering in the 95%-100% or 5-0% of their historical stretch only.
+   Use the 5 day, 21 day, 65 and 200 day for inputs. Then our modeling just scans each day looking for those that meet at least 1 of
+   the 4 criteria."
 
-Writes web/data/stretch_lab.json (board, trades, pooled odds), web/data/stretch_lab_lib.json (every name's odds, for the page's lookup)
-and web/stretch_lab.html (TESTING nav).   python ma_stretch_lab.py   (nightly, after build_rc_history.py)
+UNIVERSE   rc_hist (~358 stocks, ETFs, commodity futures; daily closes 2011+) + every ratio in pairs.csv (A/B from the Spread Lab's
+           pair_universe.json closes, 2018+). Cash-like instruments (1y vol < 3%) are excluded - they 'stretch' on distribution drops.
+LEGS       distance of the close from its 5 / 21 / 65 / 200-day SMA, ranked against the instrument's OWN FULL HISTORY to date (expanding
+           percentile, causal - today included, nothing after it; >= 504 sessions of history required). 0-100.
+SCAN       an instrument is on today's board when AT LEAST ONE of the 4 legs is >= 95 (stretched HIGH) or <= 5 (stretched LOW).
+TOTAL ODDS per instrument x leg x side x horizon (5 / 10 / 21 / 63 sessions), from every past episode of THAT leg on THAT side (first day
+           after >= 10 sessions without it): P(up), median, 25th / 75th pct, worst excursion (MAE) - always vs the instrument's own base.
+VERDICTS   GROUP level (stocks / equity ETFs / bond ETFs / futures / ratios) x leg x side x horizon, ONE observation per event WEEK vs the
+           group's weekly base: FADE (the stretch reverses) or MOMENTUM (it keeps going) by >= 5 pts with the median agreeing, called on data
+           before 2023, Benjamini-Hochberg q <= 0.20 across every group cell, and confirmed on 2023+ (>= 8 weeks). Instrument-level reads are
+           shown for context only (on day one none survived multiple testing - 5-20 episodes per name is too few).
+TRADE      a board instrument whose triggered leg/side sits in an ADMITTED group cell, and whose own record does not clearly disagree:
+           direction, horizon, Kelly / Brier / Blend, structure, exits, Portfolio Margin estimate. SHADOW FIRST - Auto Zone book 'stretchlab'.
+
+Writes web/data/stretch_lab.json, web/data/stretch_lab_lib.json (every instrument's odds for the page lookup), web/stretch_lab.html.
+  python ma_stretch_lab.py      (nightly, after build_rc_history.py)
 """
-import json, math, sys, warnings
+import json, math, sys, csv, warnings, io, contextlib
 from datetime import datetime
 from pathlib import Path
 import numpy as np, pandas as pd
-from scipy.stats import binom
+from scipy.stats import binom, t as tdist
 warnings.filterwarnings("ignore"); sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).resolve().parent
 D = BASE / "web" / "data"; H_DIR = D / "rc_hist"
-MAS, LOOK, HOT, GAP = (21, 65, 200), 756, 95.0, 10
+MAS, MINHIST, HOT, GAP = (5, 21, 65, 200), 504, 95.0, 10
 HS = (5, 10, 21, 63)
 SPLIT, REGIME = pd.Timestamp("2023-01-01"), pd.Timestamp("2026-03-01")
-EDGE, Q_MAX, N_MIN, N_OOS = 5.0, 0.20, 8, 3
+EDGE, Q_MAX, N_OOS = 5.0, 0.20, 8
+MIN_VOL = 0.03
+GROUPS = ("stocks", "equity_etfs", "bond_etfs", "futures", "ratios")
 BROAD = {"SPY", "QQQ", "DIA", "IWB", "IWM", "IWF", "IWD", "RSP", "VOO", "IVV", "VTI", "MDY"}
 BONDS = {"AGG", "BND", "BSV", "BIV", "BLV", "GOVT", "IEF", "IEI", "TLT", "SHY", "MBB", "MUB", "VCIT", "VCSH", "VGIT", "VGSH", "VGLT", "LQD", "HYG",
          "JNK", "TIP", "SCHO", "SCHR", "SCHZ", "EMB", "IGSB", "IGIB", "VTEB", "JPST", "USHY", "SPSB", "BIL", "SGOV", "SHV", "VMBS", "SPTL", "SPTI"}
-MIN_VOL = 0.03          # cash-like instruments (T-bill ETFs) 'stretch' on their distribution drops - not a signal
-GROUPS = ("stocks", "equity_etfs", "bond_etfs", "futures")
 
 
-def group_of(t, etfs):
-    if t.endswith("=F"): return "futures"
-    if t in BONDS: return "bond_etfs"
-    if t in etfs: return "equity_etfs"
-    return "stocks"
-
-
-def group_tests(names, groups):
-    """GROUP-LEVEL odds - the honest sample. Events pooled across a group's names, ONE observation per event WEEK (the mean forward return of
-    every name that triggered that week: same-week events are one market move, not n independent ones). Base = the same statistic on every
-    week (the group's average forward return from each week's last session). Verdict on TRAIN clusters; BH across the group cells; OOS on 2023+."""
-    out = {}
-    for g in GROUPS:
-        members = [t for t in names if groups[t] == g]
-        if len(members) < 3: continue
-        C = pd.DataFrame({t: names[t]["c"] for t in members})
-        for h in HS:
-            F = C.shift(-h) / C - 1
-            wk = F.resample("W-FRI").last().mean(axis=1, skipna=True).dropna()
-            b_tr = float((wk[wk.index < SPLIT] > 0).mean() * 100); b_te = float((wk[wk.index >= SPLIT] > 0).mean() * 100)
-            for side in ("high", "low"):
-                for lvl in (2, 3):
-                    ev = []
-                    for t in members:
-                        cnt = names[t]["hi"] if side == "high" else names[t]["lo"]
-                        for d in episodes(cnt >= lvl):
-                            v = F[t].get(d)
-                            if v is not None and not pd.isna(v): ev.append((d, float(v)))
-                    if not ev: continue
-                    e = pd.Series([v for _, v in ev], index=pd.DatetimeIndex([d for d, _ in ev]))
-                    cl = e.groupby(e.index.to_period("W-FRI")).mean()
-                    cl.index = cl.index.to_timestamp(how="end").normalize()
-                    tr, te = cl[cl.index < SPLIT], cl[cl.index >= SPLIT]
-                    if len(tr) < 15: continue
-                    up_tr = float((tr > 0).mean() * 100); med_tr = float(tr.median() * 100)
-                    edge = up_tr - b_tr; v = d_ = None
-                    if side == "low":
-                        if edge >= EDGE and med_tr > 0: v, d_ = "FADE", "long"
-                        elif edge <= -EDGE and med_tr < 0: v, d_ = "MOMENTUM", "short"
-                    else:
-                        if edge <= -EDGE and med_tr < 0: v, d_ = "FADE", "short"
-                        elif edge >= EDGE and med_tr > 0: v, d_ = "MOMENTUM", "long"
-                    cell = {"g": g, "side": side, "lvl": lvl, "h": h, "n_events": len(e), "clusters_train": len(tr), "clusters_test": len(te),
-                            "up_train": round(up_tr, 1), "med_train": round(med_tr, 2), "base_train": round(b_tr, 1), "edge": round(edge, 1),
-                            "up_test": round(float((te > 0).mean() * 100), 1) if len(te) else None, "med_test": round(float(te.median() * 100), 2) if len(te) else None,
-                            "base_test": round(b_te, 1), "verdict": v, "dir": d_, "p": None, "q": None, "oos": None}
-                    if v:
-                        k = int(((tr > 0) if d_ == "long" else (tr < 0)).sum()); bd = (b_tr if d_ == "long" else 100 - b_tr) / 100
-                        cell["p"] = float(binom.sf(k - 1, len(tr), bd))
-                        if len(te) >= 8:
-                            w = float(((te > 0) if d_ == "long" else (te < 0)).mean() * 100); bb = b_te if d_ == "long" else 100 - b_te
-                            cell["oos"] = "confirmed" if w > bb else "failed"; cell["oos_win"] = round(w, 1); cell["oos_base"] = round(bb, 1)
-                        else:
-                            cell["oos"] = "thin"
-                    out[(g, side, lvl, h)] = cell
-    tested = sorted([c for c in out.values() if c["p"] is not None], key=lambda c: c["p"]); m = len(tested); prev = 1.0
-    for k in range(m - 1, -1, -1):
-        q = min(prev, tested[k]["p"] * m / (k + 1)); tested[k]["q"] = round(q, 4); prev = q
-    for c in out.values():
-        c["admitted"] = bool(c["verdict"] and c["q"] is not None and c["q"] <= Q_MAX and c["oos"] == "confirmed")
-    return out
-
-
-def load(p):
-    d = json.loads(p.read_text(encoding="utf-8"))
-    return d["t"], pd.Series(d["c"], index=pd.to_datetime(d["dates"]), dtype=float).dropna()
+# ───────────────────────── data ─────────────────────────
+def load_universe():
+    S = {}
+    try:
+        u = json.loads((D / "rangeclose_universe.json").read_text(encoding="utf-8")); etfs = {x[0] for x in u.get("etfs", [])}
+    except Exception:
+        etfs = set()
+    for p in sorted(H_DIR.glob("*.json")):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8")); t = d["t"]
+            c = pd.Series(d["c"], index=pd.to_datetime(d["dates"]), dtype=float).dropna()
+        except Exception:
+            continue
+        g = "futures" if t.endswith("=F") else ("bond_etfs" if t in BONDS else ("equity_etfs" if t in etfs else "stocks"))
+        S[t] = {"c": c, "g": g, "label": t}
+    try:
+        pu = json.loads((D / "pair_universe.json").read_text(encoding="utf-8")); idx = pd.to_datetime(pu["dates"]); px = pu["px"]
+        for row in csv.reader((BASE / "pairs.csv").read_text(encoding="utf-8").splitlines()):
+            if not row or row[0].strip().startswith("#") or len(row) < 2: continue
+            a, b = row[0].strip(), row[1].strip()
+            if a not in px or b not in px: continue
+            sa, sb = pd.Series(px[a], index=idx, dtype=float), pd.Series(px[b], index=idx, dtype=float)
+            r = (sa / sb).replace([np.inf, -np.inf], np.nan).dropna()
+            key = f"{a}/{b}"
+            if key not in S: S[key] = {"c": r, "g": "ratios", "label": (row[2].strip() if len(row) > 2 else key), "fam": (row[3].strip() if len(row) > 3 else "")}
+    except Exception as e:
+        print(f"  ratios not loaded: {e}")
+    return S
 
 
 def legs(c):
-    """0-100 percentile of each leg's distance from its SMA within the trailing LOOK sessions (today included)."""
     out = {}
     for m in MAS:
         dist = c / c.rolling(m).mean() - 1
-        out[m] = (dist.rolling(LOOK, min_periods=LOOK).rank(pct=True) * 100, dist)
+        out[m] = (dist.expanding(min_periods=MINHIST).rank(pct=True) * 100, dist)
     return out
 
 
-def states(L):
-    hi = sum((L[m][0] >= HOT).astype(int) for m in MAS); lo = sum((L[m][0] <= 100 - HOT).astype(int) for m in MAS)
-    return hi, lo
-
-
 def episodes(flag):
-    """first day of each episode of a boolean state, after >= GAP sessions without it."""
     v = flag.fillna(False).values; idx = flag.index; out, last = [], -10**9
     for i in range(len(v)):
         if v[i]:
@@ -136,10 +88,8 @@ def episodes(flag):
     return out
 
 
-def fwd_stats(c, days, h, sign):
-    """forward returns and worst excursion (in the trade direction `sign`: +1 long, -1 short) for event days."""
-    r, mae = [], []
-    pos = {d: i for i, d in enumerate(c.index)}; v = c.values
+def fwd(c, days, h, sign=1):
+    pos = {d: i for i, d in enumerate(c.index)}; v = c.values; r, mae = [], []
     for d in days:
         i = pos[d]
         if i + h >= len(v): continue
@@ -161,172 +111,209 @@ def base_up(c, h, lo=None, hi=None):
     return round(float((f > 0).mean() * 100), 1) if len(f) > 50 else None
 
 
-def run():
-    files = sorted(H_DIR.glob("*.json")); cells, board, lib = [], [], {}
-    pool = {}                                                      # (side, level, h) -> list of (train up-flag, train ret)
-    names = {}
-    for p in files:
-        try:
-            t, c = load(p)
-        except Exception:
-            continue
-        if len(c) < LOOK + 300: continue
-        vol = float(c.pct_change().tail(252).std() * math.sqrt(252))
-        if vol < MIN_VOL: continue
-        L = legs(c); hi, lo = states(L)
-        names[t] = {"c": c, "L": L, "hi": hi, "lo": lo, "vol": vol}
-        for side, cnt in (("high", hi), ("low", lo)):
-            for lvl in (2, 3):
-                days = episodes(cnt >= lvl)
-                if not days: continue
-                for h in HS:
-                    r, _ = fwd_stats(c, [d for d in days if d < SPLIT], h, 1)
-                    for x in r: pool.setdefault((side, lvl, h), []).append(x)
-    pooled = {k: {"n": len(v), "up": float((np.array(v) > 0).mean() * 100), "med": float(np.median(v) * 100)} for k, v in pool.items() if len(v) >= 20}
-    try:
-        _u = json.loads((D / "rangeclose_universe.json").read_text(encoding="utf-8")); etfs = {x[0] for x in _u.get("etfs", [])}
-    except Exception:
-        etfs = set()
-    groups = {t: group_of(t, etfs) for t in names}
-    G = group_tests(names, groups)
+def call(side, edge, med):
+    if side == "low":
+        if edge >= EDGE and med > 0: return "FADE", "long"
+        if edge <= -EDGE and med < 0: return "MOMENTUM", "short"
+    else:
+        if edge <= -EDGE and med < 0: return "FADE", "short"
+        if edge >= EDGE and med > 0: return "MOMENTUM", "long"
+    return None, None
 
-    for t, z in names.items():
-        c = z["c"]; rec = {"vol": round(z["vol"] * 100, 1), "cells": {}}
-        for side, cnt in (("high", z["hi"]), ("low", z["lo"])):
-            for lvl in (2, 3):
-                days = episodes(cnt >= lvl)
-                if not days: continue
-                tr_days = [d for d in days if d < SPLIT]; te_days = [d for d in days if d >= SPLIT]; rg_days = [d for d in days if d >= REGIME]
-                for h in HS:
-                    r_tr, _ = fwd_stats(c, tr_days, h, 1); r_te, _ = fwd_stats(c, te_days, h, 1); r_all, _ = fwd_stats(c, days, h, 1)
-                    r_rg, _ = fwd_stats(c, rg_days, h, 1)
-                    b_tr, b_te, b_all = base_up(c, h, hi=SPLIT), base_up(c, h, lo=SPLIT), base_up(c, h)
-                    s_tr, s_te, s_all = summ(r_tr), summ(r_te), summ(r_all)
-                    pl = pooled.get((side, lvl, h))
-                    cell = {"t": t, "side": side, "lvl": lvl, "h": h, "train": s_tr, "test": s_te, "all": s_all, "regime": summ(r_rg),
-                            "base_train": b_tr, "base_test": b_te, "base_all": b_all, "verdict": None, "dir": None, "q": None, "p": None, "oos": None}
-                    if s_tr and b_tr is not None and pl:
-                        n = s_tr["n"]; lam = n / (n + 10)
-                        up_s = lam * s_tr["up"] + (1 - lam) * pl["up"]; med_s = lam * s_tr["med"] + (1 - lam) * pl["med"]
-                        e = up_s - b_tr; v = d_ = None
-                        if side == "low":
-                            if e >= EDGE and med_s > 0: v, d_ = "FADE", "long"
-                            elif e <= -EDGE and med_s < 0: v, d_ = "MOMENTUM", "short"
+
+# ───────────────────────── group verdicts (the honest unit) ─────────────────────────
+def group_tests(S):
+    """Group verdicts measured against EACH INSTRUMENT'S OWN BASE (2026-10-06 fix): an event scores x = 1[r > 0] - (that instrument's own
+    unconditional P(up) over the same window) and y = r - (its own unconditional median). Direction-neutral, so a ratio written A/B or B/A,
+    or a strongly trending name, cannot manufacture a 'fade' out of drift. Events cluster to ONE observation per week (mean x, mean y);
+    one-sample t-test on the weekly x; verdict on pre-2023 weeks, BH across every group cell, confirmed on 2023+."""
+    own = {}
+    for k, z in S.items():
+        c = z["c"]; own[k] = {}
+        for h in HS:
+            f = (c.shift(-h) / c - 1).dropna(); tr, te = f[f.index < SPLIT], f[f.index >= SPLIT]
+            own[k][h] = {"btr": float((tr > 0).mean()) if len(tr) > 50 else None, "bte": float((te > 0).mean()) if len(te) > 50 else None,
+                         "mtr": float(tr.median()) if len(tr) > 50 else None, "mte": float(te.median()) if len(te) > 50 else None, "f": f}
+    out = {}
+    for g in GROUPS:
+        mem = [k for k in S if S[k]["g"] == g]
+        if len(mem) < 3: continue
+        for h in HS:
+            for m in MAS:
+                for side in ("high", "low"):
+                    rows = []
+                    for k in mem:
+                        o = own[k][h]
+                        for d in S[k]["ep"][(m, side)]:
+                            r = o["f"].get(d)
+                            if r is None or pd.isna(r): continue
+                            b, md = (o["btr"], o["mtr"]) if d < SPLIT else (o["bte"], o["mte"])
+                            if b is None: continue
+                            rows.append((d, (1.0 if r > 0 else 0.0) - b, float(r) - md, b))
+                    if not rows: continue
+                    E = pd.DataFrame(rows, columns=["d", "x", "y", "b"]).set_index("d")
+                    W = E.groupby(E.index.to_period("W-FRI")).mean(); W.index = W.index.to_timestamp(how="end").normalize()
+                    tr, te = W[W.index < SPLIT], W[W.index >= SPLIT]
+                    if len(tr) < 15: continue
+                    ex, ey = float(tr["x"].mean() * 100), float(tr["y"].median() * 100)
+                    v, d_ = call(side, ex, ey)
+                    sd = float(tr["x"].std(ddof=1)) if len(tr) > 1 else 0.0
+                    tstat = (tr["x"].mean() / (sd / np.sqrt(len(tr)))) if sd > 0 else 0.0
+                    cell = {"g": g, "leg": m, "side": side, "h": h, "n_events": len(E), "clusters_train": len(tr), "clusters_test": len(te),
+                            "edge": round(ex, 1), "medx_train": round(ey, 2), "base_train": round(float(tr["b"].mean() * 100), 1),
+                            "up_train": round(float((tr["x"] + tr["b"]).mean() * 100), 1), "med_train": round(ey, 2), "t": round(float(tstat), 2),
+                            "verdict": v, "dir": d_, "p": None, "q": None, "oos": None}
+                    if v:
+                        sgn = 1 if d_ == "long" else -1
+                        cell["p"] = float(tdist.sf(sgn * tstat, len(tr) - 1))
+                        if len(te) >= N_OOS:
+                            et = float(te["x"].mean() * 100) * sgn
+                            cell.update({"oos": "confirmed" if et > 0 else "failed", "oos_edge": round(et, 1),
+                                         "oos_win": round(float(((te["x"] + te["b"]).mean() * 100) if sgn > 0 else (100 - (te["x"] + te["b"]).mean() * 100)), 1),
+                                         "oos_base": round(float(te["b"].mean() * 100) if sgn > 0 else 100 - float(te["b"].mean() * 100), 1)})
                         else:
-                            if e <= -EDGE and med_s < 0: v, d_ = "FADE", "short"
-                            elif e >= EDGE and med_s > 0: v, d_ = "MOMENTUM", "long"
-                        cell.update({"up_s": round(up_s, 1), "med_s": round(med_s, 2), "edge": round(e, 1)})
-                        if v:
-                            wins = int(round((s_tr["up"] if d_ == "long" else 100 - s_tr["up"]) / 100 * n))
-                            base_d = (b_tr if d_ == "long" else 100 - b_tr) / 100
-                            cell.update({"verdict": v, "dir": d_, "p": float(binom.sf(wins - 1, n, base_d))})
-                            if s_te and s_te["n"] >= N_OOS and b_te is not None:
-                                w_te = s_te["up"] if d_ == "long" else 100 - s_te["up"]; bb = b_te if d_ == "long" else 100 - b_te
-                                cell["oos"] = "confirmed" if w_te > bb else "failed"
-                            else:
-                                cell["oos"] = "thin"
-                    rec["cells"][f"{side}{lvl}_{h}"] = cell; cells.append(cell)
-        lib[t] = rec
-    # Benjamini-Hochberg across every cell that produced a verdict (the number of things we tried)
-    tested = sorted([c for c in cells if c["p"] is not None], key=lambda c: c["p"]); m = len(tested); prev = 1.0
-    for k in range(m - 1, -1, -1):
-        q = min(prev, tested[k]["p"] * m / (k + 1)); tested[k]["q"] = round(q, 4); prev = q
-    for c in cells:
-        c["admitted"] = bool(c["verdict"] and c["q"] is not None and c["q"] <= Q_MAX and c["oos"] == "confirmed" and c["train"]["n"] >= N_MIN)
+                            cell["oos"] = "thin"
+                    out[(g, m, side, h)] = cell
+    tested = sorted([c for c in out.values() if c["p"] is not None], key=lambda c: c["p"]); M = len(tested); prev = 1.0
+    for i in range(M - 1, -1, -1):
+        q = min(prev, tested[i]["p"] * M / (i + 1)); tested[i]["q"] = round(q, 4); prev = q
+    for c in out.values():
+        c["admitted"] = bool(c["verdict"] and c["q"] is not None and c["q"] <= Q_MAX and c["oos"] == "confirmed")
+    return out
 
-    # ── today's board: every name currently stretched at L2+ ──
-    import io, contextlib
+
+# ───────────────────────── run ─────────────────────────
+def run():
+    S = load_universe(); keep = {}
+    for k, z in S.items():
+        c = z["c"]
+        if len(c) < MINHIST + 100: continue
+        vol = float(c.pct_change().tail(252).std() * math.sqrt(252))
+        if not np.isfinite(vol) or vol < MIN_VOL: continue
+        L = legs(c)
+        z.update({"L": L, "vol": vol, "ep": {(m, s): episodes(L[m][0] >= HOT if s == "high" else L[m][0] <= 100 - HOT) for m in MAS for s in ("high", "low")}})
+        keep[k] = z
+    S = keep
+    # DATA-SUSPECT GUARD: a one-day move > 50% in the last 63 sessions is almost always an unadjusted split / spin-off or a bad print (CTVA
+    # 77.65 -> 12.57 on 2026-10-01: the Corteva separation), and it fakes a 4-leg 'stretch'. Excluded and listed on the page.
+    suspects = []
+    for k in list(S):
+        r = S[k]["c"].pct_change().tail(63)
+        j = r[r.abs() > 0.5]
+        if len(j):
+            suspects.append({"t": k, "date": str(j.index[-1].date()), "move": round(float(j.iloc[-1]) * 100, 1)}); del S[k]
+    G = group_tests(S)
     with contextlib.redirect_stdout(io.StringIO()):
         import ratio_regime as RR
-    trades = []
-    for t, z in names.items():
-        c, L = z["c"], z["L"]; hi, lo = z["hi"], z["lo"]
-        for side, cnt in (("high", hi), ("low", lo)):
-            lvl_now = int(cnt.iloc[-1])
-            if lvl_now < 2: continue
-            k = 0
-            for v in reversed((cnt >= 2).values):
+
+    lib, board, trades = {}, [], []
+    for k, z in S.items():
+        c, L = z["c"], z["L"]; cells = {}
+        for m in MAS:
+            for side in ("high", "low"):
+                days = z["ep"][(m, side)]
+                for h in HS:
+                    r_all, _ = fwd(c, days, h); r_tr, _ = fwd(c, [d for d in days if d < SPLIT], h); r_te, _ = fwd(c, [d for d in days if d >= SPLIT], h)
+                    r_rg, _ = fwd(c, [d for d in days if d >= REGIME], h)
+                    s_all = summ(r_all); b_all = base_up(c, h)
+                    cell = {"all": s_all, "test": summ(r_te), "regime": summ(r_rg), "base": b_all, "edge": round(s_all["up"] - b_all, 1) if (s_all and b_all is not None) else None}
+                    s_tr, b_tr = summ(r_tr), base_up(c, h, hi=SPLIT)
+                    if s_tr and b_tr is not None:
+                        v, d_ = call(side, s_tr["up"] - b_tr, s_tr["med"]); cell["read"] = f"{v.lower()} {d_}" if v else None
+                    cells[f"{m}{side[0]}_{h}"] = cell
+        lib[k] = {"g": z["g"], "label": z["label"], "vol": round(z["vol"] * 100, 1), "cells": cells,
+                  "now": {m: round(float(L[m][0].iloc[-1]), 1) if not pd.isna(L[m][0].iloc[-1]) else None for m in MAS}}
+        # ── today's scan: at least 1 of the 4 legs at >= 95 or <= 5 ──
+        trig = []
+        for m in MAS:
+            p = L[m][0].iloc[-1]
+            if pd.isna(p): continue
+            if p >= HOT: trig.append((m, "high", float(p)))
+            elif p <= 100 - HOT: trig.append((m, "low", float(p)))
+        if not trig: continue
+        legs_now = {m: (round(float(L[m][0].iloc[-1]), 1) if not pd.isna(L[m][0].iloc[-1]) else None) for m in MAS}
+        dist_now = {m: round(float(L[m][1].iloc[-1]) * 100, 2) for m in MAS}
+        tl = []
+        for m, side, p in trig:
+            k_run = 0
+            for v in reversed(((L[m][0] >= HOT) if side == "high" else (L[m][0] <= 100 - HOT)).values):
                 if not v: break
-                k += 1
-            lvl = 3 if lvl_now >= 3 else 2
-            cs = [lib[t]["cells"].get(f"{side}{lvl}_{h}") for h in HS]
-            g = groups[t]; gc = [G.get((g, side, lvl, h)) for h in HS]
-            adm = []
-            for gx, nx in zip(gc, cs):
+                k_run += 1
+            gcells = {h: G.get((z["g"], m, side, h)) for h in HS}
+            tl.append({"leg": m, "side": side, "pct": round(p, 1), "dist": dist_now[m], "day": k_run,
+                       "odds": {h: cells[f"{m}{side[0]}_{h}"] for h in HS},
+                       "group": {h: ({kk: gcells[h].get(kk) for kk in ("verdict", "dir", "q", "oos", "admitted", "up_train", "base_train", "edge", "oos_win", "oos_base", "clusters_train")} if gcells[h] else None) for h in HS}})
+        # trade: best admitted group cell among the triggered legs, unless the instrument's own record clearly disagrees
+        best = None
+        for t_ in tl:
+            for h in HS:
+                gx = G.get((z["g"], t_["leg"], t_["side"], h))
                 if not (gx and gx["admitted"]): continue
-                if nx and nx.get("edge") is not None and nx["all"] and nx["all"]["n"] >= 5:
-                    own = nx["edge"] if gx["dir"] == "long" else -nx["edge"]
-                    if own <= -EDGE: continue                       # the name's own record clearly disagrees with its group
-                adm.append((gx, nx))
-            row = {"t": t, "group": g, "gcells": gc, "side": side, "lvl": lvl, "day": k, "close": round(float(c.iloc[-1]), 2), "asof": str(c.index[-1].date()),
-                   "legs": {m: round(float(L[m][0].iloc[-1]), 1) for m in MAS}, "dist": {m: round(float(L[m][1].iloc[-1]) * 100, 2) for m in MAS},
-                   "vol": round(z["vol"] * 100, 1), "cells": cs, "trade": None}
-            if adm:
-                gbest, nbest = max(adm, key=lambda x: abs(x[0]["edge"]))
-                d_ = gbest["dir"]; h = gbest["h"]
-                g_win = gbest["up_train"] if d_ == "long" else 100 - gbest["up_train"]; g_med = gbest["med_train"] if d_ == "long" else -gbest["med_train"]
-                s_all = (nbest or {}).get("all") or {"n": 0, "up": g_win if d_ == "long" else 100 - g_win, "med": 0}
-                n_nm = s_all["n"]; lam = n_nm / (n_nm + 10)
-                n_win = s_all["up"] if d_ == "long" else 100 - s_all["up"]; n_med = s_all["med"] if d_ == "long" else -s_all["med"]
-                win_d = lam * n_win + (1 - lam) * g_win; med_d = lam * n_med + (1 - lam) * g_med
-                b_all = (nbest or {}).get("base_all") or gbest["base_train"]; base_d = b_all if d_ == "long" else 100 - b_all
-                n_size = min(gbest["clusters_train"], 200)
-                k_, b_, bl = RR.size(win_d, base_d, n_size, max(med_d, 0.0001))
-                best = {"verdict": gbest["verdict"], "q": gbest["q"], "test": {"n": gbest["clusters_test"]}, "train": {"n": gbest["clusters_train"]}}
-                s_tr = best["train"]
-                _, mae = fwd_stats(c, episodes(cnt >= lvl), h, 1 if d_ == "long" else -1)
-                stop = round(float(np.percentile(mae, 10)) * 100, 2) if len(mae) else None
-                fut = t.endswith("=F")
-                if fut: struct = f"{'long' if d_ == 'long' else 'short'} futures"
-                elif h <= 10: struct = f"{'long' if d_ == 'long' else 'short'} stock"
-                elif z["vol"] < 0.25: struct = ("bull put spread (credit), short strike near the 25th-pct path, 8% wide" if d_ == "long"
-                                                else "bear call spread (credit), short strike near the 75th-pct path, 8% wide")
-                else: struct = ("bull call spread, 8-16% wide" if d_ == "long" else "bear put spread, 8-16% wide")
-                stress = 0.08 if t in BROAD else 0.15
-                pm = None if ("spread" in struct) else round(bl / 100 * 1_250_000 * stress)
-                row["trade"] = {"dir": d_, "h": h, "verdict": best["verdict"], "win": round(win_d, 1), "base": round(base_d, 1), "med": round(med_d, 2),
-                                "n": n_nm, "n_train": s_tr["n"], "q": best["q"], "oos_n": (best["test"] or {}).get("n"), "basis": f"group {g} (week-clustered)",
-                                "g_win": round(g_win, 1), "g_base": round(gbest["base_train"] if d_ == "long" else 100 - gbest["base_train"], 1),
-                                "oos_win": gbest.get("oos_win"), "oos_base": gbest.get("oos_base"),
-                                "kelly": k_, "brier": b_, "blend": bl, "struct": struct, "stop_pct": stop,
-                                "tp": "21d leg back inside its 25-75th percentile (stretch normalised) or the house ladder", "time": f"{h} sessions",
-                                "pm_est": pm, "pm_note": ("~" + str(int(stress * 100)) + "% of notional under Portfolio Margin (TIMS stress)") if pm else "spread: PM = max loss, priced at deploy"}
-                trades.append({**row["trade"], "t": t, "side": side, "lvl": lvl})
-            board.append(row)
-    board.sort(key=lambda r: (r["trade"] is None, -r["lvl"], r["t"]))
-    n_ver = sum(1 for c in cells if c["verdict"]); n_q = sum(1 for c in cells if c["q"] is not None and c["q"] <= Q_MAX)
-    n_oos = sum(1 for c in cells if c["verdict"] and c["oos"] == "confirmed"); n_adm = sum(1 for c in cells if c["admitted"])
-    gcells = sorted(G.values(), key=lambda c: (c["g"], c["side"], c["lvl"], c["h"]))
-    n_gv = sum(1 for c in gcells if c["verdict"]); n_gq = sum(1 for c in gcells if c["q"] is not None and c["q"] <= Q_MAX)
-    n_go = sum(1 for c in gcells if c["verdict"] and c["oos"] == "confirmed"); n_ga = sum(1 for c in gcells if c["admitted"])
-    pooled_rows = [{"side": s, "lvl": l, "h": h, **{k: round(v, 1) for k, v in pooled[(s, l, h)].items()}} for (s, l, h) in sorted(pooled)]
-    out = {"asof": datetime.now().strftime("%Y-%m-%d %H:%M"), "data_asof": max(str(z["c"].index[-1].date()) for z in names.values()),
-           "params": {"mas": MAS, "look": LOOK, "hot": HOT, "gap": GAP, "hs": HS, "split": str(SPLIT.date()), "regime": str(REGIME.date()),
-                      "edge": EDGE, "q_max": Q_MAX, "n_min": N_MIN, "n_oos": N_OOS},
-           "funnel": {"names": len(names), "cells": len(cells), "verdicts": n_ver, "pass_q": n_q, "oos_confirmed": n_oos, "admitted": n_adm,
-                      "g_cells": len(gcells), "g_verdicts": n_gv, "g_pass_q": n_gq, "g_oos": n_go, "g_admitted": n_ga,
-                      "stretched_today": len(board), "trades": len(trades)},
-           "groups": gcells,
-           "pooled": pooled_rows, "board": board, "trades": trades}
+                nc = t_["odds"][h]
+                if nc and nc.get("edge") is not None and nc["all"] and nc["all"]["n"] >= 5:
+                    own = nc["edge"] if gx["dir"] == "long" else -nc["edge"]
+                    if own <= -EDGE: continue
+                if best is None or abs(gx["edge"]) > abs(best[0]["edge"]): best = (gx, nc, t_)
+        tr = None
+        if best:
+            gx, nc, t_ = best; d_ = gx["dir"]; h = gx["h"]
+            g_win = gx["up_train"] if d_ == "long" else 100 - gx["up_train"]; g_med = gx["medx_train"] if d_ == "long" else -gx["medx_train"]
+            s_all = (nc or {}).get("all") or {"n": 0, "up": 50, "med": 0}; n_nm = s_all["n"]; lam = n_nm / (n_nm + 10)
+            win_d = lam * (s_all["up"] if d_ == "long" else 100 - s_all["up"]) + (1 - lam) * g_win
+            med_d = lam * (s_all["med"] if d_ == "long" else -s_all["med"]) + (1 - lam) * g_med
+            b = (nc or {}).get("base") or gx["base_train"]; base_d = b if d_ == "long" else 100 - b
+            kk, bb, bl = RR.size(win_d, base_d, min(gx["clusters_train"], 200), max(med_d, 0.0001))
+            setup = {"leg": t_["leg"], "side": t_["side"], "h": h, "verdict": gx["verdict"], "dir": d_, "win": round(win_d, 1), "base": round(base_d, 1), "blend": bl}
+            _, mae = fwd(c, z["ep"][(t_["leg"], t_["side"])], h, 1 if d_ == "long" else -1)
+            stop = round(float(np.percentile(mae, 10)) * 100, 2) if len(mae) else None
+            if z["g"] == "ratios":
+                a, b_ = k.split("/"); struct = f"ratio pair: long {a} / short {b_}" if d_ == "long" else f"ratio pair: long {b_} / short {a}"
+            elif z["g"] == "futures": struct = f"{d_} futures"
+            elif h <= 10: struct = f"{d_} stock"
+            elif z["vol"] < 0.25: struct = "bull put spread (credit), 8% wide" if d_ == "long" else "bear call spread (credit), 8% wide"
+            else: struct = "bull call spread, 8-16% wide" if d_ == "long" else "bear put spread, 8-16% wide"
+            stress = 0.08 if k in BROAD else 0.15
+            pm = round(bl / 100 * 1_250_000 * stress) if ("spread" not in struct or "ratio" in struct) else None
+            tr = {"t": k, "label": z["label"], "group": z["g"], "leg": t_["leg"], "side": t_["side"], "lvl": len(tl), "dir": d_, "h": h, "verdict": gx["verdict"],
+                  "win": round(win_d, 1), "base": round(base_d, 1), "med": round(med_d, 2), "n": n_nm, "n_train": gx["clusters_train"], "q": gx["q"],
+                  "oos_win": gx.get("oos_win"), "oos_base": gx.get("oos_base"), "basis": f"group {z['g']} {t_['leg']}d-{t_['side']} (week-clustered)",
+                  "kelly": kk, "brier": bb, "blend": bl, "struct": struct, "stop_pct": stop, "tp": f"{t_['leg']}d leg back inside its 25-75th pct, or the house ladder",
+                  "time": f"{h} sessions", "pm_est": pm, "pm_note": (f"~{int(stress*100)}% of notional (Portfolio Margin stress)" if pm else "spread: PM = max loss, priced at deploy")}
+            if "^" in k:                                       # an index (or index ratio, e.g. ^MOVE/^VIX) cannot be traded - research only
+                tr = {"sized_zero": True, **setup, "why": "index - not tradeable (research only)"}
+            elif bl > 0:
+                trades.append(tr)
+            else:
+                tr = {"sized_zero": True, **setup, "why": "group setup admitted, but this instrument's own odds size to 0 (Blend) - no trade"}
+        board.append({"t": k, "label": z["label"], "group": z["g"], "fam": z.get("fam", ""), "close": round(float(c.iloc[-1]), 4), "asof": str(c.index[-1].date()),
+                      "vol": round(z["vol"] * 100, 1), "legs": legs_now, "dist": dist_now, "n_trig": len(tl), "trig": tl, "trade": tr})
+    board.sort(key=lambda r: (0 if (r["trade"] and not r["trade"].get("sized_zero")) else (1 if r["trade"] else 2), -r["n_trig"], -max(abs(t["pct"] - 50) for t in r["trig"])))
+    gc = sorted(G.values(), key=lambda c: (GROUPS.index(c["g"]), c["leg"], c["side"], c["h"]))
+    F = {"names": len(S), "by_group": {g: sum(1 for z in S.values() if z["g"] == g) for g in GROUPS},
+         "g_cells": len(gc), "g_verdicts": sum(1 for c in gc if c["verdict"]), "g_pass_q": sum(1 for c in gc if c["q"] is not None and c["q"] <= Q_MAX),
+         "g_oos": sum(1 for c in gc if c["verdict"] and c["oos"] == "confirmed"), "g_admitted": sum(1 for c in gc if c["admitted"]),
+         "flagged": len(board), "flag_by_group": {g: sum(1 for r in board if r["group"] == g) for g in GROUPS},
+         "flag_by_leg": {str(m): sum(1 for r in board for t in r["trig"] if t["leg"] == m) for m in MAS}, "trades": len(trades)}
+    out = {"asof": datetime.now().strftime("%Y-%m-%d %H:%M"), "data_asof": max(str(z["c"].index[-1].date()) for z in S.values()),
+           "params": {"mas": MAS, "minhist": MINHIST, "hot": HOT, "gap": GAP, "hs": HS, "split": str(SPLIT.date()), "regime": str(REGIME.date()),
+                      "edge": EDGE, "q_max": Q_MAX, "n_oos": N_OOS},
+           "funnel": F, "groups": gc, "board": board, "trades": trades, "suspects": suspects}
     (D / "stretch_lab.json").write_text(json.dumps(out, default=float, separators=(",", ":")), encoding="utf-8")
-    slim = {t: {"vol": r["vol"], "cells": {k: {kk: v.get(kk) for kk in ("all", "train", "test", "regime", "base_all", "base_train", "base_test",
-                                                                         "verdict", "dir", "q", "oos", "admitted", "edge")} for k, v in r["cells"].items()}} for t, r in lib.items()}
-    (D / "stretch_lab_lib.json").write_text(json.dumps(slim, default=float, separators=(",", ":")), encoding="utf-8")
+    (D / "stretch_lab_lib.json").write_text(json.dumps(lib, default=float, separators=(",", ":")), encoding="utf-8")
     return out
 
 
 if __name__ == "__main__":
     o = run(); F = o["funnel"]
-    print(f"stretch lab NAME level: {F['names']} names -> {F['cells']} cells -> {F['verdicts']} verdicts -> {F['pass_q']} pass BH q<= {Q_MAX} -> "
-          f"{F['oos_confirmed']} OOS-confirmed -> {F['admitted']} admitted (display only)")
-    print(f"stretch lab GROUP level: {F['g_cells']} cells -> {F['g_verdicts']} verdicts -> {F['g_pass_q']} pass BH -> {F['g_oos']} OOS-confirmed -> "
-          f"{F['g_admitted']} admitted | stretched today {F['stretched_today']} | trades {F['trades']}")
+    print(f"stretch lab: {F['names']} instruments {F['by_group']} | GROUP cells {F['g_cells']} -> {F['g_verdicts']} verdicts -> {F['g_pass_q']} pass BH -> "
+          f"{F['g_oos']} OOS-confirmed -> {F['g_admitted']} admitted")
+    print(f"  today: {F['flagged']} flagged (>=1 of 4 legs at >=95 / <=5) {F['flag_by_group']} | by leg {F['flag_by_leg']} | shadow trades {F['trades']}")
     for c in o["groups"]:
-        if c["verdict"]:
-            print(f"  {c['g']:11} {c['side']:4} L{c['lvl']} {c['h']:2}d {c['verdict']:8} {c['dir']:5} train {c['up_train']}% vs {c['base_train']}% "
-                  f"({c['clusters_train']} wks) q {c['q']} | OOS {c['oos']} {c.get('oos_win')} vs {c.get('oos_base')} ({c['clusters_test']} wks){'  ADMITTED' if c['admitted'] else ''}")
-    for tr in o["trades"]:
-        print(f"  {tr['t']:7} {tr['side']:4} L{tr['lvl']} -> {tr['verdict']:8} {tr['dir']:5} {tr['h']:2}d  win {tr['win']}% vs {tr['base']}% n{tr['n']} q {tr['q']}  Blend {tr['blend']}%  {tr['struct']}")
+        if c["admitted"]:
+            print(f"  ADMITTED {c['g']:11} {c['leg']:3}d {c['side']:4} {c['h']:2}d {c['verdict']:8} {c['dir']:5} train {c['up_train']}% vs {c['base_train']}% "
+                  f"({c['clusters_train']} wk) q {c['q']} | OOS {c.get('oos_win')} vs {c.get('oos_base')}")
+    for t in o["trades"]:
+        print(f"  TRADE {t['t']:12} {t['leg']}d-{t['side']} -> {t['verdict']} {t['dir']} {t['h']}d win {t['win']}% vs {t['base']}% Blend {t['blend']}% | {t['struct']}")
     try:
         import stretch_lab_page; stretch_lab_page.build(o)
     except ImportError:

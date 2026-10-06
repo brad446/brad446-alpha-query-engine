@@ -211,7 +211,7 @@ def load_ideas():
     if fresh_asof(sl.get("asof")):
         for x in sl.get("trades", []):
             I["stretchlab"].append(idea(x["t"], x["dir"], x["win"], x.get("n_train") or x.get("n"), x["med"], int(x["h"]),
-                                        f"MA Stretch Lab {x['verdict'].lower()} {x['side']} L{x['lvl']} - {x.get('basis', '')}, q {x.get('q')}", {"base": x["base"]}))
+                                        f"MA Stretch Lab {x['verdict'].lower()} after a {x.get('leg')}d-{x['side']} stretch - {x.get('basis', '')}, q {x.get('q')}", {"base": x["base"]}))
     return I
 
 # ───────────────────────── sizing ─────────────────────────
