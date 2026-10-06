@@ -28,7 +28,7 @@ def flatten(p, fill, why):
     q = int(p.get("shares") or p.get("contracts") or 0)
     if q <= 0: return
     struct = p["structure"]; is_opt = p.get("contracts") is not None
-    mult = int(p.get("mult", 100 if is_opt else 1)); pk = p.get("premium_kind", "debit")
+    mult = float(p.get("mult", 100 if is_opt else 1)); pk = p.get("premium_kind", "debit")
     entry = float(p.get("entry_prem", 0))
     if struct == "long_equity":   rl = round((fill - entry) * mult * q)   # mult=1 for equities, contract $/pt for futures
     elif struct == "short_index": rl = round((entry - fill) * mult * q)
@@ -79,7 +79,7 @@ def sell_futs(p, qty, fill, why):
     """Partial (or full) SELL of a long/short futures position — books realized, logs, closes at 0."""
     q0 = int(p.get("shares") or 0); qty = min(int(qty), q0)
     if qty <= 0: return
-    mult = int(p.get("mult", 1)); entry = float(p.get("entry_prem", 0))
+    mult = float(p.get("mult", 1)); entry = float(p.get("entry_prem", 0))
     rl = round(((fill - entry) if p["structure"] == "long_equity" else (entry - fill)) * mult * qty)
     newq = q0 - qty
     acted.append(f"{p['id']}: TRIPWIRE {why} · sell {qty}ct @ {fill} = {rl:+}")

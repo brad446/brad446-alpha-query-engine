@@ -185,7 +185,7 @@ def main():
         pid = p["id"]
         if p.get("closed"):                 # fully exited — realized booked, don't re-price
             continue
-        if p.get("asset_class") in ("future", "future_option") or str(p.get("ticker", "")).endswith("=F") or p.get("no_auto_mark"):
+        if p.get("asset_class") in ("future", "future_option", "index_option") or str(p.get("ticker", "")).endswith("=F") or p.get("no_auto_mark"):
             continue                         # futures marked off IBKR (mark_futures_ibkr); future-options / pinned are manual-mark
         q = price(p)
         if q is None or q.get("mark") is None:   # un-fetchable / manual-mark position (JSE, futures calendar) — keep its existing mark

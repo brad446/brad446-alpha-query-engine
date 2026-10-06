@@ -76,7 +76,7 @@ for p in pos:
     cpx = round(max(float(cmark), now - K if K else 0.0), 2)                     # call buy-back floored at intrinsic (misprint guard)
     det = f"BUY-WRITE UNIT ladder - {why}; {sell} of {lots0} lot(s) out at the CURRENT marks (stock {now}, call {cpx})"
     book(p, min(qty(p), sell * per), float(now), "trim" if sell < lots else "sell", det, "equity", "sh")
-    book(cc, sell, cpx, "cover", det, "options", "ct", mult=int(mc.get("mult", cc.get("mult", 100)) or 100))
+    book(cc, sell, cpx, "cover", det, "options", "ct", mult=float(mc.get("mult", cc.get("mult", 100)) or 100))
 
 # ---------- 1b. FUTURES MARGIN LADDER (Brad 2026-09-22) ----------
 # The reading = P&L per contract / margin per contract x 100 ("up $1k on $10k margin = 10, on the way to 100").
@@ -266,7 +266,7 @@ for p in pos:
         if not keep: why = f"EVENT TIME STOP {cts['date']} - spread {mark:.2f} not {'<=' if credit else '>='} {cts['unless_mark_le']}"
         elif not a.dry: be["cond_time_stop"] = None                    # condition met: hold through, rule retired
     if why:
-        book(p, qty(p), round(float(mark), 2), "cover" if credit else "sell", f"{why} ({be.get('src', 'brief')}) - closed all at the mark", "spread", "spread", int(p.get("mult") or 100))
+        book(p, qty(p), round(float(mark), 2), "cover" if credit else "sell", f"{why} ({be.get('src', 'brief')}) - closed all at the mark", "spread", "spread", float(p.get("mult") or 100))
 
 # ---------- 2c. OPTION RATCHET (Brad 2026-10-02, after ZB: peaked +50% at 06:45, faded to +3.7% at the close) ----------
 #   Any option position (stock options or futures options, debit or credit, exempt or not): once its BEST gain reached +ARM% of the

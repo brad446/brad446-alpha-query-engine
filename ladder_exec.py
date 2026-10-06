@@ -47,7 +47,7 @@ for p in pos:
         g = spread_rungs(p, uentry); fav, adv = g["fav"], g["adv"]; tp, cl = g["tp"], g["cl"]
         fpeak = u_rhi if fav == "hi" else u_rlo                     # best FAVORABLE underlying extreme since conversion
         apeak = u_rhi if adv == "hi" else u_rlo                     # worst ADVERSE underlying extreme
-        struct = p["structure"]; pk = p.get("premium_kind", "debit"); mult = int(m.get("mult", p.get("mult", 100)))
+        struct = p["structure"]; pk = p.get("premium_kind", "debit"); mult = float(m.get("mult", p.get("mult", 100)))
         opt_mark = m.get("mark"); opt_entry = float(m.get("entry", p.get("entry_prem", 0)))
         klong = p.get("long_strike"); kshort = p.get("short_strike"); ivl = m.get("iv_long"); ivs = m.get("iv_short")
         try: Tyr = max((datetime.strptime(m.get("expiry") or p.get("expiry"), "%Y-%m-%d") - datetime.now()).days, 0) / 365.0
@@ -116,7 +116,7 @@ for p in pos:
     entry = float(m.get("entry", p.get("entry_prem", 0)))
     g = rungs(p, entry); struct = p["structure"]
     is_val = g["basis"] == "value"
-    mult = int(m.get("mult", p.get("mult", 100 if is_val else 1)))
+    mult = float(m.get("mult", p.get("mult", 100 if is_val else 1)))
     shi, slo, sopen = m["sess_hi"], m["sess_lo"], m.get("sess_open")
     now = m.get("mark")
     rhi = m.get("run_hi", shi); rlo = m.get("run_lo", slo)          # cross-session high/low water marks

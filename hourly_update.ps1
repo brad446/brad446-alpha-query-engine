@@ -11,6 +11,7 @@ Set-Location $repo
 "-- remark exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe mark_futures_ibkr.py *>> $log
 & C:\Python314\python.exe mark_fop_ibkr.py *>> $log
+& C:\Python314\python.exe mark_ose_ibkr.py *>> $log
 & C:\Python314\python.exe sa_mark.py *>> $log
 "-- mark_futures_ibkr exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe ladder_exec.py *>> $log

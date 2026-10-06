@@ -126,7 +126,7 @@ def main():
                 print(f"  {pid}: tape replay skipped ({str(_e)[:60]})")
             rhi = shi if prev.get("run_hi") is None else max(prev["run_hi"], shi)
             rlo = slo if prev.get("run_lo") is None else min(prev["run_lo"], slo)
-            units, mult = int(p["contracts"]), int(p.get("mult", 1000))
+            units, mult = int(p["contracts"]), float(p.get("mult", 1000))
             marks[pid] = {"entry": round(entry, 4), "entry_dt": prev.get("entry_dt", p.get("open_dt", today)), "mark": v, "asof": asof,
                           "spot": q["spot"], "structure": p["structure"], "premium_kind": pk, "detail": q["detail"],
                           "contracts": units, "mult": mult, "sess_hi": shi, "sess_lo": slo, "sess_open": sopen, "sess_date": today,

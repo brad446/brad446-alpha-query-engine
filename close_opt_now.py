@@ -30,7 +30,7 @@ for pid in a.ids.split(","):
     else:
         pr = price(p)
     if not pr or pr.get("mark") is None: log(f"{pid}: no live mark - NOT closed"); continue
-    px = float(pr["mark"]); q = int(p["contracts"]); mult = int(p.get("mult", 100)); e = float(p["entry_prem"])
+    px = float(pr["mark"]); q = int(p["contracts"]); mult = float(p.get("mult", 100)); e = float(p["entry_prem"])
     credit = p.get("premium_kind") == "credit"
     rl = round(((e - px) if credit else (px - e)) * mult * q)
     p["realized"] = round(float(p.get("realized", 0))) + rl; p["contracts"] = 0; p["closed"] = True
