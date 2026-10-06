@@ -117,6 +117,14 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   per trade, no cross-trade offsets) - the total is an upper bound. No ICE Europe permission (Gilt legs not priced). ZN/ZB has no IBKR
   combo definition (legs, spread credit not counted). Day one: maint $567k = 45% NAV vs the Risk tab's 137% gross.
 
+## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
+- `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
+  (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
+  (n, win, banked, t-stat of the mean trade), shadow record (return, claimed win vs share in profit), ranker overlap (Jaccard) and a SUGGESTED
+  lifecycle status (Research -> Shadow -> Desk-eligible -> Retired). Read-only; Brad decides retirements. Register every NEW protocol here.
+- Day one: Desk-eligible = Desk Call, Event Studies, Gap Study (t >= 2); Move to shadow = Testing 15 (9% win), Best Trades (t -2.2), STORM 50;
+  6 one-off event studies = archive candidates; Ensemble 25 overlaps the Research Board 42%.
+
 ## Trade allocation (go-live compliance, 2026-10-02)
 - `allocation/` = the Firm's Trade Allocation Policy as code (engine / run / review; README has the open questions for CCO sign-off).
   Futures pro rata by trading level in Schedule A allocation units (micro/mini), .4/.6 rounding bands + drift ledger, rotation, small-partial

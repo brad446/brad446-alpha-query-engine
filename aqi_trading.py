@@ -924,8 +924,8 @@ def _integrity_panel():
 
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
-                       for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html")])
-    _sfx = {"pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "zone": " — Auto Zone", "macro": " — Macro"}.get(active, "")
+                       for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html")])
+    _sfx = {"pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
 <meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1540,6 +1540,12 @@ else:
     risk_body = '<div class="empty">Risk model not built yet — run <b>risk_model.py</b>.</div>'
 
 (OUT / "risk.html").write_text(chrome("risk", risk_body), encoding="utf-8")
+# Protocols tab - registry & scorecard of every testing protocol (protocols.py, Brad 2026-10-06), read-only
+try:
+    import protocols as PRT
+    (OUT / "protocols.html").write_text(chrome("protocols", PRT.protocols_html(PRT.build())), encoding="utf-8")
+except Exception as _e:
+    (OUT / "protocols.html").write_text(chrome("protocols", f'<div class="empty">Protocol scorecard failed to build: {_e}</div>'), encoding="utf-8")
 (OUT / "index.html").write_text(chrome("desk", desk_body + _integrity_panel()), encoding="utf-8")
 (OUT / "radar.html").write_text(chrome("radar", radar_body), encoding="utf-8")
 (OUT / "deployments.html").write_text(chrome("deploy", deploy_body), encoding="utf-8")
