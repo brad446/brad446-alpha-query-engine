@@ -6922,11 +6922,11 @@
    "armed": "2026-10-01 09:30",
    "tp": [],
    "sl": [],
-   "peak": 7.6,
-   "last": 7.4,
+   "peak": 8.2,
+   "last": 8.2,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-06 11:15"
+   "last_ts": "2026-10-06 11:30"
   },
   "days_on": 4
  },
@@ -7376,14 +7376,14 @@
   "side": "Short",
   "structure": "short_index",
   "asset_class": "future",
-  "contracts": 10,
-  "shares": 10,
+  "contracts": 0,
+  "shares": 0,
   "mult": 1000.0,
   "premium_kind": "credit",
   "entry_prem": 2.8325,
   "open_dt": "2026-10-05",
   "status": "filled",
-  "realized": 0,
+  "realized": -3479,
   "orig_qty": 10,
   "tp_fired": [],
   "cl_fired": [],
@@ -7393,19 +7393,20 @@
   "feed": "Macro Studies",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "note": "global_rates_study UK-DE_10y_wider__state (Tier A, asof 2026-10-02): UK 10y - Bund 10y WIDER over 21 sessions won 58.3% vs 51.8% base (n381, median +2.42bp), since 2025 57.1% (n28), since Mar-26 66.7% (n6); no drift flag. House rates sizing (b=1): Kelly 3.9%, Brier 7.5% (cap) -> Blend 5.7% -> above the cap -> risk = 0.75% NAV max: 10 units x ~$87/bp x 10bp = ~$8,700. Re-entry (Brad 2026-10-05) of the Oct 1 trade closed flat by the breakeven stop Oct 2. Value = 1.32208 x RZ26 - 0.8 x 1.12075 x GBLZ26 (USD, FX fixed at build); SHORT the spread = short Gilt / long Bund. fm_margin $3,700/unit calibration (as before); 21-session horizon.",
+  "note": "global_rates_study UK-DE_10y_wider__state (Tier A, asof 2026-10-02): UK 10y - Bund 10y WIDER over 21 sessions won 58.3% vs 51.8% base (n381, median +2.42bp), since 2025 57.1% (n28), since Mar-26 66.7% (n6); no drift flag. House rates sizing (b=1): Kelly 3.9%, Brier 7.5% (cap) -> Blend 5.7% -> above the cap -> risk = 0.75% NAV max: 10 units x ~$87/bp x 10bp = ~$8,700. Re-entry (Brad 2026-10-05) of the Oct 1 trade closed flat by the breakeven stop Oct 2. Value = 1.32208 x RZ26 - 0.8 x 1.12075 x GBLZ26 (USD, FX fixed at build); SHORT the spread = short Gilt / long Bund. fm_margin $3,700/unit calibration (as before); 21-session horizon. | EXIT 2026-10-06 11:21: covered 10 @ 3.1804 (IBKR RZ26-GBLZ26 11:21 ET 1-min close) -> -3,479; 0 left. desk stop-out (Brad 2026-10-06: 'stop out of the DE euro macro trade')",
   "fm_ladder": {
    "base_qty": 10,
    "armed": "2026-10-05 07:48",
    "tp": [],
    "sl": [],
    "peak": 5.5,
-   "last": -6.9,
+   "last": -8.3,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-10-06 11:15"
+   "last_ts": "2026-10-06 11:30"
   },
-  "days_on": 2
+  "days_on": 2,
+  "closed": true
  },
  {
   "id": "d05_us_10s30s_steep",
@@ -7443,10 +7444,10 @@
    "tp": [],
    "sl": [],
    "peak": 9.1,
-   "last": 8.3,
+   "last": 7.8,
    "margin": 3300,
    "stop_R": null,
-   "last_ts": "2026-10-06 11:15"
+   "last_ts": "2026-10-06 11:30"
   },
   "days_on": 2
  },

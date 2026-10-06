@@ -22398,5 +22398,21 @@
   "usd": 324,
   "realized": 324,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-06 11:21",
+  "date": "2026-10-06",
+  "id": "d05_gilt_bund",
+  "sym": "UK-DE 10y WIDER: short ICE Long Gilt Dec26 / long 0.8 Euro-Bund Dec26 (DV01-neutral) - 10 units (0.75% NAV cap)",
+  "action": "cover",
+  "side": "Short",
+  "qty": 10,
+  "unit": "ct",
+  "px": 3.1804,
+  "kind": "future",
+  "detail": "DESK close 100% @ 11:21 ET - covered 10 RZ26-GBLZ26 @ 3.1804 (IBKR 1-min close); 0 left; desk stop-out (Brad 2026-10-06: 'stop out of the DE euro macro trade')",
+  "usd": 31804,
+  "realized": -3479,
+  "status": "filled"
  }
 ]
