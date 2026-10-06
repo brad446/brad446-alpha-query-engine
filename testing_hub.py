@@ -54,6 +54,10 @@ j = load("ensemble25.json", []) or []; add("ens", "Ensemble 25", "Every research
     "ensemble25.html", "ensemble25.json", None,
     [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("fav_w"), "base": r.get("base"), "med": r.get("fav_m"), "n": r.get("n"),
       "lead": str(r.get("signal") or "").replace("?", "").strip(), "dur": "~21d", "rank": r.get("rank"), "bench": r.get("bench"), "blend": r.get("blend")} for r in j])
+j = load("stretch_lab.json", {}) or {}; add("slab", "MA Stretch Lab", "Names stretched from their 21/65/200-day MAs that sit in a GROUP setup admitted after multiple-testing correction and out-of-sample confirmation (fade or momentum measured, not assumed). Shadow first.",
+    "stretch_lab.html", "stretch_lab.json", (j.get("asof") or "")[:16] or None,
+    [{"sym": r.get("t"), "dir": r.get("dir"), "win": r.get("win"), "base": r.get("base"), "med": r.get("med"), "n": r.get("n"),
+      "lead": f"{r.get('verdict', '').lower()} after a {r.get('side')} L{r.get('lvl')} stretch ({r.get('basis', '')}, q {r.get('q')})", "dur": f"~{r.get('h')}d", "blend": r.get("blend")} for r in (j.get("trades") or [])])
 j = load("storm50.json", []) or []; add("s50", "STORM 50", "The 50 best ideas across all feeds ranked by the five-dimension STORM rigor (Setup / Timing / Odds / Risk / Magnitude) with PASS / COND / CUT verdicts.",
     "storm50.html", "storm50.json", None,
     [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("fav_w"), "base": None, "med": r.get("fav_m"), "n": r.get("n"),
@@ -154,7 +158,7 @@ for b in BUCKETS:
       <a class="go" href="{b['href']}">Open the study →</a></div>"""
 cards += """<div class="card soon"><div class="ch"><h3>Next bucket</h3><span class="chip grey">reserved</span></div><div class="bl">Every new forward-probability study lands here automatically once it exports a JSON slate — the hub reads the file, not the page.</div></div>"""
 
-_SHORT = {"dt": "Daily · Eq", "dtc": "Daily · Cmdty", "wk": "Weekly Ideas", "wks": "Wk Spreads", "ens": "Ensemble 25", "s50": "STORM 50", "gap": "Gap-Open", "rev": "Reversal Band", "rc": "Range-Close"}
+_SHORT = {"dt": "Daily · Eq", "dtc": "Daily · Cmdty", "wk": "Weekly Ideas", "wks": "Wk Spreads", "ens": "Ensemble 25", "s50": "STORM 50", "gap": "Gap-Open", "rev": "Reversal Band", "rc": "Range-Close", "slab": "Stretch Lab"}
 BK = [(b["key"], _SHORT.get(b["key"], b["title"])) for b in BUCKETS]
 def grid_rows(items, limit=None):
     out = ""
