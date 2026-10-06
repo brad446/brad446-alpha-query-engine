@@ -117,6 +117,17 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   per trade, no cross-trade offsets) - the total is an upper bound. No ICE Europe permission (Gilt legs not priced). ZN/ZB has no IBKR
   combo definition (legs, spread credit not counted). Day one: maint $567k = 45% NAV vs the Risk tab's 137% gross.
 
+## MA Stretch Lab (research TESTING > MA Stretch Lab, Brad 2026-10-06: "total odds ideas around MA stretch")
+- `ma_stretch_lab.py` (nightly after stretch_model) -> web/data/stretch_lab.json + stretch_lab_lib.json (every name's odds, page lookup) ->
+  `stretch_lab_page.py` -> web/stretch_lab.html. Legs = 21/65/200 SMA distance as a causal 756-session percentile; L2 = 2 of 3 legs >= 95th
+  (or <= 5th), L3 = all 3; one event per episode (10-session gap). Total odds at +5/10/21/63: P(up), median, IQR, MAE vs the name's base.
+- VERDICTS ARE GROUP-LEVEL (stocks / equity ETFs / bond ETFs / futures), one observation per event WEEK vs the group's weekly base, called on
+  pre-2023 data, BH multiple-testing q <= 0.20, confirmed on 2023+. Name-level cells are DISPLAY ONLY: day one 5,108 cells -> 1,871 looked
+  like edges -> 0 survived the correction. Group level: 56 -> 19 verdicts -> 3 admitted (equity ETFs stretched-high 5d FADE; bond ETFs
+  stretched-high 5d FADE; futures stretched-high 10d MOMENTUM). Single stocks: no group edge. Cash-like ETFs (vol < 3%) excluded.
+- Trades (names in an admitted group setup whose own record does not disagree) feed ONLY the Auto Zone book `stretchlab` (+ twins). Desk = later,
+  if it earns it (Protocols tab).
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record

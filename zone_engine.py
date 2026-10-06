@@ -41,6 +41,7 @@ BOOKS = [  # key, name, colour (terminal feed colours where they exist)
     ("outrev", "Outside Reversal", "#e0af68"), ("touch", "Touch & Go", "#39c5cf"), ("hilo", "High/Low Breaks", "#58a6ff"),
     ("board", "Research Board", "#8b98a8"), ("gap", "Gap Study", "#56d4dd"), ("semi5", "Semi Top-5", "#d2a8ff"),
     ("revband", "Reversal Band", "#f0883e"), ("stretch", "Stretch Model", "#7ee787"),
+    ("stretchlab", "MA Stretch Lab", "#56d364"),   # ma_stretch_lab.py - group-tested, OOS-confirmed stretch setups (Brad 2026-10-06, shadow first)
 ]
 
 # -- BRIER TWINS (Brad 2026-09-26, A/B test of sizing; paper: Gu, Kagan, Sun, Wu, Xu - "When do prophets profit in prediction
@@ -205,6 +206,12 @@ def load_ideas():
     if fresh_asof(sm.get("asof")):
         for x in sm.get("ideas", []):
             I["stretch"].append(idea(x["t"], x["dir"], x.get("favw"), x.get("n_eff") or x.get("n"), x.get("favm"), int(x.get("h") or 10), x.get("lead", ""), {"base": x.get("base_favw")}))
+    # MA STRETCH LAB - only setups admitted at the GROUP level (multiple-testing corrected + out-of-sample confirmed); shadow first
+    sl = jl("stretch_lab", {}) or {}
+    if fresh_asof(sl.get("asof")):
+        for x in sl.get("trades", []):
+            I["stretchlab"].append(idea(x["t"], x["dir"], x["win"], x.get("n_train") or x.get("n"), x["med"], int(x["h"]),
+                                        f"MA Stretch Lab {x['verdict'].lower()} {x['side']} L{x['lvl']} - {x.get('basis', '')}, q {x.get('q')}", {"base": x["base"]}))
     return I
 
 # ───────────────────────── sizing ─────────────────────────
@@ -315,7 +322,7 @@ def run(dry=False):
                "stormbook": src_date("storm_book"), "dt": src_date("dt_ideas"), "wk": src_date("dt_ideas_weekly"),
                "wks": src_date("dt_ideas_weekly_spreads"), "rc": src_date("cand_rangeclose"), "outrev": src_date("cand_outrev"),
                "touch": src_date("cand_touch"), "hilo": src_date("cand_hilo"), "board": src_date("board_ranked"),
-               "gap": src_date("gap_regime"), "semi5": src_date("dt_ideas_top5"), "revband": src_date("reversal_band"), "stretch": src_date("stretch_model")}
+               "gap": src_date("gap_regime"), "semi5": src_date("dt_ideas_top5"), "revband": src_date("reversal_band"), "stretch": src_date("stretch_model"), "stretchlab": src_date("stretch_lab")}
     px = Px(); log = []; L["skips"] = {}
     def order(bk, p, action, legtxt, pnl=None):
         L["orders"].append({"ts": NOW, "book": bk, "id": p["id"], "sym": p["sym"], "dir": p["dir"], "action": action, "detail": legtxt,

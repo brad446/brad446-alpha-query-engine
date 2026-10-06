@@ -61,6 +61,8 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% fut_base.py >> %LOG% 2>&1
 :: stretch model - universe-wide MA-stretch reverts with measured odds (Auto Zone book, 2026-09-25)
 %PY% stretch_model.py >> %LOG% 2>&1
+:: MA Stretch Lab - total odds after an MA stretch, group-tested + OOS-confirmed; feeds the Auto Zone 'stretchlab' shadow book (2026-10-06)
+%PY% ma_stretch_lab.py >> %LOG% 2>&1
 %PY% daily_testing.py >> %LOG% 2>&1
 %PY% daily_testing.py --commodities >> %LOG% 2>&1
 %PY% weekly_testing.py >> %LOG% 2>&1
