@@ -144,6 +144,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 + the ledger's `rules` addendum), `zone_view.py`. Nothing reads across between the zone and the desk book.
 
 ## Working conventions
+- **Terminal P&L charts are interactive** (`plchart.py`, Brad 2026-10-06): wrap any time-series SVG with `PLC.plc(spec, static_svg)` - hover
+  readout, click/C to focus, <-/-> step (Shift x10), Home/End, +/- zoom, [ ] pan, 0 reset, drag, Ctrl+wheel. Engine CSS/JS load in `chrome()`.
 - `.ps1` files must be **ASCII-only** (PowerShell 5.1 silently fails to parse otherwise).
 - Git Bash: `TZ=America/New_York date` lies — use plain `date` (machine is ET). Use `PYTHONIOENCODING=ascii:replace`.
 - Python: `C:\Python314\python.exe`. Complex patches → a scratch .py, not heredoc sed.

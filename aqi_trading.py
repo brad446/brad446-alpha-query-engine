@@ -74,6 +74,7 @@ except Exception:
     PH = {}
 TODAY = datetime.now().strftime("%Y-%m-%d")
 import aqi_cockpit as CK
+import plchart as PLC
 from feeds import feed_of
 # ONE NAV (Brad 2026-09-23 review): the Desk / P&L used production_list.json's $500k while Risk and every sizing rule used $1.25M,
 # so every Desk % read 2.5x too high (gross 185%, dry powder -85%). The terminal now reads the risk model's NAV everywhere;
@@ -148,7 +149,8 @@ function tpOpen(id){var s=TP[id];if(!s)return;var W=1000,H=320,PL=66,PR=14,PT=24
  var st=card(tpMoney(y[n-1]),s.final?'final realized':'P&L now',col)+card(n+'d',s.final?'days held':'days on')+hzc+card(tpMoney(S.best||0),'best day · '+(S.best_d||'').slice(5),'#22e06a')+card(tpMoney(S.worst||0),'worst day · '+(S.worst_d||'').slice(5),'#ff3b47')+card('-$'+Math.round(S.giveback||0).toLocaleString(),'max give-back','#e3b341');
  var note=s.eq?('Days before the ledger started ('+TP_START+') are reconstructed exactly from settled closes + the blotter\'s trims; from then on each point is the last mark of the day.'):('Option structure — no price history exists before the ledger; this series starts '+s.hf+' and builds forward from the daily marks.');
  document.getElementById('tpT').textContent=s.sym;document.getElementById('tpS').textContent=s.side+' · '+(s.final?'completed':'open')+' · day 1 = '+d[0];
- document.getElementById('tpStats').innerHTML=st;document.getElementById('tpChart').innerHTML=svg;document.getElementById('tpNote').textContent=note;
+ document.getElementById('tpStats').innerHTML=st;var _pc=document.getElementById('tpChart');_pc.innerHTML='';var _d=document.createElement('div');_d.className='plc';_pc.appendChild(_d);
+ if(window.PLChart&&n>1){PLChart.mount(_d,{x:d.map(function(v,i){return 'D'+(i+1)+' '+v;}),s:[{y:y,c:col,w:2.4,area:false,name:'cum'}],bars:{y:del,name:'day'},title:s.sym,marks:(s.hz&&s.hsrc!=='expiry'&&!s.final&&s.hz-1<n)?[{i:s.hz-1,label:'horizon D'+s.hz+' ⏱'}]:[]});}else{_d.innerHTML=svg;}document.getElementById('tpNote').textContent=note;
  document.getElementById('tpov').style.display='flex';}
 function tpClose(e){if(e&&e.target!==document.getElementById('tpov'))return;document.getElementById('tpov').style.display='none';}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){var o=document.getElementById('tpov');if(o)o.style.display='none';}});
@@ -213,7 +215,7 @@ else:
     comp = '<span class="dim">Flat — the composition populates when the model goes live <b>Mon Aug 3</b>.</span>'
 
 # ── equity curve ─────────────────────────────────────────────────────────────
-def curve_svg(x, y):
+def curve_svg(x, y, name="P&L"):
     n = len(y)
     if n < 2: return '<div class="empty">No P&amp;L history yet.</div>'
     VW, VH, PX, PR, PY, PH = 1000, 300, 66, 986, 16, 248
@@ -236,7 +238,7 @@ def curve_svg(x, y):
     s.append(f'<text x="{sx(n-1)-8:.1f}" y="{sy(last)-9:.1f}" text-anchor="end" class="eqlab" fill="{col}">{money(last, True)}</text>')
     for i in (0, n // 2, n - 1):
         s.append(f'<text x="{sx(i):.1f}" y="{B+18}" text-anchor="middle" class="axl">{x[i][5:]}</text>')
-    return "".join(s) + "</svg>"
+    return PLC.plc({"x": [str(v) for v in x], "s": [{"y": list(y), "c": col, "area": True, "w": 2, "name": name}]}, "".join(s) + "</svg>")
 
 # ── fills + tables ───────────────────────────────────────────────────────────
 _KIND = {"take": "take", "giveback": "give-back", "breakeven": "breakeven", "stop": "stop", "exhaust": "exhaustion-out", "retire": "retired", "open": "open"}
@@ -927,13 +929,14 @@ def chrome(active, body):
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
 <meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-{CSS}</head><body>
+{CSS}{PLC.CSS}</head><body>
 <div class="top">
   <a href="index.html" class="brand">Alpha<span class="aq">Query</span> Intelligence <span class="t">· Trading</span></a>
   <div class="nav">{navlinks}</div>
   <div class="asof">{_integrity_badge()}as of {asof}</div>
 </div>
 <div class="wrap">{body}</div>
+{PLC.JS}
 <div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. Figures are a <b>mechanical / model ledger</b> on a ${NAVF:,.0f} NAV (the base every sizing rule uses), not audited broker fills. For internal use.</div>
 </body></html>"""
 
@@ -1381,7 +1384,8 @@ def _roll_svg(x, y):
     s.append(f'<text x="{sx(n-1)-8:.1f}" y="{sy(y[-1])-9:.1f}" text-anchor="end" class="eqlab" fill="#39c5cf">{y[-1]:.1f}</text>')
     for i in (0, n // 2, n - 1):
         s.append(f'<text x="{sx(i):.1f}" y="{B+18}" text-anchor="middle" class="axl">{x[i][5:]}</text>')
-    return "".join(s) + "</svg>"
+    return PLC.plc({"x": [str(v) for v in x], "s": [{"y": list(y), "c": "#39c5cf", "w": 2, "name": "Sharpe"}], "fmt": "num1", "zero": False, "h": 200},
+                   "".join(s) + "</svg>", "rolling Sharpe")
 
 def _slug_disp(v):
     return "&#8734;" if v is None else f'{v}'   # infinite slugging = wins, no losses yet
@@ -1524,7 +1528,7 @@ def _overlay_svg(x, marked, banked):
     s.append(f'<rect x="{PX+380}" y="8" width="11" height="11" rx="2" fill="#e3b341" opacity=".5"/><text x="{PX+396}" y="18" class="axl">at risk now {money(gap, True)}</text>')
     for i in (0, n // 2, n - 1):
         s.append(f'<text x="{sx(i):.1f}" y="{B+18}" text-anchor="middle" class="axl">{x[i][5:]}</text>')
-    return "".join(s) + "</svg>"
+    return PLC.plc({"x": [str(v) for v in x], "s": [{"y": list(marked), "c": MK, "w": 1.6, "name": "marked"}, {"y": list(banked), "c": TEAL, "w": 2.4, "name": "banked"}], "band": [0, 1]}, "".join(s) + "</svg>", "banked vs marked")
 
 if riskm:
     # Risk page = dashboard (risk_dash.py, Brad 2026-10-05): status strip + tabs of chart cards; tables folded under "Show the numbers"

@@ -256,7 +256,7 @@ def build(riskm, pmm, H):
         + card("Equity curve", f'Cumulative P&amp;L {money(P["cum_pnl"], True)} ({P["cum_ret"]}% of {money(nav)}) over {P["days"]} trading days.',
                mini([(f'{P["sharpe"]}', f'Sharpe &plusmn;{P["sharpe_se"]}', TEAL), (f'{P["sortino"]}', "Sortino", TEAL), (money(P["avg_day"], True), "avg day", None),
                      (f'{P["up_days"]}%', "up days", UP), (f'{P["slug_d"]}', "slugging (daily)", TEAL),
-                     (f'{money(P["best"], True)} / {money(P["worst"], True)}', "best / worst day", None)]) + H["curve_svg"](riskm["eq_x"], riskm["eq_y"]), wide=True)
+                     (f'{money(P["best"], True)} / {money(P["worst"], True)}', "best / worst day", None)]) + H["curve_svg"](riskm["eq_x"], riskm["eq_y"], "cumulative P&L"), wide=True)
         + card("Rolling 10-day Sharpe", f'Consistency, not one number: the headline {P["sharpe"]} carries a &plusmn;{P["sharpe_se"]} standard-error band on {P["days"]} days.',
                H["roll_svg"](P["roll_x"], P["roll_y"]), wide=True)
         + card("P&amp;L by trading day of the month", "Each bar is the Nth trading day of the month, stacked by month.",
@@ -270,12 +270,12 @@ def build(riskm, pmm, H):
         + card("Underwater &mdash; marked book", f'Distance below the high-water mark. Max {DDp["max_pct"]}% ({money(-DDp["max"])}, {DDp.get("peak_t", "")[5:]} &rarr; {DDp.get("trough_t", "")[5:]}); '
                f'peaks must hold {DDp.get("sustain_min", 30)} min so mismark spikes are excluded.',
                mini([(f'{DDp["cur_pct"]}%', "now", DN if DDp["cur"] else None), (f'{DDp["max_pct"]}%', "max", DN), (f'{DDp["calmar"]}', "Calmar", TEAL)])
-               + H["curve_svg"](riskm["uw_x"], riskm["uw_y"]), wide=True)
+               + H["curve_svg"](riskm["uw_x"], riskm["uw_y"], "below high-water"), wide=True)
         + (card("Banked vs marked", f'Teal = kept (completed exits only); thin line = mark-to-market; amber band = open P&amp;L still at risk (widest {money(C.get("ov_gap_max", 0), True)}).',
                 mini([(money(C.get("total", 0), True), "banked", UP), (money(C.get("open_at_risk", 0), True), "at risk", WARN), (f'{C.get("win", 0)}%', "win (completed)", UP),
                       (str(H["slug_disp"](C.get("slug"))), "slugging", TEAL), (money(C.get("exp", 0), True), "expectancy / trade", None)])
                 + H["overlay_svg"](C.get("ov_x", []), C.get("ov_marked", []), C.get("ov_banked", [])), wide=True)
-           + card("Give-back of banked P&amp;L", f'Max {money(-C.get("maxdd", 0))}; worst run {C.get("worst_streak", 0)} losers in a row.', H["curve_svg"](C.get("x", []), C.get("uw", [])))
+           + card("Give-back of banked P&amp;L", f'Max {money(-C.get("maxdd", 0))}; worst run {C.get("worst_streak", 0)} losers in a row.', H["curve_svg"](C.get("x", []), C.get("uw", []), "give-back"))
            + card("Completed trades in sequence", "One bar per closed trade in exit order; hover for name and realized.", H["seq_svg"](C.get("seq", []))
                   + more(tbl(["Month (exit)", "Completed", "Win", "Banked"], cmo), "Show by month"))
            if C else "")

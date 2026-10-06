@@ -511,8 +511,10 @@ def bench_svg(riskm, live_curve):
     leg = (f'<rect x="{PL}" y="7" width="11" height="11" rx="2" fill="{POS_C}"/><text x="{PL+16}" y="17" class="axl">the book {money(ys_b[-1], True)}</text>'
            f'<rect x="{PL+190}" y="7" width="11" height="11" rx="2" fill="{INFO_C}"/><text x="{PL+206}" y="17" class="axl">SPY on the same NAV {money(ys_s[-1], True)}</text>'
            f'<text x="{PL+440}" y="17" class="axl" fill="{POS_C if alpha >= 0 else NEG_C}">book minus SPY {money(alpha, True)}</text>')
-    return (f'<svg viewBox="0 0 {W} {H}" class="eq">{g}{zero}<path d="{line(ys_s)}" fill="none" stroke="{INFO_C}" stroke-width="1.8" stroke-dasharray="6 4"/>'
-            f'<path d="{line(ys_b)}" fill="none" stroke="{POS_C}" stroke-width="2.4"/>{lab}{leg}</svg>')
+    import plchart as PLC
+    return PLC.plc({"x": xs, "s": [{"y": ys_b, "c": POS_C, "w": 2.4, "name": "book"}, {"y": ys_s, "c": INFO_C, "w": 1.8, "dash": "6 4", "name": "SPY"}]},
+                   (f'<svg viewBox="0 0 {W} {H}" class="eq">{g}{zero}<path d="{line(ys_s)}" fill="none" stroke="{INFO_C}" stroke-width="1.8" stroke-dasharray="6 4"/>'
+                    f'<path d="{line(ys_b)}" fill="none" stroke="{POS_C}" stroke-width="2.4"/>{lab}{leg}</svg>'), "book vs SPY")
 
 def heatmap(riskm):
     daily = (riskm or {}).get("daily") or []
