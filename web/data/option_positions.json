@@ -6925,7 +6925,7 @@
    "last": 7.2,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-06 09:30"
+   "last_ts": "2026-10-06 09:45"
   },
   "days_on": 4
  },
@@ -7012,12 +7012,12 @@
   "side": "Long",
   "status": "filled",
   "sym": "XLU long (2300 sh) - MA-stretch buy-write (OVERRIDE, 7.5% cap)",
-  "shares": 2300,
+  "shares": 1800,
   "orig_qty": 2300,
   "contracts": null,
   "entry_prem": 39.22,
   "mult": 1,
-  "realized": 0,
+  "realized": 695,
   "open_dt": "2026-10-01",
   "ladder_exempt": true,
   "bw_lots": 23,
@@ -7026,7 +7026,9 @@
   "feed": "MA Stretch",
   "fill_cost": 90206,
   "note": "Brad 2026-10-01: MA stretch long XLU outright, sell upside calls against. OVERRIDE CONFIRMED (Brad 08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window) - XLU is only 1 of 3 today (92/95/76 pct); after the 20 prior low-stretch episodes (2002-2023) XLU was up 65% vs 60% base over 20 sessions, median +2.15% vs +1.07% -> Kelly 0, Brier 1.97%, Blend 0. Brad knowingly overrode at the house 7.5% stock cap (chose 'Override at cap $93.75k' over the $200k asked); 2,300 sh + 23 calls (whole 100-sh lots so the buy-write unit ladder stays covered). Bought 2300 @ 39.22 (09:45 1-min print). Covered with -23 Oct30 41 calls (~+4%, Brad's pick). Exits: buy-write unit ladder (exit_guard 1).",
-  "tp_fired": [],
+  "tp_fired": [
+   0
+  ],
   "cl_fired": [],
   "horizon_ext": 0,
   "days_on": 4
@@ -7042,12 +7044,12 @@
   "strike": 41.0,
   "short_strike": 41.0,
   "expiry": "2026-10-30",
-  "contracts": 23,
+  "contracts": 18,
   "orig_qty": 23,
   "shares": null,
   "entry_prem": 0.42,
   "mult": 100,
-  "realized": 0,
+  "realized": -75,
   "open_dt": "2026-10-01",
   "ladder_exempt": true,
   "horizon_d": 22,
@@ -7397,10 +7399,10 @@
    "tp": [],
    "sl": [],
    "peak": 5.5,
-   "last": -5.1,
+   "last": -2.7,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-10-06 09:30"
+   "last_ts": "2026-10-06 09:45"
   },
   "days_on": 2
  },
@@ -7443,7 +7445,7 @@
    "last": 8.0,
    "margin": 3300,
    "stop_R": null,
-   "last_ts": "2026-10-06 09:30"
+   "last_ts": "2026-10-06 09:45"
   },
   "days_on": 2
  },
@@ -7478,6 +7480,34 @@
    887651314,
    851512518
   ],
-  "note": "NKY-01 (Brad 2026-10-06): Nikkei 225 exposure - long 5 OSE Dec10 72,000/80,000 call spreads at 2,230 (¥11.15M = $70,572 at USDJPY 157.995). Fill 2,230 sits inside the IBKR (delayed) market at booking: 72000C 2,700/2,820, 80000C 505/645 (mid 2,185 / natural 2,315); N225 70,684. OVERRIDE CONFIRMED (Brad 2026-10-06): the desk rebuild of the supplied '65-MA reclaim + 5-day +3% thrust' study did NOT reproduce (its 2023-25 trigger dates are not signals in the data; from the tradeable confirmation day, 33 events since 1990: 3M win 48.5% vs base 53.9%) -> Blend 0; premium at risk 5.6% NAV vs the 0.75% option cap - Brad's knowing override for Japan exposure (regime: base 3M win 74% since 2023). Currency: mult = USD per point at entry FX (1000/157.995); mark_ose_ibkr.py writes marks in entry-FX points so P&L includes the yen. Exits: house debit-option ladder (cut L1 -25% / L2 -50% = stop the balance) + option ratchet; horizon = expiry."
+  "note": "NKY-01 (Brad 2026-10-06): Nikkei 225 exposure - long 5 OSE Dec10 72,000/80,000 call spreads at 2,230 (¥11.15M = $70,572 at USDJPY 157.995). Fill 2,230 sits inside the IBKR (delayed) market at booking: 72000C 2,700/2,820, 80000C 505/645 (mid 2,185 / natural 2,315); N225 70,684. OVERRIDE CONFIRMED (Brad 2026-10-06): the desk rebuild of the supplied '65-MA reclaim + 5-day +3% thrust' study did NOT reproduce (its 2023-25 trigger dates are not signals in the data; from the tradeable confirmation day, 33 events since 1990: 3M win 48.5% vs base 53.9%) -> Blend 0; premium at risk 5.6% NAV vs the 0.75% option cap - Brad's knowing override for Japan exposure (regime: base 3M win 74% since 2023). Currency: mult = USD per point at entry FX (1000/157.995); mark_ose_ibkr.py writes marks in entry-FX points so P&L includes the yen. Exits: house debit-option ladder (cut L1 -25% / L2 -50% = stop the balance) + option ratchet; horizon = expiry.",
+  "horizon_d": 48,
+  "horizon_src": "expiry",
+  "horizon_ext": 0,
+  "days_on": 1
+ },
+ {
+  "structure": "bull_put_spread",
+  "premium_kind": "credit",
+  "side": "Short",
+  "mult": 100,
+  "status": "filled",
+  "id": "d06_v_dec18_355_325_bps",
+  "ticker": "V",
+  "sym": "V Dec18 355/325 bull put spread (65d-MA breakout, 5% NAV PM) - Desk Call",
+  "short_strike": 355.0,
+  "long_strike": 325.0,
+  "expiry": "2026-12-18",
+  "contracts": 25,
+  "orig_qty": 25,
+  "entry_prem": 5.39,
+  "open_dt": "2026-10-06",
+  "realized": 0,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": false,
+  "feed": "Desk Call",
+  "pm_margin": 60925,
+  "note": "Visa 65d-MA breakout (Brad's Visa Quantitative Analysis Report, trigger 2026-10-05 close 369.71 vs MA 365.44; desk rebuild reproduces the report exactly). Dec 18 = 53 sessions, where the edge lives: 2008+ n77 win 80.5% vs base 71.1%, median excess +3.8% (Nov 20 / 32 sessions had NO edge - Blend 0). Desk sizing Blend 5.8-7.5% (60d). Best structure by empirical Kelly on the live chain: 355/325 bull put spread, POP 90.5%, EV/risk +15.7%, g 9.70. SIZED by Brad 2026-10-06 to 5% NAV of PORTFOLIO MARGIN: TIMS $2,437/spread x 25 = $60,925 (4.9% NAV). Max loss $61,525 / max gain $13,475. OVERRIDE CONFIRMED (Brad 2026-10-06): above the 0.75% option risk cap - 'we cut losses as well, so we cant lose the full amount': house credit ladder L1 11.54 (20%) / L2 17.70 (stop the balance) -> no-gap stop-out ~-$27.7k (2.2% NAV). EARNINGS Oct 27 after the close: -8% gap fires L1 (~-$4.7k), -12% fires L1+L2 at the open print (~-$35k). Fill 5.39 = live chain mid 5.89 less 25% of the spread (355P 7.70/8.95, 325P 2.04/2.82), spot 369.79."
  }
 ]

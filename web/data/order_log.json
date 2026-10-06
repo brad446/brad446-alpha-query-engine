@@ -22334,5 +22334,53 @@
   "usd": 70572,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-06 09:45",
+  "date": "2026-10-06",
+  "id": "d01_xlu_bw_stk",
+  "sym": "XLU long (2300 sh) - MA-stretch buy-write (OVERRIDE, 7.5% cap)",
+  "action": "trim",
+  "side": "Long",
+  "qty": 500,
+  "unit": "sh",
+  "px": 40.61,
+  "kind": "equity",
+  "detail": "BUY-WRITE UNIT ladder - stock rungs reached: take R1; 5 of 23 lot(s) out at the CURRENT marks (stock 40.61, call 0.57)",
+  "usd": 20305,
+  "realized": 695,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-06 09:45",
+  "date": "2026-10-06",
+  "id": "d01_xlu_bw_cc",
+  "sym": "XLU Oct30 41 call (-23, covered)",
+  "action": "cover",
+  "side": "Short",
+  "qty": 5,
+  "unit": "ct",
+  "px": 0.57,
+  "kind": "options",
+  "detail": "BUY-WRITE UNIT ladder - stock rungs reached: take R1; 5 of 23 lot(s) out at the CURRENT marks (stock 40.61, call 0.57)",
+  "usd": 285,
+  "realized": -75,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-06 09:53",
+  "date": "2026-10-06",
+  "id": "d06_v_dec18_355_325_bps",
+  "sym": "V Dec18 355/325 bull put spread (65d-MA breakout, 5% NAV PM) - Desk Call",
+  "action": "sell",
+  "side": "Short",
+  "qty": 25,
+  "unit": "spread",
+  "px": 5.39,
+  "kind": "spread",
+  "detail": "DESK sold 25 @ 5.39 cr (live chain: mid 5.89 less 25% of the spread; 355P 7.70/8.95, 325P 2.04/2.82) - Brad 'Place now, 1 fill'. OVERRIDE CONFIRMED (5% NAV PM sizing)",
+  "usd": 13475,
+  "realized": null,
+  "status": "filled"
  }
 ]
