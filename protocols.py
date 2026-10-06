@@ -138,7 +138,13 @@ def overlap(syms):
     return rows
 
 
-def suggest(kind, desk, shadow, ov):
+def suggest(kind, desk, shadow, ov, feeds=()):
+    try:
+        from bt_rules import PAUSED_FEEDS
+    except Exception:
+        PAUSED_FEEDS = set()
+    if any(f in PAUSED_FEEDS for f in feeds):
+        return ("Paused (desk)", "no new desk trades (bt_rules.PAUSED_FEEDS, Brad 2026-10-06); still running as an Auto Zone paper book to earn its way back")
     if kind == "lens": return ("Lens", "places no trades - keep as context")
     if kind == "event": return ("Archive candidate", "one-off episode study - archive out of the nightly unless a live trade depends on it")
     if desk and desk["n"] >= 8:
@@ -164,7 +170,7 @@ def build():
                   "exp": round(banked / n) if n else 0, "t": max((x["t"] for x in ds), default=0) if len(ds) == 1 else round(sum(x["t"] for x in ds) / len(ds), 2),
                   "open_n": sum(x["open_n"] for x in ds), "open_pnl": sum(x["open_pnl"] for x in ds)}
         sh = shadow.get(zbook) if zbook else None
-        st, why = suggest(kind, dr, sh, ov.get(zbook) if zbook else None)
+        st, why = suggest(kind, dr, sh, ov.get(zbook) if zbook else None, fl)
         rows.append({"key": key, "name": name, "kind": kind, "scripts": scripts, "feeds": fl, "zone": zbook, "hyp": hyp,
                      "desk": dr, "shadow": sh, "overlap": ov.get(zbook) if zbook else None, "status": st, "why": why})
     tot = {"protocols": len(rows), "by_kind": {k: sum(1 for r in rows if r["kind"] == k) for k in ("discretionary", "generator", "ranker", "macro", "lens", "event")},
@@ -176,7 +182,7 @@ def build():
 
 
 # ───────────────────────── terminal tab ─────────────────────────
-ST_COL = {"Desk-eligible": "#3fb950", "Earning, unproven": "#7ee787", "Move to shadow": "#f85149", "Redundant?": "#e3b341", "Too few trades": "#9aa7b8",
+ST_COL = {"Paused (desk)": "#a371f7", "Desk-eligible": "#3fb950", "Earning, unproven": "#7ee787", "Move to shadow": "#f85149", "Redundant?": "#e3b341", "Too few trades": "#9aa7b8",
           "Shadow only": "#7aa2c8", "Research only": "#6b7686", "Archive candidate": "#d29922", "Lens": "#5f6b7a"}
 KIND_LBL = {"discretionary": "Thesis / desk", "generator": "Signal study", "ranker": "Ranker", "macro": "Macro", "lens": "Lens", "event": "One-off event"}
 
@@ -192,7 +198,7 @@ def protocols_html(d=None):
 .pr-k{font-size:10px;color:#9aa7b8;text-transform:uppercase;letter-spacing:.05em}
 .pr-bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
 </style>"""
-    rows = sorted(d["rows"], key=lambda r: (["Move to shadow", "Redundant?", "Archive candidate", "Desk-eligible", "Earning, unproven", "Too few trades", "Shadow only", "Research only", "Lens"].index(r["status"]),
+    rows = sorted(d["rows"], key=lambda r: (["Paused (desk)", "Move to shadow", "Redundant?", "Archive candidate", "Desk-eligible", "Earning, unproven", "Too few trades", "Shadow only", "Research only", "Lens"].index(r["status"]),
                                                -((r["desk"] or {}).get("banked") or 0)))
     mx = max([abs((r["desk"] or {}).get("banked") or 0) for r in rows] + [1])
     trs = ""

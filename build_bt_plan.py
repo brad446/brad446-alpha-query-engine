@@ -13,6 +13,9 @@ feed = "Best Trades" so the position is attributed to its research feed from the
 import json
 from pathlib import Path
 from bt_rules import deployable, structure_spec
+from bt_rules import paused
+if paused("Best Trades"):
+    print("build_bt_plan: Best Trades is PAUSED on the desk (bt_rules.PAUSED_FEEDS) - no plan written, NOTHING DONE"); raise SystemExit(2)
 D = Path(__file__).parent / "web" / "data"
 NAV, OPT_CAP, STK_CAP = 1_250_000, 0.0075, 0.075
 bt = json.loads((D / "best_trades.json").read_text(encoding="utf-8"))

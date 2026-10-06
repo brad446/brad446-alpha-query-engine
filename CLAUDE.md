@@ -122,6 +122,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
   (n, win, banked, t-stat of the mean trade), shadow record (return, claimed win vs share in profit), ranker overlap (Jaccard) and a SUGGESTED
   lifecycle status (Research -> Shadow -> Desk-eligible -> Retired). Read-only; Brad decides retirements. Register every NEW protocol here.
+- **DESK PAUSE** (Brad 2026-10-06): `bt_rules.PAUSED_FEEDS` = Testing 15, Best Trades, STORM 50 -> no NEW desk trades. Enforced in
+  deploy_kelly_tranche (every plan leg, feed via feeds.feed_of), build_day_plan (sections skipped), build_bt_plan (refuses). Open positions keep
+  their exits; Auto Zone keeps paper-trading them. Lift a pause by removing the feed from the set.
 - Day one: Desk-eligible = Desk Call, Event Studies, Gap Study (t >= 2); Move to shadow = Testing 15 (9% win), Best Trades (t -2.2), STORM 50;
   6 one-off event studies = archive candidates; Ensemble 25 overlaps the Research Board 42%.
 

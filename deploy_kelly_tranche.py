@@ -322,8 +322,13 @@ def main():
         print(f"  {pid}: {N}/{TR} +{add} @ {px} = {want}/{tgt} spread units ({p['side']})")
 
     _only = set(x for x in args.only.split(",") if x)
+    from bt_rules import PAUSED_FEEDS
+    import feeds as _feeds
     for leg in plan.get("legs", []):
         if _only and leg["id"] not in _only: continue
+        _f = _feeds.feed_of(leg)
+        if _f in PAUSED_FEEDS:                       # desk pause (bt_rules.PAUSED_FEEDS) - never fills, whatever planner built the leg
+            print(f"  {leg.get('id')}: feed '{_f}' is PAUSED on the desk - skip"); continue
         s = leg["structure"]
         if s in ("long_equity", "short_index"): handle_stock(leg)
         elif s in VERTICALS or s in ("long_call", "long_put"): handle_option(leg)

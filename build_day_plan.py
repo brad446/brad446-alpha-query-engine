@@ -47,8 +47,10 @@ LOG.append(f"held: {sorted(HELD)}"); LOG.append(f"closed {YDAY}: {sorted(CLOSED_
 legs = []
 
 # ── 1. Best Trades ──
+from bt_rules import paused
 bt = json.loads((D / "best_trades.json").read_text(encoding="utf-8"))
-for r in deployable(bt["board"], held=TAKEN):
+if paused("Best Trades"): LOG.append("BT  section PAUSED on the desk (bt_rules.PAUSED_FEEDS)")
+for r in ([] if paused("Best Trades") else deployable(bt["board"], held=TAKEN)):
     tk, it, s = r["tk"], r["idea"], r["s"]
     if r["status"] != "deploy":
         LOG.append(f"BT  {tk}: {r['status']} - {r['reason']}"); continue
@@ -72,7 +74,8 @@ def kelly(w, n, med):
     f = max(p - (1 - p) / b, 0) if b > 0 else 0.0
     return p, b, f, f / 4
 t15 = json.loads((D / "testing15.json").read_text(encoding="utf-8"))
-for x in t15.get("picks", []):
+if paused("Testing 15"): LOG.append("T15 section PAUSED on the desk (bt_rules.PAUSED_FEEDS)")
+for x in ([] if paused("Testing 15") else t15.get("picks", [])):
     sym, d = x["sym"].upper(), x["dir"]
     ratio = "/" in sym or " VS " in sym
     if "^" in sym: LOG.append(f"T15 {sym}: index, not tradeable - skip"); continue
