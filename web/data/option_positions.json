@@ -5910,7 +5910,7 @@
   "horizon_src": "single",
   "horizon_ext": 5,
   "days_on": 11,
-  "peak_pnl": 3729,
+  "peak_pnl": 4348,
   "l1_price": 210.0
  },
  {
@@ -6818,7 +6818,7 @@
   "horizon_d": 10,
   "horizon_src": "manual",
   "days_on": 5,
-  "peak_pnl": 1207
+  "peak_pnl": 1638
  },
  {
   "id": "d30_cop_bps",
@@ -6832,23 +6832,24 @@
   "expiry": "2026-10-16",
   "mult": 100,
   "side": "Short",
-  "contracts": 10,
+  "contracts": 6,
   "entry_prem": 1.62,
   "status": "filled",
-  "realized": 80,
+  "realized": 404,
   "open_dt": "2026-09-30",
   "dyn_target": 12,
   "ladder_exempt": false,
   "feed": "Testing 15",
   "cl_fired": [],
   "tp_fired": [
-   0
+   0,
+   1
   ],
   "note": "Testing 15 #2 (Sep 30): COP long ~21d, win 76% vs 54% base (n=127, med +3.78%; Ensemble 25 + STORM 50). Best Trades top structure (Sep 29 15:40, live chain): Oct-16 124/115 bull put spread ~2.06 credit, risk 6.94, POP 80%, EV +13.4%, Kelly f 0.66 (best growth of COP structures). Blend for options: min(f/4, 0.75%) and Brier 7.5% both at the cap -> 0.75% NAV risk ($9,375). Sold at the natural credit, never below 1.60. House credit-spread ladder; horizon = expiry.",
   "horizon_d": 12,
   "horizon_src": "manual",
   "days_on": 5,
-  "peak_pnl": 648,
+  "peak_pnl": 850,
   "l1_price": 1.22,
   "orig_qty": 12
  },
@@ -6921,11 +6922,11 @@
    "armed": "2026-10-01 09:30",
    "tp": [],
    "sl": [],
-   "peak": 7.2,
-   "last": 7.2,
+   "peak": 7.6,
+   "last": 7.4,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-06 09:45"
+   "last_ts": "2026-10-06 11:15"
   },
   "days_on": 4
  },
@@ -7399,10 +7400,10 @@
    "tp": [],
    "sl": [],
    "peak": 5.5,
-   "last": -2.7,
+   "last": -6.9,
    "margin": 3700,
    "stop_R": null,
-   "last_ts": "2026-10-06 09:45"
+   "last_ts": "2026-10-06 11:15"
   },
   "days_on": 2
  },
@@ -7441,11 +7442,11 @@
    "armed": "2026-10-05 07:48",
    "tp": [],
    "sl": [],
-   "peak": 8.0,
-   "last": 8.0,
+   "peak": 9.1,
+   "last": 8.3,
    "margin": 3300,
    "stop_R": null,
-   "last_ts": "2026-10-06 09:45"
+   "last_ts": "2026-10-06 11:15"
   },
   "days_on": 2
  },
@@ -7484,7 +7485,8 @@
   "horizon_d": 48,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 1
+  "days_on": 1,
+  "peak_pnl": 1680
  },
  {
   "structure": "bull_put_spread",
@@ -7500,7 +7502,7 @@
   "expiry": "2026-12-18",
   "contracts": 25,
   "orig_qty": 25,
-  "entry_prem": 5.39,
+  "entry_prem": 5.89,
   "open_dt": "2026-10-06",
   "realized": 0,
   "tp_fired": [],
@@ -7508,6 +7510,11 @@
   "ladder_exempt": false,
   "feed": "Desk Call",
   "pm_margin": 60925,
-  "note": "Visa 65d-MA breakout (Brad's Visa Quantitative Analysis Report, trigger 2026-10-05 close 369.71 vs MA 365.44; desk rebuild reproduces the report exactly). Dec 18 = 53 sessions, where the edge lives: 2008+ n77 win 80.5% vs base 71.1%, median excess +3.8% (Nov 20 / 32 sessions had NO edge - Blend 0). Desk sizing Blend 5.8-7.5% (60d). Best structure by empirical Kelly on the live chain: 355/325 bull put spread, POP 90.5%, EV/risk +15.7%, g 9.70. SIZED by Brad 2026-10-06 to 5% NAV of PORTFOLIO MARGIN: TIMS $2,437/spread x 25 = $60,925 (4.9% NAV). Max loss $61,525 / max gain $13,475. OVERRIDE CONFIRMED (Brad 2026-10-06): above the 0.75% option risk cap - 'we cut losses as well, so we cant lose the full amount': house credit ladder L1 11.54 (20%) / L2 17.70 (stop the balance) -> no-gap stop-out ~-$27.7k (2.2% NAV). EARNINGS Oct 27 after the close: -8% gap fires L1 (~-$4.7k), -12% fires L1+L2 at the open print (~-$35k). Fill 5.39 = live chain mid 5.89 less 25% of the spread (355P 7.70/8.95, 325P 2.04/2.82), spot 369.79."
+  "note": "Visa 65d-MA breakout (Brad's Visa Quantitative Analysis Report, trigger 2026-10-05 close 369.71 vs MA 365.44; desk rebuild reproduces the report exactly). Dec 18 = 53 sessions, where the edge lives: 2008+ n77 win 80.5% vs base 71.1%, median excess +3.8% (Nov 20 / 32 sessions had NO edge - Blend 0). Desk sizing Blend 5.8-7.5% (60d). Best structure by empirical Kelly on the live chain: 355/325 bull put spread, POP 90.5%, EV/risk +15.7%, g 9.70. SIZED by Brad 2026-10-06 to 5% NAV of PORTFOLIO MARGIN: TIMS $2,437/spread x 25 = $60,925 (4.9% NAV). Max loss $61,525 / max gain $13,475. OVERRIDE CONFIRMED (Brad 2026-10-06): above the 0.75% option risk cap - 'we cut losses as well, so we cant lose the full amount': house credit ladder L1 11.54 (20%) / L2 17.70 (stop the balance) -> no-gap stop-out ~-$27.7k (2.2% NAV). EARNINGS Oct 27 after the close: -8% gap fires L1 (~-$4.7k), -12% fires L1+L2 at the open print (~-$35k). Fill 5.39 = live chain mid 5.89 less 25% of the spread (355P 7.70/8.95, 325P 2.04/2.82), spot 369.79. | FILL CORRECTED 2026-10-06 (Brad): entry 5.39 -> 5.89 = the 09:53 MID of the live quotes (355P 7.70/8.95, 325P 2.04/2.82); 5.39 was the trade-type engine's scoring slippage (mid less 25% of the spread), not a desk fill. Credit $14,725, max loss $60,275; ladder L1 11.92 / L2 17.95.",
+  "horizon_d": 54,
+  "horizon_src": "expiry",
+  "horizon_ext": 0,
+  "days_on": 1,
+  "peak_pnl": -25
  }
 ]

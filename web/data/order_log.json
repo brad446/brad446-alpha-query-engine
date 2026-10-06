@@ -22376,11 +22376,27 @@
   "side": "Short",
   "qty": 25,
   "unit": "spread",
-  "px": 5.39,
+  "px": 5.89,
   "kind": "spread",
-  "detail": "DESK sold 25 @ 5.39 cr (live chain: mid 5.89 less 25% of the spread; 355P 7.70/8.95, 325P 2.04/2.82) - Brad 'Place now, 1 fill'. OVERRIDE CONFIRMED (5% NAV PM sizing)",
-  "usd": 13475,
+  "detail": "DESK sold 25 @ 5.89 cr = 09:53 MID (355P 7.70/8.95, 325P 2.04/2.82) - Brad 'Place now, 1 fill'. OVERRIDE CONFIRMED (5% NAV PM sizing). Corrected from 5.39 (engine slippage price, not a fill) on Brad's instruction.",
+  "usd": 14725,
   "realized": null,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-06 10:30",
+  "date": "2026-10-06",
+  "id": "d30_cop_bps",
+  "sym": "COP Oct16 124/115 bull put spread (Blend 0.75% NAV risk) - Testing 15",
+  "action": "trim",
+  "side": "Short",
+  "qty": 4,
+  "unit": "ct",
+  "px": 0.81,
+  "kind": "options",
+  "detail": "AUTO take-profit 30% · R2 @ 0.81 (static rung · session low print)",
+  "usd": 324,
+  "realized": 324,
   "status": "filled"
  }
 ]
