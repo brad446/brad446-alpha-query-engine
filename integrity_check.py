@@ -10,7 +10,7 @@ terminal build, so the Desk shows the result) and on demand.
 
 It never changes the book. Exit code is always 0 (a check must never break the pass that runs it).
 """
-import json, re, subprocess, sys
+import json, re, subprocess, sys, time
 from datetime import datetime, timedelta
 from pathlib import Path
 import numpy as np
@@ -140,7 +140,12 @@ add("Model files", "WARN" if stale_m else "OK", (f"not rebuilt since {cut}: {', 
 # 7) price-history coverage (stretch model, daily testing, range-close)
 rc = list((DATA / "rc_hist").glob("*.json"))
 rc_new = datetime.fromtimestamp(max(p.stat().st_mtime for p in rc)).strftime("%Y-%m-%d") if rc else ""
-add("Price history (rc_hist)", "FAIL" if len(rc) < 300 else ("WARN" if rc_new < cut else "OK"), f"{len(rc)} files, newest {rc_new}")
+# rc_hist is rebuilt WEEKLY (build_rc_history skips < 6 days), so most files lag by design - report the OLDEST too (2026-10-07: 'newest
+# 2026-10-06' read OK while 346 of 358 files were Oct 1). Daily readers (ma_stretch_lab) extend from cache/scan_rangeclose.pkl.
+_ages = [(time.time() - p.stat().st_mtime) / 86400 for p in rc] if rc else [99]
+_old = sum(1 for a_ in _ages if a_ > 8)
+add("Price history (rc_hist)", "FAIL" if len(rc) < 300 else ("WARN" if (rc_new < cut or _old) else "OK"),
+    f"{len(rc)} files, newest {rc_new}, oldest {max(_ages):.1f}d (weekly rebuild by design){'; ' + str(_old) + ' older than 8d' if _old else ''}")
 
 # 8) IBKR reachable with fresh prints (market hours only)
 if RTH:

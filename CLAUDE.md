@@ -131,6 +131,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Shadow trades need an admitted group cell, the instrument's own record not disagreeing, a Blend > 0, and a tradeable instrument (no ^index
   ratios). Data-suspect guard: a one-day move > 50% in the last 63 sessions is excluded (CTVA 77.65 -> 12.57 on 2026-10-01, spin-off).
   Trades feed ONLY the Auto Zone book `stretchlab`. Testing Hub bucket 'slab'.
+- FRESHNESS (2026-10-07): rc_hist is rebuilt WEEKLY (build_rc_history skips < 6 days), so the lab extends every rc_hist series with
+  cache/scan_rangeclose.pkl closes (nightly, ratio-spliced at the last common date). Before this fix the stock/ETF board ran on Oct 1 closes for
+  a week. Fresh-episode rule: trades only when the stretch episode began within the last 3 sessions. The pop-out's closes still come from rc_hist.
 
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol

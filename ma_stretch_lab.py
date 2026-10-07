@@ -48,12 +48,24 @@ def load_universe():
         u = json.loads((D / "rangeclose_universe.json").read_text(encoding="utf-8")); etfs = {x[0] for x in u.get("etfs", [])}
     except Exception:
         etfs = set()
+    # rc_hist is rebuilt WEEKLY (build_rc_history self-skips < 6 days) - the lab is a DAILY scanner, so every series is extended with the
+    # nightly OHLC cache's closes past its last date (2026-10-07: the board ran on Oct 1 stock closes for a week). Ratio-spliced at the last
+    # common date so a different dividend-adjustment snapshot can't fake a jump.
+    try:
+        _cc = pd.read_pickle(BASE / "cache" / "scan_rangeclose.pkl")["Close"]
+    except Exception as e:
+        _cc = None; print(f"  nightly OHLC cache not loaded ({e}) - rc_hist closes only")
     for p in sorted(H_DIR.glob("*.json")):
         try:
             d = json.loads(p.read_text(encoding="utf-8")); t = d["t"]
             c = pd.Series(d["c"], index=pd.to_datetime(d["dates"]), dtype=float).dropna()
         except Exception:
             continue
+        if _cc is not None and t in _cc.columns and len(c):
+            x = _cc[t].dropna(); x.index = pd.to_datetime(x.index).tz_localize(None).normalize()
+            if c.index[-1] in x.index and x[c.index[-1]] > 0:
+                tail = x[x.index > c.index[-1]] * (c.iloc[-1] / x[c.index[-1]])
+                if len(tail): c = pd.concat([c, tail])
         g = "futures" if t.endswith("=F") else ("bond_etfs" if t in BONDS else ("equity_etfs" if t in etfs else "stocks"))
         S[t] = {"c": c, "g": g, "label": t}
     try:
