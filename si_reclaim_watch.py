@@ -112,7 +112,7 @@ def main():
     S = json.loads(ST.read_text(encoding="utf-8")) if ST.exists() else {"status": "pending_trigger", "log": []}
     def log(msg):
         print(msg); S["log"].append(f"{now:%Y-%m-%d %H:%M} [{a.run}] {msg}")
-    if S["status"] in ("no_trigger", "defensive", "entered", "expired"):
+    if S["status"] in ("no_trigger", "defensive", "entered", "expired", "cancelled"):     # cancelled = Brad 2026-10-07
         print(f"si_reclaim_watch: {S['status']} - nothing to do"); return
     if pd.Timestamp(today).weekday() >= 5: print("weekend - nothing to do"); return
     Z = official_settles()

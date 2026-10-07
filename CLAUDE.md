@@ -158,6 +158,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   10:00-15:00 JST window guard, live two-sided mids only; FX-exact average entry (entry-FX points). Marked by `mark_ose_ibkr.py` (all passes).
 
 ## Gated event-study entries
+- **SI-01 CANCELLED 2026-10-07 (Brad): both tasks disabled, state 'cancelled' (the script refuses to act); no reclaim had happened (SIZ26 61.61 vs MA 63.47).**
 - `si_reclaim_watch.py` (AQI-ES-2026-SI-01, silver 65d-MA reclaim): tasks AQI_SI01_Close (13:45 weekdays to Oct 13) and AQI_SI01_Morning
   (09:40, confirms borderline reads on the official settle). Judges ONE contract (SIZ26) - Yahoo SI=F rolls contracts silently.
   Enters SLV via deploy_kelly_tranche (stock legs accept `exit_levels_pct` + `horizon_d`). State: web/data/si_reclaim_state.json.

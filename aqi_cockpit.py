@@ -618,7 +618,8 @@ _TASK_LBL = [
     (r"AQI_SPHB_SPLV_(\d{4})", "SPHB/SPLV pair tranche"),
     (r"AQI_Close_?(\w*)_(\d{4})", "Desk close"),
     (r"AQI_SI01_(\w+)", "Silver reclaim check (enters SLV if it confirms)"),
-    (r"AQI_NKY01_Add_(\d{8})", "NKY-01 staggered add: buy 1 Nikkei Dec10 72,000/80,000 call spread (10:10 JST)"),
+    (r"AQI_MCD_YUM_(\d{4})", "Buy $65k MCD + $65k YUM (MA Stretch Lab 200d-low fade, desk call)"),
+    (r"AQI_NKY01_Add_(\d{8})","NKY-01 staggered add: buy 1 Nikkei Dec10 72,000/80,000 call spread (10:10 JST)"),
 ]
 # Recurring housekeeping, not orders (Brad 2026-10-01: "just want trades in that section"): the half-hour pass, the 15-min P&L pass
 # and the 15:40 trade-type re-price never place a trade, so they stay off the Deployments queue.
