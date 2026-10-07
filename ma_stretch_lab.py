@@ -222,6 +222,7 @@ def run():
                         v, d_ = call(side, s_tr["up"] - b_tr, s_tr["med"]); cell["read"] = f"{v.lower()} {d_}" if v else None
                     cells[f"{m}{side[0]}_{h}"] = cell
         lib[k] = {"g": z["g"], "label": z["label"], "vol": round(z["vol"] * 100, 1), "cells": cells,
+                  "ep": {f"{m}{sd[0]}": [str(d.date()) for d in z["ep"][(m, sd)]] for m in MAS for sd in ("high", "low")},   # episode dates -> the page's spaghetti pop-out
                   "now": {m: round(float(L[m][0].iloc[-1]), 1) if not pd.isna(L[m][0].iloc[-1]) else None for m in MAS}}
         # ── today's scan: at least 1 of the 4 legs at >= 95 or <= 5 ──
         trig = []

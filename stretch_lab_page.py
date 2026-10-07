@@ -41,6 +41,16 @@ td span.s{display:block;font-size:10.5px;color:var(--mut)}.na{color:#B9C3C9}
 .look{display:flex;gap:8px;align-items:center;margin:8px 0}.look input{font:14px system-ui;padding:8px 10px;border:1px solid #C9D3D8;border-radius:8px;width:180px}
 .look button{font:600 13px system-ui;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
 .look input:focus-visible,.look button:focus-visible{outline:2px solid #E8A838;outline-offset:2px}
+#board tbody tr{cursor:pointer}#board tbody tr:hover td{background:#F2F7F8}
+.slm{position:fixed;inset:0;background:rgba(20,33,43,.55);z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding:28px 12px;overflow:auto}
+.slm[hidden]{display:none}.slc{background:#fff;border-radius:14px;max-width:1180px;width:100%;padding:16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.slc h3{margin:0 90px 4px 0;font-size:18px}.sls{font-size:12.5px;color:#2B3A44;margin-bottom:8px}.sln{font-size:11.5px;color:var(--mut);margin:6px 0 10px;line-height:1.5}
+.slx{float:right;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font:600 12px system-ui;cursor:pointer}
+.slctl{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0 8px}.slctl span{font-size:11px;color:var(--mut);margin:0 3px 0 8px}.slctl br{flex-basis:100%;content:""}
+.slb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font:600 11.5px system-ui;cursor:pointer;color:var(--ink)}
+.slb.on{background:var(--acc);color:#fff;border-color:var(--acc)}.slb:focus-visible,.slx:focus-visible{outline:2px solid #E8A838;outline-offset:2px}
+.slctl input{font:12px system-ui;padding:3px 6px;border:1px solid #C9D3D8;border-radius:6px}
+tr.slr{cursor:pointer}tr.slr:hover td{background:#F2F7F8}tr.slr.on td{background:#E6F2F0}body.slnoscroll{overflow:hidden}
 </style>"""
 
 
@@ -95,7 +105,9 @@ def build(o):
         else:
             trade = '<span class="na">no admitted setup</span>'
         sides = " ".join(sorted({t["side"] for t in r["trig"]})); legs_t = " ".join(str(t["leg"]) for t in r["trig"])
-        rows += (f'<tr data-g="{r["group"]}" data-side="{sides}" data-legs="{legs_t}" data-n="{r["n_trig"]}">'
+        t0 = r["trig"][0]
+        rows += (f'<tr data-g="{r["group"]}" data-side="{sides}" data-legs="{legs_t}" data-n="{r["n_trig"]}" title="Open the spaghetti chart" '
+                 f'onclick="slOpen(&#39;{esc(r["t"])}&#39;,{t0["leg"]},&#39;{t0["side"]}&#39;)">'
                  f'<td><b>{esc(r["t"])}</b><span class="s">{esc(r["label"]) if r["label"] != r["t"] else ""}</span><span class="s">{GL[r["group"]]} &middot; {r["close"]} &middot; vol {r["vol"]}%</span></td>'
                  f'<td style="min-width:250px">{_legbars(r["legs"], r["trig"])}<span class="s">{r["n_trig"]} of 4 legs at an extreme</span></td>'
                  f'<td style="min-width:520px">{"".join(_trig(t, HS) for t in r["trig"])}</td><td style="min-width:150px">{trade}</td></tr>')
@@ -161,7 +173,7 @@ the instrument's normal drift, median, sample size &mdash; and the <b>group verd
 call: decided on data before {P['split']}, corrected for how many setups we test (q &le; {P['q_max']}), and confirmed on {P['split'][:4]}+ (&#10003; = admitted).
 Admitted setups go to the <b>Auto Zone shadow book</b> first.</p></div>
 <div class="kpis">{kpis}</div>
-<h2>1 &middot; Stretched today</h2>{flt}
+<h2>1 &middot; Stretched today <span style="font-size:12px;font-weight:400;color:#5F6E78">&mdash; click any row for the spaghetti chart by start date</span></h2>{flt}
 <div class="tw"><table id="board"><thead><tr><th>Instrument</th><th>Legs today (percentile of history)</th><th>Triggered legs: total odds and group verdict</th><th>Shadow trade</th></tr></thead>
 <tbody>{rows or '<tr><td colspan="4">Nothing at an extreme today.</td></tr>'}</tbody></table></div>
 {('<div class="note" style="color:#9C2F23"><b>Excluded as data suspects</b> (a one-day move over 50% - usually an unadjusted split or spin-off, which fakes a stretch): ' + ", ".join(f"{esc(x['t'])} {x['move']:+.0f}% on {x['date']}" for x in o.get("suspects", [])) + '</div>') if o.get("suspects") else ""}
@@ -176,11 +188,13 @@ median and n. A "no group edge" tag means that leg/side in this asset class has 
 pass for an edge; events cluster to one observation per week; t-test on the weekly excess. {F['g_cells']} group cells tested &rarr; {F['g_verdicts']} verdicts &rarr; {F['g_pass_q']} survive
 multiple testing &rarr; {F['g_oos']} hold on {P['split'][:4]}+ &rarr; <b>{F['g_admitted']} admitted</b>.</div>
 <h2>4 &middot; Look up any instrument</h2>
-<div class="look"><input id="lk" placeholder="e.g. NVDA or SPY/RSP" aria-label="Ticker or ratio" onkeydown="if(event.key==='Enter')look()"><button onclick="look()">Show odds</button></div><div id="lkout"></div>
+<div class="look"><input id="lk" placeholder="e.g. NVDA or SPY/RSP" aria-label="Ticker or ratio" onkeydown="if(event.key==='Enter')look()"><button onclick="look()">Show odds</button>
+<button onclick="var t=(document.getElementById('lk').value||'').trim().toUpperCase();if(t)slOpen(t,21,'low')">Open chart</button></div><div id="lkout"></div>
 <div class="note">Data: rc_hist daily closes and Spread Lab closes (ratios, 2018+) through {o['data_asof']}. Cash-like instruments excluded. Educational research, not advice.</div>
-</div>{js}
+</div>{js}<script src="stretch_lab_explorer.js"></script>
 {foot}</body></html>"""
     (WEB / "stretch_lab.html").write_text(html, encoding="utf-8")
+    (WEB / "stretch_lab_explorer.js").write_text((BASE / "stretch_lab_explorer.js").read_text(encoding="utf-8"), encoding="utf-8")
     print(f"Saved: web/stretch_lab.html ({len(html):,} bytes)")
 
 
