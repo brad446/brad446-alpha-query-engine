@@ -241,12 +241,18 @@ def run():
                 if not v: break
                 k_run += 1
             gcells = {h: G.get((z["g"], m, side, h)) for h in HS}
-            tl.append({"leg": m, "side": side, "pct": round(p, 1), "dist": dist_now[m], "day": k_run,
+            eps_ms = z["ep"][(m, side)]; ep0 = eps_ms[-1] if eps_ms else None
+            fresh = bool(ep0 is not None and c.index.get_loc(ep0) >= len(c) - 3)       # the episode STARTED within the last 3 sessions
+            tl.append({"leg": m, "side": side, "pct": round(p, 1), "dist": dist_now[m], "day": k_run, "ep_start": str(ep0.date()) if ep0 is not None else None, "fresh": fresh,
                        "odds": {h: cells[f"{m}{side[0]}_{h}"] for h in HS},
                        "group": {h: ({kk: gcells[h].get(kk) for kk in ("verdict", "dir", "q", "oos", "admitted", "up_train", "base_train", "edge", "oos_win", "oos_base", "clusters_train")} if gcells[h] else None) for h in HS}})
         # trade: best admitted group cell among the triggered legs, unless the instrument's own record clearly disagrees
         best = None
+        stale = None
         for t_ in tl:
+            if not t_["fresh"]:                  # odds are measured from an episode's FIRST day - a name stretched for weeks is not that setup (MCD/YUM 2026-10-07)
+                if any((G.get((z["g"], t_["leg"], t_["side"], h)) or {}).get("admitted") for h in HS): stale = t_
+                continue
             for h in HS:
                 gx = G.get((z["g"], t_["leg"], t_["side"], h))
                 if not (gx and gx["admitted"]): continue
@@ -256,6 +262,9 @@ def run():
                     if own <= -EDGE: continue
                 if best is None or abs(gx["edge"]) > abs(best[0]["edge"]): best = (gx, nc, t_)
         tr = None
+        if not best and stale:
+            tr = {"sized_zero": True, "leg": stale["leg"], "side": stale["side"], "h": 0, "verdict": "STALE", "dir": "-", "win": 0, "base": 0, "blend": 0,
+                  "why": f"not a fresh episode - this {stale['leg']}d-{stale['side']} stretch began {stale['ep_start']}; the odds describe an episode's first day"}
         if best:
             gx, nc, t_ = best; d_ = gx["dir"]; h = gx["h"]
             g_win = gx["up_train"] if d_ == "long" else 100 - gx["up_train"]; g_med = gx["medx_train"] if d_ == "long" else -gx["medx_train"]

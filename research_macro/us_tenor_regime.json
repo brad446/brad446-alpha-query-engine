@@ -1,0 +1,2049 @@
+{
+ "asof": "2026-10-07 08:38",
+ "weight_since_warsh": 3.0,
+ "series": {
+  "US2y": {
+   "current": {
+    "date": "2026-10-05",
+    "level_bp": 484.0,
+    "ch5": -8.0,
+    "ch21": 50.0,
+    "ch_since_mar1": 137.0,
+    "ch_since_aug25": 67.0,
+    "vs_ma200": 87.5,
+    "firing": [
+     "dip_up"
+    ]
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 54.0,
+       "base": 47.9,
+       "edge": 6.2,
+       "med_bp": 2.0,
+       "days": 1747,
+       "episodes": 456
+      },
+      "since_2025": {
+       "up": 54.1,
+       "base": 50.1,
+       "edge": 4.0,
+       "med_bp": 2.0,
+       "days": 61,
+       "episodes": 17
+      },
+      "since_mar1": {
+       "up": 55.0,
+       "base": 63.3,
+       "edge": -8.3,
+       "med_bp": 2.5,
+       "days": 60,
+       "episodes": 16
+      },
+      "since_aug25": {
+       "up": 86.7,
+       "base": 91.7,
+       "edge": -5.0,
+       "med_bp": 11.0,
+       "days": 15,
+       "episodes": 4
+      },
+      "weighted": {
+       "up": 65.6,
+       "base": 70.3,
+       "edge": -4.7,
+       "med_bp": 2.5,
+       "days": 60,
+       "episodes": 16
+      }
+     },
+     "10": {
+      "full": {
+       "up": 59.2,
+       "base": 48.3,
+       "edge": 11.0,
+       "med_bp": 4.0,
+       "days": 1742,
+       "episodes": 274
+      },
+      "since_2025": {
+       "up": 50.0,
+       "base": 49.8,
+       "edge": 0.2,
+       "med_bp": 0.5,
+       "days": 56,
+       "episodes": 10
+      },
+      "since_mar1": {
+       "up": 50.9,
+       "base": 69.0,
+       "edge": -18.1,
+       "med_bp": 1.0,
+       "days": 55,
+       "episodes": 9
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 20.0,
+       "days": 10,
+       "episodes": 2
+      },
+      "weighted": {
+       "up": 64.0,
+       "base": 75.6,
+       "edge": -11.6,
+       "med_bp": 1.0,
+       "days": 55,
+       "episodes": 9
+      }
+     },
+     "21": {
+      "full": {
+       "up": 57.5,
+       "base": 48.5,
+       "edge": 9.0,
+       "med_bp": 6.0,
+       "days": 1733,
+       "episodes": 160
+      },
+      "since_2025": {
+       "up": 70.2,
+       "base": 49.6,
+       "edge": 20.6,
+       "med_bp": 7.0,
+       "days": 47,
+       "episodes": 6
+      },
+      "since_mar1": {
+       "up": 71.7,
+       "base": 85.5,
+       "edge": -13.8,
+       "med_bp": 7.0,
+       "days": 46,
+       "episodes": 5
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 44.0,
+       "days": 1,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 72.9,
+       "base": 87.1,
+       "edge": -14.2,
+       "med_bp": 7.0,
+       "days": 46,
+       "episodes": 5
+      }
+     }
+    },
+    "dip_up": {
+     "5": {
+      "full": {
+       "up": 52.7,
+       "base": 47.9,
+       "edge": 4.8,
+       "med_bp": 1.0,
+       "days": 1046,
+       "episodes": 362
+      },
+      "since_2025": {
+       "up": 86.7,
+       "base": 50.1,
+       "edge": 36.6,
+       "med_bp": 7.0,
+       "days": 15,
+       "episodes": 7
+      },
+      "since_mar1": {
+       "up": 86.7,
+       "base": 63.3,
+       "edge": 23.4,
+       "med_bp": 7.0,
+       "days": 15,
+       "episodes": 7
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 91.7,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 86.7,
+       "base": 70.3,
+       "edge": 16.4,
+       "med_bp": 7.0,
+       "days": 15,
+       "episodes": 7
+      }
+     },
+     "10": {
+      "full": {
+       "up": 49.7,
+       "base": 48.3,
+       "edge": 1.5,
+       "med_bp": 0.0,
+       "days": 1046,
+       "episodes": 269
+      },
+      "since_2025": {
+       "up": 86.7,
+       "base": 49.8,
+       "edge": 36.9,
+       "med_bp": 8.0,
+       "days": 15,
+       "episodes": 7
+      },
+      "since_mar1": {
+       "up": 86.7,
+       "base": 69.0,
+       "edge": 17.7,
+       "med_bp": 8.0,
+       "days": 15,
+       "episodes": 7
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 100.0,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 86.7,
+       "base": 75.6,
+       "edge": 11.1,
+       "med_bp": 8.0,
+       "days": 15,
+       "episodes": 7
+      }
+     },
+     "21": {
+      "full": {
+       "up": 50.5,
+       "base": 48.5,
+       "edge": 1.9,
+       "med_bp": 1.0,
+       "days": 1046,
+       "episodes": 171
+      },
+      "since_2025": {
+       "up": 93.3,
+       "base": 49.6,
+       "edge": 43.7,
+       "med_bp": 12.0,
+       "days": 15,
+       "episodes": 4
+      },
+      "since_mar1": {
+       "up": 93.3,
+       "base": 85.5,
+       "edge": 7.8,
+       "med_bp": 12.0,
+       "days": 15,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 100.0,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 93.3,
+       "base": 87.1,
+       "edge": 6.3,
+       "med_bp": 12.0,
+       "days": 15,
+       "episodes": 4
+      }
+     }
+    }
+   }
+  },
+  "US5y": {
+   "current": {
+    "date": "2026-10-07",
+    "level_bp": 507.9,
+    "ch5": -1.1,
+    "ch21": 50.9,
+    "ch_since_mar1": 145.9,
+    "ch_since_aug25": 72.9,
+    "vs_ma200": 94.2,
+    "firing": []
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 53.8,
+       "base": 48.6,
+       "edge": 5.2,
+       "med_bp": 2.0,
+       "days": 2425,
+       "episodes": 618
+      },
+      "since_2025": {
+       "up": 48.5,
+       "base": 51.3,
+       "edge": -2.7,
+       "med_bp": 0.0,
+       "days": 68,
+       "episodes": 16
+      },
+      "since_mar1": {
+       "up": 50.8,
+       "base": 65.1,
+       "edge": -14.3,
+       "med_bp": 1.0,
+       "days": 61,
+       "episodes": 14
+      },
+      "since_aug25": {
+       "up": 73.7,
+       "base": 80.8,
+       "edge": -7.1,
+       "med_bp": 10.0,
+       "days": 19,
+       "episodes": 4
+      },
+      "weighted": {
+       "up": 59.6,
+       "base": 69.2,
+       "edge": -9.6,
+       "med_bp": 1.0,
+       "days": 61,
+       "episodes": 14
+      }
+     },
+     "10": {
+      "full": {
+       "up": 55.5,
+       "base": 49.5,
+       "edge": 6.0,
+       "med_bp": 3.0,
+       "days": 2420,
+       "episodes": 367
+      },
+      "since_2025": {
+       "up": 46.0,
+       "base": 52.5,
+       "edge": -6.5,
+       "med_bp": 0.0,
+       "days": 63,
+       "episodes": 9
+      },
+      "since_mar1": {
+       "up": 51.8,
+       "base": 71.5,
+       "edge": -19.7,
+       "med_bp": 1.0,
+       "days": 56,
+       "episodes": 8
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 23.0,
+       "days": 14,
+       "episodes": 2
+      },
+      "weighted": {
+       "up": 67.9,
+       "base": 78.0,
+       "edge": -10.1,
+       "med_bp": 1.0,
+       "days": 56,
+       "episodes": 8
+      }
+     },
+     "21": {
+      "full": {
+       "up": 53.3,
+       "base": 49.5,
+       "edge": 3.7,
+       "med_bp": 2.0,
+       "days": 2409,
+       "episodes": 218
+      },
+      "since_2025": {
+       "up": 50.0,
+       "base": 51.3,
+       "edge": -1.3,
+       "med_bp": 0.5,
+       "days": 52,
+       "episodes": 5
+      },
+      "since_mar1": {
+       "up": 57.8,
+       "base": 83.5,
+       "edge": -25.7,
+       "med_bp": 2.0,
+       "days": 45,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 52.0,
+       "days": 3,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 62.7,
+       "base": 85.6,
+       "edge": -22.9,
+       "med_bp": 2.0,
+       "days": 45,
+       "episodes": 4
+      }
+     }
+    }
+   }
+  },
+  "US10y": {
+   "current": {
+    "date": "2026-10-07",
+    "level_bp": 534.8,
+    "ch5": 5.8,
+    "ch21": 54.8,
+    "ch_since_mar1": 129.8,
+    "ch_since_aug25": 70.8,
+    "vs_ma200": 87.5,
+    "firing": [
+     "hi65",
+     "hi21"
+    ]
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 53.2,
+       "base": 48.0,
+       "edge": 5.2,
+       "med_bp": 1.0,
+       "days": 2044,
+       "episodes": 543
+      },
+      "since_2025": {
+       "up": 51.0,
+       "base": 52.6,
+       "edge": -1.6,
+       "med_bp": 0.9,
+       "days": 49,
+       "episodes": 12
+      },
+      "since_mar1": {
+       "up": 52.5,
+       "base": 65.1,
+       "edge": -12.6,
+       "med_bp": 1.0,
+       "days": 40,
+       "episodes": 10
+      },
+      "since_aug25": {
+       "up": 78.6,
+       "base": 88.5,
+       "edge": -9.9,
+       "med_bp": 6.5,
+       "days": 14,
+       "episodes": 3
+      },
+      "weighted": {
+       "up": 63.2,
+       "base": 71.1,
+       "edge": -7.9,
+       "med_bp": 1.0,
+       "days": 40,
+       "episodes": 10
+      }
+     },
+     "10": {
+      "full": {
+       "up": 56.9,
+       "base": 49.2,
+       "edge": 7.7,
+       "med_bp": 3.0,
+       "days": 2039,
+       "episodes": 334
+      },
+      "since_2025": {
+       "up": 36.4,
+       "base": 51.6,
+       "edge": -15.3,
+       "med_bp": -2.0,
+       "days": 44,
+       "episodes": 6
+      },
+      "since_mar1": {
+       "up": 40.0,
+       "base": 69.4,
+       "edge": -29.4,
+       "med_bp": -2.0,
+       "days": 35,
+       "episodes": 5
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 27.0,
+       "days": 9,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 60.4,
+       "base": 76.3,
+       "edge": -16.0,
+       "med_bp": -2.0,
+       "days": 35,
+       "episodes": 5
+      }
+     },
+     "21": {
+      "full": {
+       "up": 53.8,
+       "base": 49.9,
+       "edge": 4.0,
+       "med_bp": 2.0,
+       "days": 2030,
+       "episodes": 199
+      },
+      "since_2025": {
+       "up": 28.6,
+       "base": 56.5,
+       "edge": -28.0,
+       "med_bp": -7.0,
+       "days": 35,
+       "episodes": 4
+      },
+      "since_mar1": {
+       "up": 38.5,
+       "base": 83.5,
+       "edge": -45.0,
+       "med_bp": -0.5,
+       "days": 26,
+       "episodes": 3
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 100.0,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 38.5,
+       "base": 85.6,
+       "edge": -47.2,
+       "med_bp": -0.5,
+       "days": 26,
+       "episodes": 3
+      }
+     }
+    },
+    "hi65": {
+     "5": {
+      "full": {
+       "up": 53.2,
+       "base": 48.0,
+       "edge": 5.2,
+       "med_bp": 1.0,
+       "days": 1539,
+       "episodes": 519
+      },
+      "since_2025": {
+       "up": 47.6,
+       "base": 52.6,
+       "edge": -5.0,
+       "med_bp": -0.5,
+       "days": 42,
+       "episodes": 18
+      },
+      "since_mar1": {
+       "up": 56.7,
+       "base": 65.1,
+       "edge": -8.4,
+       "med_bp": 4.5,
+       "days": 30,
+       "episodes": 12
+      },
+      "since_aug25": {
+       "up": 81.2,
+       "base": 88.5,
+       "edge": -7.2,
+       "med_bp": 5.9,
+       "days": 16,
+       "episodes": 5
+      },
+      "weighted": {
+       "up": 69.4,
+       "base": 71.1,
+       "edge": -1.8,
+       "med_bp": 4.5,
+       "days": 30,
+       "episodes": 12
+      }
+     },
+     "10": {
+      "full": {
+       "up": 55.8,
+       "base": 49.2,
+       "edge": 6.7,
+       "med_bp": 2.0,
+       "days": 1535,
+       "episodes": 343
+      },
+      "since_2025": {
+       "up": 47.4,
+       "base": 51.6,
+       "edge": -4.3,
+       "med_bp": -1.5,
+       "days": 38,
+       "episodes": 10
+      },
+      "since_mar1": {
+       "up": 53.8,
+       "base": 69.4,
+       "edge": -15.6,
+       "med_bp": 8.5,
+       "days": 26,
+       "episodes": 6
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 24.4,
+       "days": 12,
+       "episodes": 2
+      },
+      "weighted": {
+       "up": 76.0,
+       "base": 76.3,
+       "edge": -0.3,
+       "med_bp": 8.5,
+       "days": 26,
+       "episodes": 6
+      }
+     },
+     "21": {
+      "full": {
+       "up": 55.5,
+       "base": 49.9,
+       "edge": 5.6,
+       "med_bp": 3.0,
+       "days": 1527,
+       "episodes": 224
+      },
+      "since_2025": {
+       "up": 33.3,
+       "base": 56.5,
+       "edge": -23.2,
+       "med_bp": -9.0,
+       "days": 30,
+       "episodes": 7
+      },
+      "since_mar1": {
+       "up": 44.4,
+       "base": 83.5,
+       "edge": -39.0,
+       "med_bp": 0.0,
+       "days": 18,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 51.5,
+       "days": 4,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 61.5,
+       "base": 85.6,
+       "edge": -24.1,
+       "med_bp": 0.0,
+       "days": 18,
+       "episodes": 4
+      }
+     }
+    },
+    "hi21": {
+     "5": {
+      "full": {
+       "up": 53.8,
+       "base": 48.0,
+       "edge": 5.8,
+       "med_bp": 1.0,
+       "days": 2606,
+       "episodes": 893
+      },
+      "since_2025": {
+       "up": 41.3,
+       "base": 52.6,
+       "edge": -11.4,
+       "med_bp": -1.0,
+       "days": 63,
+       "episodes": 27
+      },
+      "since_mar1": {
+       "up": 52.5,
+       "base": 65.1,
+       "edge": -12.6,
+       "med_bp": 2.5,
+       "days": 40,
+       "episodes": 15
+      },
+      "since_aug25": {
+       "up": 81.2,
+       "base": 88.5,
+       "edge": -7.2,
+       "med_bp": 5.9,
+       "days": 16,
+       "episodes": 5
+      },
+      "weighted": {
+       "up": 65.3,
+       "base": 71.1,
+       "edge": -5.9,
+       "med_bp": 2.5,
+       "days": 40,
+       "episodes": 15
+      }
+     },
+     "10": {
+      "full": {
+       "up": 57.0,
+       "base": 49.2,
+       "edge": 7.9,
+       "med_bp": 2.0,
+       "days": 2602,
+       "episodes": 596
+      },
+      "since_2025": {
+       "up": 47.5,
+       "base": 51.6,
+       "edge": -4.2,
+       "med_bp": 0.0,
+       "days": 59,
+       "episodes": 17
+      },
+      "since_mar1": {
+       "up": 63.9,
+       "base": 69.4,
+       "edge": -5.6,
+       "med_bp": 10.5,
+       "days": 36,
+       "episodes": 8
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 24.4,
+       "days": 12,
+       "episodes": 2
+      },
+      "weighted": {
+       "up": 78.3,
+       "base": 76.3,
+       "edge": 2.0,
+       "med_bp": 10.5,
+       "days": 36,
+       "episodes": 8
+      }
+     },
+     "21": {
+      "full": {
+       "up": 55.9,
+       "base": 49.9,
+       "edge": 6.0,
+       "med_bp": 3.0,
+       "days": 2594,
+       "episodes": 395
+      },
+      "since_2025": {
+       "up": 45.1,
+       "base": 56.5,
+       "edge": -11.4,
+       "med_bp": 0.0,
+       "days": 51,
+       "episodes": 11
+      },
+      "since_mar1": {
+       "up": 64.3,
+       "base": 83.5,
+       "edge": -19.2,
+       "med_bp": 2.5,
+       "days": 28,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 51.5,
+       "days": 4,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 72.2,
+       "base": 85.6,
+       "edge": -13.4,
+       "med_bp": 2.5,
+       "days": 28,
+       "episodes": 4
+      }
+     }
+    }
+   }
+  },
+  "US30y": {
+   "current": {
+    "date": "2026-10-07",
+    "level_bp": 572.8,
+    "ch5": 8.8,
+    "ch21": 47.8,
+    "ch_since_mar1": 102.8,
+    "ch_since_aug25": 55.8,
+    "vs_ma200": 71.3,
+    "firing": [
+     "hi65",
+     "hi21"
+    ]
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 51.5,
+       "base": 47.2,
+       "edge": 4.3,
+       "med_bp": 1.0,
+       "days": 1434,
+       "episodes": 390
+      },
+      "since_2025": {
+       "up": 50.0,
+       "base": 54.0,
+       "edge": -4.0,
+       "med_bp": -0.5,
+       "days": 38,
+       "episodes": 11
+      },
+      "since_mar1": {
+       "up": 50.0,
+       "base": 63.1,
+       "edge": -13.1,
+       "med_bp": -0.5,
+       "days": 26,
+       "episodes": 7
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 80.8,
+       "edge": 19.2,
+       "med_bp": 10.0,
+       "days": 5,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 63.9,
+       "base": 67.7,
+       "edge": -3.8,
+       "med_bp": -0.5,
+       "days": 26,
+       "episodes": 7
+      }
+     },
+     "10": {
+      "full": {
+       "up": 56.8,
+       "base": 48.5,
+       "edge": 8.3,
+       "med_bp": 3.0,
+       "days": 1429,
+       "episodes": 239
+      },
+      "since_2025": {
+       "up": 36.4,
+       "base": 55.3,
+       "edge": -19.0,
+       "med_bp": -4.0,
+       "days": 33,
+       "episodes": 7
+      },
+      "since_mar1": {
+       "up": 38.1,
+       "base": 68.1,
+       "edge": -30.0,
+       "med_bp": -2.0,
+       "days": 21,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 100.0,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 38.1,
+       "base": 75.3,
+       "edge": -37.2,
+       "med_bp": -2.0,
+       "days": 21,
+       "episodes": 4
+      }
+     },
+     "21": {
+      "full": {
+       "up": 55.4,
+       "base": 48.3,
+       "edge": 7.2,
+       "med_bp": 5.0,
+       "days": 1429,
+       "episodes": 143
+      },
+      "since_2025": {
+       "up": 39.4,
+       "base": 59.1,
+       "edge": -19.8,
+       "med_bp": -2.0,
+       "days": 33,
+       "episodes": 5
+      },
+      "since_mar1": {
+       "up": 47.6,
+       "base": 80.5,
+       "edge": -32.8,
+       "med_bp": -1.0,
+       "days": 21,
+       "episodes": 3
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 100.0,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 47.6,
+       "base": 83.0,
+       "edge": -35.4,
+       "med_bp": -1.0,
+       "days": 21,
+       "episodes": 3
+      }
+     }
+    },
+    "hi65": {
+     "5": {
+      "full": {
+       "up": 50.0,
+       "base": 47.2,
+       "edge": 2.8,
+       "med_bp": 0.5,
+       "days": 906,
+       "episodes": 344
+      },
+      "since_2025": {
+       "up": 39.5,
+       "base": 54.0,
+       "edge": -14.5,
+       "med_bp": -3.0,
+       "days": 38,
+       "episodes": 19
+      },
+      "since_mar1": {
+       "up": 47.6,
+       "base": 63.1,
+       "edge": -15.5,
+       "med_bp": -1.0,
+       "days": 21,
+       "episodes": 10
+      },
+      "since_aug25": {
+       "up": 85.7,
+       "base": 80.8,
+       "edge": 4.9,
+       "med_bp": 10.0,
+       "days": 7,
+       "episodes": 3
+      },
+      "weighted": {
+       "up": 62.9,
+       "base": 67.7,
+       "edge": -4.8,
+       "med_bp": -1.0,
+       "days": 21,
+       "episodes": 10
+      }
+     },
+     "10": {
+      "full": {
+       "up": 55.6,
+       "base": 48.5,
+       "edge": 7.1,
+       "med_bp": 3.0,
+       "days": 901,
+       "episodes": 235
+      },
+      "since_2025": {
+       "up": 27.3,
+       "base": 55.3,
+       "edge": -28.1,
+       "med_bp": -5.0,
+       "days": 33,
+       "episodes": 13
+      },
+      "since_mar1": {
+       "up": 37.5,
+       "base": 68.1,
+       "edge": -30.6,
+       "med_bp": -2.0,
+       "days": 16,
+       "episodes": 6
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 21.4,
+       "days": 2,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 50.0,
+       "base": 75.3,
+       "edge": -25.3,
+       "med_bp": -2.0,
+       "days": 16,
+       "episodes": 6
+      }
+     },
+     "21": {
+      "full": {
+       "up": 54.9,
+       "base": 48.3,
+       "edge": 6.7,
+       "med_bp": 3.0,
+       "days": 899,
+       "episodes": 155
+      },
+      "since_2025": {
+       "up": 19.4,
+       "base": 59.1,
+       "edge": -39.8,
+       "med_bp": -8.0,
+       "days": 31,
+       "episodes": 8
+      },
+      "since_mar1": {
+       "up": 28.6,
+       "base": 80.5,
+       "edge": -51.9,
+       "med_bp": -3.5,
+       "days": 14,
+       "episodes": 3
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 100.0,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 28.6,
+       "base": 83.0,
+       "edge": -54.4,
+       "med_bp": -3.5,
+       "days": 14,
+       "episodes": 3
+      }
+     }
+    },
+    "hi21": {
+     "5": {
+      "full": {
+       "up": 49.8,
+       "base": 47.2,
+       "edge": 2.6,
+       "med_bp": 0.0,
+       "days": 1697,
+       "episodes": 653
+      },
+      "since_2025": {
+       "up": 42.6,
+       "base": 54.0,
+       "edge": -11.4,
+       "med_bp": -3.0,
+       "days": 68,
+       "episodes": 30
+      },
+      "since_mar1": {
+       "up": 58.8,
+       "base": 63.1,
+       "edge": -4.3,
+       "med_bp": 1.5,
+       "days": 34,
+       "episodes": 14
+      },
+      "since_aug25": {
+       "up": 85.7,
+       "base": 80.8,
+       "edge": 4.9,
+       "med_bp": 10.0,
+       "days": 7,
+       "episodes": 3
+      },
+      "weighted": {
+       "up": 66.7,
+       "base": 67.7,
+       "edge": -1.0,
+       "med_bp": 1.5,
+       "days": 34,
+       "episodes": 14
+      }
+     },
+     "10": {
+      "full": {
+       "up": 53.5,
+       "base": 48.5,
+       "edge": 5.0,
+       "med_bp": 2.0,
+       "days": 1692,
+       "episodes": 442
+      },
+      "since_2025": {
+       "up": 44.4,
+       "base": 55.3,
+       "edge": -10.9,
+       "med_bp": -1.0,
+       "days": 63,
+       "episodes": 19
+      },
+      "since_mar1": {
+       "up": 65.5,
+       "base": 68.1,
+       "edge": -2.5,
+       "med_bp": 4.0,
+       "days": 29,
+       "episodes": 8
+      },
+      "since_aug25": {
+       "up": 100.0,
+       "base": 100.0,
+       "edge": 0.0,
+       "med_bp": 21.4,
+       "days": 2,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 69.7,
+       "base": 75.3,
+       "edge": -5.6,
+       "med_bp": 4.0,
+       "days": 29,
+       "episodes": 8
+      }
+     },
+     "21": {
+      "full": {
+       "up": 53.0,
+       "base": 48.3,
+       "edge": 4.8,
+       "med_bp": 2.0,
+       "days": 1690,
+       "episodes": 293
+      },
+      "since_2025": {
+       "up": 45.9,
+       "base": 59.1,
+       "edge": -13.2,
+       "med_bp": -1.0,
+       "days": 61,
+       "episodes": 12
+      },
+      "since_mar1": {
+       "up": 59.3,
+       "base": 80.5,
+       "edge": -21.2,
+       "med_bp": 1.0,
+       "days": 27,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 100.0,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 59.3,
+       "base": 83.0,
+       "edge": -23.7,
+       "med_bp": 1.0,
+       "days": 27,
+       "episodes": 4
+      }
+     }
+    }
+   }
+  },
+  "US 2s10s": {
+   "current": {
+    "date": "2026-10-05",
+    "level_bp": 47.0,
+    "ch5": 15.0,
+    "ch21": 4.0,
+    "ch_since_mar1": -11.0,
+    "ch_since_aug25": 0.0,
+    "vs_ma200": -2.6,
+    "firing": [
+     "hi21",
+     "blowoff"
+    ]
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 47.2,
+       "base": 46.0,
+       "edge": 1.1,
+       "med_bp": 0.0,
+       "days": 579,
+       "episodes": 208
+      },
+      "since_2025": {
+       "up": 56.2,
+       "base": 45.3,
+       "edge": 11.0,
+       "med_bp": 1.5,
+       "days": 16,
+       "episodes": 4
+      },
+      "since_mar1": {
+       "up": 56.2,
+       "base": 42.9,
+       "edge": 13.4,
+       "med_bp": 1.5,
+       "days": 16,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 41.7,
+       "edge": -41.7,
+       "med_bp": -7.0,
+       "days": 3,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 40.9,
+       "base": 42.6,
+       "edge": -1.7,
+       "med_bp": 1.5,
+       "days": 16,
+       "episodes": 4
+      }
+     },
+     "10": {
+      "full": {
+       "up": 47.8,
+       "base": 46.9,
+       "edge": 0.9,
+       "med_bp": 0.0,
+       "days": 579,
+       "episodes": 142
+      },
+      "since_2025": {
+       "up": 31.2,
+       "base": 48.1,
+       "edge": -16.9,
+       "med_bp": -1.0,
+       "days": 16,
+       "episodes": 2
+      },
+      "since_mar1": {
+       "up": 31.2,
+       "base": 41.5,
+       "edge": -10.3,
+       "med_bp": -1.0,
+       "days": 16,
+       "episodes": 2
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 36.8,
+       "edge": -36.8,
+       "med_bp": -8.0,
+       "days": 3,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 22.7,
+       "base": 40.6,
+       "edge": -17.8,
+       "med_bp": -1.0,
+       "days": 16,
+       "episodes": 2
+      }
+     },
+     "21": {
+      "full": {
+       "up": 47.0,
+       "base": 46.2,
+       "edge": 0.8,
+       "med_bp": -1.0,
+       "days": 579,
+       "episodes": 95
+      },
+      "since_2025": {
+       "up": 0.0,
+       "base": 46.5,
+       "edge": -46.5,
+       "med_bp": -13.0,
+       "days": 16,
+       "episodes": 1
+      },
+      "since_mar1": {
+       "up": 0.0,
+       "base": 33.6,
+       "edge": -33.6,
+       "med_bp": -13.0,
+       "days": 16,
+       "episodes": 1
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 37.5,
+       "edge": -37.5,
+       "med_bp": -15.0,
+       "days": 3,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 0.0,
+       "base": 34.0,
+       "edge": -34.0,
+       "med_bp": -13.0,
+       "days": 16,
+       "episodes": 1
+      }
+     }
+    },
+    "hi21": {
+     "5": {
+      "full": {
+       "up": 47.0,
+       "base": 46.0,
+       "edge": 1.0,
+       "med_bp": 0.0,
+       "days": 1528,
+       "episodes": 610
+      },
+      "since_2025": {
+       "up": 25.5,
+       "base": 45.3,
+       "edge": -19.8,
+       "med_bp": -3.0,
+       "days": 47,
+       "episodes": 20
+      },
+      "since_mar1": {
+       "up": 20.0,
+       "base": 42.9,
+       "edge": -22.9,
+       "med_bp": -1.5,
+       "days": 10,
+       "episodes": 5
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 41.7,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 20.0,
+       "base": 42.6,
+       "edge": -22.6,
+       "med_bp": -1.5,
+       "days": 10,
+       "episodes": 5
+      }
+     },
+     "10": {
+      "full": {
+       "up": 49.0,
+       "base": 46.9,
+       "edge": 2.0,
+       "med_bp": 0.0,
+       "days": 1528,
+       "episodes": 417
+      },
+      "since_2025": {
+       "up": 36.2,
+       "base": 48.1,
+       "edge": -12.0,
+       "med_bp": -2.0,
+       "days": 47,
+       "episodes": 14
+      },
+      "since_mar1": {
+       "up": 30.0,
+       "base": 41.5,
+       "edge": -11.5,
+       "med_bp": -1.0,
+       "days": 10,
+       "episodes": 4
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 36.8,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 30.0,
+       "base": 40.6,
+       "edge": -10.6,
+       "med_bp": -1.0,
+       "days": 10,
+       "episodes": 4
+      }
+     },
+     "21": {
+      "full": {
+       "up": 49.5,
+       "base": 46.2,
+       "edge": 3.3,
+       "med_bp": 0.0,
+       "days": 1528,
+       "episodes": 279
+      },
+      "since_2025": {
+       "up": 36.2,
+       "base": 46.5,
+       "edge": -10.4,
+       "med_bp": -5.0,
+       "days": 47,
+       "episodes": 10
+      },
+      "since_mar1": {
+       "up": 30.0,
+       "base": 33.6,
+       "edge": -3.6,
+       "med_bp": -8.0,
+       "days": 10,
+       "episodes": 3
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 37.5,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 30.0,
+       "base": 34.0,
+       "edge": -4.0,
+       "med_bp": -8.0,
+       "days": 10,
+       "episodes": 3
+      }
+     }
+    },
+    "blowoff": {
+     "5": {
+      "full": {
+       "up": 44.5,
+       "base": 46.0,
+       "edge": -1.5,
+       "med_bp": -1.0,
+       "days": 678,
+       "episodes": 325
+      },
+      "since_2025": {
+       "up": 14.3,
+       "base": 45.3,
+       "edge": -31.0,
+       "med_bp": -3.5,
+       "days": 14,
+       "episodes": 9
+      },
+      "since_mar1": {
+       "up": 0.0,
+       "base": 42.9,
+       "edge": -42.9,
+       "med_bp": -1.0,
+       "days": 3,
+       "episodes": 2
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 41.7,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 0.0,
+       "base": 42.6,
+       "edge": -42.6,
+       "med_bp": -1.0,
+       "days": 3,
+       "episodes": 2
+      }
+     },
+     "10": {
+      "full": {
+       "up": 47.2,
+       "base": 46.9,
+       "edge": 0.3,
+       "med_bp": -0.0,
+       "days": 678,
+       "episodes": 271
+      },
+      "since_2025": {
+       "up": 50.0,
+       "base": 48.1,
+       "edge": 1.9,
+       "med_bp": 1.5,
+       "days": 14,
+       "episodes": 8
+      },
+      "since_mar1": {
+       "up": 100.0,
+       "base": 41.5,
+       "edge": 58.5,
+       "med_bp": 3.0,
+       "days": 3,
+       "episodes": 2
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 36.8,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 100.0,
+       "base": 40.6,
+       "edge": 59.4,
+       "med_bp": 3.0,
+       "days": 3,
+       "episodes": 2
+      }
+     },
+     "21": {
+      "full": {
+       "up": 48.8,
+       "base": 46.2,
+       "edge": 2.6,
+       "med_bp": 0.0,
+       "days": 678,
+       "episodes": 198
+      },
+      "since_2025": {
+       "up": 35.7,
+       "base": 46.5,
+       "edge": -10.8,
+       "med_bp": -2.5,
+       "days": 14,
+       "episodes": 6
+      },
+      "since_mar1": {
+       "up": 66.7,
+       "base": 33.6,
+       "edge": 33.1,
+       "med_bp": 2.0,
+       "days": 3,
+       "episodes": 1
+      },
+      "since_aug25": {
+       "up": null,
+       "base": 37.5,
+       "edge": null,
+       "med_bp": null,
+       "days": 0,
+       "episodes": 0
+      },
+      "weighted": {
+       "up": 66.7,
+       "base": 34.0,
+       "edge": 32.7,
+       "med_bp": 2.0,
+       "days": 3,
+       "episodes": 1
+      }
+     }
+    }
+   }
+  },
+  "US 5s30s": {
+   "current": {
+    "date": "2026-10-07",
+    "level_bp": 64.9,
+    "ch5": 9.9,
+    "ch21": -3.1,
+    "ch_since_mar1": -43.1,
+    "ch_since_aug25": -17.1,
+    "vs_ma200": -22.8,
+    "firing": []
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 45.9,
+       "base": 47.6,
+       "edge": -1.7,
+       "med_bp": 0.0,
+       "days": 1851,
+       "episodes": 575
+      },
+      "since_2025": {
+       "up": 45.2,
+       "base": 50.6,
+       "edge": -5.4,
+       "med_bp": -1.0,
+       "days": 31,
+       "episodes": 13
+      },
+      "since_mar1": {
+       "up": 43.3,
+       "base": 41.6,
+       "edge": 1.7,
+       "med_bp": -1.0,
+       "days": 30,
+       "episodes": 12
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 34.6,
+       "edge": -34.6,
+       "med_bp": -8.0,
+       "days": 1,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 40.6,
+       "base": 39.8,
+       "edge": 0.8,
+       "med_bp": -1.0,
+       "days": 30,
+       "episodes": 12
+      }
+     },
+     "10": {
+      "full": {
+       "up": 44.8,
+       "base": 48.0,
+       "edge": -3.1,
+       "med_bp": -1.0,
+       "days": 1851,
+       "episodes": 364
+      },
+      "since_2025": {
+       "up": 35.5,
+       "base": 50.0,
+       "edge": -14.5,
+       "med_bp": -3.0,
+       "days": 31,
+       "episodes": 8
+      },
+      "since_mar1": {
+       "up": 33.3,
+       "base": 34.0,
+       "edge": -0.7,
+       "med_bp": -3.0,
+       "days": 30,
+       "episodes": 7
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 33.3,
+       "edge": -33.3,
+       "med_bp": -23.0,
+       "days": 1,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 31.2,
+       "base": 33.9,
+       "edge": -2.6,
+       "med_bp": -3.0,
+       "days": 30,
+       "episodes": 7
+      }
+     },
+     "21": {
+      "full": {
+       "up": 44.6,
+       "base": 48.4,
+       "edge": -3.8,
+       "med_bp": -1.0,
+       "days": 1851,
+       "episodes": 235
+      },
+      "since_2025": {
+       "up": 45.2,
+       "base": 54.2,
+       "edge": -9.0,
+       "med_bp": -5.0,
+       "days": 31,
+       "episodes": 6
+      },
+      "since_mar1": {
+       "up": 43.3,
+       "base": 34.6,
+       "edge": 8.7,
+       "med_bp": -5.5,
+       "days": 30,
+       "episodes": 5
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 0.0,
+       "edge": 0.0,
+       "med_bp": -21.0,
+       "days": 1,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 40.6,
+       "base": 30.1,
+       "edge": 10.6,
+       "med_bp": -5.5,
+       "days": 30,
+       "episodes": 5
+      }
+     }
+    }
+   }
+  },
+  "US 10s30s": {
+   "current": {
+    "date": "2026-10-07",
+    "level_bp": 38.0,
+    "ch5": 3.0,
+    "ch21": -7.0,
+    "ch_since_mar1": -27.0,
+    "ch_since_aug25": -15.0,
+    "vs_ma200": -16.2,
+    "firing": []
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 46.5,
+       "base": 45.8,
+       "edge": 0.7,
+       "med_bp": 0.0,
+       "days": 2262,
+       "episodes": 591
+      },
+      "since_2025": {
+       "up": 46.2,
+       "base": 49.9,
+       "edge": -3.6,
+       "med_bp": -0.5,
+       "days": 80,
+       "episodes": 20
+      },
+      "since_mar1": {
+       "up": 44.9,
+       "base": 39.6,
+       "edge": 5.3,
+       "med_bp": -1.0,
+       "days": 78,
+       "episodes": 18
+      },
+      "since_aug25": {
+       "up": 27.3,
+       "base": 23.1,
+       "edge": 4.2,
+       "med_bp": -3.0,
+       "days": 22,
+       "episodes": 5
+      },
+      "weighted": {
+       "up": 38.5,
+       "base": 35.3,
+       "edge": 3.2,
+       "med_bp": -1.0,
+       "days": 78,
+       "episodes": 18
+      }
+     },
+     "10": {
+      "full": {
+       "up": 46.8,
+       "base": 47.5,
+       "edge": -0.6,
+       "med_bp": 0.0,
+       "days": 2257,
+       "episodes": 356
+      },
+      "since_2025": {
+       "up": 40.0,
+       "base": 50.7,
+       "edge": -10.7,
+       "med_bp": -1.0,
+       "days": 75,
+       "episodes": 11
+      },
+      "since_mar1": {
+       "up": 38.4,
+       "base": 31.9,
+       "edge": 6.4,
+       "med_bp": -1.0,
+       "days": 73,
+       "episodes": 9
+      },
+      "since_aug25": {
+       "up": 35.3,
+       "base": 28.6,
+       "edge": 6.7,
+       "med_bp": -7.0,
+       "days": 17,
+       "episodes": 2
+      },
+      "weighted": {
+       "up": 37.4,
+       "base": 31.2,
+       "edge": 6.2,
+       "med_bp": -1.0,
+       "days": 73,
+       "episodes": 9
+      }
+     },
+     "21": {
+      "full": {
+       "up": 51.0,
+       "base": 48.5,
+       "edge": 2.6,
+       "med_bp": 1.0,
+       "days": 2246,
+       "episodes": 205
+      },
+      "since_2025": {
+       "up": 46.9,
+       "base": 55.8,
+       "edge": -8.9,
+       "med_bp": 0.0,
+       "days": 64,
+       "episodes": 6
+      },
+      "since_mar1": {
+       "up": 45.2,
+       "base": 34.6,
+       "edge": 10.6,
+       "med_bp": -0.0,
+       "days": 62,
+       "episodes": 5
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 0.0,
+       "edge": 0.0,
+       "med_bp": -12.0,
+       "days": 6,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 37.8,
+       "base": 30.1,
+       "edge": 7.8,
+       "med_bp": -0.0,
+       "days": 62,
+       "episodes": 5
+      }
+     }
+    }
+   }
+  },
+  "US 2s30s": {
+   "current": {
+    "date": "2026-10-05",
+    "level_bp": 82.0,
+    "ch5": 18.0,
+    "ch21": -9.0,
+    "ch_since_mar1": -41.0,
+    "ch_since_aug25": -18.0,
+    "vs_ma200": -22.1,
+    "firing": []
+   },
+   "setups": {
+    "state": {
+     "5": {
+      "full": {
+       "up": 43.2,
+       "base": 47.1,
+       "edge": -3.9,
+       "med_bp": -1.0,
+       "days": 2036,
+       "episodes": 597
+      },
+      "since_2025": {
+       "up": 38.1,
+       "base": 49.2,
+       "edge": -11.1,
+       "med_bp": -1.5,
+       "days": 42,
+       "episodes": 13
+      },
+      "since_mar1": {
+       "up": 38.1,
+       "base": 41.5,
+       "edge": -3.4,
+       "med_bp": -1.5,
+       "days": 42,
+       "episodes": 13
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 29.2,
+       "edge": -29.2,
+       "med_bp": -7.0,
+       "days": 5,
+       "episodes": 2
+      },
+      "weighted": {
+       "up": 30.8,
+       "base": 38.5,
+       "edge": -7.7,
+       "med_bp": -1.5,
+       "days": 42,
+       "episodes": 13
+      }
+     },
+     "10": {
+      "full": {
+       "up": 40.9,
+       "base": 47.4,
+       "edge": -6.4,
+       "med_bp": -2.0,
+       "days": 2036,
+       "episodes": 361
+      },
+      "since_2025": {
+       "up": 28.6,
+       "base": 49.8,
+       "edge": -21.2,
+       "med_bp": -3.0,
+       "days": 42,
+       "episodes": 8
+      },
+      "since_mar1": {
+       "up": 28.6,
+       "base": 35.9,
+       "edge": -7.3,
+       "med_bp": -3.0,
+       "days": 42,
+       "episodes": 8
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 26.3,
+       "edge": -26.3,
+       "med_bp": -27.0,
+       "days": 5,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 23.1,
+       "base": 33.9,
+       "edge": -10.8,
+       "med_bp": -3.0,
+       "days": 42,
+       "episodes": 8
+      }
+     },
+     "21": {
+      "full": {
+       "up": 36.2,
+       "base": 46.2,
+       "edge": -10.0,
+       "med_bp": -5.0,
+       "days": 2034,
+       "episodes": 213
+      },
+      "since_2025": {
+       "up": 20.0,
+       "base": 48.9,
+       "edge": -28.9,
+       "med_bp": -8.5,
+       "days": 40,
+       "episodes": 5
+      },
+      "since_mar1": {
+       "up": 20.0,
+       "base": 33.6,
+       "edge": -13.6,
+       "med_bp": -8.5,
+       "days": 40,
+       "episodes": 5
+      },
+      "since_aug25": {
+       "up": 0.0,
+       "base": 0.0,
+       "edge": 0.0,
+       "med_bp": -8.0,
+       "days": 3,
+       "episodes": 1
+      },
+      "weighted": {
+       "up": 17.4,
+       "base": 29.9,
+       "edge": -12.5,
+       "med_bp": -8.5,
+       "days": 40,
+       "episodes": 5
+      }
+     }
+    }
+   }
+  }
+ }
+}

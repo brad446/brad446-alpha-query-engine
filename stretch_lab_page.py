@@ -87,7 +87,8 @@ def _trig(t, HS):
         else:
             od += f'<div><b>+{h}d</b> <span class="na">no history</span>{_gc(g)}</div>'
     sd = "h" if t["side"] == "high" else "l"
-    return (f'<div class="tg {sd}"><div class="hd">{t["leg"]}-day leg {t["side"]} &middot; {t["pct"]:.1f}th pct &middot; {t["dist"]:+.2f}% from MA &middot; day {t["day"]}</div>'
+    return (f'<div class="tg {sd}"><div class="hd">{t["leg"]}-day leg {t["side"]} &middot; {t["pct"]:.1f}th pct &middot; {t["dist"]:+.2f}% from MA &middot; '
+            f'{"<b>fresh episode</b>" if t.get("fresh") else ("stretched since " + str(t.get("ep_start")))}</div>'
             f'<div class="od">{od}</div></div>')
 
 
@@ -97,7 +98,9 @@ def build(o):
     o["board"].sort(key=lambda r: (0 if (r.get("trade") and not r["trade"].get("sized_zero")) else (1 if r.get("trade") else 2), -r["n_trig"], -max(abs(t["pct"] - 50) for t in r["trig"])))
     for r in o["board"]:
         tr = r.get("trade")
-        if tr and tr.get("sized_zero"):
+        if tr and tr.get("verdict") == "STALE":
+            trade = f'<span class="call X">no trade: not fresh</span><span class="s">{esc(tr["why"])}</span>'
+        elif tr and tr.get("sized_zero"):
             trade = (f'<span class="call X">admitted: {tr["verdict"].lower()} {tr["dir"]} {tr["h"]}d</span><span class="s">{tr["leg"]}d-{tr["side"]} &middot; win {tr["win"]}% vs {tr["base"]}% &middot; '
                      f'<b>{"index - not tradeable" if "index" in tr.get("why", "") else "sizes to 0"}</b> - no trade</span>')
         elif tr:
