@@ -22320,18 +22320,18 @@
   "status": "filled"
  },
  {
-  "ts": "2026-10-06 09:40",
+  "ts": "2026-10-06 21:00",
   "date": "2026-10-06",
   "id": "d06_nky01_dec10_72000_80000_cs",
   "sym": "NKY-01 Nikkei 225 Dec10 72,000/80,000 call spread (OSE)",
   "action": "buy",
   "side": "Long",
-  "qty": 5,
+  "qty": 1,
   "unit": "ct",
-  "px": 2230.0,
+  "px": 1962.0,
   "kind": "options",
-  "detail": "DESK buy 5 @ 2,230 (¥11,150,000 = $70,572 at USDJPY 157.995) - Brad's NKY-01 order; inside the IBKR market (mid 2,185 / natural 2,315). OVERRIDE CONFIRMED (Blend 0)",
-  "usd": 70572,
+  "detail": "STAGGER 1/5 - bought 1 @ 1,962 = 10:00 JST Oct 7 IBKR midpoint (72000C 2,445 / 80000C 483), USDJPY 158.42 = $12,385. RESTATED from the 2026-10-06 09:40 booking of 5 @ 2,230 (desk error: should be 1 a day, Tokyo first hour) on Brad's instruction. OVERRIDE CONFIRMED (Blend 0)",
+  "usd": 12385,
   "realized": null,
   "status": "filled"
  },

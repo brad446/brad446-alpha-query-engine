@@ -53,7 +53,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
   converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
 - **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
-  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only).
+  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only) · 49 mark_ose_ibkr · 51 nky_add.
 - **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
   after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
   `mult` = USD per quoted point; `fop_mult` = IBKR's multiplier when different (corn OZC: mult 50 = $/cent, fop_mult 5000 bu).
@@ -150,6 +150,12 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - SHADOW mode until go-live: `python -m allocation.run --shadow --date D` replays the desk's fills against the TEST register
   (allocation/config/accounts.json). Book days in CHRONOLOGICAL order (rotation state). Monthly: `python -m allocation.review --month YYYY-MM`.
 - Records (allocation/records/YYYY-MM/*.json + .csv) are compliance books: 5-year retention (s10) - never delete; need an offsite copy.
+
+## NKY-01 staggered build (Brad 2026-10-07)
+- OSE Nikkei Dec10 72,000/80,000 call spread, ONE contract per Tokyo session after the first hour (10:00 JST = 21:00 ET), 5 sessions (the briefing
+  showed ~5 days of flat-to-lower returns). Fill 1 = 1,962 at 10:00 JST Oct 7 (restated from a 5 @ 2,230 US-hours booking - desk error).
+  `nky_add.py` via one-shot tasks AQI_NKY01_Add_20261007/08/12/13 at 21:10 ET (Oct 12 = Japan Sports Day): idempotent per JST session, add-guard,
+  10:00-15:00 JST window guard, live two-sided mids only; FX-exact average entry (entry-FX points). Marked by `mark_ose_ibkr.py` (all passes).
 
 ## Gated event-study entries
 - `si_reclaim_watch.py` (AQI-ES-2026-SI-01, silver 65d-MA reclaim): tasks AQI_SI01_Close (13:45 weekdays to Oct 13) and AQI_SI01_Morning

@@ -6922,11 +6922,11 @@
    "armed": "2026-10-01 09:30",
    "tp": [],
    "sl": [],
-   "peak": 8.2,
-   "last": 8.2,
+   "peak": 14.9,
+   "last": 14.9,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-06 11:30"
+   "last_ts": "2026-10-07 06:58"
   },
   "days_on": 4
  },
@@ -7143,7 +7143,7 @@
    },
    "time_stop": "2026-11-19",
    "src": "AQI-ES-2026-ZC-01 trade ticket",
-   "checked": "2026-10-05"
+   "checked": "2026-10-06"
   },
   "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch.",
   "horizon_ext": 0,
@@ -7443,11 +7443,11 @@
    "armed": "2026-10-05 07:48",
    "tp": [],
    "sl": [],
-   "peak": 9.1,
-   "last": 7.8,
+   "peak": 13.8,
+   "last": 13.8,
    "margin": 3300,
    "stop_R": null,
-   "last_ts": "2026-10-06 11:30"
+   "last_ts": "2026-10-07 06:58"
   },
   "days_on": 2
  },
@@ -7465,12 +7465,12 @@
   "long_strike": 72000.0,
   "short_strike": 80000.0,
   "expiry": "2026-12-10",
-  "mult": 6.329314,
+  "mult": 6.312334,
   "jpy_mult": 1000,
-  "fx_entry": 157.995,
-  "contracts": 5,
-  "orig_qty": 5,
-  "entry_prem": 2230.0,
+  "fx_entry": 158.42,
+  "contracts": 1,
+  "orig_qty": 1,
+  "entry_prem": 1962.0,
   "status": "filled",
   "open_dt": "2026-10-06",
   "realized": 0,
@@ -7482,12 +7482,34 @@
    887651314,
    851512518
   ],
-  "note": "NKY-01 (Brad 2026-10-06): Nikkei 225 exposure - long 5 OSE Dec10 72,000/80,000 call spreads at 2,230 (¥11.15M = $70,572 at USDJPY 157.995). Fill 2,230 sits inside the IBKR (delayed) market at booking: 72000C 2,700/2,820, 80000C 505/645 (mid 2,185 / natural 2,315); N225 70,684. OVERRIDE CONFIRMED (Brad 2026-10-06): the desk rebuild of the supplied '65-MA reclaim + 5-day +3% thrust' study did NOT reproduce (its 2023-25 trigger dates are not signals in the data; from the tradeable confirmation day, 33 events since 1990: 3M win 48.5% vs base 53.9%) -> Blend 0; premium at risk 5.6% NAV vs the 0.75% option cap - Brad's knowing override for Japan exposure (regime: base 3M win 74% since 2023). Currency: mult = USD per point at entry FX (1000/157.995); mark_ose_ibkr.py writes marks in entry-FX points so P&L includes the yen. Exits: house debit-option ladder (cut L1 -25% / L2 -50% = stop the balance) + option ratchet; horizon = expiry.",
+  "note": "NKY-01 (Brad 2026-10-06): Nikkei 225 exposure - long 5 OSE Dec10 72,000/80,000 call spreads at 2,230 (¥11.15M = $70,572 at USDJPY 157.995). Fill 2,230 sits inside the IBKR (delayed) market at booking: 72000C 2,700/2,820, 80000C 505/645 (mid 2,185 / natural 2,315); N225 70,684. OVERRIDE CONFIRMED (Brad 2026-10-06): the desk rebuild of the supplied '65-MA reclaim + 5-day +3% thrust' study did NOT reproduce (its 2023-25 trigger dates are not signals in the data; from the tradeable confirmation day, 33 events since 1990: 3M win 48.5% vs base 53.9%) -> Blend 0; premium at risk 5.6% NAV vs the 0.75% option cap - Brad's knowing override for Japan exposure (regime: base 3M win 74% since 2023). Currency: mult = USD per point at entry FX (1000/157.995); mark_ose_ibkr.py writes marks in entry-FX points so P&L includes the yen. Exits: house debit-option ladder (cut L1 -25% / L2 -50% = stop the balance) + option ratchet; horizon = expiry. | RESTATED 2026-10-07 (Brad): NKY-01 is a 5-day STAGGERED build - 1 contract per Tokyo session after the first hour (10:00 JST = 21:00 ET). The 2026-10-06 booking of 5 @ 2,230 during US hours was a desk error: replaced by 1 @ 1,962 = the 10:00 JST Oct 7 IBKR midpoint (72000C 2,445 / 80000C 483), USDJPY 158.42 (back-dated on Brad's explicit instruction). Remaining 4 buy at 10:00 JST Oct 8, 9, 13, 14 (Oct 12 = Sports Day, OSE closed).",
   "horizon_d": 48,
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 1,
-  "peak_pnl": 1680
+  "peak_pnl": 1680,
+  "build_plan": {
+   "target": 5,
+   "per_day": 1,
+   "when": "10:00 JST (first hour of the Tokyo session) = 21:00 ET",
+   "sessions_jst": [
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-13",
+    "2026-10-14"
+   ],
+   "fills": [
+    {
+     "ts_et": "2026-10-06 21:00",
+     "jst": "2026-10-07 10:00",
+     "px": 1962.0,
+     "fx": 158.42,
+     "qty": 1
+    }
+   ],
+   "why": "Brad 2026-10-07: the briefing showed ~5 days of flat-to-lower returns after the signal, so the position is built one contract a day over 5 Tokyo sessions"
+  }
  },
  {
   "structure": "bull_put_spread",
