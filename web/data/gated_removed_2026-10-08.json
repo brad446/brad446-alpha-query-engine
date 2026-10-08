@@ -1,0 +1,385 @@
+{
+ "removed": "2026-10-08",
+ "by": "Brad",
+ "reason": "ABBV (Oct16 272.5 calls x20, Blend-0 override) and DELL (144 sh long, no-edge flag) were placed 2026-10-07 13:36 on Brad's answers to the brief; Brad 2026-10-08: 'I was under the impression they had edge yesterday, but mistakenly misread the piece'. Removed as though they never transacted (not exited) - same method as Cotton 2026-09-29.",
+ "position": [
+  {
+   "status": "filled",
+   "realized": 0,
+   "tp_fired": [],
+   "cl_fired": [],
+   "ladder_exempt": false,
+   "feed": "Desk Call",
+   "open_dt": "2026-10-07",
+   "id": "d07_abbv_oct16_272p5_call",
+   "ticker": "ABBV",
+   "structure": "long_call",
+   "premium_kind": "debit",
+   "side": "Long",
+   "mult": 100,
+   "short_strike": null,
+   "long_strike": 272.5,
+   "strike": 272.5,
+   "expiry": "2026-10-16",
+   "contracts": 20,
+   "orig_qty": 20,
+   "entry_prem": 4.425,
+   "horizon_d": 8,
+   "horizon_src": "expiry",
+   "horizon_ext": 0,
+   "sym": "ABBV Oct16 272.5 long call (Blend-0 OVERRIDE) - movers +2.9sd day - Desk Call",
+   "note": "Brad 2026-10-07: ABBV +2.6%/1d +2.9sd (movers; STORM 50 PASS #14 - STORM 50 is paused on the desk, this is a Desk Call). Edge is 5-DAY only: 69% vs 56.4% base, med +1.5%, n88 (21d 61% vs 61.4% = none). Kelly 0 / Brier 6.48% -> BLEND 0. OVERRIDE CONFIRMED (Brad 2026-10-07, knowing Blend 0). Best structure (live chain, empirical Kelly): Oct16 272.5 call, POP 42.5%, EV/risk +20.7%, g 1.07. Bought 20 @ 4.425 = MID (4.10/4.75), risk $8,850 (<= 0.75% NAV). Earnings Oct 30 - after expiry. House debit ladder + option ratchet; horizon = expiry.",
+   "days_on": 1
+  },
+  {
+   "status": "filled",
+   "realized": 0,
+   "tp_fired": [],
+   "cl_fired": [],
+   "ladder_exempt": false,
+   "feed": "Desk Call",
+   "open_dt": "2026-10-07",
+   "id": "d07_dell_long",
+   "ticker": "DELL",
+   "structure": "long_equity",
+   "side": "Long",
+   "shares": 144,
+   "orig_qty": 144,
+   "mult": 1,
+   "premium_kind": "debit",
+   "entry_prem": 581.62,
+   "horizon_d": 21,
+   "horizon_src": "manual",
+   "sym": "DELL long (Blend 6.7%, NO-EDGE flag) - Weekly Hammer - Desk Call",
+   "note": "Brad 2026-10-07: Weekly Hammer DELL long, ~1 month 70% vs 66% base, med +3.75%, n220. Kelly 7.5 / Brier 5.93 / Blend 6.71% NAV. NO-EDGE FLAG (Brad chose 'long stock anyway'): the trade-type engine found the signal's median BELOW DELL's own 1-month drift (excess -2.69%) - no structure expresses an edge. Also: MA Stretch Lab has DELL at a 200d stretch HIGH (96th pct) where the stocks group FADES over 5-10d (Oct 1 data). Bought 144 @ 581.62 (IBKR realtime last, 581.61/581.75). Earnings Nov 27 (after the horizon). House equity ladder; 21-session horizon.",
+   "days_on": 1
+  }
+ ],
+ "orders": [
+  {
+   "ts": "2026-10-07 13:34",
+   "date": "2026-10-07",
+   "id": "d07_abbv_oct16_272p5_call",
+   "sym": "ABBV Oct16 272.5 long call (Blend-0 OVERRIDE) - movers +2.9sd day - Desk Call",
+   "action": "buy",
+   "side": "Long",
+   "qty": 20,
+   "unit": "ct",
+   "px": 4.425,
+   "kind": "options",
+   "detail": "DESK bought 20 @ 4.425 = MID (4.10/4.75) - Brad 'Override: Oct16 call' (Blend 0 OVERRIDE CONFIRMED)",
+   "usd": 8850,
+   "realized": null,
+   "status": "filled"
+  },
+  {
+   "ts": "2026-10-07 13:34",
+   "date": "2026-10-07",
+   "id": "d07_dell_long",
+   "sym": "DELL long (Blend 6.7%, NO-EDGE flag) - Weekly Hammer - Desk Call",
+   "action": "buy",
+   "side": "Long",
+   "qty": 144,
+   "unit": "sh",
+   "px": 581.62,
+   "kind": "equity",
+   "detail": "DESK bought 144 @ 581.62 (IBKR realtime last) - Brad 2026-10-07 desk call",
+   "usd": 83753,
+   "realized": null,
+   "status": "filled"
+  },
+  {
+   "ts": "2026-10-07 16:02",
+   "date": "2026-10-07",
+   "id": "d07_abbv_oct16_272p5_call",
+   "sym": "ABBV Oct16 272.5 long call (Blend-0 OVERRIDE) - movers +2.9sd day - Desk Call",
+   "action": "trim",
+   "side": "Long",
+   "qty": 4,
+   "unit": "ct",
+   "px": 3.31,
+   "kind": "options",
+   "detail": "AUTO cut-loss 20% · L1 @ 3.31 (session low print)",
+   "usd": 1324,
+   "realized": -444,
+   "status": "filled"
+  }
+ ],
+ "marks": {
+  "d07_abbv_oct16_272p5_call": {
+   "entry": 4.42,
+   "entry_dt": "2026-10-07",
+   "mark": 3.33,
+   "asof": "2026-10-07 21:38",
+   "spot": 271.31,
+   "structure": "long_call",
+   "premium_kind": "debit",
+   "detail": "L 272c 3.33",
+   "contracts": 20,
+   "mult": 100,
+   "sess_hi": 4.43,
+   "sess_lo": 3.33,
+   "sess_open": 4.42,
+   "sess_date": "2026-10-07",
+   "run_hi": 4.43,
+   "run_lo": 3.33,
+   "guard_held": false
+  },
+  "d07_dell_long": {
+   "entry": 581.62,
+   "entry_dt": "2026-10-07",
+   "mark": 578.85,
+   "asof": "2026-10-07 21:38",
+   "spot": 578.85,
+   "structure": "long_equity",
+   "premium_kind": "debit",
+   "detail": "long 144 sh @ 578.85",
+   "contracts": 144,
+   "mult": 1,
+   "sess_hi": 582.37,
+   "sess_lo": 578.82,
+   "sess_open": 581.62,
+   "sess_date": "2026-10-07",
+   "run_hi": 582.37,
+   "run_lo": 578.82,
+   "guard_held": false
+  }
+ },
+ "pnl_history": {
+  "d07_abbv_oct16_272p5_call": {
+   "sym": "ABBV Oct16 272.5 long call (Blend-0 OVERRIDE) - movers +2.9sd day - Desk Call",
+   "side": "Long",
+   "kind": "options",
+   "open_dt": "2026-10-07",
+   "structure": "long_call",
+   "days": {
+    "2026-10-07": {
+     "pnl": -2180,
+     "open": -2180,
+     "rlz": 0,
+     "qty": 20,
+     "mark": 3.33,
+     "ts": "23:30",
+     "src": "mark"
+    },
+    "2026-10-08": {
+     "pnl": -2180,
+     "open": -2180,
+     "rlz": 0,
+     "qty": 20,
+     "mark": 3.33,
+     "ts": "06:30",
+     "src": "mark"
+    }
+   },
+   "hist_from": "2026-10-07",
+   "summary": {
+    "n": 2,
+    "last": -2180,
+    "best": 0,
+    "worst": -2180,
+    "giveback": 0,
+    "best_d": "2026-10-08",
+    "worst_d": "2026-10-07",
+    "reconstructed": 0
+   }
+  },
+  "d07_dell_long": {
+   "sym": "DELL long (Blend 6.7%, NO-EDGE flag) - Weekly Hammer - Desk Call",
+   "side": "Long",
+   "kind": "index",
+   "open_dt": "2026-10-07",
+   "structure": "long_equity",
+   "days": {
+    "2026-10-07": {
+     "pnl": -399,
+     "open": -399,
+     "rlz": 0,
+     "qty": 144,
+     "mark": 578.85,
+     "ts": "23:30",
+     "src": "mark"
+    },
+    "2026-10-08": {
+     "pnl": -399,
+     "open": -399,
+     "rlz": 0,
+     "qty": 144,
+     "mark": 578.85,
+     "ts": "06:30",
+     "src": "mark"
+    }
+   },
+   "hist_from": "2026-10-07",
+   "summary": {
+    "n": 2,
+    "last": -399,
+    "best": 0,
+    "worst": -399,
+    "giveback": 0,
+    "best_d": "2026-10-08",
+    "worst_d": "2026-10-07",
+    "reconstructed": 0
+   }
+  }
+ },
+ "pnl_at_removal": {
+  "abbv": -2190,
+  "dell": -399
+ },
+ "curve_backout": [
+  {
+   "t": "2026-10-07 13:36",
+   "abbv": 0,
+   "dell": -68,
+   "before": 281546,
+   "after": 281614,
+   "src": "EXACT: the 13:36 rebuild had ABBV at its entry mark (0) and DELL at 581.15 (-68)"
+  },
+  {
+   "t": "2026-10-07 13:45",
+   "abbv": -398,
+   "dell": 0,
+   "before": 281823,
+   "after": 282221,
+   "src": "ABBV 273.14 (BS, IV 0.219) / DELL 581.62 1-min"
+  },
+  {
+   "t": "2026-10-07 14:00",
+   "abbv": -581,
+   "dell": 112,
+   "before": 281906,
+   "after": 282375,
+   "src": "ABBV 272.96 (BS, IV 0.219) / DELL 582.40 1-min"
+  },
+  {
+   "t": "2026-10-07 15:21",
+   "abbv": -2119,
+   "dell": -109,
+   "before": 281134,
+   "after": 283362,
+   "src": "ABBV 271.40 (BS, IV 0.221) / DELL 580.86 1-min"
+  },
+  {
+   "t": "2026-10-07 16:04",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 279844,
+   "after": 282433,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-07 21:39",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281352,
+   "after": 283941,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-07 21:48",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281460,
+   "after": 284049,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-07 22:00",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281177,
+   "after": 283766,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-07 22:30",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281625,
+   "after": 284214,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-07 23:00",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 282012,
+   "after": 284601,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-07 23:30",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 282038,
+   "after": 284627,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 00:00",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281244,
+   "after": 283833,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 00:30",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281394,
+   "after": 283983,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 01:00",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281138,
+   "after": 283727,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 01:30",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 281220,
+   "after": 283809,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 02:00",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 282793,
+   "after": 285382,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 02:30",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 282374,
+   "after": 284963,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 06:27",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 282764,
+   "after": 285353,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  },
+  {
+   "t": "2026-10-08 06:30",
+   "abbv": -2190,
+   "dell": -399,
+   "before": 282529,
+   "after": 285118,
+   "src": "final marks (ABBV call 3.33, DELL 578.85)"
+  }
+ ],
+ "curve_method": "13:36-16:00 points: DELL = 144 x (Yahoo 1-min close at t-1min - 581.62); ABBV call = Black-Scholes on the Yahoo 1-min spot, IV interpolated in time from 0.218 (entry 4.425 @ 273.51, 13:33) to 0.222 (close mark 3.33 @ 271.31); after 16:00 the final marks. Exception: the 13:36 point uses the exact book values at that rebuild. Intraday 13:45-16:04 values are model estimates of what the passes marked (+/- a few hundred dollars)."
+}
