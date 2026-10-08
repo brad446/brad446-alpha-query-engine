@@ -6927,10 +6927,10 @@
    "tp": [],
    "sl": [],
    "peak": 14.9,
-   "last": 13.2,
+   "last": 14.7,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-07 13:31"
+   "last_ts": "2026-10-07 21:39"
   },
   "days_on": 5
  },
@@ -7147,7 +7147,7 @@
    },
    "time_stop": "2026-11-19",
    "src": "AQI-ES-2026-ZC-01 trade ticket",
-   "checked": "2026-10-06"
+   "checked": "2026-10-07"
   },
   "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch.",
   "horizon_ext": 0,
@@ -7448,10 +7448,10 @@
    "tp": [],
    "sl": [],
    "peak": 16.2,
-   "last": 12.0,
+   "last": 15.8,
    "margin": 3300,
    "stop_R": null,
-   "last_ts": "2026-10-07 13:31"
+   "last_ts": "2026-10-07 21:39"
   },
   "days_on": 3
  },
@@ -7472,9 +7472,9 @@
   "mult": 6.312334,
   "jpy_mult": 1000,
   "fx_entry": 158.42,
-  "contracts": 1,
-  "orig_qty": 1,
-  "entry_prem": 1962.0,
+  "contracts": 2,
+  "orig_qty": 2,
+  "entry_prem": 1774.17,
   "status": "filled",
   "open_dt": "2026-10-06",
   "realized": 0,
@@ -7510,6 +7510,14 @@
      "px": 1962.0,
      "fx": 158.42,
      "qty": 1
+    },
+    {
+     "ts_et": "2026-10-07 21:10",
+     "jst": "2026-10-08 10:10",
+     "px": 1580.0,
+     "fx": 157.786,
+     "qty": 1,
+     "px_entry_fx": 1586.35
     }
    ],
    "why": "Brad 2026-10-07: the briefing showed ~5 days of flat-to-lower returns after the signal, so the position is built one contract a day over 5 Tokyo sessions"
@@ -7564,7 +7572,8 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "sym": "MUB long (5% NAV, Blend-0 OVERRIDE) - MA-stretch 21d-low bounce - Desk Call",
-  "note": "Brad 2026-10-07 ('get long MUB per our indicator trade'): MA-stretch screen 21d MA at the 4.7th pct ('Bounce'), 21d 74.3% up vs 62.5% base, med +1.2%, n35. House sizing Kelly 0 / Brier 3.63% -> BLEND 0. OVERRIDE CONFIRMED (Brad 2026-10-07, chose 5% NAV knowing Blend 0). FLAG: MA Stretch Lab's own 21d-low record for MUB reads momentum SHORT (5d 35% up, n20; Oct 1 data). Best structure = the ETF (no usable chain). Bought 622 @ 100.46 (IBKR realtime last, bid/ask 100.46/100.47). House equity ladder; 21-session horizon."
+  "note": "Brad 2026-10-07 ('get long MUB per our indicator trade'): MA-stretch screen 21d MA at the 4.7th pct ('Bounce'), 21d 74.3% up vs 62.5% base, med +1.2%, n35. House sizing Kelly 0 / Brier 3.63% -> BLEND 0. OVERRIDE CONFIRMED (Brad 2026-10-07, chose 5% NAV knowing Blend 0). FLAG: MA Stretch Lab's own 21d-low record for MUB reads momentum SHORT (5d 35% up, n20; Oct 1 data). Best structure = the ETF (no usable chain). Bought 622 @ 100.46 (IBKR realtime last, bid/ask 100.46/100.47). House equity ladder; 21-session horizon.",
+  "days_on": 1
  },
  {
   "status": "filled",
@@ -7586,11 +7595,12 @@
   "contracts": 5,
   "orig_qty": 5,
   "entry_prem": 4.115,
-  "horizon_d": 21,
+  "horizon_d": 23,
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "sym": "JNJ Nov6 255/235 bull put spread (0.75% NAV risk) - Ensemble 25 washout - Desk Call",
-  "note": "Brad 2026-10-07: Ensemble 25 #6 JNJ long (-4.8%/5d washout), 21d 77% vs 60% base, med +2.02%, n39. Kelly 4.16 / Brier 7.5 / Blend 5.83% NAV. Best structure by empirical Kelly on the live chain: Nov6 255/235 bull put spread (POP 75.8%, EV/risk +6.8%, g 1.85). Option risk cap 0.75% NAV -> 5 spreads. Sold 5 @ 4.115 cr = MID (255P 4.70/5.20, 235P 0.72/0.95; Yahoo chain, may lag ~15 min). Credit $2,058, max loss $7,942. EARNINGS Oct 13 inside the expiry - Brad chose to place now through the print. House credit ladder; horizon = expiry."
+  "note": "Brad 2026-10-07: Ensemble 25 #6 JNJ long (-4.8%/5d washout), 21d 77% vs 60% base, med +2.02%, n39. Kelly 4.16 / Brier 7.5 / Blend 5.83% NAV. Best structure by empirical Kelly on the live chain: Nov6 255/235 bull put spread (POP 75.8%, EV/risk +6.8%, g 1.85). Option risk cap 0.75% NAV -> 5 spreads. Sold 5 @ 4.115 cr = MID (255P 4.70/5.20, 235P 0.72/0.95; Yahoo chain, may lag ~15 min). Credit $2,058, max loss $7,942. EARNINGS Oct 13 inside the expiry - Brad chose to place now through the print. House credit ladder; horizon = expiry.",
+  "days_on": 1
  },
  {
   "status": "filled",
@@ -7613,11 +7623,12 @@
   "contracts": 20,
   "orig_qty": 20,
   "entry_prem": 4.425,
-  "horizon_d": 6,
+  "horizon_d": 8,
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "sym": "ABBV Oct16 272.5 long call (Blend-0 OVERRIDE) - movers +2.9sd day - Desk Call",
-  "note": "Brad 2026-10-07: ABBV +2.6%/1d +2.9sd (movers; STORM 50 PASS #14 - STORM 50 is paused on the desk, this is a Desk Call). Edge is 5-DAY only: 69% vs 56.4% base, med +1.5%, n88 (21d 61% vs 61.4% = none). Kelly 0 / Brier 6.48% -> BLEND 0. OVERRIDE CONFIRMED (Brad 2026-10-07, knowing Blend 0). Best structure (live chain, empirical Kelly): Oct16 272.5 call, POP 42.5%, EV/risk +20.7%, g 1.07. Bought 20 @ 4.425 = MID (4.10/4.75), risk $8,850 (<= 0.75% NAV). Earnings Oct 30 - after expiry. House debit ladder + option ratchet; horizon = expiry."
+  "note": "Brad 2026-10-07: ABBV +2.6%/1d +2.9sd (movers; STORM 50 PASS #14 - STORM 50 is paused on the desk, this is a Desk Call). Edge is 5-DAY only: 69% vs 56.4% base, med +1.5%, n88 (21d 61% vs 61.4% = none). Kelly 0 / Brier 6.48% -> BLEND 0. OVERRIDE CONFIRMED (Brad 2026-10-07, knowing Blend 0). Best structure (live chain, empirical Kelly): Oct16 272.5 call, POP 42.5%, EV/risk +20.7%, g 1.07. Bought 20 @ 4.425 = MID (4.10/4.75), risk $8,850 (<= 0.75% NAV). Earnings Oct 30 - after expiry. House debit ladder + option ratchet; horizon = expiry.",
+  "days_on": 1
  },
  {
   "status": "filled",
@@ -7639,6 +7650,7 @@
   "horizon_d": 21,
   "horizon_src": "manual",
   "sym": "DELL long (Blend 6.7%, NO-EDGE flag) - Weekly Hammer - Desk Call",
-  "note": "Brad 2026-10-07: Weekly Hammer DELL long, ~1 month 70% vs 66% base, med +3.75%, n220. Kelly 7.5 / Brier 5.93 / Blend 6.71% NAV. NO-EDGE FLAG (Brad chose 'long stock anyway'): the trade-type engine found the signal's median BELOW DELL's own 1-month drift (excess -2.69%) - no structure expresses an edge. Also: MA Stretch Lab has DELL at a 200d stretch HIGH (96th pct) where the stocks group FADES over 5-10d (Oct 1 data). Bought 144 @ 581.62 (IBKR realtime last, 581.61/581.75). Earnings Nov 27 (after the horizon). House equity ladder; 21-session horizon."
+  "note": "Brad 2026-10-07: Weekly Hammer DELL long, ~1 month 70% vs 66% base, med +3.75%, n220. Kelly 7.5 / Brier 5.93 / Blend 6.71% NAV. NO-EDGE FLAG (Brad chose 'long stock anyway'): the trade-type engine found the signal's median BELOW DELL's own 1-month drift (excess -2.69%) - no structure expresses an edge. Also: MA Stretch Lab has DELL at a 200d stretch HIGH (96th pct) where the stocks group FADES over 5-10d (Oct 1 data). Bought 144 @ 581.62 (IBKR realtime last, 581.61/581.75). Earnings Nov 27 (after the horizon). House equity ladder; 21-session horizon.",
+  "days_on": 1
  }
 ]

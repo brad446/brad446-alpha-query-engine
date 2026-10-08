@@ -97,6 +97,8 @@ for p in pos:
         sec.append({"id": p["id"], "und": p["ticker"], "spot": px, "n_opt": 0, "mult": 1,
                     "pnl": (lambda n, px: lambda sh, ivm: n * px * sh)(n, px)})
     elif s in OPT_LEGS:
+        if m.get("spot") is None or m.get("mark") is None:                        # no underlying/mark this pass: skip, say so (never crash the pass)
+            print(f"  {p['id']}: no spot/mark in option_marks - not in the PM stress this pass"); continue
         S = float(m.get("spot")); mk = float(m.get("mark")); mult = float(p.get("mult") or 100)
         T = max((datetime.strptime(p["expiry"], "%Y-%m-%d").date() - date.today()).days, 0) / 365.0
         legs = [(float(p.get(k) or p.get("strike")), rt, sg) for k, rt, sg in OPT_LEGS[s]]

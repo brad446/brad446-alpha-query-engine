@@ -56,6 +56,7 @@ def main():
             v_jpy = sum(sg * (t.bid + t.ask) / 2 for sg, t, _, _ in tk)
             fx0 = float(p["fx_entry"]); v = round(v_jpy * fx0 / fx, 2)
             spot = ti.last if ti is not None and ok(ti.last) else (ti.close if ti is not None and ok(ti.close) else None)
+            if spot is None: spot = marks.get(p["id"], {}).get("spot")      # no N225 quote this pass (2026-10-07 night): keep the last spot, never write None (pm_margin needs it)
             detail = " / ".join(f"{int(k)}{rt} {t.bid:g}/{t.ask:g}" for _, t, k, rt in tk) + f" | mid ¥{v_jpy:,.0f} | USDJPY {fx:.3f} (delayed OSE quotes)"
             pid, prev = p["id"], marks.get(p["id"], {})
             entry = float(p["entry_prem"]); pk = p.get("premium_kind", "debit")

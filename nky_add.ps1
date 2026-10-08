@@ -1,6 +1,8 @@
 $repo = "C:\Users\bsul\Documents\weighted_ad"
 Set-Location $repo
-$log = Join-Path $repo "nky_add.log"
-"NKY_ADD $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" | Out-File -Append -Encoding utf8 $log
-& C:\Python314\python.exe nky_add.py *>> $log
-"-- nky_add exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+# nky_add.py writes nky_add.log itself; the console goes to a SEPARATE file - redirecting it into nky_add.log locked the file and the
+# script's own log() raised PermissionError right after the 2026-10-07 fill (the fill booked; the book rebuild was skipped).
+$out = Join-Path $repo "nky_add_console.log"
+"NKY_ADD $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" | Out-File -Append -Encoding utf8 $out
+& C:\Python314\python.exe nky_add.py *>> $out
+"-- nky_add exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $out

@@ -22558,5 +22558,37 @@
   "usd": 83753,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-07 16:02",
+  "date": "2026-10-07",
+  "id": "d07_abbv_oct16_272p5_call",
+  "sym": "ABBV Oct16 272.5 long call (Blend-0 OVERRIDE) - movers +2.9sd day - Desk Call",
+  "action": "trim",
+  "side": "Long",
+  "qty": 4,
+  "unit": "ct",
+  "px": 3.31,
+  "kind": "options",
+  "detail": "AUTO cut-loss 20% · L1 @ 3.31 (session low print)",
+  "usd": 1324,
+  "realized": -444,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-07 21:10",
+  "date": "2026-10-07",
+  "id": "d06_nky01_dec10_72000_80000_cs",
+  "sym": "NKY-01 Nikkei 225 Dec10 72,000/80,000 call spread (OSE)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 1580.0,
+  "kind": "options",
+  "detail": "STAGGER 2/5 - bought 1 @ 1,580 mid (72000C 1865/1930, 80000C 275/360), USDJPY 157.786 = $10,014; avg entry 1962.0 -> 1774.17 (entry-FX pts)",
+  "usd": 10014,
+  "realized": null,
+  "status": "filled"
  }
 ]
