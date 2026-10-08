@@ -152,7 +152,8 @@ if RTH:
     try:
         import ib_fetch
         ib, port = ib_fetch.connect(client_id=45, retries=1, timeout=6)
-        try:
+        ib.RequestTimeout = 20                                          # 2026-10-08: TWS stopped answering at 10:38 and an UNTIMED qualifyContracts
+        try:                                                            # hung this check (and the whole 10:30 pass) until 18:14 - every later pass skipped
             from ib_async import Stock
             c = Stock("SPY", "SMART", "USD"); ib.qualifyContracts(c)
             b = ib.reqHistoricalData(c, endDateTime="", durationStr="1800 S", barSizeSetting="1 min", whatToShow="TRADES", useRTH=True, formatDate=1, timeout=20)

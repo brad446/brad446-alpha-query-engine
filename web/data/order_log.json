@@ -22542,5 +22542,53 @@
   "usd": 10014,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-08 10:03",
+  "date": "2026-10-08",
+  "id": "d30_crak_gap",
+  "sym": "CRAK long (5% NAV) - refiners on the products gap",
+  "action": "trim",
+  "side": "Long",
+  "qty": 196,
+  "unit": "sh",
+  "px": 66.26,
+  "kind": "equity",
+  "detail": "AUTO take-profit 20% · R1 @ 66.26 (static rung · session high print)",
+  "usd": 12987,
+  "realized": 500,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-08 10:33",
+  "date": "2026-10-08",
+  "id": "d06_v_dec18_355_325_bps",
+  "sym": "V Dec18 355/325 bull put spread (65d-MA breakout, 5% NAV PM) - Desk Call",
+  "action": "trim",
+  "side": "Short",
+  "qty": 5,
+  "unit": "ct",
+  "px": 4.42,
+  "kind": "options",
+  "detail": "AUTO take-profit 20% · R1 @ 4.42 (static rung · session low print)",
+  "usd": 2210,
+  "realized": 735,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-08 18:16",
+  "date": "2026-10-08",
+  "id": "d24_pgr_t15",
+  "sym": "PGR long (7.5%) - Testing 15",
+  "action": "trim",
+  "side": "Long",
+  "qty": 139,
+  "unit": "sh",
+  "px": 218.07,
+  "kind": "equity",
+  "detail": "AUTO take-profit 30% · R2 @ 218.07 (static rung · session high print)",
+  "usd": 30312,
+  "realized": 2245,
+  "status": "filled"
  }
 ]
