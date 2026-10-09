@@ -36,6 +36,7 @@ def quote():
     import ib_fetch as I
     from ib_async import Option, Forex
     ib = I.connect(client_id=CLIENT_ID)[0]
+    ib.RequestTimeout = 30                               # 2026-10-08: TWS lost its account link at 21:10, an untimed request hung ~10h and bought at 20:23 JST
     try:
         ib.reqMarketDataType(3)
         fx_c = ib.qualifyContracts(Forex("USDJPY")); tf = ib.reqMktData(fx_c[0], "", False, False)
@@ -79,6 +80,9 @@ def main():
     for _ in range(30):
         if not busy(): break
         time.sleep(20)
+    now = datetime.now(); jst_now = now + timedelta(hours=13)                                         # RE-CHECK the window at booking time:
+    if not (10 <= jst_now.hour < 15) or jst_now.strftime("%Y-%m-%d") != jst:                         # a hung quote/wait must never book a stale or
+        log(f"{PID}: quote/wait ran past the window ({jst_now:%Y-%m-%d %H:%M} JST) - NOT booked (desk to decide)"); return   # out-of-session price
     P = json.loads(POS.read_text(encoding="utf-8")); p = next(x for x in P if x["id"] == PID)          # re-read after the wait
     if any(f.get("jst", "")[:10] == jst for f in (p.get("build_plan") or {}).get("fills", [])): log(f"{PID}: {jst} filled meanwhile - skip"); return
     n = int(p["contracts"]); new_entry = round((float(p["entry_prem"]) * n + pe) / (n + 1), 2)
