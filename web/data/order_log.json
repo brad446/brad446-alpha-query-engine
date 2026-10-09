@@ -22638,5 +22638,21 @@
   "usd": 72585,
   "realized": 13986,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-09 12:16",
+  "date": "2026-10-09",
+  "id": "d01_zc_nov20_520_540_bcs",
+  "sym": "ZC Nov20 520/540 bear call spread (OZC on ZCZ6) - AQI-ES-2026-ZC-01 (OVERRIDE, 1% risk)",
+  "action": "cover",
+  "side": "Short",
+  "qty": 14,
+  "unit": "spread",
+  "px": 0.81,
+  "kind": "spread",
+  "detail": "TAKE PROFIT - spread marks 0.81 <= 1.6 (AQI-ES-2026-ZC-01 trade ticket) - closed all at the mark",
+  "usd": 567,
+  "realized": 1620,
+  "status": "filled"
  }
 ]
