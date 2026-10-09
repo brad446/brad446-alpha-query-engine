@@ -1,0 +1,34 @@
+{
+ "reversed": "2026-10-09",
+ "fill": {
+  "ts_et": "2026-10-08 21:10",
+  "jst": "2026-10-09 10:10",
+  "px": 1372.5,
+  "fx": 158.228,
+  "qty": 1,
+  "px_entry_fx": 1374.17
+ },
+ "order": {
+  "ts": "2026-10-08 21:10",
+  "date": "2026-10-08",
+  "id": "d06_nky01_dec10_72000_80000_cs",
+  "sym": "NKY-01 Nikkei 225 Dec10 72,000/80,000 call spread (OSE)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 1372.5,
+  "kind": "options",
+  "detail": "STAGGER 3/5 - bought 1 @ 1,372 mid (72000C 1580/1610, 80000C 218/227), USDJPY 158.228 = $8,674; avg entry 1774.17 -> 1640.84 (entry-FX pts)",
+  "usd": 8674,
+  "realized": null,
+  "status": "filled"
+ },
+ "why": "bought at 20:23 JST (evening session) after a ~10h IBKR hang, stamped 10:10 JST; outside the 10:00-15:00 JST spec",
+ "ref_1010_jst_mid": {
+  "spread": 1232.0,
+  "72000C": 1440.0,
+  "80000C": 208.0,
+  "usdjpy": 157.9515
+ }
+}
