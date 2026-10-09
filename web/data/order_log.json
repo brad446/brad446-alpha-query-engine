@@ -22590,5 +22590,21 @@
   "usd": 30312,
   "realized": 2245,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-08 21:10",
+  "date": "2026-10-08",
+  "id": "d06_nky01_dec10_72000_80000_cs",
+  "sym": "NKY-01 Nikkei 225 Dec10 72,000/80,000 call spread (OSE)",
+  "action": "buy",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 1232.0,
+  "kind": "options",
+  "detail": "STAGGER 3/5 - BACK-DATED to 21:10 ET (10:10 JST Oct 9) at Brad's instruction (booked 2026-10-09 07:59) - bought 1 @ 1,232 = IBKR 10:10 JST midpoint (72000C 1,440 / 80000C 208), USDJPY 157.95 = $7,800; avg entry 1774.17 -> 1594.66. Replaces the reversed 20:23 JST evening-session fill @ 1,372.",
+  "usd": 7800,
+  "realized": null,
+  "status": "filled"
  }
 ]

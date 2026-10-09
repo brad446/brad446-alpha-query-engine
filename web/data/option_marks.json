@@ -1791,7 +1791,7 @@
   "run_lo": 45.6458
  },
  "d06_nky01_dec10_72000_80000_cs": {
-  "entry": 1774.17,
+  "entry": 1594.66,
   "entry_dt": "2026-10-06",
   "mark": 1399.48,
   "asof": "2026-10-09 07:52",
@@ -1799,7 +1799,7 @@
   "structure": "call_spread",
   "premium_kind": "debit",
   "detail": "72000C 1605/1650 / 80000C 225/234 | mid \u00a51,398 | USDJPY 158.252 (delayed OSE quotes)",
-  "contracts": 2,
+  "contracts": 3,
   "mult": 6.312334,
   "sess_hi": 1399.48,
   "sess_lo": 1371.47,

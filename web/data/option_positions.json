@@ -7478,9 +7478,9 @@
   "mult": 6.312334,
   "jpy_mult": 1000,
   "fx_entry": 158.42,
-  "contracts": 2,
-  "orig_qty": 2,
-  "entry_prem": 1774.17,
+  "contracts": 3,
+  "orig_qty": 3,
+  "entry_prem": 1594.66,
   "status": "filled",
   "open_dt": "2026-10-06",
   "realized": 0,
@@ -7492,7 +7492,7 @@
    887651314,
    851512518
   ],
-  "note": "NKY-01 (Brad 2026-10-06): Nikkei 225 exposure - long 5 OSE Dec10 72,000/80,000 call spreads at 2,230 (¥11.15M = $70,572 at USDJPY 157.995). Fill 2,230 sits inside the IBKR (delayed) market at booking: 72000C 2,700/2,820, 80000C 505/645 (mid 2,185 / natural 2,315); N225 70,684. OVERRIDE CONFIRMED (Brad 2026-10-06): the desk rebuild of the supplied '65-MA reclaim + 5-day +3% thrust' study did NOT reproduce (its 2023-25 trigger dates are not signals in the data; from the tradeable confirmation day, 33 events since 1990: 3M win 48.5% vs base 53.9%) -> Blend 0; premium at risk 5.6% NAV vs the 0.75% option cap - Brad's knowing override for Japan exposure (regime: base 3M win 74% since 2023). Currency: mult = USD per point at entry FX (1000/157.995); mark_ose_ibkr.py writes marks in entry-FX points so P&L includes the yen. Exits: house debit-option ladder (cut L1 -25% / L2 -50% = stop the balance) + option ratchet; horizon = expiry. | RESTATED 2026-10-07 (Brad): NKY-01 is a 5-day STAGGERED build - 1 contract per Tokyo session after the first hour (10:00 JST = 21:00 ET). The 2026-10-06 booking of 5 @ 2,230 during US hours was a desk error: replaced by 1 @ 1,962 = the 10:00 JST Oct 7 IBKR midpoint (72000C 2,445 / 80000C 483), USDJPY 158.42 (back-dated on Brad's explicit instruction). Remaining 4 buy at 10:00 JST Oct 8, 9, 13, 14 (Oct 12 = Sports Day, OSE closed). | REVERSED 2026-10-09 07:35: stagger fill 3/5 (1 @ 1,372, USDJPY 158.228) was bought at 07:23 ET = 20:23 JST (OSE evening session) after an untimed IBKR request hung ~10h, but stamped 21:10 ET / 10:10 JST - outside Brad's 10:00-15:00 JST spec. Removed as though never transacted (system error). The Oct 9 session's 10:10 JST IBKR midpoint was 1,232 (72000C 1,440 / 80000C 208, USDJPY 157.95). Back to 2 contracts @ 1,774.17.",
+  "note": "NKY-01 (Brad 2026-10-06): Nikkei 225 exposure - long 5 OSE Dec10 72,000/80,000 call spreads at 2,230 (¥11.15M = $70,572 at USDJPY 157.995). Fill 2,230 sits inside the IBKR (delayed) market at booking: 72000C 2,700/2,820, 80000C 505/645 (mid 2,185 / natural 2,315); N225 70,684. OVERRIDE CONFIRMED (Brad 2026-10-06): the desk rebuild of the supplied '65-MA reclaim + 5-day +3% thrust' study did NOT reproduce (its 2023-25 trigger dates are not signals in the data; from the tradeable confirmation day, 33 events since 1990: 3M win 48.5% vs base 53.9%) -> Blend 0; premium at risk 5.6% NAV vs the 0.75% option cap - Brad's knowing override for Japan exposure (regime: base 3M win 74% since 2023). Currency: mult = USD per point at entry FX (1000/157.995); mark_ose_ibkr.py writes marks in entry-FX points so P&L includes the yen. Exits: house debit-option ladder (cut L1 -25% / L2 -50% = stop the balance) + option ratchet; horizon = expiry. | RESTATED 2026-10-07 (Brad): NKY-01 is a 5-day STAGGERED build - 1 contract per Tokyo session after the first hour (10:00 JST = 21:00 ET). The 2026-10-06 booking of 5 @ 2,230 during US hours was a desk error: replaced by 1 @ 1,962 = the 10:00 JST Oct 7 IBKR midpoint (72000C 2,445 / 80000C 483), USDJPY 158.42 (back-dated on Brad's explicit instruction). Remaining 4 buy at 10:00 JST Oct 8, 9, 13, 14 (Oct 12 = Sports Day, OSE closed). | REVERSED 2026-10-09 07:35: stagger fill 3/5 (1 @ 1,372, USDJPY 158.228) was bought at 07:23 ET = 20:23 JST (OSE evening session) after an untimed IBKR request hung ~10h, but stamped 21:10 ET / 10:10 JST - outside Brad's 10:00-15:00 JST spec. Removed as though never transacted (system error). The Oct 9 session's 10:10 JST IBKR midpoint was 1,232 (72000C 1,440 / 80000C 208, USDJPY 157.95). Back to 2 contracts @ 1,774.17. | RESTATED 2026-10-09 (Brad: 'redo the NKY fill from last night to make it correct'): fill 3/5 = 1 @ 1,232 = the Oct 9 10:10 JST IBKR midpoint (72000C 1,440 / 80000C 208), USDJPY 157.95 = $7,800; BACK-DATED to 2026-10-08 21:10 ET at Brad's instruction (booked 2026-10-09 07:59). Avg entry 1774.17 -> 1594.66 (entry-FX pts).",
   "horizon_d": 48,
   "horizon_src": "expiry",
   "horizon_ext": 0,
@@ -7524,6 +7524,15 @@
      "fx": 157.786,
      "qty": 1,
      "px_entry_fx": 1586.35
+    },
+    {
+     "ts_et": "2026-10-08 21:10",
+     "jst": "2026-10-09 10:10",
+     "px": 1232.0,
+     "fx": 157.9515,
+     "qty": 1,
+     "px_entry_fx": 1235.65,
+     "backdated": "booked 2026-10-09 07:59 at Brad's instruction (IBKR 10:10 JST 1-min MIDPOINT close)"
     }
    ],
    "why": "Brad 2026-10-07: the briefing showed ~5 days of flat-to-lower returns after the signal, so the position is built one contract a day over 5 Tokyo sessions"
