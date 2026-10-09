@@ -342,11 +342,150 @@ advice or a recommendation to buy or sell any security. Historical results do no
 </div></body></html>`;
 }
 
+// ---- QUERY LAB (Brad 2026-10-09): ask an MA-stretch question in plain English -----------------------------
+// "What happens when KBWB/SPY is -5% or more below its 200-day MA, 2023 thru today?" -> qlParse reads it into a spec
+// (ticker or A/B ratio, MA, threshold, side, window, horizons), shown back to the user as editable fields, and qlRun
+// answers from the same Yahoo adjusted history as the idea engine. The MA always warms up on the FULL history, so a
+// window that starts in 2023 still has a 200-day MA on its first day. Events are counted as EPISODES (runs of signal
+// days, merged when they sit within `gap` sessions of each other), never as days, per "we do NOT manufacture an edge".
+// Internal research only (master session); nothing here touches the desk.
+const QL = { HORIZONS: [5, 10, 21, 42, 63], GAP: 10, THIN: 10 };
+const QL_STOP = new Set(["MA","SMA","DMA","EMA","DAY","DAYS","THE","AND","OR","ITS","IS","WHAT","WHEN","FROM","THRU","TO","SHOW",
+  "ONLY","TODAY","ABOVE","BELOW","SPREAD","RATIO","VS","FWD","US","A","I","OF","ON","IN","AT","MOVING","AVERAGE","RETURNS",
+  "RETURN","FORWARD","HAPPENS","OVER","UNDER","GREATER","LESS","THAN","MORE","SINCE","THROUGH","BETWEEN","IF","IT","ETF","NOW"]);
+
+function qlParse(q){
+  const raw = String(q || "").slice(0, 400);
+  const s = raw.replace(/[\u2212\u2013\u2014]/g, "-");
+  const spec = { horizons: QL.HORIZONS.slice(), gap: QL.GAP, notes: [] };
+  const TK = "(\\^?[A-Za-z][A-Za-z0-9.=]{0,9}(?:-[A-Za-z0-9]{1,4})?)";
+  const pair = s.match(new RegExp("\\b" + TK + "\\s*(?:/|\\bvs\\.?|\\bversus\\b)\\s*" + TK, "i"));
+  if(pair) spec.ticker = (pair[1] + "/" + pair[2]).toUpperCase();
+  else {
+    const toks = s.match(/\^?\b[A-Z][A-Z0-9.=]{0,9}(?:-[A-Z0-9]{1,4})?\b/g) || [];
+    const t = toks.find(x => !QL_STOP.has(x.replace(/^\^/, "")));
+    if(t) spec.ticker = t;
+  }
+  const ma = s.match(/(\d{1,3})\s*-?\s*(?:day|d|session)s?\b[^.%\d]{0,25}?\b(?:ma|sma|dma|ema|moving average|average)\b/i)
+          || s.match(/(\d{1,3})\s*-?\s*(?:dma|sma|ma)\b/i)
+          || s.match(/(\d{1,3})\s*-?\s*(?:day|d|session)s?\b(?!\s+(?:forward|fwd|later|out|ahead|after))/i);
+  if(ma) spec.ma = Number(ma[1]); else { spec.ma = 200; spec.notes.push("No MA length given, so I used the 200-day."); }
+  const pm = s.match(/([+-]?\s?\d+(?:\.\d+)?)\s*%/);
+  const words = s.toLowerCase().replace(/\bor (greater|more|worse|lower|higher|less|further|beyond)\b|\bat least\b/g, " ");
+  let side = null;
+  if(/\b(below|under|beneath|less than|lower than|discount|oversold)\b/.test(words)) side = "below";
+  else if(/\b(above|over|greater than|higher than|premium|extended|overbought)\b/.test(words)) side = "above";
+  if(pm){
+    const v = Number(pm[1].replace(/\s/g, ""));
+    const signed = /[+-]/.test(pm[1]);
+    if(signed) side = v < 0 ? "below" : "above";
+    if(!side){ side = "below"; spec.notes.push("No direction given, so I read it as below the MA."); }
+    spec.side = side; spec.thr = side === "below" ? -Math.abs(v) : Math.abs(v);
+  }
+  const dates = [...s.matchAll(/\b((?:19|20)\d{2})(?:-(\d{2})(?:-(\d{2}))?)?\b/g)];
+  const iso = (m, end) => m[3] ? `${m[1]}-${m[2]}-${m[3]}` : m[2] ? `${m[1]}-${m[2]}-${end ? "31" : "01"}` : `${m[1]}-${end ? "12-31" : "01-01"}`;
+  if(dates.length >= 2){ spec.start = iso(dates[0], false); spec.end = iso(dates[1], true); }
+  else if(dates.length === 1){
+    const before = s.slice(Math.max(0, dates[0].index - 14), dates[0].index).toLowerCase();
+    if(/\b(until|before|through|thru|to)\s*$/.test(before)) spec.end = iso(dates[0], true); else spec.start = iso(dates[0], false);
+  }
+  const fh = s.match(/(\d{1,3})\s*-?\s*(?:day|d|session)s?\s+(?:forward|fwd|later|out|ahead|after)/i);
+  if(fh){ const h = Number(fh[1]); if(h >= 1 && h <= 252 && !spec.horizons.includes(h)) spec.horizons = [...spec.horizons, h].sort((a, b) => a - b); spec.featured = h; }
+  spec.q = raw;
+  return spec;
+}
+
+function qlClean(b){
+  const spec = { notes: [] };
+  spec.ticker = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
+  if(!spec.ticker || spec.ticker.split("/").length > 2 || spec.ticker.split("/").some(x => !x)) throw new Error("Name a ticker, or two as A/B for a ratio.");
+  spec.ma = Math.round(Number(b.ma));
+  if(!(spec.ma >= 2 && spec.ma <= 400)) throw new Error("The MA length must be between 2 and 400 sessions.");
+  spec.side = b.side === "above" ? "above" : "below";
+  const t = Number(b.thr);
+  if(!Number.isFinite(t) || t === 0 || Math.abs(t) > 300) throw new Error("Give a threshold in %, e.g. -5% (below) or 8% (above).");
+  spec.thr = spec.side === "below" ? -Math.abs(t) : Math.abs(t);
+  const okd = x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
+  if(b.start) { if(!okd(b.start)) throw new Error("The start date must look like 2023-01-01."); spec.start = b.start; }
+  if(b.end)   { if(!okd(b.end))   throw new Error("The end date must look like 2025-12-31."); spec.end = b.end; }
+  if(spec.start && spec.end && spec.start > spec.end) throw new Error("The start date is after the end date.");
+  const hz = (Array.isArray(b.horizons) ? b.horizons : QL.HORIZONS).map(Number).filter(h => Number.isInteger(h) && h >= 1 && h <= 252);
+  spec.horizons = [...new Set(hz)].sort((a, b) => a - b).slice(0, 8);
+  if(!spec.horizons.length) spec.horizons = QL.HORIZONS.slice();
+  spec.gap = Math.round(Number(b.gap == null ? QL.GAP : b.gap));
+  if(!(spec.gap >= 1 && spec.gap <= 252)) throw new Error("The episode gap must be between 1 and 252 sessions.");
+  if(b.featured && spec.horizons.includes(Number(b.featured))) spec.featured = Number(b.featured);
+  return spec;
+}
+
+function qlStats(a){
+  const x = a.filter(v => v != null && Number.isFinite(v)).sort((p, q) => p - q);
+  if(!x.length) return { n: 0 };
+  const qt = p => { const i = (x.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return x[lo] + (x[hi] - x[lo]) * (i - lo); };
+  const r = v => Math.round(v * 100) / 100;
+  return { n: x.length, med: r(qt(.5)), mean: r(x.reduce((s, v) => s + v, 0) / x.length), up: r(x.filter(v => v > 0).length / x.length * 100),
+           p25: r(qt(.25)), p75: r(qt(.75)) };
+}
+
+async function qlRun(spec){
+  const S = await ySeries(spec.ticker);
+  const c = S.c, d = S.d, N = c.length, M = spec.ma;
+  if(N < M + 30) throw new Error(`${spec.ticker}: only ${N} sessions of history, too few for a ${M}-day MA test.`);
+  const st = new Array(N).fill(null); let sum = 0;
+  for(let i = 0; i < N; i++){ sum += c[i]; if(i >= M) sum -= c[i - M]; if(i >= M - 1) st[i] = (c[i] / (sum / M) - 1) * 100; }
+  const below = spec.side === "below";
+  const sig = st.map(v => v != null && (below ? v <= spec.thr : v >= spec.thr));
+  const first = M - 1;
+  let i0 = first; if(spec.start){ while(i0 < N && d[i0] < spec.start) i0++; }
+  let i1 = N - 1; if(spec.end){ while(i1 >= 0 && d[i1] > spec.end) i1--; }
+  if(i0 > i1) throw new Error("No sessions in that date window (after the MA warm-up).");
+  const fwd = (i, h) => i + h < N ? Math.round((c[i + h] / c[i] - 1) * 1e4) / 100 : null;
+  const episodes = (lo, hi) => {
+    const out = []; let cur = null, lastSig = -1e9;
+    for(let i = lo; i <= hi; i++){
+      if(!sig[i]) continue;
+      if(cur && i - lastSig <= spec.gap){ cur.days++; cur.endI = i; if(below ? st[i] < cur.extreme : st[i] > cur.extreme) cur.extreme = st[i]; }
+      else { cur = { i, days: 1, endI: i, extreme: st[i] }; out.push(cur); }
+      lastSig = i;
+    }
+    return out;
+  };
+  const H = spec.horizons;
+  const block = idx => Object.fromEntries(H.map(h => [h, qlStats(idx.map(i => fwd(i, h)))]));
+  const range = (lo, hi) => { const a = []; for(let i = lo; i <= hi; i++) a.push(i); return a; };
+  const win = range(i0, i1);
+  const epW = episodes(i0, i1), epF = episodes(first, N - 1);
+  const sigDays = win.filter(i => sig[i]);
+  const rnd = v => v == null ? null : Math.round(v * 100) / 100;
+  let run = 0; for(let i = N - 1; i >= 0 && sig[i]; i--) run++;
+  const step = Math.max(1, Math.ceil(win.length / 1500));
+  const chart = { d: [], v: [] };
+  for(let k = 0; k < win.length; k += step){ chart.d.push(d[win[k]]); chart.v.push(rnd(st[win[k]])); }
+  if(chart.d[chart.d.length - 1] !== d[i1]){ chart.d.push(d[i1]); chart.v.push(rnd(st[i1])); }
+  return {
+    spec, source: "Yahoo Finance adjusted daily closes" + (spec.ticker.includes("/") ? " (ratio of the two legs' closes; forward returns are the ratio's, i.e. A relative to B)" : ""),
+    history: { first: d[0], last: d[N - 1], window_first: d[i0], window_last: d[i1], sessions: win.length },
+    now: { date: d[N - 1], stretch: rnd(st[N - 1]), on: !!sig[N - 1], run_days: run },
+    days_on: sigDays.length,
+    cols: {
+      episodes: block(epW.map(e => e.i)),
+      signal_days: block(sigDays),
+      baseline: block(win),
+      full_history: block(epF.map(e => e.i)),
+    },
+    n: { episodes: epW.length, episodes_full: epF.length, signal_days: sigDays.length, sessions: win.length },
+    thin: epW.length < QL.THIN,
+    episodes: epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, entry: rnd(st[e.i]), extreme: rnd(e.extreme),
+                              fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
+    chart,
+  };
+}
+
 // ---- routing ----------------------------------------------------------------
 function isGated(pathname){
   const base = pathname.replace(/^\/+/, "").toLowerCase().split("/").pop();
   const name = base.replace(/\.html?$/, "");
-  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass";
+  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab";
 }
 function safeNext(next){
   return (typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && isGated(next)) ? next : HOME;
@@ -688,6 +827,29 @@ export default {
       const who = s.u === "_master" ? null : await getClient(env, s.u);
       return new HTMLRewriter().on("head", new HeadInject(brandSnippet(who)))
         .transform(new Response(row.brief_html, { headers:{ "content-type":"text/html;charset=utf-8", "cache-control":"no-store" } }));
+    }
+
+    // ---- QUERY LAB API (2026-10-09): plain-English MA-stretch questions, answered instantly --------------
+    // POST {q} parses the question; POST {spec} re-runs edited fields. Master session only: internal research.
+    if(url.pathname === "/api/query"){
+      const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      if(request.method !== "POST") return J({ error:"POST a question." }, 405);
+      const s = await readSession(env, getCookie(request, COOKIE));
+      if(!s) return J({ error:"Please sign in." }, 401);
+      if(s.u !== "_master") return J({ error:"The Query Lab is internal research." }, 403);
+      let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
+      let spec, parsed = null;
+      try {
+        if(b.spec) spec = qlClean(b.spec);
+        else {
+          parsed = qlParse(b.q);
+          if(!parsed.ticker) return J({ error:"I couldn't find a ticker. Write it in capitals (KBWB) or as a ratio (KBWB/SPY).", parsed }, 400);
+          if(parsed.thr == null) return J({ error:"I couldn't find a threshold. Add a % distance from the MA, e.g. -5%.", parsed }, 400);
+          spec = qlClean(parsed); spec.notes = parsed.notes; spec.q = parsed.q;
+        }
+      } catch(e){ return J({ error:String(e.message || e), parsed }, 400); }
+      try { return J(await qlRun(spec)); }
+      catch(e){ return J({ error:String(e.message || e), spec }, 502); }
     }
 
     // ---- whoami (debug/health; any authenticated session) -----------------

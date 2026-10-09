@@ -469,6 +469,7 @@ _RESEARCH_NAV = [
         ("blotter.html",       "📒 Blotter")]),
     ("TESTING", None, [
         ("testing.html",       "🧪 Testing Hub"),
+        ("query_lab.html",     "🔎 Query Lab"),
         ("regime_protocol.html","🧭 Regime Protocol"),
         ("daily_testing.html", "🧪 Daily Testing"),
         ("daily_testing_commodities.html","🛢 Daily Testing · Commodities"),

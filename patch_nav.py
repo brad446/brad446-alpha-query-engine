@@ -25,6 +25,7 @@ research_nav = {
     "the_board.html":     ("PORTFOLIO", "◎ The Board"),
     "storm50.html":       ("PORTFOLIO", "🎯 STORM 50"),
     "testing.html":       ("TESTING", "🧪 Testing Hub"),
+    "query_lab.html":     ("TESTING", "🔎 Query Lab"),
     "regime_protocol.html": ("TESTING", "🧭 Regime Protocol"),
     "semi_top5.html":     ("TESTING", "🚀 Top-5 Days · Semis & Memory"),
     "best_trades.html":   ("TESTING", "🎛 Best Trades"),
