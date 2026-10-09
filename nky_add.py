@@ -91,7 +91,9 @@ def main():
                                                                     "px": q["px"], "fx": q["fx"], "qty": 1, "px_entry_fx": pe})
     POS.write_text(json.dumps(P, ensure_ascii=False, indent=1), encoding="utf-8")
     M = json.loads(MK.read_text(encoding="utf-8"))
-    if PID in M: M[PID].update({"entry": new_entry, "contracts": n + 1})
+    if PID in M: M[PID].update({"entry": new_entry, "contracts": n + 1,            # RESET the water marks at every add (2026-10-09): ladder_exec's profit-lock
+                                "run_hi": pe, "run_lo": pe, "sess_hi": pe, "sess_lo": pe, "sess_open": pe})   # re-prices the stored run_hi at the NEW avg x NEW qty -
+                                                                                   # a pre-add high read as a phantom +$2,584 peak and stopped all 3 ct out
     MK.write_text(json.dumps(M, indent=1), encoding="utf-8")
     O = json.loads(OL.read_text(encoding="utf-8"))
     O.append({"ts": now.strftime("%Y-%m-%d %H:%M"), "date": now.strftime("%Y-%m-%d"), "id": PID, "sym": p["sym"], "action": "buy", "side": "Long", "qty": 1,

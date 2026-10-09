@@ -1,0 +1,29 @@
+{
+ "reversed": "2026-10-09",
+ "order": {
+  "ts": "2026-10-09 08:00",
+  "date": "2026-10-09",
+  "id": "d06_nky01_dec10_72000_80000_cs",
+  "sym": "NKY-01 Nikkei 225 Dec10 72,000/80,000 call spread (OSE)",
+  "action": "cut",
+  "side": "Long",
+  "qty": 3,
+  "unit": "ct",
+  "px": 1374.1,
+  "kind": "options",
+  "detail": "AUTO profit-lock stop @ 1374.1 \u2014 peaked +$2,584, ratchet stop at $-1000 P&L (armed once >$2500)",
+  "usd": 26021,
+  "realized": -4177,
+  "status": "filled"
+ },
+ "open_pnl_at_mark": -3649,
+ "mark": 1401.95,
+ "curve": [
+  [
+   "2026-10-09 08:01",
+   277127,
+   277655
+  ]
+ ],
+ "cause": "profit_lock peak from run_hi set before the averaging-down adds"
+}
