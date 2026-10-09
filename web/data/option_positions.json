@@ -6909,14 +6909,14 @@
   "side": "Long",
   "structure": "long_equity",
   "asset_class": "future",
-  "contracts": 2,
-  "shares": 2,
+  "contracts": 0,
+  "shares": 0,
   "mult": 50.0,
   "premium_kind": "debit",
   "entry_prem": 585.9876,
   "open_dt": "2026-10-01",
   "status": "filled",
-  "realized": 0,
+  "realized": 13986,
   "orig_qty": 2,
   "tp_fired": [],
   "cl_fired": [],
@@ -6926,19 +6926,20 @@
   "feed": "Desk Call",
   "horizon_d": 21,
   "horizon_src": "manual",
-  "note": "Brad 2026-10-01 09:2x: 'Long ES/DAX ratio spread full or as close to dollar neutral as possible.' Chose 'Full only: 2 ES / 1 FDAX' (ES 7734.75 x $50 = $386.7k/ct; FDAX 25332 x EUR25 x 1.1284 = $714.7k/ct -> 2 ES $773.5k vs 1 FDAX $714.7k: ~8% net long ES, ~$59k). OVERRIDE CONFIRMED: no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Context at entry: SPX/DAX(USD) at its 1y HIGH (100th pct, +5.2% in 21 sessions); dollar-neutral spread daily sd 0.99% (1y) -> 21-session 1sd ~4.5% = ~+/-$35k (2.8% NAV, above the 0.75% risk cap). Value per unit = ES - 0.25 x 1.12865 x FDAX (fx fixed at entry), mult 50, 2 units = 2 ES / 1 FDAX. fm_margin $50,000/unit is a CALIBRATION (~ES $23k + half an FDAX ~$28k; margins aren't on the read-only API): the futures margin ladder's -20% step = ~-$10k/unit (~2.6% adverse on the spread), -40% = ~5.2%; TP +20% = ~+2.6%. Horizon 21 sessions (manual).",
+  "note": "Brad 2026-10-01 09:2x: 'Long ES/DAX ratio spread full or as close to dollar neutral as possible.' Chose 'Full only: 2 ES / 1 FDAX' (ES 7734.75 x $50 = $386.7k/ct; FDAX 25332 x EUR25 x 1.1284 = $714.7k/ct -> 2 ES $773.5k vs 1 FDAX $714.7k: ~8% net long ES, ~$59k). OVERRIDE CONFIRMED: no study behind it, so Kelly / Brier / Blend cannot be measured (= Blend 0); Brad knowingly placed it. Context at entry: SPX/DAX(USD) at its 1y HIGH (100th pct, +5.2% in 21 sessions); dollar-neutral spread daily sd 0.99% (1y) -> 21-session 1sd ~4.5% = ~+/-$35k (2.8% NAV, above the 0.75% risk cap). Value per unit = ES - 0.25 x 1.12865 x FDAX (fx fixed at entry), mult 50, 2 units = 2 ES / 1 FDAX. fm_margin $50,000/unit is a CALIBRATION (~ES $23k + half an FDAX ~$28k; margins aren't on the read-only API): the futures margin ladder's -20% step = ~-$10k/unit (~2.6% adverse on the spread), -40% = ~5.2%; TP +20% = ~+2.6%. Horizon 21 sessions (manual). | EXIT 2026-10-09 11:14: sold 2 @ 725.8472 (IBKR ESZ26-FDAXZ26 11:14 ET 1-min close) -> +13,986; 0 left. Brad 2026-10-09: exit the ES/DAX spread trade at 11:14 ET",
   "fm_ladder": {
    "base_qty": 2,
    "armed": "2026-10-01 09:30",
    "tp": [],
    "sl": [],
    "peak": 18.0,
-   "last": 13.5,
+   "last": 13.6,
    "margin": 50000,
    "stop_R": null,
-   "last_ts": "2026-10-09 08:00"
+   "last_ts": "2026-10-09 11:00"
   },
-  "days_on": 7
+  "days_on": 7,
+  "closed": true
  },
  {
   "id": "d01_cac_short",
@@ -7454,10 +7455,10 @@
    "tp": [],
    "sl": [],
    "peak": 17.3,
-   "last": 4.3,
+   "last": 1.5,
    "margin": 3300,
    "stop_R": null,
-   "last_ts": "2026-10-09 08:00"
+   "last_ts": "2026-10-09 11:15"
   },
   "days_on": 5
  },
@@ -7551,11 +7552,11 @@
   "short_strike": 355.0,
   "long_strike": 325.0,
   "expiry": "2026-12-18",
-  "contracts": 20,
+  "contracts": 0,
   "orig_qty": 25,
   "entry_prem": 5.89,
   "open_dt": "2026-10-06",
-  "realized": 735,
+  "realized": 3675,
   "tp_fired": [
    0
   ],
@@ -7563,13 +7564,14 @@
   "ladder_exempt": false,
   "feed": "Desk Call",
   "pm_margin": 60925,
-  "note": "Visa 65d-MA breakout (Brad's Visa Quantitative Analysis Report, trigger 2026-10-05 close 369.71 vs MA 365.44; desk rebuild reproduces the report exactly). Dec 18 = 53 sessions, where the edge lives: 2008+ n77 win 80.5% vs base 71.1%, median excess +3.8% (Nov 20 / 32 sessions had NO edge - Blend 0). Desk sizing Blend 5.8-7.5% (60d). Best structure by empirical Kelly on the live chain: 355/325 bull put spread, POP 90.5%, EV/risk +15.7%, g 9.70. SIZED by Brad 2026-10-06 to 5% NAV of PORTFOLIO MARGIN: TIMS $2,437/spread x 25 = $60,925 (4.9% NAV). Max loss $61,525 / max gain $13,475. OVERRIDE CONFIRMED (Brad 2026-10-06): above the 0.75% option risk cap - 'we cut losses as well, so we cant lose the full amount': house credit ladder L1 11.54 (20%) / L2 17.70 (stop the balance) -> no-gap stop-out ~-$27.7k (2.2% NAV). EARNINGS Oct 27 after the close: -8% gap fires L1 (~-$4.7k), -12% fires L1+L2 at the open print (~-$35k). Fill 5.39 = live chain mid 5.89 less 25% of the spread (355P 7.70/8.95, 325P 2.04/2.82), spot 369.79. | FILL CORRECTED 2026-10-06 (Brad): entry 5.39 -> 5.89 = the 09:53 MID of the live quotes (355P 7.70/8.95, 325P 2.04/2.82); 5.39 was the trade-type engine's scoring slippage (mid less 25% of the spread), not a desk fill. Credit $14,725, max loss $60,275; ladder L1 11.92 / L2 17.95.",
+  "note": "Visa 65d-MA breakout (Brad's Visa Quantitative Analysis Report, trigger 2026-10-05 close 369.71 vs MA 365.44; desk rebuild reproduces the report exactly). Dec 18 = 53 sessions, where the edge lives: 2008+ n77 win 80.5% vs base 71.1%, median excess +3.8% (Nov 20 / 32 sessions had NO edge - Blend 0). Desk sizing Blend 5.8-7.5% (60d). Best structure by empirical Kelly on the live chain: 355/325 bull put spread, POP 90.5%, EV/risk +15.7%, g 9.70. SIZED by Brad 2026-10-06 to 5% NAV of PORTFOLIO MARGIN: TIMS $2,437/spread x 25 = $60,925 (4.9% NAV). Max loss $61,525 / max gain $13,475. OVERRIDE CONFIRMED (Brad 2026-10-06): above the 0.75% option risk cap - 'we cut losses as well, so we cant lose the full amount': house credit ladder L1 11.54 (20%) / L2 17.70 (stop the balance) -> no-gap stop-out ~-$27.7k (2.2% NAV). EARNINGS Oct 27 after the close: -8% gap fires L1 (~-$4.7k), -12% fires L1+L2 at the open print (~-$35k). Fill 5.39 = live chain mid 5.89 less 25% of the spread (355P 7.70/8.95, 325P 2.04/2.82), spot 369.79. | FILL CORRECTED 2026-10-06 (Brad): entry 5.39 -> 5.89 = the 09:53 MID of the live quotes (355P 7.70/8.95, 325P 2.04/2.82); 5.39 was the trade-type engine's scoring slippage (mid less 25% of the spread), not a desk fill. Credit $14,725, max loss $60,275; ladder L1 11.92 / L2 17.95. | d06_v_dec18_355_325_bps EXHAUSTION-OUT: peaked +33% past P1 (25%) then failed back to +23% - flatten balance @ P1 4.42 2026-10-09 10:00.",
   "horizon_d": 54,
   "horizon_src": "expiry",
   "horizon_ext": 0,
   "days_on": 4,
   "peak_pnl": 3840,
-  "l1_price": 4.42
+  "l1_price": 4.42,
+  "closed": true
  },
  {
   "status": "filled",

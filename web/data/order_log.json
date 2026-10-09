@@ -22606,5 +22606,37 @@
   "usd": 7800,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-09 10:00",
+  "date": "2026-10-09",
+  "id": "d06_v_dec18_355_325_bps",
+  "sym": "V Dec18 355/325 bull put spread (65d-MA breakout, 5% NAV PM) - Desk Call",
+  "action": "cut",
+  "side": "Short",
+  "qty": 20,
+  "unit": "ct",
+  "px": 4.42,
+  "kind": "spread",
+  "detail": "d06_v_dec18_355_325_bps EXHAUSTION-OUT: peaked +33% past P1 (25%) then failed back to +23% - flatten balance @ P1 4.42",
+  "usd": 8840,
+  "realized": 2940,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-09 11:14",
+  "date": "2026-10-09",
+  "id": "d01_es_dax_long",
+  "sym": "ES/DAX LONG: long 2 ES Dec26 / short 1 FDAX Dec26 (~$-neutral, 8% ES-heavy) - 2 units (OVERRIDE)",
+  "action": "sell",
+  "side": "Long",
+  "qty": 2,
+  "unit": "ct",
+  "px": 725.8472,
+  "kind": "future",
+  "detail": "DESK close 100% @ 11:14 ET - sold 2 ESZ26-FDAXZ26 @ 725.8472 (IBKR 1-min close); 0 left; Brad 2026-10-09: exit the ES/DAX spread trade at 11:14 ET",
+  "usd": 72585,
+  "realized": 13986,
+  "status": "filled"
  }
 ]
