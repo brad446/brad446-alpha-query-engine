@@ -19,7 +19,8 @@ cd /d "C:\Users\bsul\Documents\weighted_ad"
 set CI=true
 set WRANGLER_SEND_METRICS=false
 set NO_UPDATE_NOTIFIER=1
-set PY=C:\Python314\python.exe
+:: STEP WATCHDOG (2026-10-09): every %PY% step runs through run_step.py - killed after 60 min, logged to logs\watchdog.log
+set PY=C:\Python314\python.exe run_step.py 60
 set LOG=logs\daily_run.log
 set WRANGLER=C:\Users\bsul\AppData\Roaming\npm\wrangler.cmd
 set CF_PROJECT=alphaquery-research

@@ -4,6 +4,8 @@
 # breakeven stop, brief exits, option ratchet), rebuilds the book and the terminal. Stocks are NOT re-marked (after-hours prints are
 # stale) so nothing equity can fire. Stands aside while hourly_update / pnl15 / the nightly build (run_daily) is running - they
 # write the same ledgers. ASCII-only.
+# STEP WATCHDOG (2026-10-09): every step runs through run_step.py with a hard time limit (minutes) - a hung step is killed
+# (whole process tree), logged to logs\watchdog.log, and the pass carries on. A hung IBKR call froze the 10:30 pass until 18:14 on 2026-10-08.
 $ErrorActionPreference = "Continue"
 $repo = "C:\Users\bsul\Documents\weighted_ad"
 $log  = Join-Path $repo "logs\night_fut.log"
@@ -23,14 +25,14 @@ $tws = Test-NetConnection -ComputerName 127.0.0.1 -Port 7496 -WarningAction Sile
 if (-not $tws) { Note "skipped - TWS API port 7496 closed (TWS not running / logged off)"; exit 0 }
 Note "start"
 foreach ($s in @("mark_futures_ibkr.py", "mark_fop_ibkr.py", "mark_ose_ibkr.py", "ladder_exec.py", "exit_guard.py", "live_protocol.py", "pnl_history.py", "aqi_trading.py")) {
-  & C:\Python314\python.exe $s *>> $log
+  & C:\Python314\python.exe run_step.py 8 $s *>> $log
   ("-- " + $s + " exit " + $LASTEXITCODE) | Out-File -Append -Encoding utf8 $log
 }
 if (Test-Path (Join-Path $repo "wrangler.toml")) { Note "deploy SKIPPED - wrangler.toml present" }
 else {
   if (Test-Path (Join-Path $repo "web_trading\.netlify")) { Remove-Item -Recurse -Force (Join-Path $repo "web_trading\.netlify") }
   $env:CI = "true"; $env:WRANGLER_SEND_METRICS = "false"; $env:NO_UPDATE_NOTIFIER = "1"
-  & "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
+  & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
   ("-- deploy (trading) exit " + $LASTEXITCODE) | Out-File -Append -Encoding utf8 $log
 }
 Note "done"

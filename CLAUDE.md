@@ -37,6 +37,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   mark_futures_ibkr → sa_mark → ladder_exec → exit_guard → time_rung → tripwires → cl_watch → live_protocol → risk_model → **margin_whatif** →
   pnl_history → stretch_book → gap_regime --live → testing15 → testing_hub → **zone_engine** → build_radar_slate →
   **integrity_check** → aqi_trading → deploy terminal → deploy research.
+- **STEP WATCHDOG** (`run_step.py`, Brad 2026-10-09): every step of hourly_update / pnl15 / night_fut (8 min; deploys 10), run_daily (60 min via
+  `set PY=... run_step.py 60`) and nky_add (50) runs under a hard time limit - a hung step's process tree is killed, logged to logs/watchdog.log,
+  and the pass carries on (integrity 'Step watchdog' shows today's kills). Why: 2026-10-08 an untimed IBKR call froze the 10:30 pass until 18:14.
 - `AQI_PnL15` — `pnl15.ps1` at :15/:45 09:45–15:45 (Brad 2026-09-29): marks → exits → book → P&L → terminal only; skips while
   hourly_update.ps1 runs. (AQI_SI01_Close moved to 13:52 to stay off the 13:45 pass.)
 - `AQI_NightFutures` — `night_fut.ps1` every 30 min 18:30–07:30 (Brad 2026-10-04): Globex hours only (Sun 18:00 → Fri 17:00, skips the
@@ -159,6 +162,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   showed ~5 days of flat-to-lower returns). Fill 1 = 1,962 at 10:00 JST Oct 7 (restated from a 5 @ 2,230 US-hours booking - desk error).
   `nky_add.py` via one-shot tasks AQI_NKY01_Add_20261007/08/12/13 at 21:10 ET (Oct 12 = Japan Sports Day): idempotent per JST session, add-guard,
   10:00-15:00 JST window guard, live two-sided mids only; FX-exact average entry (entry-FX points). Marked by `mark_ose_ibkr.py` (all passes).
+  Fill 2 = 1,580 (Oct 8 JST). Fill 3 REVERSED 2026-10-09 (Brad): a ~10h TWS hang booked it at 20:23 JST (evening session) stamped 10:10 JST;
+  Oct 9 session missed -> build ends 4 of 5. Since then: IBKR RequestTimeout 30s + the window is re-checked at booking.
 
 ## Gated event-study entries
 - **SI-01 CANCELLED 2026-10-07 (Brad): both tasks disabled, state 'cancelled' (the script refuses to act); no reclaim had happened (SIZ26 61.61 vs MA 63.47).**

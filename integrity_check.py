@@ -147,6 +147,13 @@ _old = sum(1 for a_ in _ages if a_ > 8)
 add("Price history (rc_hist)", "FAIL" if len(rc) < 300 else ("WARN" if (rc_new < cut or _old) else "OK"),
     f"{len(rc)} files, newest {rc_new}, oldest {max(_ages):.1f}d (weekly rebuild by design){'; ' + str(_old) + ' older than 8d' if _old else ''}")
 
+# 7b) STEP WATCHDOG (run_step.py, 2026-10-09): steps killed for hanging today - the pass carried on, but that step's output is stale
+try:
+    _wd = [l.strip() for l in (D / "logs" / "watchdog.log").read_text(encoding="utf-8").splitlines() if l.startswith(NOW.strftime("%Y-%m-%d"))]
+except Exception:
+    _wd = []
+add("Step watchdog", "WARN" if _wd else "OK", (f"{len(_wd)} hung step(s) killed today - last: {_wd[-1][:150]}" if _wd else "no hung steps today"))
+
 # 8) IBKR reachable with fresh prints (market hours only)
 if RTH:
     try:
