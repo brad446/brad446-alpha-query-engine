@@ -191,6 +191,7 @@ def chrome(active, title, body, sub=""):
                                   ("pairs", "Spread Lab", "advisor_pairs.html"),
                                   ("studies", "Research Library", "advisor_studies.html"),
                                   ("intake", "Test an Idea", "advisor_intake.html"),
+                                  ("query", "Ask the Data", "advisor_query.html"),
                                   ("method", "The Method", "advisor_method.html")])
     html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style></head><body>
@@ -2483,6 +2484,19 @@ window.addEventListener('load',()=>rgAnalogInline('advAnChart','path'));
 from advisor_intake_page import INTAKE_BODY
 (WEB / "advisor_intake.html").write_text(chrome("intake", "Test an Idea — AlphaQuery for Advisors", INTAKE_BODY), encoding="utf-8")
 print("Saved: advisor_intake.html")
+
+# ── ASK THE DATA (2026-10-09): the research Query Lab, for advisors (worker /api/query; computed live, nothing stored) ──
+#    Same engine and component as the internal TESTING > Query Lab (query_lab.py), with client wording. Research only.
+import query_lab as _QL
+_aq_text = {"sigLabel": "Condition met today", "on": "Yes", "off": "No", "sigDays": "qualifying days", "sigCol": "Every qualifying day",
+            "sigDaysCap": "Qualifying days", "key": "aqa_query_recent",
+            "foot": "Educational research, not investment advice or a recommendation to buy or sell any security. Past results do not guarantee future results."}
+_aq_body = ('<div class="hero"><div class="kick">Ask the data</div><h1>Ask a question. Get the history.</h1>'
+            '<p>Write a question about how far a stock, ETF or ratio has moved from its moving average, in plain English. '
+            'We pull the full price history and show what happened next, counted in <b>episodes</b> (not days), next to the '
+            'normal baseline. Thin samples are flagged, not hidden.</p></div>' + _QL.component(_aq_text))
+(WEB / "advisor_query.html").write_text(chrome("query", "Ask the Data — AlphaQuery for Advisors", _aq_body), encoding="utf-8")
+print("Saved: advisor_query.html")
 
 (WEB / "advisor.html").write_text(chrome("home", "AlphaQuery for Advisors", home_body), encoding="utf-8")
 (WEB / "advisor_pulse.html").write_text(chrome("pulse", "Market Pulse — AlphaQuery for Advisors", pulse_body), encoding="utf-8")

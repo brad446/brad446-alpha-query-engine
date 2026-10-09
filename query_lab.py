@@ -8,55 +8,62 @@ editable fields, and answers from Yahoo adjusted daily history - the same source
 warms up on the full history, so a window that starts in 2023 has a 200-day MA on day one. Events are counted as
 EPISODES (runs of signal days merged within `gap` sessions), with every-signal-day, baseline and full-history columns
 beside them so a thin sample is visible, not hidden. Engine: qlParse / qlClean / qlRun in web/_worker.js.
+component() is also used by advisor.py for the Advisor "Ask the Data" tab (advisor_query.html), with client wording.
 """
+import json
 from pathlib import Path
 import pandas as pd
 from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer
 
 WEB = Path(__file__).parent / "web"
 
-CSS = """:root{--acc:#1B7A6E;--line:#E2E8EC;--mut:#5F6E78;--ink:#14212B;--up:#0F6B5F;--dn:#9C2F23;--warn:#B4442F}
-body{margin:0;background:#F6F8F9;color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 30px}h1{font-size:22px;margin:6px 0}h2{font-size:16px;margin:24px 0 8px}
+PAGE_CSS = """body{margin:0;background:#F6F8F9;color:#14212B;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 30px}h1{font-size:22px;margin:6px 0}
 .intro{color:#2B3A44;max-width:900px;margin:4px 0 14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
-textarea{width:100%;box-sizing:border-box;min-height:64px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical}
-textarea:focus,input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
-button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 16px;background:var(--acc);color:#fff;cursor:pointer}
-button.ghost{background:#EEF3F5;color:var(--ink)}button:disabled{opacity:.55;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.ex{font-size:12px;background:#EEF3F5;border-radius:999px;padding:3px 10px;cursor:pointer;color:#2B3A44;border:0;font-weight:400}
-.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 12px}
-.spec label{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;display:flex;flex-direction:column;gap:3px}
-.spec input,.spec select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;text-transform:none;letter-spacing:0;color:var(--ink);background:#fff}
-.notes{font-size:12px;color:var(--warn);margin-top:6px}
-.err{background:#F8E4E1;color:var(--dn);border-radius:10px;padding:10px 14px;margin:12px 0}
-.lead{font-size:15.5px;max-width:980px}
-.kpis{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
-.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kpi span{font-size:11.5px;color:var(--mut)}
-.thin{background:#FFF4E0;border:1px solid #F0D9A8;border-radius:10px;padding:9px 13px;font-size:13px;margin:10px 0}
-.tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
-th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-thead th{background:#EEF3F5;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
-thead th span{display:block;text-transform:none;letter-spacing:0;font-weight:400}
-td small{color:var(--mut);margin-left:4px}.p{color:var(--up);font-weight:700}.n{color:var(--dn);font-weight:700}.na{color:#B9C3C9}
-tr.feat td{background:#F2F8F7}
-.note{font-size:11.5px;color:var(--mut);margin-top:10px;line-height:1.6;max-width:1000px}
-.chart{position:relative}.chart svg{width:100%;height:auto;display:block}
-.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 9px;font-size:12px;white-space:nowrap}
-.hist{font-size:12px;color:var(--mut)}.hist a{color:var(--acc);cursor:pointer;margin-right:10px}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid #cfe3df;border-top-color:var(--acc);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
+"""
+
+CSS = """.qlab{--acc:var(--accent,#1B7A6E);--line:#E2E8EC;--mut:#5F6E78;--ink:#14212B;--up:#0F6B5F;--dn:#9C2F23;--warn:#B4442F;color:var(--ink)}
+.qlab h2{font-size:16px;margin:24px 0 8px}
+.qlab .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.qlab textarea{width:100%;box-sizing:border-box;min-height:64px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical}
+.qlab textarea:focus,.qlab input:focus,.qlab select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.qlab button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 16px;background:var(--acc);color:#fff;cursor:pointer}
+.qlab button.ghost{background:#EEF3F5;color:var(--ink)}.qlab button:disabled{opacity:.55;cursor:default}
+.qlab .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.qlab .ex{font-size:12px;background:#EEF3F5;border-radius:999px;padding:3px 10px;cursor:pointer;color:#2B3A44;border:0;font-weight:400}
+.qlab .spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 12px}
+.qlab .spec label{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;display:flex;flex-direction:column;gap:3px}
+.qlab .spec input,.qlab .spec select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;text-transform:none;letter-spacing:0;color:var(--ink);background:#fff}
+.qlab .notes{font-size:12px;color:var(--warn);margin-top:6px}
+.qlab .err{background:#F8E4E1;color:var(--dn);border-radius:10px;padding:10px 14px;margin:12px 0}
+.qlab .lead{font-size:15.5px;max-width:980px}
+.qlab .kpis{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.qlab .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.qlab .kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.qlab .kpi span{font-size:11.5px;color:var(--mut)}
+.qlab .thin{background:#FFF4E0;border:1px solid #F0D9A8;border-radius:10px;padding:9px 13px;font-size:13px;margin:10px 0}
+.qlab .tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+.qlab table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.qlab th,.qlab td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.qlab th:first-child,.qlab td:first-child{text-align:left}
+.qlab thead th{background:#EEF3F5;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+.qlab thead th span{display:block;text-transform:none;letter-spacing:0;font-weight:400}
+.qlab td small{color:var(--mut);margin-left:4px}.qlab .p{color:var(--up);font-weight:700}.qlab .n{color:var(--dn);font-weight:700}.qlab .na{color:#B9C3C9}
+.qlab tr.feat td{background:#F2F8F7}
+.qlab .note{font-size:11.5px;color:var(--mut);margin-top:10px;line-height:1.6;max-width:1000px}
+.qlab .chart{position:relative}.qlab .chart svg{width:100%;height:auto;display:block}
+.qlab .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 9px;font-size:12px;white-space:nowrap}
+.qlab .hist{font-size:12px;color:var(--mut)}.qlab .hist a{color:var(--acc);cursor:pointer;margin-right:10px}
+.qlab .spin{display:inline-block;width:14px;height:14px;border:2px solid #cfe3df;border-top-color:var(--acc);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 """
 
-BODY = """
-<div class="wrap">
+HEAD = """
 <h1>Query Lab</h1>
 <p class="intro">Ask what happens after a ticker or a ratio stretches away from a moving average, in plain English. The answer is computed
 on the spot from adjusted daily history, counted in <b>episodes</b> (not days), and set against the baseline and the full history.</p>
+"""
 
+COMPONENT = """
+<div class="qlab">
 <div class="card">
   <textarea id="q" aria-label="Your question" placeholder="What happens when KBWB/SPY is -5% or more below its 200-day MA? Forward returns from 2023 through today."></textarea>
   <div class="row">
@@ -108,6 +115,7 @@ on the spot from adjusted daily history, counted in <b>episodes</b> (not days), 
 
 JS = r"""
 (() => {
+const T = Object.assign({sigLabel:'Signal today', on:'ON', off:'off', sigDays:'signal days', sigCol:'Every signal day', sigDaysCap:'Signal days', foot:'Research only; not a trade signal.', key:'ql_recent'}, window.QL_TEXT || {});
 const $ = id => document.getElementById(id);
 const pct = (v, d = 1) => { if(v == null) return '—'; const r = Number(v.toFixed(d)); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d) + '%'; };
 const cls = v => v == null ? 'na' : v > 0 ? 'p' : v < 0 ? 'n' : '';
@@ -116,8 +124,8 @@ const fmtD = s => { const d = new Date(s + 'T00:00:00Z'); return d.toLocaleDateS
 let busy = false, lastR = null;
 
 function recent(add){
-  let r = []; try { r = JSON.parse(localStorage.getItem('ql_recent') || '[]'); } catch(e){}
-  if(add){ r = [add, ...r.filter(x => x !== add)].slice(0, 6); try { localStorage.setItem('ql_recent', JSON.stringify(r)); } catch(e){} }
+  let r = []; try { r = JSON.parse(localStorage.getItem(T.key) || '[]'); } catch(e){}
+  if(add){ r = [add, ...r.filter(x => x !== add)].slice(0, 6); try { localStorage.setItem(T.key, JSON.stringify(r)); } catch(e){} }
   const box = $('recent'); box.replaceChildren();
   if(r.length){ box.append('Recent: '); r.forEach(q => { const a = document.createElement('a'); a.textContent = q.length > 60 ? q.slice(0, 57) + '…' : q; a.title = q; a.onclick = () => { $('q').value = q; ask({q}); }; box.append(a); }); }
 }
@@ -160,30 +168,30 @@ function render(R){
   const cond = `${s.ticker} ${below ? 'at or below' : 'at or above'} ${pct(s.thr, Math.abs(s.thr) % 1 ? 1 : 0)} from its ${s.ma}-day MA`;
   const win = `${fmtD(R.history.window_first)} – ${fmtD(R.history.window_last)}`;
   const e = R.cols.episodes[feat], b = R.cols.baseline[feat], f = R.cols.full_history[feat];
-  let lead = `<b>${esc(cond)}</b>, ${win}: <b>${R.n.episodes}</b> episode${R.n.episodes === 1 ? '' : 's'} (${R.n.signal_days} signal days of ${R.n.sessions}). `;
+  let lead = `<b>${esc(cond)}</b>, ${win}: <b>${R.n.episodes}</b> episode${R.n.episodes === 1 ? '' : 's'} (${R.n.signal_days} ${T.sigDays} of ${R.n.sessions}). `;
   if(e && e.n) lead += `Over ${feat} sessions the median ${s.ticker.includes('/') ? 'relative ' : ''}return after an episode began was <b class="${cls(e.med)}">${pct(e.med)}</b> (${Math.round(e.up)}% up, n=${e.n}) against a baseline of ${pct(b.med)} (${Math.round(b.up)}% up).`;
   else lead += `None has a completed ${feat}-session forward window yet.`;
   $('lead').innerHTML = lead;
   const now = R.now;
   $('kpis').innerHTML = [
     [pct(now.stretch), `Distance from MA, ${fmtD(now.date)}`],
-    [now.on ? `ON · ${now.run_days} day${now.run_days === 1 ? '' : 's'}` : 'off', 'Signal today'],
+    [now.on ? `${T.on} · ${now.run_days} day${now.run_days === 1 ? '' : 's'}` : T.off, T.sigLabel],
     [String(R.n.episodes), 'Episodes in window'],
     [String(R.n.episodes_full), `Episodes, full history since ${R.history.first.slice(0, 4)}`],
   ].map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   const t = $('thin');
   t.hidden = !R.thin;
-  if(R.thin) t.innerHTML = `<b>Thin sample.</b> ${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'} in the window is too few for a base rate; read this as a description of what happened. The every-signal-day column overlaps heavily (one long episode can supply most of it), so lean on the full-history column for a broader read.`;
-  const cols = [['episodes', 'Episodes', 'from each episode’s first day'], ['signal_days', 'Every signal day', 'overlapping'],
+  if(R.thin) t.innerHTML = `<b>Thin sample.</b> ${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'} in the window is too few for a base rate; read this as a description of what happened. The ${T.sigCol.toLowerCase()} column overlaps heavily (one long episode can supply most of it), so lean on the full-history column for a broader read.`;
+  const cols = [['episodes', 'Episodes', 'from each episode’s first day'], ['signal_days', T.sigCol, 'overlapping'],
                 ['baseline', 'Baseline', 'all days in window'], ['full_history', 'Full history', 'episodes since ' + R.history.first.slice(0, 4)]];
   const cell = st => st && st.n ? `<span class="${cls(st.med)}">${pct(st.med)}</span><small>${Math.round(st.up)}% up · n=${st.n}</small>` : '<span class="na">—</span>';
   $('tbl').innerHTML = `<thead><tr><th>Horizon</th>${cols.map(([, n, sub]) => `<th>${n}<span>${sub}</span></th>`).join('')}</tr></thead><tbody>` +
     H.map(h => `<tr class="${h === feat ? 'feat' : ''}"><td>${h} sessions</td>${cols.map(([k]) => `<td>${cell(R.cols[k][h])}</td>`).join('')}</tr>`).join('') + '</tbody>';
-  $('colnote').innerHTML = `Median forward return, share of cases up, and count. ${s.ticker.includes('/') ? 'For a ratio, “up” means the first leg outperformed the second. ' : ''}Signal days within ${s.gap} sessions of each other are merged into one episode. Forward windows may run past the window’s end date; an episode too recent to have a full window is left out of that horizon.`;
-  $('eps').innerHTML = `<thead><tr><th>Start</th><th>End</th><th>Signal days</th><th>At start</th><th>${below ? 'Deepest' : 'Furthest'}</th>${H.map(h => `<th>${h}d</th>`).join('')}</tr></thead><tbody>` +
+  $('colnote').innerHTML = `Median forward return, share of cases up, and count. ${s.ticker.includes('/') ? 'For a ratio, “up” means the first leg outperformed the second. ' : ''}${T.sigDaysCap} within ${s.gap} sessions of each other are merged into one episode. Forward windows may run past the window’s end date; an episode too recent to have a full window is left out of that horizon.`;
+  $('eps').innerHTML = `<thead><tr><th>Start</th><th>End</th><th>${T.sigDaysCap}</th><th>At start</th><th>${below ? 'Deepest' : 'Furthest'}</th>${H.map(h => `<th>${h}d</th>`).join('')}</tr></thead><tbody>` +
     (R.episodes.length ? R.episodes.slice().reverse().map(x => `<tr><td>${fmtD(x.start)}</td><td>${fmtD(x.end)}</td><td>${x.days}</td><td>${pct(x.entry)}</td><td>${pct(x.extreme)}</td>${H.map(h => `<td class="${cls(x.fwd[h])}">${pct(x.fwd[h])}</td>`).join('')}</tr>`).join('')
       : `<tr><td colspan="${5 + H.length}" class="na">No episodes in this window.</td></tr>`) + '</tbody>';
-  $('srcnote').textContent = `Source: ${R.source}. History ${R.history.first} to ${R.history.last}; the MA warms up on the full history. The last bar can be today’s intraday price while the market is open. Research only; not a trade signal.`;
+  $('srcnote').textContent = `Source: ${R.source}. History ${R.history.first} to ${R.history.last}; the MA warms up on the full history. The last bar can be today’s intraday price while the market is open. ${T.foot}`;
   $('out').hidden = false;
   lastR = R; drawChart(R);
 }
@@ -229,13 +237,19 @@ recent();
 """
 
 
+def component(text=None):
+    """The query box as a drop-in block (scoped CSS + markup + script). `text` overrides wording per audience."""
+    pre = f"<script>window.QL_TEXT={json.dumps(text)};</script>" if text else ""
+    return f"<style>{CSS}</style>" + COMPONENT + pre + f"<script>{JS}</script>"
+
+
 def build():
     now = pd.Timestamp.now()
     html = ('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>Query Lab</title><style>{CSS}</style></head><body>'
+            f'<title>Query Lab</title><style>{PAGE_CSS}</style></head><body>'
             + _build_research_nav_html("TESTING", "🔎 Query Lab")
             + _aq_chrome_header("Query Lab", "Plain-English MA-stretch questions, answered from the data")
-            + BODY + f"<script>{JS}</script>"
+            + '<div class="wrap">' + HEAD + component() + '</div>'
             + _aq_chrome_footer(f"Built {now:%b %d, %Y}")
             + "</body></html>")
     out = WEB / "query_lab.html"

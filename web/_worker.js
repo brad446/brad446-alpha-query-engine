@@ -348,7 +348,7 @@ advice or a recommendation to buy or sell any security. Historical results do no
 // answers from the same Yahoo adjusted history as the idea engine. The MA always warms up on the FULL history, so a
 // window that starts in 2023 still has a 200-day MA on its first day. Events are counted as EPISODES (runs of signal
 // days, merged when they sit within `gap` sessions of each other), never as days, per "we do NOT manufacture an edge".
-// Internal research only (master session); nothing here touches the desk.
+// Research only: master (Query Lab) and advisor firms (Ask the Data); nothing is stored and nothing here touches the desk.
 const QL = { HORIZONS: [5, 10, 21, 42, 63], GAP: 10, THIN: 10 };
 const QL_STOP = new Set(["MA","SMA","DMA","EMA","DAY","DAYS","THE","AND","OR","ITS","IS","WHAT","WHEN","FROM","THRU","TO","SHOW",
   "ONLY","TODAY","ABOVE","BELOW","SPREAD","RATIO","VS","FWD","US","A","I","OF","ON","IN","AT","MOVING","AVERAGE","RETURNS",
@@ -830,13 +830,15 @@ export default {
     }
 
     // ---- QUERY LAB API (2026-10-09): plain-English MA-stretch questions, answered instantly --------------
-    // POST {q} parses the question; POST {spec} re-runs edited fields. Master session only: internal research.
+    // POST {q} parses the question; POST {spec} re-runs edited fields. Any signed-in session except the free-look demo:
+    // master (research TESTING > Query Lab) and advisor firms (advisor_query.html, "Ask the Data"). Computed live and
+    // never stored, so nothing an advisor asks reaches the desk (firewall).
     if(url.pathname === "/api/query"){
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       if(request.method !== "POST") return J({ error:"POST a question." }, 405);
       const s = await readSession(env, getCookie(request, COOKIE));
       if(!s) return J({ error:"Please sign in." }, 401);
-      if(s.u !== "_master") return J({ error:"The Query Lab is internal research." }, 403);
+      if(s.u === "_demo") return J({ error:"The free-look access is read-only. Ask us for a firm login to run your own questions." }, 403);
       let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
       let spec, parsed = null;
       try {
