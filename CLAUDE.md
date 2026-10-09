@@ -140,10 +140,12 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 
 ## Query Lab (research TESTING > Query Lab, Brad 2026-10-09)
 - Plain-English MA-stretch questions answered instantly: web/query_lab.html (built by `query_lab.py`, static shell) -> worker `/api/query`
-  (MASTER session only; page gated via isGated) -> qlParse (question -> spec, shown back as editable fields) / qlClean / qlRun in web/_worker.js.
+  (any session except _demo; page gated via isGated) -> qlParse (question -> spec, shown back as editable fields) / qlClean / qlRun in web/_worker.js.
   Data = Yahoo adjusted daily (yHist/ySeries, same as the idea engine); ratios A/B = ratio of closes. MA warms up on FULL history; events =
   EPISODES (signal runs merged within `gap`=10 sessions), with every-signal-day, baseline and full-history columns; thin flag < 10 episodes.
   No synthetic baskets (SMHEW etc.) - those still need ma_query.py. Parity checked vs Python on KBWB/SPY 200d -5% 2023+ (3 episodes, identical).
+- ADVISOR copy = "Ask the Data" tab (advisor_query.html, built in advisor.py from query_lab.component() with client wording + disclaimer; live
+  2026-10-09 at Brad's go). Firm logins run it; demo gets 403. Computed live, nothing stored -> firewall intact. No per-firm rate limit yet.
 
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
