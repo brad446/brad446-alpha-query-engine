@@ -141,7 +141,7 @@ def rg_chip(sym, bl=None, dr=""):
     rg = regime_for(sym)
     if not rg: return ""
     h = _health(rg["theme"]); tip = rg["label"]
-    if bl and bl.get("reg"):
+    if isinstance(bl, dict) and bl.get("reg"):          # the Stretch Lab bucket carries 'blend' as a NAV % number, not a regime-blend dict (2026-10-09 crash)
         g, a = bl["reg"], bl["all"]
         tip += (f' — regime {g["win"]:.0f}% / {g["med"]:+.1f}% (n{g["n"]}{", thin" if bl.get("thin") else ""}) · all-history {a["win"]:.0f}% / {a["med"]:+.1f}% (n{a["n"]}) · regime weight {bl["lam"]*100:.0f}%' if g.get("n") else " — no regime analogs of this setup yet (all-history)")
     tip += f" · regime health: {h}"
@@ -165,7 +165,7 @@ def grid_rows(items, limit=None):
     for (s, dr), d in (items[:limit] if limit else items):
         cells = "".join(f'<td class="c{" on" if k in d else ""}" title="{(d[k].get("lead") if k in d else "")}">{("●" if k in d else "")}</td>' for k, _ in BK)
         best = max(d.values(), key=lambda x: (x.get("win") or 0))
-        _bl = next((x.get("blend") for x in d.values() if x.get("blend")), None)
+        _bl = next((x.get("blend") for x in d.values() if isinstance(x.get("blend"), dict)), None)
         out += (f'<tr class="{"multi" if len(d)>=2 else ""}" data-theme="{theme_of(s)}"><td class="sym">{s} <span class="{dr}">{dr}</span>{rg_chip(s, _bl, dr)}{held_tag(s)}'
                 f'{(" <span class=cf>⚠ both ways</span>" if s in conflicts else "")}</td><td class="num">{"×"+str(len(d)) if len(d)>=2 else ""}</td>{cells}'
                 f'<td class="num">{fmtw(best)}</td><td class="ld">{best.get("lead","")}</td></tr>')
