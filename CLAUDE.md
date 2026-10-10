@@ -176,6 +176,20 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - KNOWN BUG (flagged, not fixed): testing_hub.py's Reversal Band bucket reads `win_abs`/`med_abs`, but reversal_band.json has win_up/cont_dn/med
   -> all Reversal Band names are dropped from the hub and from this dashboard.
 
+## Idea ledger + feed checks (Brad 2026-10-10)
+- `idea_feeds.py` = THE registry of idea feeds (19: Daily/commodity/Weekly/Weekly Spreads/Top-5, Stretch Lab, Gap-Open, Reversal Band, Testing 15,
+  Best Trades, Fade vs Momentum, STORM Book, 7 cand_* scanners) -> one standard idea {protocol, feed, sym, dir, horizon, win, base, n, med, px,
+  signal}; win/med FAVOURABLE to direction (cand_* / storm_book store price-direction stats: shorts mirrored; reversal band win = cont_dn).
+  price_sym() maps display names to Yahoo symbols (pairs.csv labels, 'A vs B', 'ZS (Soybeans)'). A new feed = one FEEDS entry.
+- `idea_ledger.py` (run_daily, after confluence_export) -> ledger/ideas.db (SQLite, git-tracked with -f, NOT in web/): every idea every night
+  (idempotent id) + outcomes at 5/10/21 and the idea's own horizon (entry = close of the asof session; ret in the idea's favour). Started with
+  the Oct 9 feeds (413 ideas); no backfill exists (web/data feeds are git-ignored). `--summary` = claimed win vs realized hit per protocol.
+  IRREPLACEABLE history - needs an offsite copy.
+- integrity_check 6b "Feed contracts" (FAIL when a feed's rows lose a required field, WARN on stale / empty-but-usually-full) and 6c "Testing
+  Hub consistency" (hub vs feed: dropped ideas, wrong direction, wrong win). Day one 6c WARN: Reversal Band 0 of 26 kept; Gap-Open short
+  standouts labelled long. Also latent: the hub's Range-Close bucket does not mirror shorts' w21.
+- Writing files from Python on this repo: keep each file's existing line endings (open(...,'rb') / 'wb'); default 'w' on Windows writes CRLF.
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
