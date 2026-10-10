@@ -147,6 +147,18 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - ADVISOR copy = "Ask the Data" tab (advisor_query.html, built in advisor.py from query_lab.component() with client wording + disclaimer; live
   2026-10-09 at Brad's go). Firm logins run it; demo gets 403. Computed live, nothing stored -> firewall intact. No per-firm rate limit yet.
 
+## Name Report + condition engine (research TESTING > Name Report, Brad 2026-10-10)
+- web/name_report.html?t=PLTR (built by `name_report.py`, static shell; master session only) - tabs: Overview (returns, MA distance + own-history
+  percentile, drawdown, 52w range, 21d vol percentile, 2y chart) / Studies (ATH, 52w hi/lo, gaps, seasonality + studies keyed to TODAY's state,
+  graded at 5/21/63) / Our research (client-side read of ~15 web/data feeds by ticker + ratios it is a leg of) / Ask (any condition question).
+- Engine in web/_worker.js: qcClean / qcMask / qcRun / qcReport; 12 condition kinds (ath atl new_high new_low ma_dist ma_cross move gap day_range
+  streak weekday month), AND-combined. Verdict = the Test-an-Idea TRUTH TEST per horizon (signal days spaced > h, up-rate vs window base, binomP,
+  ENG rule); the page states the multiple-horizon caveat. Routes POST /api/report, /api/ask. Parity: PLTR ATH-Friday matches Python exactly.
+- Question reader: qcParseClaude (claude-opus-5-5, effort low, structured output, fallbacks "default") when the Pages secret ANTHROPIC_API_KEY is
+  set; otherwise qcParseRules. Either way the conditions are shown back editable and validated by qcClean.
+- **The worker now imports @anthropic-ai/sdk** (package.json; wrangler bundles it from node_modules at deploy, browser build). If node_modules is
+  missing, EVERY research deploy fails to compile -> `npm install` in this folder.
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
