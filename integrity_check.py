@@ -131,7 +131,7 @@ except Exception as e:
     add("Nightly build", "WARN", f"could not read logs/daily_run.log ({e})")
 
 # 6) model idea files refreshed by the last nightly
-MODELS = ["testing15", "best_trades", "ensemble25", "storm50", "storm_book", "dt_ideas", "dt_ideas_weekly", "dt_ideas_weekly_spreads",
+MODELS = ["testing15", "best_trades", "storm_book", "dt_ideas", "dt_ideas_weekly", "dt_ideas_weekly_spreads",
           "cand_rangeclose", "cand_outrev", "cand_touch", "cand_hilo", "board_ranked", "gap_regime", "dt_ideas_top5", "reversal_band", "stretch_model"]
 cut = last_session()
 stale_m = [m for m in MODELS if not (DATA / f"{m}.json").exists() or datetime.fromtimestamp((DATA / f"{m}.json").stat().st_mtime).strftime("%Y-%m-%d") < cut]

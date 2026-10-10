@@ -144,6 +144,8 @@ def suggest(kind, desk, shadow, ov, feeds=()):
         from bt_rules import PAUSED_FEEDS
     except Exception:
         PAUSED_FEEDS = set()
+    if any(f in ("STORM 50", "Ensemble 25") for f in feeds):
+        return ("Retired", "retired everywhere 2026-10-10 (Brad): re-ranked the same scanner feeds and lost money live; open Auto Zone paper positions run off")
     if any(f in PAUSED_FEEDS for f in feeds):
         return ("Paused (desk)", "no new desk trades (bt_rules.PAUSED_FEEDS, Brad 2026-10-06); still running as an Auto Zone paper book to earn its way back")
     if kind == "lens": return ("Lens", "places no trades - keep as context")
@@ -183,7 +185,7 @@ def build():
 
 
 # ───────────────────────── terminal tab ─────────────────────────
-ST_COL = {"Paused (desk)": "#a371f7", "Desk-eligible": "#3fb950", "Earning, unproven": "#7ee787", "Move to shadow": "#f85149", "Redundant?": "#e3b341", "Too few trades": "#9aa7b8",
+ST_COL = {"Retired": "#6e7681", "Paused (desk)": "#a371f7", "Desk-eligible": "#3fb950", "Earning, unproven": "#7ee787", "Move to shadow": "#f85149", "Redundant?": "#e3b341", "Too few trades": "#9aa7b8",
           "Shadow only": "#7aa2c8", "Research only": "#6b7686", "Archive candidate": "#d29922", "Lens": "#5f6b7a"}
 KIND_LBL = {"discretionary": "Thesis / desk", "generator": "Signal study", "ranker": "Ranker", "macro": "Macro", "lens": "Lens", "event": "One-off event"}
 
@@ -199,7 +201,7 @@ def protocols_html(d=None):
 .pr-k{font-size:10px;color:#9aa7b8;text-transform:uppercase;letter-spacing:.05em}
 .pr-bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
 </style>"""
-    rows = sorted(d["rows"], key=lambda r: (["Paused (desk)", "Move to shadow", "Redundant?", "Archive candidate", "Desk-eligible", "Earning, unproven", "Too few trades", "Shadow only", "Research only", "Lens"].index(r["status"]),
+    rows = sorted(d["rows"], key=lambda r: (["Retired", "Paused (desk)", "Move to shadow", "Redundant?", "Archive candidate", "Desk-eligible", "Earning, unproven", "Too few trades", "Shadow only", "Research only", "Lens"].index(r["status"]),
                                                -((r["desk"] or {}).get("banked") or 0)))
     mx = max([abs((r["desk"] or {}).get("banked") or 0) for r in rows] + [1])
     trs = ""

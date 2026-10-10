@@ -457,8 +457,6 @@ _RESEARCH_NAV = [
         ("production.html",    "🟢 Production"),
         ("prod_pnl.html",      "💵 Production P&L"),
         ("the_board.html",     "◎ The Board"),
-        ("storm50.html",       "🎯 STORM 50"),
-        ("ensemble25.html",    "🎼 Ensemble 25"),
         ("copper_event.html",  "🟠 Copper Event"),
         ("thesis.html",        "◆ First Principles"),
         ("live_protocol.html", "📋 Model Book"),

@@ -83,9 +83,8 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% rvx_duration.py >> %LOG% 2>&1
 %PY% macro_divergence.py >> %LOG% 2>&1
 %PY% storm_book.py >> %LOG% 2>&1
-%PY% storm50.py >> %LOG% 2>&1
-:: ensemble 25 — pool every feed, rank the daily best 25 by edge-over-base x confluence
-%PY% ensemble.py >> %LOG% 2>&1
+:: storm50.py RETIRED 2026-10-10 (Brad)
+:: ensemble.py RETIRED 2026-10-10 (Brad)
 :: gap-open regime study — forward intraday paths after significant gaps, by group/regime
 %PY% gap_regime.py >> %LOG% 2>&1
 :: reversal band — bearish reversal-at-highs forward returns, regime-tested by group

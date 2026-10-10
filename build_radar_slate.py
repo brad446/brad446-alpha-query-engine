@@ -3,7 +3,7 @@
 Sources (all refreshed by run_daily.bat):
   singles      <- dt_ideas.json             (Daily Testing, equities)
   commodities  <- dt_ideas_commodities.json (Daily Testing, commodities)
-  etfs, ratios <- storm50.json              (STORM rigor board, deduped/verdicted)
+  etfs, ratios <- (retired 2026-10-10 with STORM 50: always empty)
   screener     <- spread_screen.json        (pairs_study most-stretched pairs)
 
 Radar renderer (aqi_trading.py rslate loader) expects:
@@ -76,28 +76,9 @@ for i in dtc.get("ideas", []):
     })
 commodities = by_edge(commodities)
 
-# ── etfs + ratios: STORM50 rigor board (drop CUT verdicts) ───────────────────
-storm = load("storm50.json", [])
+# ── etfs + ratios: were the STORM 50 board. RETIRED 2026-10-10 (Brad): STORM 50 + Ensemble 25 re-ranked the same cand_*.json feeds (Range-Close counted 3x) and lost money live.
+#    ETFs stay covered by Daily Testing (75 ETFs in its universe); ratios by Weekly Spreads + the Spread Lab screener.
 etfs, ratios = [], []
-for i in storm:
-    if i.get("verdict") == "CUT":
-        continue
-    cls = i.get("cls")
-    if cls == "ETF":
-        etfs.append({
-            "sym": i["inst"], "side": i["trade"].upper(),
-            "odds": i.get("fav_w"), "med": i.get("fav_m"), "base": EQ_BASE, "edge": edge_of(i.get("fav_w"), EQ_BASE),
-            "dur": dur_for(i.get("fav_w"), i.get("fav_m")),
-            "basis": f"STORM {i['verdict']} #{i['rank']} - {clean(i.get('signal'))}",
-        })
-    elif cls == "Ratio":
-        ratios.append({
-            "sym": i["inst"], "trade": i["trade"],
-            "odds": i.get("fav_w"), "med": i.get("fav_m"), "base": NEU_BASE, "edge": edge_of(i.get("fav_w"), NEU_BASE),
-            "dur": dur_for(i.get("fav_w"), i.get("fav_m")),
-            "basis": f"STORM {i['verdict']} #{i['rank']} - {clean(i.get('signal'))}",
-        })
-etfs = by_edge(etfs); ratios = by_edge(ratios)
 
 # ── weekly ideas: weekly-bar signals (weekly_testing.py) ─────────────────────
 wki = load("dt_ideas_weekly.json", {"ideas": []})
@@ -126,19 +107,7 @@ weekly_spreads = by_edge(weekly_spreads)
 SRC_LBL = {"portal": "Trigger Portal", "movers": "Large Movers", "hilo": "High/Low Breaks",
            "touch": "65d Touch", "outrev": "Outside Reversal", "rangeclose": "Range-Close",
            "outrevday": "Outside-Day", "revtrend": "Reversal+Trend", "soybean": "Soybean STORM"}
-ens = load("ensemble25.json", [])
-ensemble = []
-for i in ens:
-    ensemble.append({
-        "sym": i["inst"], "side": i["trade"].upper(), "rank": i.get("rank"),
-        "odds": i.get("fav_w"), "med": i.get("fav_m"), "base": i.get("base"),
-        "edge": i.get("edge"), "k": i.get("k", 1), "score": i.get("score"),
-        "srcs": [SRC_LBL.get(s, s) for s in (i.get("srcs") or [])],
-        "dur": "~1 month",
-        "basis": f"Ensemble #{i.get('rank')} - {clean(i.get('signal'))}",
-        "href": f"https://alphaquery-research.pages.dev/ensemble25.html#e{i.get('rank')}",
-    })
-# already ranked by score in ensemble.py; keep that order
+ensemble = []   # Ensemble 25 RETIRED 2026-10-10 (Brad) - no Radar section
 
 # ── screener: pairs_study stretched pairs — ALL of them (Brad: include all ratio spreads) ──
 scr = load("spread_screen.json", {"rows": []})

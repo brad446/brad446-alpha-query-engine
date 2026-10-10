@@ -122,7 +122,7 @@ def main():
     src_single = index("dt_ideas.json", "t", "dir")
     src_commod = index("dt_ideas_commodities.json", "t", "dir")
     src_weekly = index("dt_ideas_weekly.json", "t", "dir")
-    storm = load("storm50.json", [])
+    storm = []   # STORM 50 RETIRED 2026-10-10 (Brad): the Radar no longer has an ETF bucket from it
     src_storm = {(str(i["inst"]), str(i.get("trade", "")).lower()): i for i in storm}
 
     # flatten Radar membership into scoreable candidates (skip screener RV pairs — no win prob)

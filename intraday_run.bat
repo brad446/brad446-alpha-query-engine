@@ -46,7 +46,7 @@ echo [%date% %time%] Intraday refresh start >> %LOG%
 %PY% squeeze_shorts.py >> %LOG% 2>&1
 %PY% soybean_storm.py >> %LOG% 2>&1
 %PY% storm_book.py >> %LOG% 2>&1
-%PY% storm50.py >> %LOG% 2>&1
+:: storm50.py RETIRED 2026-10-10 (Brad)
 %PY% the_board.py >> %LOG% 2>&1
 %PY% mark_futures_ibkr.py >> %LOG% 2>&1
 %PY% live_protocol.py >> %LOG% 2>&1

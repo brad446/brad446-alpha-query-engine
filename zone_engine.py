@@ -150,9 +150,7 @@ def load_ideas():
     I = {k: [] for k, _, _ in BOOKS}
     for x in (jl("testing15", {}) or {}).get("picks", []):
         I["t15"].append(idea(x["sym"], x["dir"], x["win"], x["n"], x["med"], dur_sessions(x.get("dur")), x.get("lead", ""), {"base": x.get("base")}))
-    for key, f in (("ens", "ensemble25"), ("storm50", "storm50")):
-        for x in jl(f, []) or []:
-            I[key].append(idea(ticker_of(x), x["trade"], x.get("fav_w"), x.get("n"), x.get("fav_m"), 21, x.get("signal", "")[:90], {"base": x.get("base")}))
+    # ens + storm50 books RETIRED 2026-10-10 (Brad): no new ideas; open paper positions keep running their exits to a clean record.
     for x in (jl("storm_book", {}) or {}).get("book", []):
         w, m = raw_to_fav(x, x["trade"])
         if w is None: continue
