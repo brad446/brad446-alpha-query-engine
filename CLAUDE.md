@@ -165,6 +165,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   HISTORY, never overwritten) + confluence/latest_*.json. Kept out of web/ (held flags = desk data).
 - Independence: Range-Close, STORM 50 and Ensemble 25 = ONE pooled family (STORM + Ensemble pool every cand_*.json); Daily Testing eq+comm = one,
   Weekly ideas+spreads = one. Day one: 39 names in 2+ buckets, only 22 in 2+ independent families; PLTR the only one in 3.
+- **STORM 50 + Ensemble 25 REMOVED FROM TESTING (Brad 2026-10-10)**: no longer buckets in testing_hub.py or the Testing 15 pool; Ensemble 25 moved
+  from the TESTING nav to PORTFOLIO. Their pages, the terminal Radar sections, build_kelly_radar and the Auto Zone books still use them (Brad to decide).
 - Upload = Claude scheduled task `confluence-dashboard-refresh` (08:15 Tue-Sat; desktop app must be open): uploads latest_*, repoints the
   two datasets, deletes the old blobs; asof is stamped in each dataset's updated.by.
 - KNOWN BUG (flagged, not fixed): testing_hub.py's Reversal Band bucket reads `win_abs`/`med_abs`, but reversal_band.json has win_up/cont_dn/med
