@@ -11,7 +11,8 @@ Conventions found on 2026-10-10 (documented because two of them trip the Testing
     100 - w21 and its median is -m21 (zone_engine.raw_to_fav).  testing_hub.py's Range-Close bucket does NOT mirror shorts.
   - gap_regime.json standouts: "dir" is the GAP's direction (up/down), NOT the trade's. Every standout is a LONG idea - down-gaps test the
     bounce, up-gaps test continuation, in both lenses (gap_regime.py). (Corrected 2026-10-10: an earlier version here mapped dir to short.)
-  - reversal_band.json names are bearish reversals: win = cont_dn (chance it kept falling), median = -med.
+  - reversal_band.json: ideas = each group's `today` detections; direction = what the name's own stats favour (cont_dn >= 50 -> short,
+    win cont_dn; else long, win win_up - the bearish reversal usually failed).
 """
 import json, re
 from pathlib import Path
@@ -106,11 +107,16 @@ def a_rev(j):
         stats = {str(r.get("tk") or r.get("name")): r for r in (g.get("names") or [])}
         for t in g.get("today") or []:
             tk = str(t.get("tk") or t.get("name")); r = stats.get(tk, {})
-            med = _num(r.get("med"))
-            out.append(dict(sym=tk, dir="short", horizon=h, win=_num(r.get("cont_dn")), base=None, n=_num(r.get("n")),
-                            med=None if med is None else -med, px=None,
-                            signal=f"reversal band · {g.get('label', gk)} · {t.get('kind', '')} {t.get('dayret', '')}%",
-                            extra={"group": gk, "kind": t.get("kind"), "dayret": t.get("dayret")}))
+            med, dn, up = _num(r.get("med")), _num(r.get("cont_dn")), _num(r.get("win_up"))
+            # EVIDENCE-FAVOURED direction (Brad 2026-10-10): the pattern is bearish, but when this name's own history shows the reversal
+            # usually FAILED (cont_dn < 50) the idea is LONG with win = win_up; otherwise SHORT with win = cont_dn. Unscored -> short.
+            fade = dn is not None and dn < 50
+            d = "long" if fade else "short"
+            out.append(dict(sym=tk, dir=d, horizon=h, win=(up if fade else dn), base=None, n=_num(r.get("n")),
+                            med=None if med is None else (med if fade else -med), px=None,
+                            signal=f"reversal band · {g.get('label', gk)} · {t.get('kind', '')} {t.get('dayret', '')}% · "
+                                   + ("bearish reversal usually FAILED here -> long" if fade else "bearish reversal usually continued -> short"),
+                            extra={"group": gk, "kind": t.get("kind"), "dayret": t.get("dayret"), "cont_dn": dn, "win_up": up}))
     return out
 
 
