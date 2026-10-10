@@ -9,7 +9,7 @@ Testing Hub exactly, then writes:
   confluence/latest_ideas.json, latest_buckets.json, latest_meta.json   what the morning upload task publishes
 Each idea row adds: n_buckets, family / n_independent (Range-Close, STORM 50 and Ensemble 25 are ONE pooled family -
 STORM and the Ensemble both pool every cand_*.json feed; Daily Testing equities+commodities = one family; Weekly
-ideas+spreads = one family), regime theme, held flag (desk book) and the both-ways flag.
+ideas+spreads = one family; STORM 50 + Ensemble 25 were removed from the hub 2026-10-10), regime theme, held flag (desk book) and the both-ways flag.
 Kept OUT of web/ on purpose: the held flags are desk data and web/ is deployed.
 """
 import json, sys
@@ -19,8 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "confluence"
-FAMILY = {"rc": "Pooled scanners (Range-Close · STORM 50 · Ensemble 25)", "s50": "Pooled scanners (Range-Close · STORM 50 · Ensemble 25)",
-          "ens": "Pooled scanners (Range-Close · STORM 50 · Ensemble 25)", "dt": "Daily Testing", "dtc": "Daily Testing",
+FAMILY = {"dt": "Daily Testing", "dtc": "Daily Testing",   # STORM 50 / Ensemble 25 left the hub 2026-10-10, so no pooled family remains
           "wk": "Weekly", "wks": "Weekly"}
 
 

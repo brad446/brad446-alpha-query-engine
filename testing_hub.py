@@ -50,18 +50,8 @@ j = load("dt_ideas_weekly_spreads.json", {}); add("wks", "Weekly Spreads & Commo
     "weekly_spreads.html", "dt_ideas_weekly_spreads.json", j.get("asof"), dt_rows((j.get("commodities") or []) + (j.get("ratios") or [])))
 j = load("dt_ideas_top5.json", {}); add("t5", "Top-5 Days · Semis & Memory", "Stocks that printed one of their 5 biggest up-days of the past year on the last session, with the regime-blended 10-session odds against their own base (listed only when they beat it).",
     "semi_top5.html", "dt_ideas_top5.json", j.get("asof"), dt_rows(j.get("ideas", [])))
-j = load("ensemble25.json", []) or []; add("ens", "Ensemble 25", "Every research feed pooled and run through one model — ranked by edge over the name's own base rate × confluence × magnitude.",
-    "ensemble25.html", "ensemble25.json", None,
-    [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("fav_w"), "base": r.get("base"), "med": r.get("fav_m"), "n": r.get("n"),
-      "lead": str(r.get("signal") or "").replace("?", "").strip(), "dur": "~21d", "rank": r.get("rank"), "bench": r.get("bench"), "blend": r.get("blend")} for r in j])
-j = load("stretch_lab.json", {}) or {}; add("slab", "MA Stretch Lab", "Stocks, ETFs, commodities and ratios with a 5/21/65/200-day stretch at the 95-100th or 0-5th pct of their own history, that sit in a GROUP setup admitted after multiple-testing correction and out-of-sample confirmation. Shadow first.",
-    "stretch_lab.html", "stretch_lab.json", (j.get("asof") or "")[:16] or None,
-    [{"sym": r.get("t"), "dir": r.get("dir"), "win": r.get("win"), "base": r.get("base"), "med": r.get("med"), "n": r.get("n"),
-      "lead": f"{r.get('verdict', '').lower()} after a {r.get('leg')}d-{r.get('side')} stretch ({r.get('basis', '')}, q {r.get('q')})", "dur": f"~{r.get('h')}d", "blend": r.get("blend")} for r in (j.get("trades") or [])])
-j = load("storm50.json", []) or []; add("s50", "STORM 50", "The 50 best ideas across all feeds ranked by the five-dimension STORM rigor (Setup / Timing / Odds / Risk / Magnitude) with PASS / COND / CUT verdicts.",
-    "storm50.html", "storm50.json", None,
-    [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("fav_w"), "base": None, "med": r.get("fav_m"), "n": r.get("n"),
-      "lead": (str(r.get("verdict") or "") + " · " + str(r.get("signal") or "")).replace("?", "").strip(" ·"), "dur": "~21d", "verdict": r.get("verdict")} for r in j])
+# STORM 50 and Ensemble 25 REMOVED from testing (Brad 2026-10-10): both pool every cand_*.json feed (Range-Close included), so they
+# double-count Range-Close as 'confluence', and both lost money live (protocols scorecard). Their pages still build; they are no longer buckets.
 j = load("gap_regime.json", {}) or {}; so = j.get("standouts", []); add("gap", "Gap-Open Regime · standouts", "Single names whose own forward path after a significant gap beats their pool (tested + mirror lens); LIVE = gapping into the trigger today.",
     "gap_regime.html", "gap_regime.json", j.get("asof"),
     [{"sym": r.get("tk"), "dir": "long", "win": r.get("win"), "base": None, "med": r.get("med"), "n": r.get("n"),
@@ -258,7 +248,7 @@ body = f"""
 {CSS}
 <div class="wrap">
   <div class="intro"><h1>The testing bench — every bucket, side by side</h1>
-    <p>Each card is one forward-probability study the platform runs nightly, with its freshness, its idea count and its top three. Below them, the <b>confluence grid</b>: every name any bucket surfaced, with a dot in each bucket that agrees — names in two or more buckets float to the top, names called <b>both ways</b> are flagged, and anything already on the Desk is marked <span class="held">held</span>. This page ranks nothing; <a href="storm50.html">STORM 50</a> and the <a href="ensemble25.html">Ensemble</a> do that. It shows where the studies agree and where they don't. Names governed by a <a href="regime_protocol.html"><b>Regime Protocol</b></a> theme carry a regime chip — hover for the three reads (history · regime · blended); a dot on the chip means the regime's health monitor is flagging it.</p></div>
+    <p>Each card is one forward-probability study the platform runs nightly, with its freshness, its idea count and its top three. Below them, the <b>confluence grid</b>: every name any bucket surfaced, with a dot in each bucket that agrees — names in two or more buckets float to the top, names called <b>both ways</b> are flagged, and anything already on the Desk is marked <span class="held">held</span>. This page ranks nothing; it shows where the studies agree and where they don't. STORM 50 and the Ensemble 25 are not buckets here (removed Oct 10, 2026): they re-rank the same scanner feeds, so they would count Range-Close twice as agreement. Names governed by a <a href="regime_protocol.html"><b>Regime Protocol</b></a> theme carry a regime chip — hover for the three reads (history · regime · blended); a dot on the chip means the regime's health monitor is flagging it.</p></div>
   <div class="rstrip">{REGIME_STRIP}</div>
   <div class="stats"><div class="st"><div class="v">{len(BUCKETS)}</div><div class="k">buckets</div></div><div class="st"><div class="v">{n_ideas}</div><div class="k">ideas tonight</div></div><div class="st"><div class="v">{n_names}</div><div class="k">distinct name·direction</div></div><div class="st"><div class="v">{n_multi}</div><div class="k">in ≥2 buckets</div></div><div class="st"><div class="v">{len(conflicts)}</div><div class="k">called both ways</div></div><div class="st"><div class="v">{sum(1 for (s,_) in grid if s in held)}</div><div class="k">already held</div></div><div class="st"><div class="v">{n_themed}</div><div class="k">under a regime</div></div></div>
   {T15_HTML}

@@ -30,7 +30,7 @@ research_nav = {
     "regime_protocol.html": ("TESTING", "🧭 Regime Protocol"),
     "semi_top5.html":     ("TESTING", "🚀 Top-5 Days · Semis & Memory"),
     "best_trades.html":   ("TESTING", "🎛 Best Trades"),
-    "ensemble25.html":    ("TESTING", "🎼 Ensemble 25"),
+    "ensemble25.html":    ("PORTFOLIO", "🎼 Ensemble 25"),
     "copper_event.html":  ("PORTFOLIO", "🟠 Copper Event"),
     "thesis.html":        ("PORTFOLIO", "◆ First Principles"),
     "live_protocol.html": ("PORTFOLIO", "📋 Model Book"),

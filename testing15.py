@@ -2,8 +2,8 @@
 testing15.py - the 15 BEST IDEAS ACROSS ALL TESTING, for the terminal Radar (Brad, 2026-09-21: "move the 15 best ideas from all
 testing into radar").
 
-Pools every Testing bucket exactly as the Testing Hub does (Daily Testing equities + commodities, Weekly Ideas, Weekly Spreads, Ensemble 25,
-STORM 50, Gap-Open standouts, Reversal Band, Range-Close) into one (name, direction) grid, then ranks - "we do NOT manufacture an edge":
+Pools every Testing bucket exactly as the Testing Hub does (Daily Testing equities + commodities, Weekly Ideas, Weekly Spreads,
+Gap-Open standouts (STORM 50 and Ensemble 25 removed 2026-10-10), Reversal Band, Range-Close) into one (name, direction) grid, then ranks - "we do NOT manufacture an edge":
 
   ELIGIBLE   at least one bucket MEASURED a base rate (edge = win - base is otherwise unknowable), edge >= +5 pts, n >= 15, favourable median > 0
   EDGE       the EVIDENCE-WEIGHTED average across every bucket that measured one (sum edge_i*n_i / sum n_i) - no cherry-picking the
@@ -40,12 +40,8 @@ j = load("dt_ideas_commodities.json", {}); B["dtc"] = ("Daily Testing - commodit
 j = load("dt_ideas_weekly.json", {}); B["wk"] = ("Weekly Ideas", "weekly_testing.html", rows_dt(j.get("ideas", [])))
 j = load("dt_ideas_weekly_spreads.json", {}); B["wks"] = ("Weekly Spreads", "weekly_spreads.html", rows_dt((j.get("commodities") or []) + (j.get("ratios") or [])))
 j = load("dt_ideas_top5.json", {}); B["t5"] = ("Top-5 Days", "semi_top5.html", rows_dt(j.get("ideas", [])))
-j = load("ensemble25.json", []) or []
-B["ens"] = ("Ensemble 25", "ensemble25.html", [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("fav_w"), "base": r.get("base"), "med": r.get("fav_m"),
-            "n": r.get("n"), "lead": cl(r.get("signal")), "dur": "~21d", "blend": r.get("blend")} for r in j])
-j = load("storm50.json", []) or []
-B["s50"] = ("STORM 50", "storm50.html", [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("fav_w"), "base": None, "med": r.get("fav_m"), "n": r.get("n"),
-            "lead": cl(r.get("verdict")) + " " + cl(r.get("signal")), "dur": "~21d"} for r in j])
+# STORM 50 and Ensemble 25 REMOVED from testing (Brad 2026-10-10): both pool every cand_*.json feed (Range-Close included), so they
+# double-count Range-Close as 'confluence', and both lost money live (protocols scorecard). Their pages still build; they are no longer buckets.
 j = load("gap_regime.json", {}) or {}
 B["gap"] = ("Gap-Open standouts", "gap_regime.html", [{"sym": r.get("tk"), "dir": "long", "win": r.get("win"), "base": None, "med": r.get("med"), "n": r.get("n"),
             "lead": f"gap {r.get('glabel', '')}", "dur": "10 sessions"} for r in j.get("standouts", []) if r.get("live")])
