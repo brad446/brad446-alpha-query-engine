@@ -187,8 +187,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   IRREPLACEABLE history - needs an offsite copy.
 - integrity_check 6b "Feed contracts" (FAIL when a feed's rows lose a required field, WARN on stale / empty-but-usually-full) and 6c "Testing
   Hub consistency" (hub vs feed: dropped ideas, wrong direction, wrong win). FIXED 2026-10-10 by routing the hub's + Testing 15's gap / rev /
-  rc buckets through idea_feeds.hub_ideas(): Reversal Band ideas = each group's `today` detections scored from its `names` stats (cont_dn) -
-  was reading a missing win_abs -> 0 ideas; Range-Close shorts now mirrored. Gap-Open standouts are ALL LONG (their `dir` is the GAP's
+  rc buckets through idea_feeds.hub_ideas(): Reversal Band ideas = each group's `today` detections scored from its `names` stats, in the
+  EVIDENCE-FAVOURED direction (Brad: cont_dn >= 50 -> short; else long, win = win_up) - was reading a missing win_abs -> 0 ideas; Range-Close shorts now mirrored. Gap-Open standouts are ALL LONG (their `dir` is the GAP's
   direction: down-gaps test the bounce, up-gaps continuation) - the hub was right; my earlier 'shorts labelled long' claim was wrong.
   The ledger logs gap standouts only when LIVE (gapping that day) - the standouts list itself is a name list, not signals.
 - Writing files from Python on this repo: keep each file's existing line endings (open(...,'rb') / 'wb'); default 'w' on Windows writes CRLF.
