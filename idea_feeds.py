@@ -9,7 +9,8 @@ the ledger reads. A new feed = one FEEDS entry. A feed changing its field names 
 Conventions found on 2026-10-10 (documented because two of them trip the Testing Hub):
   - cand_*.json (scanners) and storm_book.json carry PRICE-direction stats (w21 = chance price rose): a short's favourable win is
     100 - w21 and its median is -m21 (zone_engine.raw_to_fav).  testing_hub.py's Range-Close bucket does NOT mirror shorts.
-  - gap_regime.json standouts carry dir "up"/"down" (tested and mirror lenses); testing_hub.py labels every standout long.
+  - gap_regime.json standouts: "dir" is the GAP's direction (up/down), NOT the trade's. Every standout is a LONG idea - down-gaps test the
+    bounce, up-gaps test continuation, in both lenses (gap_regime.py). (Corrected 2026-10-10: an earlier version here mapped dir to short.)
   - reversal_band.json names are bearish reversals: win = cont_dn (chance it kept falling), median = -med.
 """
 import json, re
@@ -92,19 +93,24 @@ def a_slab(j):
 
 def a_gap(j):
     h = int((j or {}).get("fwd_sessions") or 10)
-    return [dict(sym=r.get("tk"), dir=_dir(r.get("dir")), horizon=h, win=_num(r.get("win")), base=None, n=_num(r.get("n")),
+    return [dict(sym=r.get("tk"), dir="long", horizon=h, win=_num(r.get("win")), base=None, n=_num(r.get("n")),
                  med=_num(r.get("med")), px=None, signal=f"{'LIVE ' if r.get('live') else ''}gap {r.get('thr')}% · {r.get('glabel', '')}",
-                 extra={"lens": r.get("lens"), "group": r.get("group"), "live": r.get("live")}) for r in (j or {}).get("standouts", [])]
+                 extra={"lens": r.get("lens"), "group": r.get("group"), "gap_dir": r.get("dir"), "live": r.get("live")}) for r in (j or {}).get("standouts", [])]
 
 
 def a_rev(j):
+    """Reversal Band ideas = each group's detections on the latest session (group["today"]), with that name's regime stats from
+    group["names"]. The names table alone is a STATISTICS table, not signals (the hub used to treat it as ideas - and then dropped them all)."""
     h = int((j or {}).get("fwd") or 30); out = []
     for gk, g in ((j or {}).get("groups") or {}).items():
-        for r in g.get("names") or []:
-            out.append(dict(sym=r.get("tk") or r.get("name"), dir="short", horizon=h, win=_num(r.get("cont_dn")), base=None, n=_num(r.get("n")),
-                            med=(None if _num(r.get("med")) is None else -_num(r.get("med"))), px=None,
-                            signal=f"{'TODAY ' if r.get('today') or r.get('last') else ''}reversal band · {g.get('label', gk)}",
-                            extra={"group": gk, "today": bool(r.get("today") or r.get("last"))}))
+        stats = {str(r.get("tk") or r.get("name")): r for r in (g.get("names") or [])}
+        for t in g.get("today") or []:
+            tk = str(t.get("tk") or t.get("name")); r = stats.get(tk, {})
+            med = _num(r.get("med"))
+            out.append(dict(sym=tk, dir="short", horizon=h, win=_num(r.get("cont_dn")), base=None, n=_num(r.get("n")),
+                            med=None if med is None else -med, px=None,
+                            signal=f"reversal band · {g.get('label', gk)} · {t.get('kind', '')} {t.get('dayret', '')}%",
+                            extra={"group": gk, "kind": t.get("kind"), "dayret": t.get("dayret")}))
     return out
 
 
@@ -159,10 +165,13 @@ FEEDS = [
     dict(key="slab", protocol="MA Stretch Lab", file="stretch_lab.json", read=a_slab, rows=lambda j: (j or {}).get("trades", []),
          need=["t", "dir", "win", "base", "med", "n", "h"], asof=lambda j: (j or {}).get("asof"), expect=False),
     dict(key="gap", protocol="Gap-Open Regime", file="gap_regime.json", read=a_gap, rows=lambda j: (j or {}).get("standouts", []),
-         need=["tk", "dir", "win", "med", "n"], asof=lambda j: (j or {}).get("asof"), expect=True),
+         need=["tk", "dir", "win", "med", "n"], asof=lambda j: (j or {}).get("asof"), expect=True,
+         live=lambda i: bool((i.get("extra") or {}).get("live"))),          # standouts are a NAME LIST; a signal = a standout gapping today
     dict(key="rev", protocol="Reversal Band", file="reversal_band.json", read=a_rev,
-         rows=lambda j: [r for g in ((j or {}).get("groups") or {}).values() for r in (g.get("names") or [])],
-         need=["tk", "n", "cont_dn", "med"], asof=lambda j: (j or {}).get("asof"), expect=True),
+         rows=lambda j: [t for g in ((j or {}).get("groups") or {}).values() for t in (g.get("today") or [])], need=["tk", "kind"],
+         stats=lambda j: [r for g in ((j or {}).get("groups") or {}).values() for r in (g.get("names") or [])],
+         stats_need=["tk", "n", "cont_dn", "med"],                 # the per-name table the detections are scored from (the 'win_abs' bug lived here)
+         asof=lambda j: (j or {}).get("asof"), expect=False),       # detections are occasional
     dict(key="t15", protocol="Testing 15", file="testing15.json", read=a_t15, rows=lambda j: (j or {}).get("picks", []),
          need=["sym", "dir", "win", "med", "n"], asof=lambda j: (j or {}).get("asof") or (j or {}).get("generated"), expect=True),
     dict(key="bt", protocol="Best Trades (trade-type engine)", file="best_trades.json", read=a_bt, rows=lambda j: (j or {}).get("board", []),
@@ -228,13 +237,26 @@ def price_sym(sym):
     return s
 
 
-def read_all():
-    """[(feed, asof, [standard ideas])] for every registered feed; a feed that fails to read yields an empty list (the checks report it)."""
+def hub_ideas(key):
+    """a feed's ideas in the Testing Hub / Testing 15 bucket shape - so the hub, Testing 15, the ledger and the checks share ONE reader."""
+    f = next(x for x in FEEDS if x["key"] == key)
+    out = []
+    for i in f["read"](_load(f["file"])):
+        if not i.get("sym"): continue
+        out.append({"sym": i["sym"], "dir": i["dir"], "win": i.get("win"), "base": i.get("base"), "med": i.get("med"), "n": i.get("n"),
+                    "lead": i.get("signal", ""), "dur": f"{i.get('horizon')} sessions", "live": bool((i.get("extra") or {}).get("live"))})
+    return out
+
+
+def read_all(live_only=True):
+    """[(feed, asof, [standard ideas])] for every registered feed; a feed that fails to read yields an empty list (the checks report it).
+    live_only: apply a feed's `live` filter (gap standouts -> only those gapping today) - the ledger logs signals, not name lists."""
     out = []
     for f in FEEDS:
         j = _load(f["file"])
         try:
-            ideas = [dict(i, protocol=f["protocol"], feed=f["key"]) for i in f["read"](j) if i.get("sym")]
+            ideas = [dict(i, protocol=f["protocol"], feed=f["key"]) for i in f["read"](j) if i.get("sym")
+                     and (not live_only or "live" not in f or f["live"](i))]
         except Exception:
             ideas = []
         a = None

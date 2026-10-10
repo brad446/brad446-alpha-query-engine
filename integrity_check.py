@@ -160,8 +160,14 @@ try:
         for r in rows:
             for k in f["need"]:
                 if not isinstance(r, dict) or r.get(k) is None: bad[k] = bad.get(k, 0) + 1
+        if "stats" in f:                                     # a feed whose ideas are scored from a separate statistics table (Reversal Band)
+            try: srows = f["stats"](j) or []
+            except Exception: srows = []
+            for r in srows:
+                for k in f["stats_need"]:
+                    if not isinstance(r, dict) or r.get(k) is None: bad["stats." + k] = bad.get("stats." + k, 0) + 1
         if bad:
-            _fails.append(f"{f['file']}: rows missing " + ", ".join(f"'{k}' ({v} of {len(rows)})" for k, v in bad.items())); continue
+            _fails.append(f"{f['file']}: rows missing " + ", ".join(f"'{k}' ({v})" for k, v in bad.items())); continue
         try: n_read = len([i for i in f["read"](j) if i.get("sym")])
         except Exception as e: _fails.append(f"{f['file']}: reader failed ({e})"); continue
         if n_read < len(rows): _warns.append(f"{f['file']}: read {n_read} of {len(rows)} rows")

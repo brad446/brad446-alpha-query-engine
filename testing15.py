@@ -16,6 +16,7 @@ Gap-Open standouts (STORM 50 and Ensemble 25 removed 2026-10-10), Reversal Band,
 Writes web/data/testing15.json -> build_radar_slate.py -> the Radar's top section. Runs after testing_hub.py (nightly Step 6).
 """
 import json, re, sys, warnings
+import idea_feeds as IF                            # one reader per feed (shared with the hub, ledger, integrity checks)
 from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
@@ -43,18 +44,12 @@ j = load("dt_ideas_top5.json", {}); B["t5"] = ("Top-5 Days", "semi_top5.html", r
 # STORM 50 and Ensemble 25 REMOVED from testing (Brad 2026-10-10): both pool every cand_*.json feed (Range-Close included), so they
 # double-count Range-Close as 'confluence', and both lost money live (protocols scorecard). Their pages still build; they are no longer buckets.
 j = load("gap_regime.json", {}) or {}
-B["gap"] = ("Gap-Open standouts", "gap_regime.html", [{"sym": r.get("tk"), "dir": "long", "win": r.get("win"), "base": None, "med": r.get("med"), "n": r.get("n"),
-            "lead": f"gap {r.get('glabel', '')}", "dur": "10 sessions"} for r in j.get("standouts", []) if r.get("live")])
-j = load("reversal_band.json", {}) or {}; rb = []
-for gk, g in (j.get("groups") or {}).items():
-    for r in (g.get("names") or []):
-        if r.get("n") and r.get("win_abs") is not None and (r.get("last") or r.get("today")):     # only today's detections are signals
-            rb.append({"sym": r.get("tk") or r.get("name"), "dir": "short", "win": r.get("win_abs"), "base": None, "med": r.get("med_abs"), "n": r.get("n"),
-                       "lead": f"reversal band - {g.get('label', gk)}", "dur": f"{j.get('fwd', 10)} sessions"})
+B["gap"] = ("Gap-Open standouts", "gap_regime.html", [i for i in IF.hub_ideas("gap") if i["live"]])   # feed's own direction (fixed 2026-10-10)
+j = load("reversal_band.json", {}) or {}
+rb = IF.hub_ideas("rev")         # the day's detections, favourable win (fixed 2026-10-10: read a missing 'win_abs' -> always empty)
 B["rev"] = ("Reversal Band", "reversal_band.html", rb)
 j = load("cand_rangeclose.json", []) or []
-B["rc"] = ("Range-Close Reversals", "range_close.html", [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("w21"), "base": None, "med": r.get("m21"),
-            "n": r.get("n"), "lead": cl(r.get("signal")), "dur": "~21d"} for r in j])
+B["rc"] = ("Range-Close Reversals", "range_close.html", IF.hub_ideas("cand_rangeclose"))   # shorts mirrored (fixed 2026-10-10)
 
 grid = defaultdict(dict)
 for k, (_t, _h, ideas) in B.items():

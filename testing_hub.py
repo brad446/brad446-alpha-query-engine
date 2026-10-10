@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 WEB = Path(__file__).parent / "web"; D = WEB / "data"
+import idea_feeds as IF                            # one reader per feed (shared with the ledger + integrity checks)
 from regime_blend import regime_for, THEMES          # Regime Protocol: theme chips, the regime strip, the grid filter
 try:
     from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer, _fmt_stamp
@@ -54,20 +55,14 @@ j = load("dt_ideas_top5.json", {}); add("t5", "Top-5 Days · Semis & Memory", "S
 # double-count Range-Close as 'confluence', and both lost money live (protocols scorecard). Their pages still build; they are no longer buckets.
 j = load("gap_regime.json", {}) or {}; so = j.get("standouts", []); add("gap", "Gap-Open Regime · standouts", "Single names whose own forward path after a significant gap beats their pool (tested + mirror lens); LIVE = gapping into the trigger today.",
     "gap_regime.html", "gap_regime.json", j.get("asof"),
-    [{"sym": r.get("tk"), "dir": "long", "win": r.get("win"), "base": None, "med": r.get("med"), "n": r.get("n"),
-      "lead": f"{'LIVE ' if r.get('live') else ''}gap {r.get('thr'):+.2f}% · {r.get('glabel','')}", "dur": "10 sessions", "live": r.get("live")} for r in so])
-j = load("reversal_band.json", {}) or {}; rb = []
-for gk, g in (j.get("groups") or {}).items():
-    for r in (g.get("names") or []):
-        if r.get("n") and (r.get("win_abs") is not None):
-            rb.append({"sym": r.get("tk") or r.get("name"), "dir": "short", "win": r.get("win_abs"), "base": None, "med": r.get("med_abs"), "n": r.get("n"),
-                       "lead": f"{'TODAY ' if r.get('last') or r.get('today') else ''}reversal band · {g.get('label', gk)}", "dur": f"{j.get('fwd', 10)} sessions"})
+    IF.hub_ideas("gap"))          # idea_feeds reader: the feed's own up/down direction (was forced long until 2026-10-10)
+j = load("reversal_band.json", {}) or {}
+rb = IF.hub_ideas("rev")         # idea_feeds reader: the day's detections with favourable win (cont_dn); was reading a missing 'win_abs' -> 0 ideas
 add("rev", "Reversal Band", "Regime-tested forward returns after a bearish reversal at the highs (new 20-day high, open-high / close-low or outside reversal). Names with today's own detection.",
     "reversal_band.html", "reversal_band.json", j.get("asof"), rb)
 j = load("cand_rangeclose.json", []) or []; add("rc", "Range-Close Reversals", "Daily close-in-range + intraday-reversal scan; feeds STORM 50 and the Ensemble.",
     "range_close.html", "cand_rangeclose.json", None,
-    [{"sym": r.get("inst"), "dir": d_(r.get("trade")), "win": r.get("w21"), "base": None, "med": r.get("m21"), "n": r.get("n"),
-      "lead": str(r.get("signal") or "").replace("?", "").strip(), "dur": "~21d"} for r in j])
+    IF.hub_ideas("cand_rangeclose"))   # idea_feeds reader: shorts mirrored (w21 is the chance price ROSE); was showing shorts' raw w21
 
 # ── the book: what's already held (ticker → side) ───────────────────────────────────────────────────
 held = {}
