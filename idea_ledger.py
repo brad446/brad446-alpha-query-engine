@@ -44,6 +44,13 @@ def log(c):
     now = datetime.now().strftime("%Y-%m-%d %H:%M"); added = {}
     for f, asof, ideas in F.read_all():
         if not asof: continue
+        ids = {hashlib.sha1(f"{asof}|{f['key']}|{i['sym']}|{i['dir']}|{i.get('signal', '')}".encode()).hexdigest()[:16] for i in ideas}
+        # a feed rebuilt for the SAME date (intraday re-run, a manual rebuild) supersedes its earlier build: drop that date's rows the
+        # new build no longer has - only while they have no outcomes (a scored row is history and is never rewritten)
+        stale = [r[0] for r in c.execute("SELECT idea_id FROM ideas WHERE feed = ? AND asof = ? AND idea_id NOT IN (SELECT idea_id FROM outcomes)",
+                                         (f["key"], asof)) if r[0] not in ids]
+        for iid in stale: c.execute("DELETE FROM ideas WHERE idea_id = ?", (iid,))
+        if stale: added[f["key"] + " superseded"] = -len(stale)
         for i in ideas:
             iid = hashlib.sha1(f"{asof}|{f['key']}|{i['sym']}|{i['dir']}|{i.get('signal', '')}".encode()).hexdigest()[:16]
             cur = c.execute("INSERT OR IGNORE INTO ideas VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -126,7 +133,9 @@ if __name__ == "__main__":
     if "--summary" not in sys.argv:
         if "--score" not in sys.argv:
             added = log(c)
-            print(f"idea_ledger: logged {sum(added.values())} new ideas from {sum(1 for v in added.values() if v)} feeds")
+            sup = -sum(v for k, v in added.items() if k.endswith("superseded"))
+            print(f"idea_ledger: logged {sum(v for k, v in added.items() if not k.endswith('superseded'))} new ideas"
+                  + (f"; {sup} superseded by a same-date rebuild" if sup else ""))
         done, unpriced = score(c)
         print(f"idea_ledger: scored {done} outcomes; {unpriced} idea(s) could not be priced yet")
     tot = c.execute("SELECT COUNT(*), COUNT(DISTINCT asof), (SELECT COUNT(*) FROM outcomes) FROM ideas").fetchone()

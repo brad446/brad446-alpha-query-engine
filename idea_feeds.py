@@ -195,9 +195,14 @@ for _k, _p, _expect in (("portal", "Trigger Portal", True), ("movers", "Large Mo
 
 
 def mtime_date(name):
-    from datetime import datetime
+    """fallback date for a feed with no stamp of its own (cand_*): the file's save date, rolled back off a weekend to the session whose
+    close produced it (2026-10-10: a Saturday rebuild of Friday's close was being logged as a new 'Oct 10' feed date)."""
+    from datetime import datetime, timedelta
     p = DATA / name
-    return datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d") if p.exists() else None
+    if not p.exists(): return None
+    d = datetime.fromtimestamp(p.stat().st_mtime).date()
+    while d.weekday() >= 5: d -= timedelta(days=1)
+    return d.isoformat()
 
 
 def _iso(v):

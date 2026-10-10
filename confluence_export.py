@@ -63,6 +63,10 @@ def main():
         buckets.append({"bucket": b["title"], "bucket_key": b["key"], "asof": a or None, "age_days": age, "ideas": len(syms),
                         "in_confluence": sum(1 for k in syms if len(grid.get(k, {})) >= 2), "page": b["href"]})
     asof = max(asofs) if asofs else today.isoformat()
+    from datetime import timedelta                      # a weekend stamp (a feed's file time on a Saturday rebuild) -> the session it reflects
+    d_ = date.fromisoformat(asof)
+    while d_.weekday() >= 5: d_ -= timedelta(days=1)
+    asof = d_.isoformat()
     names = {(r["sym"], r["dir"]): (r["n_buckets"], r["n_independent"]) for r in ideas}
     meta = {"asof": asof, "exported": datetime.now().strftime("%Y-%m-%d %H:%M"), "buckets": len(buckets), "idea_rows": len(ideas),
             "names": len(names), "multi": sum(1 for v in names.values() if v[0] >= 2), "independent": sum(1 for v in names.values() if v[1] >= 2),

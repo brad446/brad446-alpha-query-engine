@@ -182,7 +182,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   signal}; win/med FAVOURABLE to direction (cand_* / storm_book store price-direction stats: shorts mirrored; reversal band win = cont_dn).
   price_sym() maps display names to Yahoo symbols (pairs.csv labels, 'A vs B', 'ZS (Soybeans)'). A new feed = one FEEDS entry.
 - `idea_ledger.py` (run_daily, after confluence_export) -> ledger/ideas.db (SQLite, git-tracked with -f, NOT in web/): every idea every night
-  (idempotent id) + outcomes at 5/10/21 and the idea's own horizon (entry = close of the asof session; ret in the idea's favour). Started with
+  (idempotent id) + outcomes at 5/10/21 and the idea's own horizon (entry = close of the asof session; ret in the idea's favour).
+  A same-date rebuild SUPERSEDES that feed's earlier unscored rows; feeds with no date stamp (cand_*) use the file date rolled back off
+  weekends (a Saturday rebuild of Friday's close stays Friday). Same weekend roll in confluence_export. Started with
   the Oct 9 feeds (413 ideas); no backfill exists (web/data feeds are git-ignored). `--summary` = claimed win vs realized hit per protocol.
   IRREPLACEABLE history - needs an offsite copy.
 - integrity_check 6b "Feed contracts" (FAIL when a feed's rows lose a required field, WARN on stale / empty-but-usually-full) and 6c "Testing
