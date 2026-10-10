@@ -114,6 +114,8 @@ rem macro studies (Brad 2026-09-28): global rates curve/vigilante/spread ideas +
 %PY% testing15.py >> %LOG% 2>&1
 %PY% trade_types.py >> %LOG% 2>&1
 %PY% testing_hub.py >> %LOG% 2>&1
+:: confluence snapshot for the Research Confluence dashboard + its history (confluence_export.py, 2026-10-10)
+%PY% confluence_export.py >> %LOG% 2>&1
 
 :: -- Step 4: Patch nav across every page (source of truth, runs last) ---------
 %PY% patch_nav.py >> %LOG% 2>&1

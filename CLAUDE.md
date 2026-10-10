@@ -159,6 +159,17 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **The worker now imports @anthropic-ai/sdk** (package.json; wrangler bundles it from node_modules at deploy, browser build). If node_modules is
   missing, EVERY research deploy fails to compile -> `npm install` in this folder.
 
+## Research Confluence dashboard (claude.ai artifact, Brad 2026-10-10)
+- https://claude.ai/artifact/GHmU1Vo4irYZJWF6qJytke (Dashboard type, private). Data = `confluence_export.py` (run_daily.bat, right after
+  testing_hub.py): re-runs testing_hub.py's own bucket code (everything before its page writing) -> confluence/<asof>/{ideas,buckets}.json (the
+  HISTORY, never overwritten) + confluence/latest_*.json. Kept out of web/ (held flags = desk data).
+- Independence: Range-Close, STORM 50 and Ensemble 25 = ONE pooled family (STORM + Ensemble pool every cand_*.json); Daily Testing eq+comm = one,
+  Weekly ideas+spreads = one. Day one: 39 names in 2+ buckets, only 22 in 2+ independent families; PLTR the only one in 3.
+- Upload = Claude scheduled task `confluence-dashboard-refresh` (08:15 Tue-Sat; desktop app must be open): uploads latest_*, repoints the
+  two datasets, deletes the old blobs; asof is stamped in each dataset's updated.by.
+- KNOWN BUG (flagged, not fixed): testing_hub.py's Reversal Band bucket reads `win_abs`/`med_abs`, but reversal_band.json has win_up/cont_dn/med
+  -> all Reversal Band names are dropped from the hub and from this dashboard.
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
