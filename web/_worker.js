@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";      // Name Report question reader (qcParseClaude)
 // AlphaQuery Advisor — MULTI-TENANT access gate. Cloudflare Pages advanced-mode Worker.
 // Gated: advisor.html + advisor_*.html + sector_compass.html. Everything else stays PUBLIC.
 //
@@ -104,17 +105,19 @@ async function yHist(t){
   if(!res || !res.timestamp) throw new Error("no price history for " + t);
   const q = (res.indicators.quote && res.indicators.quote[0]) || {};
   const adj = res.indicators.adjclose && res.indicators.adjclose[0] && res.indicators.adjclose[0].adjclose;
-  const d = [], c = [], o = [];
+  const d = [], c = [], o = [], h = [], l = [];
   for(let i = 0; i < res.timestamp.length; i++){
     const cl = q.close ? q.close[i] : null, ac = adj ? adj[i] : cl, op = q.open ? q.open[i] : null;
+    const hi = q.high ? q.high[i] : null, lo = q.low ? q.low[i] : null;
     if(cl == null || ac == null || op == null || !(cl > 0)) continue;           // yfinance history() drops incomplete rows too
     // round to 6 decimals (intake_run.py applies the identical floor(x*1e6+0.5)/1e6). This removes tiny float noise only: Yahoo's
     // adjusted history also changes between requests (tested 2026-09-27: one borderline episode in ~50-800 can move), so the nightly
     // parity check requires the same VERDICT and episodes within one - verdicts matched in 20 of 20 comparisons.
     d.push(new Date(res.timestamp[i] * 1000).toISOString().slice(0, 10)); c.push(Math.round(ac * 1e6) / 1e6); o.push(Math.round(op * ac / cl * 1e6) / 1e6);
+    h.push(hi == null ? NaN : Math.round(hi * ac / cl * 1e6) / 1e6); l.push(lo == null ? NaN : Math.round(lo * ac / cl * 1e6) / 1e6);   // condition engine: close-in-range
   }
   if(!c.length) throw new Error("no price history for " + t);
-  return { d, c, o };
+  return { d, c, o, h, l };
 }
 async function ySeries(tk){
   if(tk.includes("/")){
@@ -122,7 +125,7 @@ async function ySeries(tk){
     const m = new Map(); B.d.forEach((x, i) => m.set(x, B.c[i]));
     const d = [], c = [];
     A.d.forEach((x, i) => { const bv = m.get(x); if(bv) { d.push(x); c.push(A.c[i] / bv); } });
-    return { d, c, o: null };
+    return { d, c, o: null, h: null, l: null };
   }
   return yHist(tk);
 }
@@ -481,11 +484,333 @@ async function qlRun(spec){
   };
 }
 
+// ---- CONDITION ENGINE (Brad 2026-10-10): any question built from conditions, graded by the truth test -------------------
+// A spec is { ticker, conditions:[...], start, end, horizons, featured, gap }. Every condition is a daily boolean on the
+// name's adjusted history; they combine with AND. Answers come back three ways, all from the same signal days:
+//  - EPISODES: runs of signal days merged within `gap` sessions (what happened, one row per event)
+//  - the TRUTH TEST per horizon h: the Test-an-Idea rule exactly - signal days spaced more than h sessions apart, up-rate vs
+//    the base up-rate of every day in the window, exact two-sided binomial p, verdict (>= ENG.MIN_EP episodes, >= ENG.EDGE_PTS
+//    points of edge, p < ENG.P_MAX)
+//  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
+// Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month"];
+const QC_DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const QC_MON = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function qcClean(b){
+  const spec = { notes: Array.isArray(b.notes) ? b.notes.map(String).slice(0, 6) : [] };
+  spec.ticker = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
+  if(!spec.ticker || spec.ticker.split("/").length > 2 || spec.ticker.split("/").some(x => !x)) throw new Error("Name a ticker, or two as A/B for a ratio.");
+  const conds = Array.isArray(b.conditions) ? b.conditions : [];
+  if(!conds.length) throw new Error("Add at least one condition.");
+  if(conds.length > 5) throw new Error("Use at most five conditions.");
+  const int = (v, lo, hi, what) => { const x = Math.round(Number(v)); if(!(x >= lo && x <= hi)) throw new Error(`${what} must be between ${lo} and ${hi}.`); return x; };
+  const num = (v, lo, hi, what) => { const x = Number(v); if(!Number.isFinite(x) || x < lo || x > hi) throw new Error(`${what} must be between ${lo} and ${hi}.`); return x; };
+  const sideOf = (s, ok, what) => { const v = String(s || "").toLowerCase(); if(!ok.includes(v)) throw new Error(`${what}: pick ${ok.join(" or ")}.`); return v; };
+  spec.conditions = conds.map(c => {
+    const kind = String(c.kind || "");
+    if(!QC_KINDS.includes(kind)) throw new Error(`Unknown condition "${kind}".`);
+    const o = { kind };
+    if(kind === "new_high" || kind === "new_low") o.n = int(c.n, 2, 2520, "The high/low lookback");
+    if(kind === "ma_dist"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA distance"); o.pct = Math.abs(num(c.pct, 0, 300, "The MA distance")); }
+    if(kind === "ma_cross"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA cross"); }
+    if(kind === "move"){ o.n = int(c.n == null ? 1 : c.n, 1, 252, "The move window"); o.side = sideOf(c.side, ["up", "down"], "Move"); o.pct = Math.abs(num(c.pct, 0, 500, "The move size")); }
+    if(kind === "gap"){ o.side = sideOf(c.side, ["up", "down"], "Gap"); o.pct = Math.abs(num(c.pct, 0, 100, "The gap size")); }
+    if(kind === "day_range"){ o.side = sideOf(c.side, ["top", "bottom"], "Close in range"); o.pct = num(c.pct, 1, 50, "The range band"); }
+    if(kind === "streak"){ o.n = int(c.n, 2, 20, "The streak length"); o.side = sideOf(c.side, ["up", "down"], "Streak"); }
+    if(kind === "weekday"){ o.days = [...new Set((c.days || []).map(Number))].filter(d => d >= 1 && d <= 5).sort(); if(!o.days.length) throw new Error("Pick at least one weekday (1 = Monday ... 5 = Friday)."); }
+    if(kind === "month"){ o.days = [...new Set((c.days || []).map(Number))].filter(d => d >= 1 && d <= 12).sort((a, b) => a - b); if(!o.days.length) throw new Error("Pick at least one month (1-12)."); }
+    return o;
+  });
+  const okd = x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
+  if(b.start){ if(!okd(b.start)) throw new Error("The start date must look like 2023-01-01."); spec.start = b.start; }
+  if(b.end){ if(!okd(b.end)) throw new Error("The end date must look like 2025-12-31."); spec.end = b.end; }
+  if(spec.start && spec.end && spec.start > spec.end) throw new Error("The start date is after the end date.");
+  const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : QL.HORIZONS).map(Number).filter(h => Number.isInteger(h) && h >= 1 && h <= 252);
+  spec.horizons = [...new Set(hz)].sort((a, c) => a - c).slice(0, 8);
+  if(!spec.horizons.length) spec.horizons = QL.HORIZONS.slice();
+  spec.gap = int(b.gap == null ? QL.GAP : b.gap, 1, 252, "The episode gap");
+  if(b.featured && spec.horizons.includes(Number(b.featured))) spec.featured = Number(b.featured);
+  if(b.q) spec.q = String(b.q).slice(0, 400);
+  return spec;
+}
+
+function qcLabel(c){
+  const p = v => (Math.round(v * 100) / 100) + "%";
+  switch(c.kind){
+    case "ath": return "closes at a new all-time high";
+    case "atl": return "closes at a new all-time low";
+    case "new_high": return c.n === 252 ? "closes at a new 52-week high" : `closes at a new ${c.n}-day high`;
+    case "new_low": return c.n === 252 ? "closes at a new 52-week low" : `closes at a new ${c.n}-day low`;
+    case "ma_dist": return `closes ${p(c.pct)} or more ${c.side} its ${c.n}-day MA`;
+    case "ma_cross": return `crosses ${c.side} its ${c.n}-day MA`;
+    case "move": return c.n === 1 ? `${c.side === "up" ? "rises" : "falls"} ${p(c.pct)} or more in a day` : `${c.side === "up" ? "rises" : "falls"} ${p(c.pct)} or more over ${c.n} sessions`;
+    case "gap": return `gaps ${c.side} ${p(c.pct)} or more at the open`;
+    case "day_range": return `closes in the ${c.side} ${c.pct}% of the day's range`;
+    case "streak": return `${c.n}+ ${c.side} closes in a row`;
+    case "weekday": return "on a " + c.days.map(d => QC_DAY[d]).join(" or ");
+    case "month": return "in " + c.days.map(d => QC_MON[d]).join(" or ");
+  }
+  return c.kind;
+}
+
+// One boolean per session for one condition. Needs open/high/low for gap and day_range (a ratio has only closes).
+function qcMask(S, c){
+  const { c: cl, o, h, l, d } = S, N = cl.length, m = new Uint8Array(N);
+  const need = what => { throw new Error(`"${qcLabel(c)}" needs ${what}, which a ratio does not have. Use a single symbol.`); };
+  if(c.kind === "ath" || c.kind === "atl"){
+    let ext = cl[0];
+    for(let i = 1; i < N; i++){ if(c.kind === "ath" ? cl[i] > ext : cl[i] < ext){ m[i] = 1; ext = cl[i]; } }
+  } else if(c.kind === "new_high" || c.kind === "new_low"){
+    const hi = c.kind === "new_high";
+    const dq = [];                                   // monotonic deque over the previous n closes: O(N), not O(N*n)
+    for(let i = 0; i < N; i++){
+      if(i >= c.n){ while(dq.length && dq[0] < i - c.n) dq.shift(); const ext = cl[dq[0]]; m[i] = hi ? +(cl[i] > ext) : +(cl[i] < ext); }
+      while(dq.length && (hi ? cl[dq[dq.length - 1]] <= cl[i] : cl[dq[dq.length - 1]] >= cl[i])) dq.pop();
+      dq.push(i);
+    }
+  } else if(c.kind === "ma_dist" || c.kind === "ma_cross"){
+    const st = new Array(N).fill(null); let sum = 0;
+    for(let i = 0; i < N; i++){ sum += cl[i]; if(i >= c.n) sum -= cl[i - c.n]; if(i >= c.n - 1) st[i] = (cl[i] / (sum / c.n) - 1) * 100; }
+    for(let i = 0; i < N; i++){
+      if(st[i] == null) continue;
+      if(c.kind === "ma_dist") m[i] = c.side === "above" ? +(st[i] >= c.pct) : +(st[i] <= -c.pct);
+      else if(i > 0 && st[i - 1] != null) m[i] = c.side === "above" ? +(st[i] > 0 && st[i - 1] <= 0) : +(st[i] < 0 && st[i - 1] >= 0);
+    }
+  } else if(c.kind === "move"){
+    for(let i = c.n; i < N; i++){ const r = (cl[i] / cl[i - c.n] - 1) * 100; m[i] = c.side === "up" ? +(r >= c.pct) : +(r <= -c.pct); }
+  } else if(c.kind === "gap"){
+    if(!o) need("an open price");
+    for(let i = 1; i < N; i++){ const g = (o[i] / cl[i - 1] - 1) * 100; m[i] = c.side === "up" ? +(g >= c.pct) : +(g <= -c.pct); }
+  } else if(c.kind === "day_range"){
+    if(!h || !l) need("a high and low");
+    for(let i = 0; i < N; i++){ const rg = h[i] - l[i]; if(!(rg > 0)) continue; const pos = (cl[i] - l[i]) / rg * 100; m[i] = c.side === "top" ? +(pos >= 100 - c.pct) : +(pos <= c.pct); }
+  } else if(c.kind === "streak"){
+    let run = 0;
+    for(let i = 1; i < N; i++){ const up = cl[i] > cl[i - 1], dn = cl[i] < cl[i - 1]; run = (c.side === "up" ? up : dn) ? run + 1 : 0; m[i] = +(run >= c.n); }
+  } else if(c.kind === "weekday"){
+    for(let i = 0; i < N; i++) m[i] = +c.days.includes(new Date(d[i] + "T00:00:00Z").getUTCDay());
+  } else if(c.kind === "month"){
+    for(let i = 0; i < N; i++) m[i] = +c.days.includes(+d[i].slice(5, 7));
+  }
+  return m;
+}
+// First session on which a condition can be judged at all (MA / lookback warm-up), so the window starts after it.
+function qcWarm(c){ return ["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : 1; }
+
+async function qcRun(spec, S0){
+  const S = S0 || await ySeries(spec.ticker);
+  const c = S.c, d = S.d, N = c.length;
+  if(N < 60) throw new Error(`${spec.ticker}: only ${N} sessions of history.`);
+  const masks = spec.conditions.map(x => qcMask(S, x));
+  const sig = new Uint8Array(N); for(let i = 0; i < N; i++) sig[i] = masks.every(m => m[i]) ? 1 : 0;
+  const first = Math.min(N - 1, Math.max(...spec.conditions.map(qcWarm)));
+  let i0 = first; if(spec.start){ while(i0 < N && d[i0] < spec.start) i0++; }
+  let i1 = N - 1; if(spec.end){ while(i1 >= 0 && d[i1] > spec.end) i1--; }
+  if(i0 > i1) throw new Error("No sessions in that date window (after the warm-up the conditions need).");
+  const fwd = (i, h) => i + h < N ? Math.round((c[i + h] / c[i] - 1) * 1e4) / 100 : null;
+  const H = spec.horizons;
+  const episodes = (lo, hi) => {
+    const out = []; let cur = null, lastSig = -1e9;
+    for(let i = lo; i <= hi; i++){
+      if(!sig[i]) continue;
+      if(cur && i - lastSig <= spec.gap){ cur.days++; cur.endI = i; }
+      else { cur = { i, days: 1, endI: i }; out.push(cur); }
+      lastSig = i;
+    }
+    return out;
+  };
+  const range = (lo, hi) => { const a = []; for(let i = lo; i <= hi; i++) a.push(i); return a; };
+  const block = idx => Object.fromEntries(H.map(h => [h, qlStats(idx.map(i => fwd(i, h)))]));
+  const win = range(i0, i1), sigDays = win.filter(i => sig[i]);
+  const epW = episodes(i0, i1), epF = episodes(first, N - 1);
+  // truth test per horizon (the Test-an-Idea rule)
+  const truth = {};
+  for(const h of H){
+    const ev = []; let last = -1e9;
+    for(const i of sigDays) if(i - last > h){ if(i + h < N) ev.push(i); last = i; }
+    const fr = ev.map(i => fwd(i, h)), base = win.filter(i => i + h < N).map(i => fwd(i, h));
+    const n = fr.length, ups = fr.filter(v => v > 0).length, up = n ? ups / n * 100 : null;
+    const bup = base.length ? base.filter(v => v > 0).length / base.length * 100 : null;
+    const p = n && bup != null ? binomP(ups, n, bup / 100) : 1, diff = up == null ? null : up - bup;
+    const verdict = n < ENG.MIN_EP ? "Too few episodes" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge" : "Downside edge";
+    const r2 = v => v == null ? null : Math.round(v * 100) / 100;
+    truth[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null };
+  }
+  let run = 0; for(let i = N - 1; i >= 0 && sig[i]; i--) run++;
+  const step = Math.max(1, Math.ceil(win.length / 1500)), chart = { d: [], v: [], on: [] };
+  for(let k = 0; k < win.length; k += step){ chart.d.push(d[win[k]]); chart.v.push(+c[win[k]].toPrecision(6)); }
+  if(chart.d[chart.d.length - 1] !== d[i1]){ chart.d.push(d[i1]); chart.v.push(+c[i1].toPrecision(6)); }
+  const desc = `${spec.ticker} ${spec.conditions.map(qcLabel).join(", and ")}`;
+  return {
+    spec, desc, engine: "conditions",
+    source: "Yahoo Finance adjusted daily prices" + (spec.ticker.includes("/") ? " (ratio of the two legs' closes; forward returns are the ratio's, i.e. A relative to B)" : ""),
+    history: { first: d[0], last: d[N - 1], window_first: d[i0], window_last: d[i1], sessions: win.length },
+    now: { date: d[N - 1], close: +c[N - 1].toPrecision(6), on: !!sig[N - 1], run_days: run },
+    cols: { episodes: block(epW.map(e => e.i)), signal_days: block(sigDays), baseline: block(win), full_history: block(epF.map(e => e.i)) },
+    n: { episodes: epW.length, episodes_full: epF.length, signal_days: sigDays.length, sessions: win.length },
+    thin: epW.length < QL.THIN, truth,
+    episodes: epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, close: +c[e.i].toPrecision(6),
+                              fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
+    chart, marks: epW.map(e => d[e.i]),
+  };
+}
+
+// Rule-based reader: the fallback when no Claude key is set (or the API call fails). Covers the common phrasings;
+// anything it can't place is left out and said so, and the user can add it in the editable conditions.
+function qcParseRules(q){
+  const base = qlParse(q), s = base.q.replace(/[−–—]/g, "-"), lo = s.toLowerCase();
+  const out = { ticker: base.ticker, conditions: [], start: base.start || null, end: base.end || null, horizons: base.horizons,
+                featured: base.featured || null, notes: [], q: base.q };
+  const C = x => out.conditions.push(x);
+  const unit = u => /week|wk/.test(u) ? 5 : /month/.test(u) ? 21 : /year/.test(u) ? 252 : 1;
+  if(/all[- ]time high|\bath\b|record (close|high)/i.test(s)) C({ kind: "ath" });
+  if(/all[- ]time low|\batl\b|record low/i.test(s)) C({ kind: "atl" });
+  for(const m of lo.matchAll(/(\d+|fifty[- ]two)[- ]?(day|d|week|wk|month|year)s?[- ](high|low)/g)){
+    const k = /fifty/.test(m[1]) ? 52 : +m[1], n = /week|wk/.test(m[2]) && k === 52 ? 252 : k * unit(m[2]); C({ kind: m[3] === "high" ? "new_high" : "new_low", n });
+  }
+  const cross = lo.match(/cross(?:es|ed|ing)?\s+(above|below|over|under)\s+(?:its\s+|the\s+)?(\d{1,3})/);
+  if(cross) C({ kind: "ma_cross", n: +cross[2], side: /above|over/.test(cross[1]) ? "above" : "below" });
+  const gap = lo.match(/gap(?:s|ped|ping)?\s+(up|down|higher|lower)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%/);
+  if(gap) C({ kind: "gap", side: /up|higher/.test(gap[1]) ? "up" : "down", pct: +gap[2] });
+  const rng = lo.match(/clos(?:es|ed|ing)?\s+(?:in|at|near)\s+the\s+(top|bottom|upper|lower|high|low)\s+(\d{1,2})\s*%/);
+  if(rng) C({ kind: "day_range", side: /top|upper|high/.test(rng[1]) ? "top" : "bottom", pct: +rng[2] });
+  let stk = lo.match(/(\d{1,2})\s+(?:straight\s+|consecutive\s+)?(up|down|green|red|higher|lower)\s+(?:days|closes|sessions)/), sn, sw;
+  if(stk){ sn = +stk[1]; sw = stk[2]; } else { stk = lo.match(/(up|down)\s+(\d{1,2})\s+days?\s+in\s+a\s+row/); if(stk){ sn = +stk[2]; sw = stk[1]; } }
+  if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
+  const mv = lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
+  if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
+  if(!gap && !mv && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+    C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
+  const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
+  if(days.length) C({ kind: "weekday", days });
+  const mons = QC_MON.slice(1).map((m, i) => new RegExp("\\b(in|during)\\s+" + m.toLowerCase() + "\\b").test(lo) ? i + 1 : 0).filter(Boolean);
+  if(mons.length) C({ kind: "month", days: mons });
+  if(/volume|earnings|options?\b|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo))
+    out.notes.push("Only daily prices are available here, so anything about volume, earnings, options or intraday moves was left out.");
+  return out;
+}
+
+// Claude reader: one structured-output call turns the question into a spec. The spec then goes through qcClean like any
+// edited spec, so the model never decides what runs: it only proposes conditions the user sees and can change.
+const QC_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported"],
+  properties: {
+    ticker: { type: "string" },
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days"],
+      properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] },
+                    pct: { anyOf: [{ type: "number" }, { type: "null" }] },
+                    side: { type: "string", enum: ["above", "below", "up", "down", "top", "bottom", "none"] },
+                    days: { type: "array", items: { type: "integer" } } } } },
+    start: { anyOf: [{ type: "string" }, { type: "null" }] }, end: { anyOf: [{ type: "string" }, { type: "null" }] },
+    horizons: { type: "array", items: { type: "integer" } }, featured: { anyOf: [{ type: "integer" }, { type: "null" }] },
+    notes: { type: "array", items: { type: "string" } }, unsupported: { anyOf: [{ type: "string" }, { type: "null" }] },
+  },
+};
+const QC_SYSTEM = [
+  "You translate a market-research question into conditions for an event-study engine that runs on DAILY adjusted prices (open, high, low, close) of one Yahoo Finance symbol or a ratio of two.",
+  "",
+  "Return one JSON object. Fields:",
+  "- ticker: the Yahoo symbol in capitals. A ratio, spread or relative question (\"A vs B\", \"A/B\", \"A relative to B\") is \"A/B\". Indexes: S&P 500 ^GSPC, Nasdaq 100 ^NDX, Dow ^DJI, Russell 2000 ^RUT, VIX ^VIX. Futures: CL=F crude, GC=F gold, SI=F silver, NG=F natural gas, ZB=F bonds. Crypto: BTC-USD. Use an ETF only if the user names it.",
+  "- conditions: every condition must hold on the same day (AND). Kinds and fields (unused fields: n null, pct null, side \"none\", days []):",
+  "  ath / atl: closes at a new all-time high / low.",
+  "  new_high / new_low: n = lookback in sessions (52-week = 252, N weeks = 5N, N months = 21N).",
+  "  ma_dist: n = MA length, side above|below, pct = distance from the MA in % as a positive number. \"-5% from its 200-day\" = side below, pct 5. \"or more\" / \"or greater\" means at least that far.",
+  "  ma_cross: n = MA length, side above|below (the close crosses that day).",
+  "  move: n = sessions (1 = one day), side up|down, pct = size in % as a positive number. An \"up day\" is move n 1, side up, pct 0.",
+  "  gap: side up|down, pct = open versus prior close in %. Single symbols only.",
+  "  day_range: side top|bottom, pct = band (closes in the top 25% of the day's range = top, 25). Single symbols only.",
+  "  streak: n = consecutive closes, side up|down.",
+  "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
+  "- start / end: ISO dates for the study window, or null. \"from 2023\" = 2023-01-01; \"through today\" = end null; \"last 5 years\" = five years before today's date.",
+  "- horizons: forward horizons in sessions only if the user names them (\"next week\" 5, \"a month later\" 21, \"3 months\" 63); otherwise []. featured: the one they care about most, or null.",
+  "- notes: short plain-English assumptions you made, one per item (for example \"Read 'record close' as a new all-time closing high\").",
+  "- unsupported: if the question needs anything beyond daily prices of one symbol or ratio (volume, earnings, options, fundamentals, news, intraday, several unrelated symbols), say briefly what was left out; otherwise null. Still express whatever part you can.",
+  "Never add conditions the user did not ask for.",
+].join("\n");
+
+async function qcParseClaude(apiKey, q, today){
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 25000 });
+  const msg = await client.beta.messages.create({
+    model: "claude-opus-5-5", max_tokens: 4000,
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: "low", format: { type: "json_schema", schema: QC_SCHEMA } },
+    system: QC_SYSTEM,
+    messages: [{ role: "user", content: `Today's date: ${today}\n\nQuestion: ${q}` }],
+  });
+  if(msg.stop_reason === "refusal") throw new Error("The question could not be read.");
+  if(msg.stop_reason === "max_tokens") throw new Error("The reading was cut off.");
+  const j = JSON.parse(msg.content.filter(b => b.type === "text").map(b => b.text).join(""));
+  j.conditions = (j.conditions || []).map(c => { const o = { kind: c.kind };
+    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; return o; });
+  j.notes = (j.notes || []).slice(0, 5); if(j.unsupported) j.notes.push("Left out: " + j.unsupported);
+  j.q = q;
+  return j;
+}
+
+// NAME REPORT: one history fetch -> overview + the standard studies (several keyed to where the name sits TODAY), each graded.
+function qcPctRank(arr, v){ const a = arr.filter(x => x != null && Number.isFinite(x)); if(!a.length || v == null) return null; return Math.round(a.filter(x => x <= v).length / a.length * 1000) / 10; }
+async function qcReport(tk){
+  const S = await ySeries(tk), c = S.c, d = S.d, N = c.length, single = !!S.o;
+  if(N < 260) throw new Error(`${tk}: only ${N} sessions of history; the report needs at least a year.`);
+  const r2 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 100) / 100, px = v => v == null || !Number.isFinite(v) ? null : +v.toPrecision(6);
+  const ret = k => N > k ? r2((c[N - 1] / c[N - 1 - k] - 1) * 100) : null;
+  const ytdI = d.findIndex(x => x.slice(0, 4) === d[N - 1].slice(0, 4)), ytd = ytdI > 0 ? r2((c[N - 1] / c[ytdI - 1] - 1) * 100) : null;
+  const maS = n => { const st = new Array(N).fill(null), ma = new Array(N).fill(null); let s = 0;
+    for(let i = 0; i < N; i++){ s += c[i]; if(i >= n) s -= c[i - n]; if(i >= n - 1){ ma[i] = s / n; st[i] = (c[i] / ma[i] - 1) * 100; } } return { st, ma }; };
+  const mas = {}; for(const n of [21, 50, 200]){ const m = maS(n); mas[n] = { dist: r2(m.st[N - 1]), pctile: qcPctRank(m.st, m.st[N - 1]), ma: m.ma }; }
+  let peak = c[0], peakI = 0; for(let i = 1; i < N; i++) if(c[i] >= peak){ peak = c[i]; peakI = i; }
+  const last = c.slice(-252), lo52 = Math.min(...last), hi52 = Math.max(...last);
+  const vol = new Array(N).fill(null);
+  for(let i = 21; i < N; i++){ let s = 0, s2 = 0; for(let j = i - 20; j <= i; j++){ const r = Math.log(c[j] / c[j - 1]); s += r; s2 += r * r; } vol[i] = Math.sqrt(Math.max(0, (s2 - s * s / 21) / 20)) * Math.sqrt(252) * 100; }
+  const sdir = c[N - 1] >= c[N - 2] ? "up" : "down"; let streak = 0;
+  for(let i = N - 1; i > 0 && (sdir === "up" ? c[i] > c[i - 1] : c[i] < c[i - 1]); i--) streak++;
+  const k0 = Math.max(0, N - 504), chart = { d: [], c: [], ma50: [], ma200: [] };
+  for(let i = k0; i < N; i++){ chart.d.push(d[i]); chart.c.push(px(c[i])); chart.ma50.push(px(mas[50].ma[i])); chart.ma200.push(px(mas[200].ma[i])); }
+  const overview = {
+    ticker: tk, date: d[N - 1], close: px(c[N - 1]), first: d[0], sessions: N, single,
+    ret: { "1d": ret(1), "5d": ret(5), "21d": ret(21), "63d": ret(63), ytd, "1y": ret(252) },
+    ma: Object.fromEntries([21, 50, 200].map(n => [n, { dist: mas[n].dist, pctile: mas[n].pctile }])),
+    drawdown: r2((c[N - 1] / peak - 1) * 100), ath_date: d[peakI], range52: r2((c[N - 1] - lo52) / ((hi52 - lo52) || 1) * 100),
+    vol21: r2(vol[N - 1]), vol_pctile: qcPctRank(vol, vol[N - 1]), streak: { n: streak, side: sdir }, chart,
+  };
+  // the studies: fixed ones, plus ones built from where the name sits today (thresholds rounded down so today qualifies)
+  const fl = v => Math.max(1, Math.floor(Math.abs(v)));
+  const studies = [
+    { id: "ath", label: "New all-time closing high", conditions: [{ kind: "ath" }] },
+    { id: "hi52", label: "New 52-week closing high", conditions: [{ kind: "new_high", n: 252 }] },
+    { id: "lo52", label: "New 52-week closing low", conditions: [{ kind: "new_low", n: 252 }] },
+  ];
+  const d200 = mas[200].dist, d50 = mas[50].dist, r5 = ret(5), r1 = ret(1);
+  if(d200 != null && Math.abs(d200) >= 1) studies.push({ id: "ma200", today: true, label: `${fl(d200)}% or more ${d200 > 0 ? "above" : "below"} the 200-day MA`, conditions: [{ kind: "ma_dist", n: 200, side: d200 > 0 ? "above" : "below", pct: fl(d200) }] });
+  if(d50 != null && Math.abs(d50) >= 1) studies.push({ id: "ma50", today: true, label: `${fl(d50)}% or more ${d50 > 0 ? "above" : "below"} the 50-day MA`, conditions: [{ kind: "ma_dist", n: 50, side: d50 > 0 ? "above" : "below", pct: fl(d50) }] });
+  if(r5 != null && Math.abs(r5) >= 2) studies.push({ id: "mv5", today: true, label: `A 5-session ${r5 > 0 ? "gain" : "drop"} of ${fl(r5)}% or more`, conditions: [{ kind: "move", n: 5, side: r5 > 0 ? "up" : "down", pct: fl(r5) }] });
+  if(r1 != null && Math.abs(r1) >= 1.5) studies.push({ id: "mv1", today: true, label: `A one-day ${r1 > 0 ? "gain" : "drop"} of ${fl(r1)}% or more`, conditions: [{ kind: "move", n: 1, side: r1 > 0 ? "up" : "down", pct: fl(r1) }] });
+  if(streak >= 3) studies.push({ id: "streak", today: true, label: `${streak} ${sdir} closes in a row`, conditions: [{ kind: "streak", n: streak, side: sdir }] });
+  if(single){
+    studies.push({ id: "gapdn", label: "Gaps down 2% or more", conditions: [{ kind: "gap", side: "down", pct: 2 }] });
+    studies.push({ id: "gapup", label: "Gaps up 2% or more", conditions: [{ kind: "gap", side: "up", pct: 2 }] });
+  }
+  const mon = +d[N - 1].slice(5, 7);
+  studies.push({ id: "month", label: `Any day in ${QC_MON[mon]} (seasonality)`, conditions: [{ kind: "month", days: [mon] }] });
+  const H = [5, 21, 63], out = [];
+  for(const st of studies){
+    try {
+      const R = await qcRun(qcClean({ ticker: tk, conditions: st.conditions, horizons: H }), S);
+      out.push({ id: st.id, label: st.label, today: !!st.today, conditions: st.conditions, on: R.now.on, n: R.n, truth: R.truth,
+                 ep: Object.fromEntries(H.map(h => [h, R.cols.episodes[h]])), base: Object.fromEntries(H.map(h => [h, R.cols.baseline[h]])),
+                 last: R.episodes.length ? R.episodes[R.episodes.length - 1].start : null });
+    } catch(e){ out.push({ id: st.id, label: st.label, error: String(e.message || e) }); }
+  }
+  return { overview, studies: out, horizons: H, source: "Yahoo Finance adjusted daily prices" };
+}
+
 // ---- routing ----------------------------------------------------------------
 function isGated(pathname){
   const base = pathname.replace(/^\/+/, "").toLowerCase().split("/").pop();
   const name = base.replace(/\.html?$/, "");
-  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab";
+  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab" || name === "name_report";
 }
 function safeNext(next){
   return (typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && isGated(next)) ? next : HOME;
@@ -852,6 +1177,42 @@ export default {
       } catch(e){ return J({ error:String(e.message || e), parsed }, 400); }
       try { return J(await qlRun(spec)); }
       catch(e){ return J({ error:String(e.message || e), spec }, 502); }
+    }
+
+    // ---- NAME REPORT + ASK (2026-10-10): any condition question, graded by the truth test ------------------
+    // POST /api/report {ticker} -> overview + standard studies. POST /api/ask {q} reads the question (Claude when
+    // ANTHROPIC_API_KEY is set, else the built-in rules) and runs it; POST /api/ask {spec} re-runs edited conditions.
+    // Master session only (internal research). Nothing is stored.
+    if(url.pathname === "/api/report" || url.pathname === "/api/ask"){
+      const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      if(request.method !== "POST") return J({ error:"POST only." }, 405);
+      const s = await readSession(env, getCookie(request, COOKIE));
+      if(!s) return J({ error:"Please sign in." }, 401);
+      if(s.u !== "_master") return J({ error:"The Name Report is internal research." }, 403);
+      let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
+      if(url.pathname === "/api/report"){
+        const tk = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
+        if(!tk) return J({ error:"Name a ticker." }, 400);
+        try { return J(await qcReport(tk)); } catch(e){ return J({ error:String(e.message || e) }, 502); }
+      }
+      let spec, parsed = null, reader = "edited";
+      try {
+        if(b.spec) spec = qcClean(b.spec);
+        else {
+          const q = String(b.q || "").slice(0, 400);
+          if(q.trim().length < 3) return J({ error:"Ask a question." }, 400);
+          if(env.ANTHROPIC_API_KEY){
+            try { parsed = await qcParseClaude(env.ANTHROPIC_API_KEY, q, new Date().toISOString().slice(0, 10)); reader = "claude"; }
+            catch(e){ parsed = qcParseRules(q); reader = "rules"; parsed.notes.push("Claude could not read it (" + String(e.message || e).slice(0, 120) + "), so the built-in rules did."); }
+          } else { parsed = qcParseRules(q); reader = "rules"; }
+          if(b.ticker && !parsed.ticker) parsed.ticker = String(b.ticker);
+          if(!parsed.ticker) return J({ error:"I couldn't find a ticker. Write it in capitals (PLTR) or as a ratio (KBWB/SPY).", parsed, reader }, 400);
+          if(!parsed.conditions || !parsed.conditions.length) return J({ error:"I couldn't find a condition to test. Add one below, or rephrase.", parsed, reader }, 400);
+          spec = qcClean(parsed);
+        }
+      } catch(e){ return J({ error:String(e.message || e), parsed, reader }, 400); }
+      try { const R = await qcRun(spec); R.reader = reader; return J(R); }
+      catch(e){ return J({ error:String(e.message || e), spec, reader }, 502); }
     }
 
     // ---- whoami (debug/health; any authenticated session) -----------------

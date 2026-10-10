@@ -1,0 +1,8 @@
+{
+  "name": "weighted-ad-worker",
+  "private": true,
+  "description": "Dependencies bundled into web/_worker.js by wrangler pages deploy (Name Report question reader).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.133.0"
+  }
+}

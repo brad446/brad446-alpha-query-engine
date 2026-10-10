@@ -42,3 +42,6 @@ web/data/*
 !web/data/zone/
 web/data/zone/*
 !web/data/zone/zone_ledger.json
+
+# npm (worker bundle deps)
+node_modules/
