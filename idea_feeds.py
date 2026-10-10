@@ -1,0 +1,244 @@
+"""idea_feeds.py - ONE registry of every idea feed and how to read it into a standard idea (Brad 2026-10-10).
+
+Each feed's own JSON shape is mapped onto:
+    {protocol, feed, sym, dir ("long"/"short"), horizon (sessions), win, base, n, med, px, signal, extra}
+where win / med are FAVOURABLE to the idea's direction (a short's win = chance price FELL), so every feed means the same thing.
+Used by idea_ledger.py (the nightly ledger) and integrity_check.py (feed contract checks), so the checks test exactly what
+the ledger reads. A new feed = one FEEDS entry. A feed changing its field names fails the contract check the same night.
+
+Conventions found on 2026-10-10 (documented because two of them trip the Testing Hub):
+  - cand_*.json (scanners) and storm_book.json carry PRICE-direction stats (w21 = chance price rose): a short's favourable win is
+    100 - w21 and its median is -m21 (zone_engine.raw_to_fav).  testing_hub.py's Range-Close bucket does NOT mirror shorts.
+  - gap_regime.json standouts carry dir "up"/"down" (tested and mirror lenses); testing_hub.py labels every standout long.
+  - reversal_band.json names are bearish reversals: win = cont_dn (chance it kept falling), median = -med.
+"""
+import json, re
+from pathlib import Path
+
+DATA = Path(__file__).parent / "web" / "data"
+
+
+def _load(name, default=None):
+    try: return json.loads((DATA / name).read_text(encoding="utf-8"))
+    except Exception: return default
+
+
+def _num(v):
+    try:
+        v = float(v)
+        return v if v == v else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _dir(v):
+    t = str(v or "").lower()
+    return "short" if t.startswith(("short", "sell", "fade", "down", "bear")) else "long"
+
+
+def _hz(dur, default=21):
+    s = str(dur or "").lower()
+    m = re.search(r"(\d+)\s*(d\b|day|session)", s)
+    if m: return int(m.group(1))
+    m = re.search(r"(\d+)\s*week", s)
+    if m: return 5 * int(m.group(1))
+    if "month" in s: return 21
+    if "week" in s: return 5
+    return default
+
+
+def _fav(win, med, d):
+    """price-direction (chance up, median %) -> favourable to direction d."""
+    win, med = _num(win), _num(med)
+    if d == "long": return win, med
+    return (None if win is None else 100 - win), (None if med is None else -med)
+
+
+# ── adapters: raw json -> list of standard ideas ──────────────────────────────────────────────────────────────────
+def a_dt(j, protocol, weekly=False):
+    out = []
+    for r in (j or {}).get("ideas", []):
+        h = 5 * int(r.get("h") or 4) if weekly else int(r.get("h") or _hz(r.get("dur")))
+        out.append(dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=h, win=_num(r.get("favw")), base=_num(r.get("base_favw")),
+                        n=_num(r.get("n")), med=_num(r.get("favm")), px=_num(r.get("px")), signal=str(r.get("lead") or ""),
+                        extra={"dur": r.get("dur"), "edge": r.get("edge"), "struct": r.get("struct")}))
+    return out
+
+
+def a_wks(j):
+    out = []
+    for grp in ("commodities", "ratios"):
+        for r in (j or {}).get(grp, []):
+            out.append(dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=5 * int(r.get("h") or 4), win=_num(r.get("favw")),
+                            base=_num(r.get("base_favw")), n=_num(r.get("n")), med=_num(r.get("favm")), px=_num(r.get("px")),
+                            signal=str(r.get("lead") or ""), extra={"group": grp, "struct": r.get("struct")}))
+    return out
+
+
+def a_cand(j):
+    out = []
+    for r in j or []:
+        d = _dir(r.get("trade")); w21, m21 = _fav(r.get("w21"), r.get("m21"), d); w5, m5 = _fav(r.get("w5"), r.get("m5"), d)
+        out.append(dict(sym=r.get("inst"), dir=d, horizon=21, win=w21, base=None, n=_num(r.get("n")), med=m21, px=_num(r.get("px")),
+                        signal=str(r.get("signal") or ""), extra={"w5": w5, "m5": m5, "fresh": r.get("fresh"), "cls": r.get("cls"), "source": r.get("source")}))
+    return out
+
+
+def a_slab(j):
+    return [dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=int(r.get("h") or 5), win=_num(r.get("win")), base=_num(r.get("base")),
+                 n=_num(r.get("n")), med=_num(r.get("med")), px=None, signal=f"{r.get('verdict', '')} {r.get('leg')}d-{r.get('side')} stretch",
+                 extra={"oos_win": r.get("oos_win"), "oos_base": r.get("oos_base"), "q": r.get("q")}) for r in (j or {}).get("trades", [])]
+
+
+def a_gap(j):
+    h = int((j or {}).get("fwd_sessions") or 10)
+    return [dict(sym=r.get("tk"), dir=_dir(r.get("dir")), horizon=h, win=_num(r.get("win")), base=None, n=_num(r.get("n")),
+                 med=_num(r.get("med")), px=None, signal=f"{'LIVE ' if r.get('live') else ''}gap {r.get('thr')}% · {r.get('glabel', '')}",
+                 extra={"lens": r.get("lens"), "group": r.get("group"), "live": r.get("live")}) for r in (j or {}).get("standouts", [])]
+
+
+def a_rev(j):
+    h = int((j or {}).get("fwd") or 30); out = []
+    for gk, g in ((j or {}).get("groups") or {}).items():
+        for r in g.get("names") or []:
+            out.append(dict(sym=r.get("tk") or r.get("name"), dir="short", horizon=h, win=_num(r.get("cont_dn")), base=None, n=_num(r.get("n")),
+                            med=(None if _num(r.get("med")) is None else -_num(r.get("med"))), px=None,
+                            signal=f"{'TODAY ' if r.get('today') or r.get('last') else ''}reversal band · {g.get('label', gk)}",
+                            extra={"group": gk, "today": bool(r.get("today") or r.get("last"))}))
+    return out
+
+
+def a_t15(j):
+    return [dict(sym=r.get("sym"), dir=_dir(r.get("dir")), horizon=_hz(r.get("dur")), win=_num(r.get("win")), base=_num(r.get("base")),
+                 n=_num(r.get("n")), med=_num(r.get("med")), px=None, signal=str(r.get("lead") or ""),
+                 extra={"rank": r.get("rank"), "buckets": r.get("buckets")}) for r in (j or {}).get("picks", [])]
+
+
+def a_bt(j):
+    out = []
+    for r in (j or {}).get("board", []):
+        i = r.get("idea") or {}; b = r.get("best") or {}
+        out.append(dict(sym=r.get("tk"), dir=_dir(i.get("dir")), horizon=int(r.get("h") or _hz(i.get("dur"))), win=_num(i.get("win")),
+                        base=_num(i.get("base")), n=_num(i.get("n")), med=_num(i.get("med")), px=_num(r.get("S0")), signal=str(i.get("lead") or ""),
+                        extra={"structure": b.get("name"), "pop": b.get("pop"), "ev_pct": b.get("ev_pct"), "exp": r.get("exp")}))
+    return out
+
+
+def a_rr(j):
+    h = int((j or {}).get("horizon") or 21); out = []
+    for r in (j or {}).get("candidates", []):
+        pair = str(r.get("pair") or ""); a = pair.split("/")[0] if "/" in pair else ""
+        out.append(dict(sym=pair, dir="long" if r.get("long") == a else "short", horizon=h, win=_num(r.get("win")), base=_num(r.get("base")),
+                        n=_num(r.get("n")), med=_num(r.get("med")), px=None, signal=f"{r.get('call')} · {r.get('state')} z {r.get('zc')}",
+                        extra={"window": r.get("window"), "admissible": r.get("admissible"), "blend": r.get("blend")}))
+    return out
+
+
+def a_sbook(j):
+    out = []
+    for r in (j or {}).get("book", []):
+        d = _dir(r.get("trade")); w, m = _fav(r.get("w21"), r.get("m21"), d)
+        out.append(dict(sym=r.get("ticker") or r.get("inst"), dir=d, horizon=21, win=w, base=None, n=_num(r.get("n")), med=m,
+                        px=_num(r.get("px") or r.get("entry")), signal=f"STORM Book #{r.get('rank')}", extra={"wt": r.get("wt"), "stop": r.get("stop")}))
+    return out
+
+
+# ── the registry. need = source fields every row must carry; asof = where the feed stamps its date; expect = feed usually has ideas
+FEEDS = [
+    dict(key="dt", protocol="Daily Testing", file="dt_ideas.json", read=lambda j: a_dt(j, "dt"), rows=lambda j: (j or {}).get("ideas", []),
+         need=["t", "dir", "favw", "favm", "n"], asof=lambda j: (j or {}).get("asof"), expect=True),
+    dict(key="dtc", protocol="Daily Testing", file="dt_ideas_commodities.json", read=lambda j: a_dt(j, "dtc"), rows=lambda j: (j or {}).get("ideas", []),
+         need=["t", "dir", "favw", "favm", "n"], asof=lambda j: (j or {}).get("asof"), expect=True),
+    dict(key="wk", protocol="Weekly Ideas", file="dt_ideas_weekly.json", read=lambda j: a_dt(j, "wk", weekly=True), rows=lambda j: (j or {}).get("ideas", []),
+         need=["t", "dir", "favw", "favm", "n"], asof=lambda j: (j or {}).get("asof"), expect=True),
+    dict(key="wks", protocol="Weekly Spreads", file="dt_ideas_weekly_spreads.json", read=a_wks,
+         rows=lambda j: ((j or {}).get("commodities") or []) + ((j or {}).get("ratios") or []), need=["t", "dir", "favw", "favm", "n"],
+         asof=lambda j: (j or {}).get("asof"), expect=True),
+    dict(key="t5", protocol="Top-5 Days (semis & memory)", file="dt_ideas_top5.json", read=lambda j: a_dt(j, "t5"), rows=lambda j: (j or {}).get("ideas", []),
+         need=["t", "dir", "favw", "favm", "n"], asof=lambda j: (j or {}).get("asof"), expect=False),
+    dict(key="slab", protocol="MA Stretch Lab", file="stretch_lab.json", read=a_slab, rows=lambda j: (j or {}).get("trades", []),
+         need=["t", "dir", "win", "base", "med", "n", "h"], asof=lambda j: (j or {}).get("asof"), expect=False),
+    dict(key="gap", protocol="Gap-Open Regime", file="gap_regime.json", read=a_gap, rows=lambda j: (j or {}).get("standouts", []),
+         need=["tk", "dir", "win", "med", "n"], asof=lambda j: (j or {}).get("asof"), expect=True),
+    dict(key="rev", protocol="Reversal Band", file="reversal_band.json", read=a_rev,
+         rows=lambda j: [r for g in ((j or {}).get("groups") or {}).values() for r in (g.get("names") or [])],
+         need=["tk", "n", "cont_dn", "med"], asof=lambda j: (j or {}).get("asof"), expect=True),
+    dict(key="t15", protocol="Testing 15", file="testing15.json", read=a_t15, rows=lambda j: (j or {}).get("picks", []),
+         need=["sym", "dir", "win", "med", "n"], asof=lambda j: (j or {}).get("asof") or (j or {}).get("generated"), expect=True),
+    dict(key="bt", protocol="Best Trades (trade-type engine)", file="best_trades.json", read=a_bt, rows=lambda j: (j or {}).get("board", []),
+         need=["tk", "idea", "h"], asof=lambda j: str((j or {}).get("generated") or "")[:10] or None, expect=True),
+    dict(key="rr", protocol="Fade vs Momentum", file="ratio_regime.json", read=a_rr, rows=lambda j: (j or {}).get("candidates", []),
+         need=["pair", "long", "short", "win", "base", "n"], asof=lambda j: (j or {}).get("asof"), expect=False),
+    dict(key="sbook", protocol="STORM Book", file="storm_book.json", read=a_sbook, rows=lambda j: (j or {}).get("book", []),
+         need=["inst", "trade", "w21", "m21", "n"], asof=lambda j: (j or {}).get("asof"), expect=True),
+]
+for _k, _p, _expect in (("portal", "Trigger Portal", True), ("movers", "Large Movers", True), ("hilo", "High/Low Breaks", False),
+                        ("touch", "65d Touch & Go", False), ("outrev", "Outside Reversals", True), ("rangeclose", "Range-Close / Completed Reversals", True),
+                        ("soybean", "Soybean summer thrust", False)):
+    FEEDS.append(dict(key=f"cand_{_k}", protocol=_p, file=f"cand_{_k}.json", read=a_cand, rows=lambda j: j or [],
+                      need=["inst", "trade", "w21", "m21", "n"], asof=lambda j: None, expect=_expect))
+
+
+def mtime_date(name):
+    from datetime import datetime
+    p = DATA / name
+    return datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d") if p.exists() else None
+
+
+def _iso(v):
+    """a feed's date stamp -> YYYY-MM-DD ('2026-10-09 18:55', 'October 9, 2026', {'dt': ...}); None if unreadable."""
+    if isinstance(v, dict): v = v.get("dt") or v.get("date")
+    s = str(v or "").strip()
+    if re.match(r"^\d{4}-\d{2}-\d{2}", s): return s[:10]
+    if not s: return None
+    try:
+        from datetime import datetime
+        return datetime.strptime(re.sub(r"\s+", " ", s.split("·")[0].split(" at ")[0]).strip(), "%B %d, %Y").strftime("%Y-%m-%d")
+    except Exception:
+        return None
+
+
+_PAIR_NAMES = None
+def _pair_names():
+    """pairs.csv display name -> 'A/B' (Outside Reversals names its ratio ideas 'Copper miners vs Gold')."""
+    global _PAIR_NAMES
+    if _PAIR_NAMES is None:
+        import csv
+        _PAIR_NAMES = {}
+        try:
+            with open(Path(__file__).parent / "pairs.csv", encoding="utf-8") as fh:
+                for row in csv.reader(fh):
+                    if len(row) >= 3 and row[0] and row[1] and not row[0].lstrip().startswith("#"): _PAIR_NAMES[row[2].strip().lower()] = f"{row[0].strip()}/{row[1].strip()}"
+        except Exception:
+            pass
+    return _PAIR_NAMES
+
+
+def price_sym(sym):
+    """the Yahoo symbol to price an idea with. 'ZS (Soybeans)' -> 'ZS=F'; 'SLV vs SIL' -> 'SLV/SIL'; a pairs.csv display name
+    ('Copper miners vs Gold') -> its tickers; ratios stay 'A/B'. Synthetic baskets (AIWIN, AIRISK) are not on Yahoo and stay unpriced."""
+    s = str(sym or "").strip()
+    named = _pair_names().get(s.split(" (")[0].strip().lower())
+    if named: return named
+    if " (" in s:
+        root = s.split(" (")[0].strip()
+        return root + "=F" if re.fullmatch(r"[A-Z]{1,3}", root) else root
+    m = re.fullmatch(r"([A-Z^][A-Z0-9.=^-]*)\s+vs\.?\s+([A-Z^][A-Z0-9.=^-]*)", s)
+    if m: return f"{m.group(1)}/{m.group(2)}"
+    return s
+
+
+def read_all():
+    """[(feed, asof, [standard ideas])] for every registered feed; a feed that fails to read yields an empty list (the checks report it)."""
+    out = []
+    for f in FEEDS:
+        j = _load(f["file"])
+        try:
+            ideas = [dict(i, protocol=f["protocol"], feed=f["key"]) for i in f["read"](j) if i.get("sym")]
+        except Exception:
+            ideas = []
+        a = None
+        try: a = _iso(f["asof"](j))
+        except Exception: pass
+        out.append((f, a or mtime_date(f["file"]), ideas))
+    return out

@@ -137,6 +137,76 @@ cut = last_session()
 stale_m = [m for m in MODELS if not (DATA / f"{m}.json").exists() or datetime.fromtimestamp((DATA / f"{m}.json").stat().st_mtime).strftime("%Y-%m-%d") < cut]
 add("Model files", "WARN" if stale_m else "OK", (f"not rebuilt since {cut}: {', '.join(stale_m)}" if stale_m else f"all {len(MODELS)} model files built {cut} or later"))
 
+# 6b) FEED CONTRACTS (Brad 2026-10-10): every idea feed the idea ledger reads (idea_feeds.FEEDS) still has the shape its reader expects.
+#     Why: reversal_band.json renamed its win field and the Testing Hub silently dropped every Reversal Band name for days.
+try:
+    import idea_feeds as IF, sqlite3
+    _cut = last_session(); _fails, _warns, _ok = [], [], 0
+    _hist = {}
+    try:                                                     # how often each feed had ideas in the ledger's last 10 feed dates
+        _c = sqlite3.connect(D / "ledger" / "ideas.db")
+        _dates = [r[0] for r in _c.execute("SELECT DISTINCT asof FROM ideas ORDER BY asof DESC LIMIT 10")]
+        for k, nd in _c.execute(f"SELECT feed, COUNT(DISTINCT asof) FROM ideas WHERE asof IN ({','.join('?' * len(_dates))}) GROUP BY feed", _dates):
+            _hist[k] = (nd, len(_dates))
+    except Exception:
+        pass
+    for f in IF.FEEDS:
+        j = IF._load(f["file"])
+        if j is None:
+            (_fails if f["expect"] else _warns).append(f"{f['file']} missing or unreadable"); continue
+        try: rows = f["rows"](j) or []
+        except Exception as e: _fails.append(f"{f['file']}: cannot find its idea rows ({e})"); continue
+        bad = {}
+        for r in rows:
+            for k in f["need"]:
+                if not isinstance(r, dict) or r.get(k) is None: bad[k] = bad.get(k, 0) + 1
+        if bad:
+            _fails.append(f"{f['file']}: rows missing " + ", ".join(f"'{k}' ({v} of {len(rows)})" for k, v in bad.items())); continue
+        try: n_read = len([i for i in f["read"](j) if i.get("sym")])
+        except Exception as e: _fails.append(f"{f['file']}: reader failed ({e})"); continue
+        if n_read < len(rows): _warns.append(f"{f['file']}: read {n_read} of {len(rows)} rows")
+        asof = None
+        try: asof = IF._iso(f["asof"](j))
+        except Exception: pass
+        asof = asof or IF.mtime_date(f["file"])
+        if asof and asof < _cut: _warns.append(f"{f['file']}: dated {asof}, older than {_cut}")
+        h = _hist.get(f["key"])
+        if not rows and f["expect"]:
+            _warns.append(f"{f['file']}: no ideas" + (f" (had ideas on {h[0]} of the last {h[1]} feed dates)" if h else ""))
+        if not bad and not (not rows and f["expect"]): _ok += 1
+    _st = "FAIL" if _fails else ("WARN" if _warns else "OK")
+    add("Feed contracts", _st, ("; ".join(_fails + _warns))[:900] if (_fails or _warns) else f"all {len(IF.FEEDS)} idea feeds have their required fields and are current")
+except Exception as e:
+    add("Feed contracts", "WARN", f"check could not run ({e})")
+
+# 6c) TESTING HUB CONSISTENCY: the hub must keep the same ideas, with the same direction and favourable win, as the feeds it reads.
+#     2026-10-10 it was dropping every Reversal Band name, labelling short Gap-Open standouts long, and showing Range-Close shorts' raw
+#     up-probability as their win. Runs the hub's own bucket code (everything before its page writing) - nothing is written.
+try:
+    _src = (D / "testing_hub.py").read_text(encoding="utf-8")
+    _g = {"__file__": str(D / "testing_hub.py"), "__name__": "hub_check"}
+    exec(compile(_src[:_src.index("TODAY = date.today().isoformat()")], "testing_hub.py", "exec"), _g)
+    _hub = {b["key"]: b["ideas"] for b in _g["BUCKETS"]}
+    _feed = {f["key"]: f for f in IF.FEEDS}
+    _map = {"dt": "dt", "dtc": "dtc", "wk": "wk", "wks": "wks", "t5": "t5", "slab": "slab", "gap": "gap", "rev": "rev", "rc": "cand_rangeclose"}
+    _issues = []
+    for hk, fk in _map.items():
+        if hk not in _hub or fk not in _feed: continue
+        fi = [i for i in _feed[fk]["read"](IF._load(_feed[fk]["file"])) if i.get("sym")]
+        hi = _hub[hk]
+        if len(hi) < len(fi): _issues.append(f"{hk}: hub keeps {len(hi)} of the feed's {len(fi)} ideas")
+        fsd = {}                                              # a feed can list a name twice (gap: tested + mirror lens) - match on (name, direction)
+        for i in fi: fsd.setdefault((str(i["sym"]).upper(), i["dir"]), []).append(i.get("win"))
+        fnames = {k[0] for k in fsd}
+        wrong_dir = sorted({s for s, d in ((str(i["sym"]).upper(), i["dir"]) for i in hi) if s in fnames and (s, d) not in fsd})
+        if wrong_dir: _issues.append(f"{hk}: {len(wrong_dir)} name(s) the hub lists in a direction the feed never gives (e.g. {', '.join(wrong_dir[:3])})")
+        wrong_win = sorted({s for s, d, w in ((str(i["sym"]).upper(), i["dir"], i.get("win")) for i in hi)
+                            if (s, d) in fsd and w is not None and all(fw is not None and abs(w - fw) > 0.5 for fw in fsd[(s, d)])})
+        if wrong_win: _issues.append(f"{hk}: {len(wrong_win)} idea(s) whose win differs from the feed's favourable win (e.g. {', '.join(wrong_win[:3])})")
+    add("Testing Hub consistency", "WARN" if _issues else "OK", "; ".join(_issues)[:900] if _issues else "the hub keeps every feed idea with the feed's direction and win")
+except Exception as e:
+    add("Testing Hub consistency", "WARN", f"check could not run ({e})")
+
 # 7) price-history coverage (stretch model, daily testing, range-close)
 rc = list((DATA / "rc_hist").glob("*.json"))
 rc_new = datetime.fromtimestamp(max(p.stat().st_mtime for p in rc)).strftime("%Y-%m-%d") if rc else ""
