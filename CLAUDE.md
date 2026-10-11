@@ -22,6 +22,8 @@ Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, n
   Weekends: scheduled task `AQ_Intake_Weekend` runs intake_run.py hourly 08:00-20:00 Sat/Sun (13 fixed weekly triggers).
 - D1 access from Python: node + wrangler.js with `--config wrangler.advisor.toml` (no rename, no shell quoting). Public `/__health` = booleans.
 - FIREWALL: no AQI script may read `intake` (integrity_check fails if one does).
+- DECISION (Brad 2026-10-11): web/data desk files (option_positions, order_log, trading_book, P&L history, plans, testing15, best_trades ...)
+  stay PUBLICLY readable on the research site - 'leave it totally open'. Flagged once; do not re-raise. (The Candidates page stays master-only.)
 
 ## Two sites, two deploys (get this right)
 | Site | Project | Built by | Deploy |
