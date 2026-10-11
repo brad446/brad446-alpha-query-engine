@@ -44,7 +44,7 @@ echo [%date% %time%] Intraday refresh start >> %LOG%
 %PY% reversal_trend.py >> %LOG% 2>&1
 %PY% new_highs_lows.py >> %LOG% 2>&1
 %PY% squeeze_shorts.py >> %LOG% 2>&1
-%PY% soybean_storm.py >> %LOG% 2>&1
+:: soybean_storm.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 %PY% storm_book.py >> %LOG% 2>&1
 :: storm50.py RETIRED 2026-10-10 (Brad)
 %PY% the_board.py >> %LOG% 2>&1

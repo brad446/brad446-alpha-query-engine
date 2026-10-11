@@ -458,7 +458,6 @@ _RESEARCH_NAV = [
         ("production.html",    "🟢 Production"),
         ("prod_pnl.html",      "💵 Production P&L"),
         ("the_board.html",     "◎ The Board"),
-        ("copper_event.html",  "🟠 Copper Event"),
         ("thesis.html",        "◆ First Principles"),
         ("live_protocol.html", "📋 Model Book"),
         ("risk_report.html",   "🛡 Trading Risk Model"),
@@ -469,7 +468,6 @@ _RESEARCH_NAV = [
         ("blotter.html",       "📒 Blotter")]),
     ("TESTING", None, [
         ("testing.html",       "🧪 Testing Hub"),
-        ("query_lab.html",     "🔎 Query Lab"),
         ("name_report.html",   "📑 Name Report"),
         ("cockpit.html",       "🧭 Research Cockpit"),
         ("regime_protocol.html","🧭 Regime Protocol"),
@@ -495,9 +493,6 @@ _RESEARCH_NAV = [
         ("outside_reversal_day.html","🔄 Outside-Day 65d"),
         ("reversal_trend.html","🔃 Reversal + Trend"),
         ("dip_buy.html",       "🪤 Dip Buy"),
-        ("soybean_storm.html", "🌾 Soybean STORM"),
-        ("iwd_island.html",    "🏝 IWD Island-Top"),
-        ("pltr_washout.html",  "🟣 PLTR Washout"),
         ("rvx_duration.html",  "🌊 RVX Duration"),
         ("pairs.html",         "Pairs / Spread Lab"),
         ("ai_infra_brief.html","⚡ AI Infra Washout"),
@@ -519,7 +514,6 @@ _RESEARCH_NAV = [
     ("STUDIES",       "studies.html",    []),
     ("UPDATES",       "updates.html",    []),
     ("THEMATIC",      None, [
-        ("ai_degross.html",    "⚡ AI De-Grossing"),
         ("dollar_regime.html", "Dollar Regime"),
         ("macro_divergence.html", "💹 2Y × Russell Divergence"),
         ("rareearth.html",     "Rare Earths & G7"),
@@ -528,7 +522,6 @@ _RESEARCH_NAV = [
     ("ANALYTICS",     None, [
         ("macro.html",         "Macro Correlation"),
         ("squeeze.html",       "Squeeze Screener"),
-        ("squeeze_shorts.html","🔻 Short Screen"),
         ("hedge.html",         "Hedge Designer"),
         ("news.html",          "News & Feeds")]),
 ]

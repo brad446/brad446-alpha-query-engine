@@ -206,8 +206,8 @@ for _tier in ("trade", "watch"):                     # the brief itself (candida
                       rows=(lambda t: lambda j: [r for r in (j or {}).get("candidates", []) if r.get("tier") == t])(_tier),
                       need=["sym", "dir", "tier", "horizon", "retest"], asof=lambda j: (j or {}).get("asof"), expect=False))
 for _k, _p, _expect in (("portal", "Trigger Portal", True), ("movers", "Large Movers", True), ("hilo", "High/Low Breaks", False),
-                        ("touch", "65d Touch & Go", False), ("outrev", "Outside Reversals", True), ("rangeclose", "Range-Close / Completed Reversals", True),
-                        ("soybean", "Soybean summer thrust", False)):
+                        ("touch", "65d Touch & Go", False), ("outrev", "Outside Reversals", True), ("rangeclose", "Range-Close / Completed Reversals", True)):
+    # cand_soybean left 2026-10-11: soybean_storm.py archived (no longer rebuilt)
     FEEDS.append(dict(key=f"cand_{_k}", protocol=_p, file=f"cand_{_k}.json", read=a_cand, rows=lambda j: j or [],
                       need=["inst", "trade", "w21", "m21", "n"], asof=lambda j: None, expect=_expect))
 

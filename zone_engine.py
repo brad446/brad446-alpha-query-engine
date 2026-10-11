@@ -389,6 +389,8 @@ def run(dry=False):
                     if r["status"] != "deploy": skips.append(f"{r['tk']}: {r['reason']}"); continue
                     it = r["idea"]; cands.append(idea(r["tk"], r["dir"], it.get("win"), it.get("n"), it.get("med"), dur_sessions(it.get("dur")),
                                                       it.get("lead", ""), {"bt": r, "base": it.get("base")}))
+            if sizing != "blend":                   # Kelly + Brier arms RETIRED 2026-10-11 (Brad): the desk sizes with the Blend; no new ideas,
+                cands = []                          # open paper positions keep running their exits to a clean record
             seen = set()
             for x in cands:
                 key = (x["sym"], x["dir"])

@@ -149,7 +149,7 @@ def suggest(kind, desk, shadow, ov, feeds=()):
     if any(f in PAUSED_FEEDS for f in feeds):
         return ("Paused (desk)", "no new desk trades (bt_rules.PAUSED_FEEDS, Brad 2026-10-06); still running as an Auto Zone paper book to earn its way back")
     if kind == "lens": return ("Lens", "places no trades - keep as context")
-    if kind == "event": return ("Archive candidate", "one-off episode study - archive out of the nightly unless a live trade depends on it")
+    if kind == "event": return ("Archived", "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record")
     if desk and desk["n"] >= 8:
         if desk["banked"] < 0: return ("Move to shadow", f"{desk['n']} desk trades, {desk['win']}% win, banked {desk['banked']:+,} - stop desk deployment, keep it in Auto Zone to earn its way back")
         if desk["t"] >= 2: return ("Desk-eligible", f"banked {desk['banked']:+,} over {desk['n']} trades, t {desk['t']} - distinguishable from noise")
@@ -185,7 +185,7 @@ def build():
 
 
 # ───────────────────────── terminal tab ─────────────────────────
-ST_COL = {"Retired": "#6e7681", "Paused (desk)": "#a371f7", "Desk-eligible": "#3fb950", "Earning, unproven": "#7ee787", "Move to shadow": "#f85149", "Redundant?": "#e3b341", "Too few trades": "#9aa7b8",
+ST_COL = {"Archived": "#6e7681", "Retired": "#6e7681", "Paused (desk)": "#a371f7", "Desk-eligible": "#3fb950", "Earning, unproven": "#7ee787", "Move to shadow": "#f85149", "Redundant?": "#e3b341", "Too few trades": "#9aa7b8",
           "Shadow only": "#7aa2c8", "Research only": "#6b7686", "Archive candidate": "#d29922", "Lens": "#5f6b7a"}
 KIND_LBL = {"discretionary": "Thesis / desk", "generator": "Signal study", "ranker": "Ranker", "macro": "Macro", "lens": "Lens", "event": "One-off event"}
 
@@ -201,7 +201,7 @@ def protocols_html(d=None):
 .pr-k{font-size:10px;color:#9aa7b8;text-transform:uppercase;letter-spacing:.05em}
 .pr-bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
 </style>"""
-    rows = sorted(d["rows"], key=lambda r: (["Retired", "Paused (desk)", "Move to shadow", "Redundant?", "Archive candidate", "Desk-eligible", "Earning, unproven", "Too few trades", "Shadow only", "Research only", "Lens"].index(r["status"]),
+    rows = sorted(d["rows"], key=lambda r: (["Archived", "Retired", "Paused (desk)", "Move to shadow", "Redundant?", "Archive candidate", "Desk-eligible", "Earning, unproven", "Too few trades", "Shadow only", "Research only", "Lens"].index(r["status"]),
                                                -((r["desk"] or {}).get("banked") or 0)))
     mx = max([abs((r["desk"] or {}).get("banked") or 0) for r in rows] + [1])
     trs = ""

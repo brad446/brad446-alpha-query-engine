@@ -24,7 +24,6 @@ research_nav = {
     "prod_pnl.html":      ("PORTFOLIO", "💵 Production P&L"),
     "the_board.html":     ("PORTFOLIO", "◎ The Board"),
     "testing.html":       ("TESTING", "🧪 Testing Hub"),
-    "query_lab.html":     ("TESTING", "🔎 Query Lab"),
     "name_report.html":   ("TESTING", "📑 Name Report"),
     "flash.html":         ("FLASH REPORT", ""),
     "cockpit.html":       ("TESTING", "🧭 Research Cockpit"),

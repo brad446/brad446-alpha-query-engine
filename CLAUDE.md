@@ -198,6 +198,16 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   The ledger logs gap standouts only when LIVE (gapping that day) - the standouts list itself is a name list, not signals.
 - Writing files from Python on this repo: keep each file's existing line endings (open(...,'rb') / 'wb'); default 'w' on Windows writes CRLF.
 
+## PRUNE 2026-10-11 (Brad: "cut the obvious") - freeze on new studies/pages unless they replace two
+- ARCHIVED (out of run_daily / intraday_run + menus + research home; pages kept with a banner; protocols status 'Archived'): copper_event,
+  iwd_island, pltr_washout, soybean_storm (cand_soybean feed dropped from idea_feeds), ai_degross, squeeze_shorts.
+- DASHBOARDS FOLDED: the Research Confluence artifact (confluence_export.py off the nightly; task confluence-dashboard-refresh disabled - the
+  idea ledger keeps every feed's ideas) and the Daily Candidates artifact (candidates_dash.py off the nightly) -> the Flash Report + Research
+  Cockpit. The 07:00 task `candidates-morning` is now PUSH-ONLY (verdict + link from candidates/flash_meta.json).
+- QUERY LAB folded into the Name Report's Ask (query_lab.html redirects; query_lab.component() still serves the Advisor 'Ask the Data' tab).
+- AUTO ZONE: the Kelly and Brier arms take NO new ideas (zone_engine: sizing != "blend" -> no candidates); Blend books carry on; open paper
+  positions in the retired arms run off their exits. Ends the Kelly/Brier/Blend A/B/C sizing test.
+
 ## FLASH REPORT - the front door for trade ideas (Brad 2026-10-11)
 - web/flash.html (flash.py, nightly after cockpit.py; any signed-in session) = the ONE page for "what do we trade": 1 data gate, 2 trade
   cards (candidates.py), 3 watch list with reasons, 4 book check (same name held agrees/CONFLICTS, 60-session corr >= 0.6 with each open
@@ -205,7 +215,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   scorecard (claimed vs actual per protocol + the Flash Report's own picks from the ledger), plus what changed vs the previous report.
   Menu: FLASH REPORT is the first top-level link; the TESTING group now DISPLAYS as "WORKSHOP" (export_dashboard _DISP - the internal key is
   still TESTING). candidates.html is a redirect to flash.html (candidates_page.py retired from the nightly). flash.py also writes
-  candidates/flash_meta.json, which the 07:00 task `candidates-morning` ("Flash Report: 7am refresh + push") pushes with the link.
+  candidates/flash_meta.json, which the 07:00 task `candidates-morning` ("Flash Report: 7am push") pushes with the link.
 
 ## Candidate funnel (Daily / Weekly Candidates, Brad 2026-10-10)
 - `candidates.py` (run_daily after idea_ledger; `--weekly` = Weekly Ideas + Weekly Spreads only) -> candidates/<asof>.json + latest.json /

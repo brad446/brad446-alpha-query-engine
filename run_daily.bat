@@ -69,7 +69,7 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% weekly_testing.py >> %LOG% 2>&1
 %PY% weekly_spreads.py >> %LOG% 2>&1
 %PY% smh_ew.py >> %LOG% 2>&1
-%PY% ai_degross.py >> %LOG% 2>&1
+:: ai_degross.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 %PY% high_low_breaks.py >> %LOG% 2>&1
 %PY% touch_go.py >> %LOG% 2>&1
 %PY% outside_reversal.py >> %LOG% 2>&1
@@ -77,9 +77,9 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% reversal_trend.py >> %LOG% 2>&1
 %PY% dip_buy.py >> %LOG% 2>&1
 %PY% squeeze_shorts.py >> %LOG% 2>&1
-%PY% soybean_storm.py >> %LOG% 2>&1
-%PY% iwd_island.py >> %LOG% 2>&1
-%PY% pltr_washout.py >> %LOG% 2>&1
+:: soybean_storm.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
+:: iwd_island.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
+:: pltr_washout.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 %PY% rvx_duration.py >> %LOG% 2>&1
 %PY% macro_divergence.py >> %LOG% 2>&1
 %PY% storm_book.py >> %LOG% 2>&1
@@ -89,7 +89,7 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% gap_regime.py >> %LOG% 2>&1
 :: reversal band — bearish reversal-at-highs forward returns, regime-tested by group
 %PY% reversal_band.py >> %LOG% 2>&1
-%PY% copper_event.py >> %LOG% 2>&1
+:: copper_event.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 %PY% the_board.py >> %LOG% 2>&1
 :: fire the 20-30-30-20 auto-ladder off session high/low prints (after marks, before the export)
 %PY% ladder_exec.py >> %LOG% 2>&1
@@ -114,13 +114,13 @@ rem macro studies (Brad 2026-09-28): global rates curve/vigilante/spread ideas +
 %PY% trade_types.py >> %LOG% 2>&1
 %PY% testing_hub.py >> %LOG% 2>&1
 :: confluence snapshot for the Research Confluence dashboard + its history (confluence_export.py, 2026-10-10)
-%PY% confluence_export.py >> %LOG% 2>&1
+:: confluence_export.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 :: candidate funnel: earnings/macro calendar, then the daily + weekly candidate sets (candidates/latest*.json; 2026-10-10)
 %PY% event_calendar.py >> %LOG% 2>&1
 %PY% candidates.py >> %LOG% 2>&1
 %PY% candidates.py --weekly >> %LOG% 2>&1
 :: candidates page (master-only, data embedded) + idea ledger AFTER the funnel so it also logs the brief's own picks (2026-10-10)
-%PY% candidates_dash.py >> %LOG% 2>&1
+:: candidates_dash.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 :: idea ledger: log every feed's ideas + score matured outcomes (idea_ledger.py, 2026-10-10)
 %PY% idea_ledger.py >> %LOG% 2>&1
 :: research cockpit: ledger export + page (cockpit_export.py, cockpit.py; 2026-10-11)

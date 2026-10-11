@@ -252,6 +252,10 @@ def build():
             + '<div class="wrap">' + HEAD + component() + '</div>'
             + _aq_chrome_footer(f"Built {now:%b %d, %Y}")
             + "</body></html>")
+    # 2026-10-11 (Brad): the internal Query Lab is folded into the Name Report's Ask tab - the page redirects there.
+    # The Advisor "Ask the Data" tab still uses component() above.
+    html = ('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0; url=name_report.html#ak">'
+            '<title>Name Report</title></head><body><a href="name_report.html#ak">The Query Lab is now the Name Report\'s Ask tab.</a></body></html>')
     out = WEB / "query_lab.html"
     out.write_text(html, encoding="utf-8")
     print(f"Saved: {out}")
