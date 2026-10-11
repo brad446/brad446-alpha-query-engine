@@ -471,6 +471,7 @@ _RESEARCH_NAV = [
         ("query_lab.html",     "🔎 Query Lab"),
         ("name_report.html",   "📑 Name Report"),
         ("candidates.html",    "🎯 Candidates"),
+        ("cockpit.html",       "🧭 Research Cockpit"),
         ("regime_protocol.html","🧭 Regime Protocol"),
         ("daily_testing.html", "🧪 Daily Testing"),
         ("daily_testing_commodities.html","🛢 Daily Testing · Commodities"),

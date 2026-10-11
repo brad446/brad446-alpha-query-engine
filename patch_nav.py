@@ -27,6 +27,7 @@ research_nav = {
     "query_lab.html":     ("TESTING", "🔎 Query Lab"),
     "name_report.html":   ("TESTING", "📑 Name Report"),
     "candidates.html":    ("TESTING", "🎯 Candidates"),
+    "cockpit.html":       ("TESTING", "🧭 Research Cockpit"),
     "regime_protocol.html": ("TESTING", "🧭 Regime Protocol"),
     "semi_top5.html":     ("TESTING", "🚀 Top-5 Days · Semis & Memory"),
     "best_trades.html":   ("TESTING", "🎛 Best Trades"),

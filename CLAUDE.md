@@ -215,6 +215,12 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - `event_calendar.py` -> ledger/events.json: yfinance earnings per name (re-fetched after 3 days or once passed); macro tables FOMC
   (federalreserve.gov) + CPI + payrolls (bls.gov schedules) fetched 2026-10-10 - update when the agencies publish. Nothing estimated.
 
+## Research Cockpit (research TESTING > Research Cockpit, Brad 2026-10-11)
+- web/cockpit.html (cockpit.py, MASTER-ONLY in the worker) reads web/data/cockpit.json (cockpit_export.py: the idea ledger's last 180 feed
+  dates, columnar, outcomes at 5/10/21/own horizon, regime theme). Filters (dates, protocols, side, theme, scored-only, search) -> a
+  claimed-vs-actual strip, a per-protocol calibration table (claimed win vs realized hit at own horizon; gap = overconfidence) and the ideas
+  table; click an idea -> its Name Report in the side panel. Nightly: idea_ledger -> cockpit_export -> cockpit -> deploy.
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
