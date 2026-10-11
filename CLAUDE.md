@@ -203,6 +203,13 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   TEF lens; earnings + FOMC/CPI/payrolls in the window; Kelly/Brier/Blend; exits from the re-test's own MAE/MFE; 60-session corr >= 0.7 or
   same regime theme = one bet; data gate from integrity.json (clean/degraded). TRADE = pass + on-mandate + no earnings + Blend > 0 +
   tradeable + not both ways + cluster leader; WATCH = passed but missed a rule (reason written). Day one (Oct 9): 1 trade (GC=F long), 12 watch.
+- DELIVERY (Brad 2026-10-11: both + 7am push): (1) research page web/candidates.html (candidates_page.py, data EMBEDDED, worker serves it to
+  the MASTER session only - firms get 403); (2) private dashboard artifact https://claude.ai/artifact/ELGSwQcitYCKwVJBSxfsQb fed by
+  candidates_dash.py -> candidates/dash_rows.json + dash_meta.json, uploaded by Claude task `candidates-morning` (07:00 Tue-Sat, ~10 min
+  jitter) which also sends the phone push (needs Remote Control connected; else desktop notification). Trade cards: expression + Blend $,
+  option alternative per STORM launch prefs (debit spread if 1y vol >= 30%, credit spread if lower, 8-16% wide, indicative strikes), ladder
+  at the re-test's own median/75th-pct best moves, hard stop at its 75th-pct adverse move, time exit. The brief's own picks are ledger feeds
+  dc_trade / dc_watch ("Daily Candidates · trade|watch") - nightly order: candidates -> page -> dash -> idea_ledger -> deploy.
 - `event_calendar.py` -> ledger/events.json: yfinance earnings per name (re-fetched after 3 days or once passed); macro tables FOMC
   (federalreserve.gov) + CPI + payrolls (bls.gov schedules) fetched 2026-10-10 - update when the agencies publish. Nothing estimated.
 
