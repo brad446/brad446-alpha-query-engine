@@ -162,8 +162,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **The worker now imports @anthropic-ai/sdk** (package.json; wrangler bundles it from node_modules at deploy, browser build). If node_modules is
   missing, EVERY research deploy fails to compile -> `npm install` in this folder.
 
-## Research Confluence dashboard (claude.ai artifact, Brad 2026-10-10)
-- https://claude.ai/artifact/GHmU1Vo4irYZJWF6qJytke (Dashboard type, private). Data = `confluence_export.py` (run_daily.bat, right after
+## Research Confluence dashboard (claude.ai artifact, Brad 2026-10-10) - ARTIFACT DELETED 2026-10-11 (folded into the Cockpit / ledger)
+- (was https://claude.ai/artifact/GHmU1Vo4irYZJWF6qJytke, Dashboard type). Data = `confluence_export.py` (run_daily.bat, right after
   testing_hub.py): re-runs testing_hub.py's own bucket code (everything before its page writing) -> confluence/<asof>/{ideas,buckets}.json (the
   HISTORY, never overwritten) + confluence/latest_*.json. Kept out of web/ (held flags = desk data).
 - Independence: Range-Close, STORM 50 and Ensemble 25 = ONE pooled family (STORM + Ensemble pool every cand_*.json); Daily Testing eq+comm = one,
@@ -231,7 +231,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   same regime theme = one bet; data gate from integrity.json (clean/degraded). TRADE = pass + on-mandate + no earnings + Blend > 0 +
   tradeable + not both ways + cluster leader; WATCH = passed but missed a rule (reason written). Day one (Oct 9): 1 trade (GC=F long), 12 watch.
 - DELIVERY (Brad 2026-10-11: both + 7am push): (1) research page web/candidates.html (candidates_page.py, data EMBEDDED; any signed-in session -
-  opened to all 2026-10-11, was master-only); (2) private dashboard artifact https://claude.ai/artifact/ELGSwQcitYCKwVJBSxfsQb fed by
+  opened to all 2026-10-11, was master-only); (2) private dashboard artifact (DELETED 2026-10-11, folded into the Flash Report) was fed by
   candidates_dash.py -> candidates/dash_rows.json + dash_meta.json, uploaded by Claude task `candidates-morning` (07:00 Tue-Sat, ~10 min
   jitter) which also sends the phone push (needs Remote Control connected; else desktop notification). Trade cards: expression + Blend $,
   option alternative per STORM launch prefs (debit spread if 1y vol >= 30%, credit spread if lower, 8-16% wide, indicative strikes), ladder
