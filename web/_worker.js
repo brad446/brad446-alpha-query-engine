@@ -810,7 +810,7 @@ async function qcReport(tk){
 function isGated(pathname){
   const base = pathname.replace(/^\/+/, "").toLowerCase().split("/").pop();
   const name = base.replace(/\.html?$/, "");
-  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab" || name === "name_report" || name === "candidates" || name === "cockpit";
+  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab" || name === "name_report" || name === "candidates" || name === "cockpit" || name === "flash";
 }
 function safeNext(next){
   return (typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && isGated(next)) ? next : HOME;

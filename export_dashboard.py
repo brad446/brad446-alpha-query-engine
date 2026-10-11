@@ -452,6 +452,7 @@ def _build_nav_html(etf_up: str, active_label: str) -> str:
 
 # ── research site nav: standalone front-door nav for the Research destination ──
 _RESEARCH_NAV = [
+    ("FLASH REPORT",  "flash.html",      []),   # the front door for trade ideas (flash.py, 2026-10-11)
     ("OVERVIEW",      "research.html",   []),
     ("PORTFOLIO", None, [
         ("production.html",    "🟢 Production"),
@@ -470,7 +471,6 @@ _RESEARCH_NAV = [
         ("testing.html",       "🧪 Testing Hub"),
         ("query_lab.html",     "🔎 Query Lab"),
         ("name_report.html",   "📑 Name Report"),
-        ("candidates.html",    "🎯 Candidates"),
         ("cockpit.html",       "🧭 Research Cockpit"),
         ("regime_protocol.html","🧭 Regime Protocol"),
         ("daily_testing.html", "🧪 Daily Testing"),
@@ -539,6 +539,7 @@ def _build_research_nav_html(active_group: str, active_label: str = "") -> str:
     every research page. Reuses the shared _NAV_CSS / aqn-* system. active_group
     is one of OVERVIEW / TRADING IDEAS / MA STRETCH / THEMATIC / ANALYTICS."""
     groups = []
+    _DISP = {"TESTING": "WORKSHOP"}       # display label only (2026-10-11): the testing pages are the Flash Report's workshop
     for name, toplink, items in _RESEARCH_NAV:
         here = (name == active_group)
         item_html = ""
@@ -546,12 +547,12 @@ def _build_research_nav_html(active_group: str, active_label: str = "") -> str:
             cls = "aqn-item" + (" aqn-on" if (here and label == active_label) else "")
             item_html += f'<a class="{cls}" href="{href}">{label}</a>'
         if toplink:   # OVERVIEW / MA STRETCH — a plain link, no dropdown
-            top = f'<a href="{toplink}" class="aqn-top" style="text-decoration:none">{name}</a>'
+            top = f'<a href="{toplink}" class="aqn-top" style="text-decoration:none">{_DISP.get(name, name)}</a>'
         else:
-            top = f'<span class="aqn-top">{name} <span class="aqn-caret">▼</span></span>'
+            top = f'<span class="aqn-top">{_DISP.get(name, name)} <span class="aqn-caret">▼</span></span>'
         menu = f'<div class="aqn-menu">{item_html}</div>' if items else ""
         groups.append(f'<div class="aqn-group{" aqn-here" if here else ""}" tabindex="0">{top}{menu}</div>')
-    crumb = f'<span class="aqn-crumb">{active_group.title()}{" · " + active_label if active_label else ""}</span>'
+    crumb = f'<span class="aqn-crumb">{_DISP.get(active_group, active_group).title()}{" · " + active_label if active_label else ""}</span>'
     return (f'<nav class="aq-nav"><style>{_NAV_CSS}</style>'
             f'{"".join(groups)}{crumb}</nav>')
 
