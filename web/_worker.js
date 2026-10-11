@@ -1182,13 +1182,13 @@ export default {
     // ---- NAME REPORT + ASK (2026-10-10): any condition question, graded by the truth test ------------------
     // POST /api/report {ticker} -> overview + standard studies. POST /api/ask {q} reads the question (Claude when
     // ANTHROPIC_API_KEY is set, else the built-in rules) and runs it; POST /api/ask {spec} re-runs edited conditions.
-    // Master session only (internal research). Nothing is stored.
+    // Any signed-in session (opened to all 2026-10-11). Nothing is stored.
     if(url.pathname === "/api/report" || url.pathname === "/api/ask"){
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       if(request.method !== "POST") return J({ error:"POST only." }, 405);
       const s = await readSession(env, getCookie(request, COOKIE));
       if(!s) return J({ error:"Please sign in." }, 401);
-      if(s.u !== "_master") return J({ error:"The Name Report is internal research." }, 403);
+      // any signed-in session (Brad 2026-10-11: "flows seamlessly for all"; was master-only)
       let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
       if(url.pathname === "/api/report"){
         const tk = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
@@ -1268,10 +1268,7 @@ export default {
     // ---- gated: require a valid session -----------------------------------
     const session = await readSession(env, getCookie(request, COOKIE));
     if(!session){ return gatePage("", url.pathname); }
-    // MASTER-ONLY pages (2026-10-10): desk research with sizing - advisor firms never see them (Advisor/AQI firewall)
-    { const nm = url.pathname.replace(/^\/+/, "").toLowerCase().split("/").pop().replace(/\.html?$/, "");
-      if((nm === "candidates" || nm === "cockpit") && session.u !== "_master")
-        return new Response("This page is internal research.", { status: 403, headers:{ "content-type":"text/plain; charset=utf-8", "cache-control":"no-store" } }); }
+    // Candidates + Research Cockpit: any signed-in session (Brad 2026-10-11 opened them to all; were master-only)
 
     // resolve branding (master = unbranded); always current from the store
     const client = session.u === "_master" ? null : await getClient(env, session.u);
