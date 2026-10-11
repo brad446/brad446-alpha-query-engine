@@ -155,6 +155,19 @@ def a_sbook(j):
     return out
 
 
+def a_candidates(j, tier):
+    """the Daily Candidates brief's own picks (candidates.py) - logged so the brief earns its own track record."""
+    out = []
+    for r in (j or {}).get("candidates", []):
+        if r.get("tier") != tier: continue
+        h = r.get("horizon") or 21; t = (r.get("retest") or {}).get("h", {}); full = (t.get(str(h)) or t.get(h) or {}).get("full") or {}
+        out.append(dict(sym=r.get("sym"), dir=r.get("dir"), horizon=int(h), win=_num(full.get("win")), base=_num(full.get("base")),
+                        n=_num(full.get("n")), med=_num(full.get("med")), px=_num((r.get("card") or {}).get("px")),
+                        signal=f"{tier} · {r.get('tef', '')} · " + "; ".join(r.get("why") or [])[:120],
+                        extra={"tier": tier, "blend": r.get("blend"), "families": r.get("families"), "gate": ((j or {}).get("data_gate") or {}).get("status")}))
+    return out
+
+
 # ── the registry. need = source fields every row must carry; asof = where the feed stamps its date; expect = feed usually has ideas
 FEEDS = [
     dict(key="dt", protocol="Daily Testing", file="dt_ideas.json", read=lambda j: a_dt(j, "dt"), rows=lambda j: (j or {}).get("ideas", []),
@@ -187,6 +200,11 @@ FEEDS = [
     dict(key="sbook", protocol="STORM Book", file="storm_book.json", read=a_sbook, rows=lambda j: (j or {}).get("book", []),
          need=["inst", "trade", "w21", "m21", "n"], asof=lambda j: (j or {}).get("asof"), expect=True),
 ]
+for _tier in ("trade", "watch"):                     # the brief itself (candidates/latest.json, outside web/ - desk research)
+    FEEDS.append(dict(key=f"dc_{_tier}", protocol=f"Daily Candidates · {_tier}", file="../../candidates/latest.json",
+                      read=(lambda t: lambda j: a_candidates(j, t))(_tier),
+                      rows=(lambda t: lambda j: [r for r in (j or {}).get("candidates", []) if r.get("tier") == t])(_tier),
+                      need=["sym", "dir", "tier", "horizon", "retest"], asof=lambda j: (j or {}).get("asof"), expect=False))
 for _k, _p, _expect in (("portal", "Trigger Portal", True), ("movers", "Large Movers", True), ("hilo", "High/Low Breaks", False),
                         ("touch", "65d Touch & Go", False), ("outrev", "Outside Reversals", True), ("rangeclose", "Range-Close / Completed Reversals", True),
                         ("soybean", "Soybean summer thrust", False)):

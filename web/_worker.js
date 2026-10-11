@@ -810,7 +810,7 @@ async function qcReport(tk){
 function isGated(pathname){
   const base = pathname.replace(/^\/+/, "").toLowerCase().split("/").pop();
   const name = base.replace(/\.html?$/, "");
-  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab" || name === "name_report";
+  return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab" || name === "name_report" || name === "candidates";
 }
 function safeNext(next){
   return (typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && isGated(next)) ? next : HOME;
@@ -1268,6 +1268,10 @@ export default {
     // ---- gated: require a valid session -----------------------------------
     const session = await readSession(env, getCookie(request, COOKIE));
     if(!session){ return gatePage("", url.pathname); }
+    // MASTER-ONLY pages (2026-10-10): desk research with sizing - advisor firms never see them (Advisor/AQI firewall)
+    { const nm = url.pathname.replace(/^\/+/, "").toLowerCase().split("/").pop().replace(/\.html?$/, "");
+      if(nm === "candidates" && session.u !== "_master")
+        return new Response("This page is internal research.", { status: 403, headers:{ "content-type":"text/plain; charset=utf-8", "cache-control":"no-store" } }); }
 
     // resolve branding (master = unbranded); always current from the store
     const client = session.u === "_master" ? null : await getClient(env, session.u);

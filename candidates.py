@@ -142,6 +142,42 @@ def sizes(full, base):
     return round(kq * 100, 2), round(bq * 100, 2), round((kq + bq) / 2 * 100, 2) if kq > 0 and bq > 0 else 0.0
 
 
+NAV, LIN_CAP, OPT_RISK = 1_250_000, 0.075, 0.0075
+PROXY = {"GC=F": "GLD or MGC (micro gold)", "SI=F": "SLV or SIL (micro silver)", "CL=F": "USO or MCL (micro crude)", "HG=F": "CPER or MHG (micro copper)",
+         "NG=F": "UNG or MNG (micro gas)", "ZN=F": "IEF or ZN", "ZB=F": "TLT or ZB", "ES=F": "SPY or MES", "NQ=F": "QQQ or MNQ"}
+
+
+def card(sym, d, c, rt, H, blend, window_end):
+    """the trade card: expression, size, an option alternative per the house rules, exits from the study's own episodes.
+    Option strikes are INDICATIVE (spot +/- width) - the structure is priced on the live chain at entry, never from here."""
+    full = rt["h"][H]["full"] or {}
+    px = float(c.iloc[-1]); vol = float(c.pct_change().dropna().iloc[-252:].std() * math.sqrt(252) * 100)
+    hv = vol >= 30                                                     # STORM launch prefs: call/put spreads on higher-vol, credit spreads on low-vol
+    width = int(min(16, max(8, round(vol * math.sqrt(H / 252) * 1.5))))
+    if "/" in sym:
+        a, b_ = sym.split("/")
+        expr = f"{'long' if d == 'long' else 'short'} {a} / {'short' if d == 'long' else 'long'} {b_}, equal dollars per leg"
+        opt = "ratio trade: express with the legs (no single option)"
+    else:
+        expr = f"{d} {sym}" + (f" (or {PROXY[sym]})" if sym in PROXY else "")
+        k = lambda x: round(x, 2 if px < 50 else 0 if px > 500 else 1)
+        if d == "long":
+            opt = (f"{'call spread' if hv else 'bull put spread'} ~{width}% wide: "
+                   + (f"buy ~{k(px)} call / sell ~{k(px * (1 + width / 100))} call" if hv else f"sell ~{k(px * (1 - width / 200))} put / buy ~{k(px * (1 - width / 200 - width / 100))} put"))
+        else:
+            opt = (f"{'put spread' if hv else 'bear call spread'} ~{width}% wide: "
+                   + (f"buy ~{k(px)} put / sell ~{k(px * (1 - width / 100))} put" if hv else f"sell ~{k(px * (1 + width / 200))} call / buy ~{k(px * (1 + width / 200 + width / 100))} call"))
+        if "=F" in sym: opt = "futures option spread on the live chain (same rule: debit spread if high vol, credit spread if low vol)"
+    m50, m75, mae = full.get("mfe50"), full.get("mfe75"), full.get("mae75")
+    rungs = [round(x, 2) for x in ((m50 or 0) / 2, m50 or 0, ((m50 or 0) + (m75 or 0)) / 2, m75 or 0)] if m50 and m75 else None
+    lin = min(blend / 100, LIN_CAP) * NAV if blend > 0 else 0
+    return {"px": round(px, 4), "vol_1y": round(vol, 1), "high_vol": hv, "expression": expr, "linear_usd": round(lin), "linear_pct": round(min(blend, LIN_CAP * 100), 2),
+            "option": opt, "option_max_risk_usd": round(OPT_RISK * NAV) if blend > 0 else 0,
+            "ladder_pct": rungs, "ladder_note": "20/30/30/20 of the position at these % moves in the idea's favour (median and 75th-pct best move of past episodes)",
+            "hard_stop_pct": mae, "hard_stop_note": "75% of past episodes never went further against the idea",
+            "time_exit": window_end, "horizon_sessions": H}
+
+
 def main(weekly=False):
     prior_of, statuses = priors()
     status, gate_why, gate_at = gate()
@@ -187,7 +223,8 @@ def main(weekly=False):
         r = dict(base_row, last=d0, horizon=H, window_end=d1, n_families=len(fam), ev_edge=ev_edge, proven_feeds=proven,
                  base=round(base[H], 1), retest=rt, passes=passing, tef=t, kelly=k_, brier=b_, blend=bl,
                  events=[{"date": e[0], "kind": e[1], "what": e[2]} for e in events], tradeable=tradeable, both_ways=sym in both_ways,
-                 theme=next((i.get("extra", {}).get("theme") for i in ideas if (i.get("extra") or {}).get("theme")), None))
+                 theme=next((i.get("extra", {}).get("theme") for i in ideas if (i.get("extra") or {}).get("theme")), None),
+                 card=card(sym, d, c, rt, H, bl, d1) if passing else None)
         why = []
         if not passing: why.append("fails the independent re-test")
         if t.endswith("(off-mandate)") or "momentum" in t: why.append(f"TEF: {t}")
