@@ -47,7 +47,8 @@ echo [%date% %time%] Building research analytics pages + landing >> %LOG%
 :: -- Step 3: Research studies + scanners + portfolio (each fetches its own) ---
 :: (one failing does not block the rest; scanners emit candidate JSON that the
 ::  STORM Book consumes, so they must run before storm_book.py)
-for %%S in (meta_qqq lly_echo psce_ijr spmo_spyv mdy_spy rareearth spy_rsp dollar_regime rl pairs ma_stretch) do (
+:: ARCHIVED 2026-10-11 (Brad: full prune): meta_qqq lly_echo psce_ijr spmo_spyv mdy_spy rareearth spy_rsp dollar_regime rl left this loop
+for %%S in (pairs ma_stretch) do (
   echo [%date% %time%] Building %%S_study.py >> %LOG%
   %PY% %%S_study.py >> %LOG% 2>&1
 )
@@ -73,15 +74,15 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% high_low_breaks.py >> %LOG% 2>&1
 %PY% touch_go.py >> %LOG% 2>&1
 %PY% outside_reversal.py >> %LOG% 2>&1
-%PY% outside_reversal_day.py >> %LOG% 2>&1
-%PY% reversal_trend.py >> %LOG% 2>&1
+:: outside_reversal_day.py ARCHIVED 2026-10-11 (Brad: full prune)
+:: reversal_trend.py ARCHIVED 2026-10-11 (Brad: full prune)
 %PY% dip_buy.py >> %LOG% 2>&1
-%PY% squeeze_shorts.py >> %LOG% 2>&1
+:: squeeze_shorts.py ARCHIVED 2026-10-11 (Brad: full prune)
 :: soybean_storm.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 :: iwd_island.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 :: pltr_washout.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
-%PY% rvx_duration.py >> %LOG% 2>&1
-%PY% macro_divergence.py >> %LOG% 2>&1
+:: rvx_duration.py ARCHIVED 2026-10-11 (Brad: full prune)
+:: macro_divergence.py ARCHIVED 2026-10-11 (Brad: full prune)
 %PY% storm_book.py >> %LOG% 2>&1
 :: storm50.py RETIRED 2026-10-10 (Brad)
 :: ensemble.py RETIRED 2026-10-10 (Brad)

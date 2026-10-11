@@ -139,7 +139,7 @@ def overlap(syms):
     return rows
 
 
-def suggest(kind, desk, shadow, ov, feeds=()):
+def suggest(kind, desk, shadow, ov, feeds=(), key=""):
     try:
         from bt_rules import PAUSED_FEEDS
     except Exception:
@@ -149,6 +149,8 @@ def suggest(kind, desk, shadow, ov, feeds=()):
     if any(f in PAUSED_FEEDS for f in feeds):
         return ("Paused (desk)", "no new desk trades (bt_rules.PAUSED_FEEDS, Brad 2026-10-06); still running as an Auto Zone paper book to earn its way back")
     if kind == "lens": return ("Lens", "places no trades - keep as context")
+    if key in ("reversal_trend", "rvx"):
+        return ("Archived", "research-only scanner archived out of the nightly 2026-10-11 (Brad: full prune); page kept as a record")
     if kind == "event": return ("Archived", "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record")
     if desk and desk["n"] >= 8:
         if desk["banked"] < 0: return ("Move to shadow", f"{desk['n']} desk trades, {desk['win']}% win, banked {desk['banked']:+,} - stop desk deployment, keep it in Auto Zone to earn its way back")
@@ -173,7 +175,7 @@ def build():
                   "exp": round(banked / n) if n else 0, "t": max((x["t"] for x in ds), default=0) if len(ds) == 1 else round(sum(x["t"] for x in ds) / len(ds), 2),
                   "open_n": sum(x["open_n"] for x in ds), "open_pnl": sum(x["open_pnl"] for x in ds)}
         sh = shadow.get(zbook) if zbook else None
-        st, why = suggest(kind, dr, sh, ov.get(zbook) if zbook else None, fl)
+        st, why = suggest(kind, dr, sh, ov.get(zbook) if zbook else None, fl, key)
         rows.append({"key": key, "name": name, "kind": kind, "scripts": scripts, "feeds": fl, "zone": zbook, "hyp": hyp,
                      "desk": dr, "shadow": sh, "overlap": ov.get(zbook) if zbook else None, "status": st, "why": why})
     tot = {"protocols": len(rows), "by_kind": {k: sum(1 for r in rows if r["kind"] == k) for k in ("discretionary", "generator", "ranker", "macro", "lens", "event")},

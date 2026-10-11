@@ -205,6 +205,11 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   idea ledger keeps every feed's ideas) and the Daily Candidates artifact (candidates_dash.py off the nightly) -> the Flash Report + Research
   Cockpit. The 07:00 task `candidates-morning` is now PUSH-ONLY (verdict + link from candidates/flash_meta.json).
 - QUERY LAB folded into the Name Report's Ask (query_lab.html redirects; query_lab.component() still serves the Advisor 'Ask the Data' tab).
+- FULL PRUNE (same day, Brad approved groups A + B; C = the rankers Testing 15 / Best Trades / STORM Book was NOT approved - they stay):
+  A) the single-name/pair study loop in run_daily now runs only pairs + ma_stretch (archived: meta_qqq, lly_echo, psce_ijr, spmo_spyv -
+  it crashed nightly -, mdy_spy, rareearth, spy_rsp, dollar_regime, rl); B) archived reversal_trend, outside_reversal_day, rvx_duration,
+  macro_divergence and the still-running squeeze_shorts (nightly + intraday). dip_buy.py KEPT (it feeds the AI Buy-Writes desk protocol).
+  Pages keep a banner and old links; protocols suggest(key) marks reversal_trend + rvx 'Archived'.
 - AUTO ZONE: the Kelly and Brier arms take NO new ideas (zone_engine: sizing != "blend" -> no candidates); Blend books carry on; open paper
   positions in the retired arms run off their exits. Ends the Kelly/Brier/Blend A/B/C sizing test.
 
