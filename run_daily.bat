@@ -121,6 +121,7 @@ rem macro studies (Brad 2026-09-28): global rates curve/vigilante/spread ideas +
 %PY% candidates.py --weekly >> %LOG% 2>&1
 :: candidates page (master-only, data embedded) + idea ledger AFTER the funnel so it also logs the brief's own picks (2026-10-10)
 %PY% candidates_page.py >> %LOG% 2>&1
+%PY% candidates_dash.py >> %LOG% 2>&1
 :: idea ledger: log every feed's ideas + score matured outcomes (idea_ledger.py, 2026-10-10)
 %PY% idea_ledger.py >> %LOG% 2>&1
 
