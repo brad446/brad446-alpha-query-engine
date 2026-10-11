@@ -23,7 +23,8 @@ Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, n
 - D1 access from Python: node + wrangler.js with `--config wrangler.advisor.toml` (no rename, no shell quoting). Public `/__health` = booleans.
 - FIREWALL: no AQI script may read `intake` (integrity_check fails if one does).
 - DECISION (Brad 2026-10-11): web/data desk files (option_positions, order_log, trading_book, P&L history, plans, testing15, best_trades ...)
-  stay PUBLICLY readable on the research site - 'leave it totally open'. Flagged once; do not re-raise. (The Candidates page stays master-only.)
+  stay PUBLICLY readable on the research site - 'leave it totally open'. Flagged once; do not re-raise. Cockpit, Candidates and the Name
+  Report API are open to ANY signed-in session (Brad approved 2026-10-11).
 
 ## Two sites, two deploys (get this right)
 | Site | Project | Built by | Deploy |
@@ -150,7 +151,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   2026-10-09 at Brad's go). Firm logins run it; demo gets 403. Computed live, nothing stored -> firewall intact. No per-firm rate limit yet.
 
 ## Name Report + condition engine (research TESTING > Name Report, Brad 2026-10-10)
-- web/name_report.html?t=PLTR (built by `name_report.py`, static shell; master session only) - tabs: Overview (returns, MA distance + own-history
+- web/name_report.html?t=PLTR (built by `name_report.py`, static shell; any signed-in session since 2026-10-11) - tabs: Overview (returns, MA distance + own-history
   percentile, drawdown, 52w range, 21d vol percentile, 2y chart) / Studies (ATH, 52w hi/lo, gaps, seasonality + studies keyed to TODAY's state,
   graded at 5/21/63) / Our research (client-side read of ~15 web/data feeds by ticker + ratios it is a leg of) / Ask (any condition question).
 - Engine in web/_worker.js: qcClean / qcMask / qcRun / qcReport; 12 condition kinds (ath atl new_high new_low ma_dist ma_cross move gap day_range
@@ -205,8 +206,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   TEF lens; earnings + FOMC/CPI/payrolls in the window; Kelly/Brier/Blend; exits from the re-test's own MAE/MFE; 60-session corr >= 0.7 or
   same regime theme = one bet; data gate from integrity.json (clean/degraded). TRADE = pass + on-mandate + no earnings + Blend > 0 +
   tradeable + not both ways + cluster leader; WATCH = passed but missed a rule (reason written). Day one (Oct 9): 1 trade (GC=F long), 12 watch.
-- DELIVERY (Brad 2026-10-11: both + 7am push): (1) research page web/candidates.html (candidates_page.py, data EMBEDDED, worker serves it to
-  the MASTER session only - firms get 403); (2) private dashboard artifact https://claude.ai/artifact/ELGSwQcitYCKwVJBSxfsQb fed by
+- DELIVERY (Brad 2026-10-11: both + 7am push): (1) research page web/candidates.html (candidates_page.py, data EMBEDDED; any signed-in session -
+  opened to all 2026-10-11, was master-only); (2) private dashboard artifact https://claude.ai/artifact/ELGSwQcitYCKwVJBSxfsQb fed by
   candidates_dash.py -> candidates/dash_rows.json + dash_meta.json, uploaded by Claude task `candidates-morning` (07:00 Tue-Sat, ~10 min
   jitter) which also sends the phone push (needs Remote Control connected; else desktop notification). Trade cards: expression + Blend $,
   option alternative per STORM launch prefs (debit spread if 1y vol >= 30%, credit spread if lower, 8-16% wide, indicative strikes), ladder
@@ -216,7 +217,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (federalreserve.gov) + CPI + payrolls (bls.gov schedules) fetched 2026-10-10 - update when the agencies publish. Nothing estimated.
 
 ## Research Cockpit (research TESTING > Research Cockpit, Brad 2026-10-11)
-- web/cockpit.html (cockpit.py, MASTER-ONLY in the worker) reads web/data/cockpit.json (cockpit_export.py: the idea ledger's last 180 feed
+- web/cockpit.html (cockpit.py, any signed-in session - opened to all 2026-10-11) reads web/data/cockpit.json (cockpit_export.py: the idea ledger's last 180 feed
   dates, columnar, outcomes at 5/10/21/own horizon, regime theme). Filters (dates, protocols, side, theme, scored-only, search) -> a
   claimed-vs-actual strip, a per-protocol calibration table (claimed win vs realized hit at own horizon; gap = overconfidence) and the ideas
   table; click an idea -> its Name Report in the side panel. Nightly: idea_ledger -> cockpit_export -> cockpit -> deploy.
