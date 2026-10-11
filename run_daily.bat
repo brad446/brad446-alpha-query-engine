@@ -117,6 +117,10 @@ rem macro studies (Brad 2026-09-28): global rates curve/vigilante/spread ideas +
 %PY% confluence_export.py >> %LOG% 2>&1
 :: idea ledger: log every feed's ideas + score matured outcomes (idea_ledger.py, 2026-10-10)
 %PY% idea_ledger.py >> %LOG% 2>&1
+:: candidate funnel: earnings/macro calendar, then the daily + weekly candidate sets (candidates/latest*.json; 2026-10-10)
+%PY% event_calendar.py >> %LOG% 2>&1
+%PY% candidates.py >> %LOG% 2>&1
+%PY% candidates.py --weekly >> %LOG% 2>&1
 
 :: -- Step 4: Patch nav across every page (source of truth, runs last) ---------
 %PY% patch_nav.py >> %LOG% 2>&1
