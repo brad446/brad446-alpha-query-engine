@@ -195,6 +195,17 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   The ledger logs gap standouts only when LIVE (gapping that day) - the standouts list itself is a name list, not signals.
 - Writing files from Python on this repo: keep each file's existing line endings (open(...,'rb') / 'wb'); default 'w' on Windows writes CRLF.
 
+## Candidate funnel (Daily / Weekly Candidates, Brad 2026-10-10)
+- `candidates.py` (run_daily after idea_ledger; `--weekly` = Weekly Ideas + Weekly Spreads only) -> candidates/<asof>.json + latest.json /
+  latest_weekly.json (local, not web/). Pool = idea_feeds ideas for the latest feed date; per name+direction: feed evidence house-shrunk vs
+  the NAME's own base, weighted by the feed's LIVE status in protocols.json (Desk-eligible 1.0 ... Paused 0.2, Retired 0; re-rankers t15/bt/
+  sbook = one family); INDEPENDENT re-test (stretch on the more extreme 21/50d MA, truth test at 10/21, both halves pre/since 2023 positive);
+  TEF lens; earnings + FOMC/CPI/payrolls in the window; Kelly/Brier/Blend; exits from the re-test's own MAE/MFE; 60-session corr >= 0.7 or
+  same regime theme = one bet; data gate from integrity.json (clean/degraded). TRADE = pass + on-mandate + no earnings + Blend > 0 +
+  tradeable + not both ways + cluster leader; WATCH = passed but missed a rule (reason written). Day one (Oct 9): 1 trade (GC=F long), 12 watch.
+- `event_calendar.py` -> ledger/events.json: yfinance earnings per name (re-fetched after 3 days or once passed); macro tables FOMC
+  (federalreserve.gov) + CPI + payrolls (bls.gov schedules) fetched 2026-10-10 - update when the agencies publish. Nothing estimated.
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
