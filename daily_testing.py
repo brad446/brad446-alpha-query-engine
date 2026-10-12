@@ -198,6 +198,28 @@ def _hist(t):
     _RCH_CACHE[t] = d
     return d
 
+# ── TIME-WEIGHTED MODEL (Brad 2026-10-12): every analog counts by WHEN it happened ────────────────────────────────
+#   Apr 1 2023 -> Tariffs (Apr 1 2025) = 6 · Tariffs -> Q1 2026 = 8 · Q1 2026 -> now = 10 · before Apr 2023 = 1 (Brad set no
+#   weight for it; kept in, barely). Win rate, median, p25/p75 AND the base rate use the same weights, so edge-over-base stays
+#   like-for-like. Replaces the theme regime blend on this page (the weights ARE the recency model; blending too would double-count).
+TW = [("2026-01-01", 10), ("2025-04-01", 8), ("2023-04-01", 6)]; TW_PRE = 1
+TW_LABEL = "weights 1 / 6 / 8 / 10 &mdash; pre-Apr 2023 / Apr 2023&rarr;Tariffs / Tariffs&rarr;2025 / 2026&rarr;now"
+def tw(dt):
+    for d0, w in TW:
+        if dt >= d0: return w
+    return TW_PRE
+def wpct(vals, wts, q):
+    o = sorted(zip(vals, wts)); tot = sum(w for _, w in o); acc = 0.0
+    for v, w in o:
+        acc += w
+        if acc >= q * tot: return v
+    return o[-1][0]
+def wstats(vals, wts, sg):
+    """weighted read of signed-for-the-trade outcomes: (favm, favw, p25, p75 (raw price move), effective n)."""
+    tot = sum(wts); fav = [v * sg for v in vals]
+    favw = sum(w for v, w in zip(fav, wts) if v > 0) / tot * 100
+    return (wpct(fav, wts, .5), favw, wpct(vals, wts, .25), wpct(vals, wts, .75), tot * tot / sum(w * w for w in wts))
+
 def study(t, cat, direction):
     """Best-horizon forward-return study for this signal on this name's own history.
     Returns the winning horizon's win/median/edge PLUS the forward distribution
@@ -211,34 +233,26 @@ def study(t, cat, direction):
     if len(ev) < 15:
         return None
     best = None
-    _rg = regime_for(t)                             # theme regime default (regime_blend.py): blend since the theme's regime start with all history
     _sg = 1 if direction == "long" else -1
+    dts = d["dates"]
     for h in HZ:
-        vals = [(c[i + h] / c[i] - 1) * 100 for i in ev if i + h < N]
+        idx = [i for i in ev if i + h < N]
+        vals = [(c[i + h] / c[i] - 1) * 100 for i in idx]
         if len(vals) < 15:
             continue
-        m = float(np.median(vals)); w = sum(1 for x in vals if x > 0) / len(vals) * 100
-        favm = m if direction == "long" else -m
-        favw = w if direction == "long" else 100 - w
-        _b = None
-        if _rg:
-            _b = blend([(d["dates"][i], (c[i + h] / c[i] - 1) * 100 * _sg) for i in ev if i + h < N], regime=_rg["start"])
-            favm, favw = _b["med"], _b["win"]        # the blended read is the default metric for energy
-        if favm < 0.3 or favw < 50:                 # forward edge must confirm the direction
+        wts = [tw(dts[i]) for i in idx]
+        favm, favw, p25, p75, neff = wstats(vals, wts, _sg)
+        uw = sum(1 for x in vals if x * _sg > 0) / len(vals) * 100; um = float(np.median(vals)) * _sg     # unweighted, for reference
+        if favm < 0.3 or favw < 50:                 # forward edge (weighted) must confirm the direction
             continue
         esc = abs(favm) * max(0.2, abs(favw - 50) / 25)
         if best is None or esc > best["esc"]:
-            allv = [(c[i + h] / c[i] - 1) * 100 for i in range(N - h)]     # unconditional (base rate)
-            bm = float(np.median(allv)); bw = sum(1 for x in allv if x > 0) / len(allv) * 100
-            bfm, bfw = (bm if direction == "long" else -bm), (bw if direction == "long" else 100 - bw)
-            if _rg:                                  # the base rate gets the same regime blend, so edge-over-base stays like-for-like
-                _bb = blend([(d["dates"][i], (c[i + h] / c[i] - 1) * 100 * _sg) for i in range(N - h)], regime=_rg["start"], lam=_b["lam"])     # the SIGNAL's lambda
-                bfm, bfw = _bb["med"], _bb["win"]
-            best = dict(h=h, favm=favm, favw=favw, n=len(vals), esc=esc,
-                        p25=round(float(np.percentile(vals, 25)), 1),
-                        p75=round(float(np.percentile(vals, 75)), 1),
+            allv = [(c[i + h] / c[i] - 1) * 100 for i in range(N - h)]     # unconditional base rate, same weights
+            bfm, bfw, _, _, _ = wstats(allv, [tw(dts[i]) for i in range(N - h)], _sg)
+            best = dict(h=h, favm=favm, favw=favw, n=len(vals), neff=round(neff, 1), esc=esc,
+                        p25=round(float(p25), 1), p75=round(float(p75), 1),
                         base_favm=round(bfm, 2), base_favw=round(bfw),
-                        blend=(pack(_b, _rg) if _b else None))
+                        uw_favw=round(uw), uw_favm=round(um, 2), blend=None)
     return best
 
 PATHS = [1, 3, 5, 10, 15, 21]                          # forward horizons for the interactive chart
@@ -321,38 +335,67 @@ _THESIS = {
     "↩ 2%/5% Reversal": "it closed decisively one way after reversing hard off the opposite intraday extreme — a sharp about-face in the tape.",
 }
 
+def _sess_after(h):
+    try: return _fmt_date(__import__("datetime").datetime.strptime(str(np.busday_offset(np.datetime64(str(asof)[:10]), int(h), roll="forward")), "%Y-%m-%d"))
+    except Exception: return f"{h} sessions"
+
 def build_brief(t, direction, cls, cats, lead, best, struct, sdet, size, g):
-    L = direction == "long"
-    dirw = "long" if L else "short"
-    winw = "rose" if L else "fell"
+    """The research-brief pop-out (redesigned 2026-10-12, Brad: 'better constructed'): numbers first, then the trade plan in
+    PRICES, then the forward-path chart (moved into #rgslot by openBrief), then the narrative and the TEF checklist."""
+    L = direction == "long"; dc = GRN if L else RED
+    dirw = "long" if L else "short"; winw = "rose" if L else "fell"
     favm, favw, n, h = round(best["favm"], 2), round(best["favw"]), best["n"], best["h"]
-    bfavw, bfavm = best["base_favw"], best["base_favm"]
-    p25, p75 = best["p25"], best["p75"]
-    adverse = p25 if L else p75            # the tail that hurts the trade
-    edge_w = favw - bfavw                  # win-rate lift over base
+    bfavw = best["base_favw"]; p25, p75 = best["p25"], best["p75"]
+    adverse = p25 if L else p75                      # the tail that hurts the trade (signed price move)
+    edge_w = favw - bfavw; px = float(g["close"])
+    tgt = px * (1 + favm / 100) if L else px * (1 - favm / 100)
+    fail = px * (1 + adverse / 100)
     rev = (g["net"] - g["low_exc"]) if L else (g["high_exc"] - g["net"])
-    conf_line = (f' It also tripped {len(cats)} of our signals at once ({", ".join(cats)}) — independent confirmation, not one screen.'
-                 if len(cats) > 1 else "")
-    small = ' <b>Small sample</b> (n&lt;20) — treat the read as directional, not precise.' if n < 20 else ""
+    clr = g["clr"] * 100; where = f'top {100 - clr:.0f}%' if clr >= 50 else f'bottom {max(clr, 1):.0f}%'
+    fm = lambda v: f'{"+" if v >= 0 else ""}{v:.2f}%'
+    momentum = "Open" in lead
+    thesis = _THESIS.get(lead, ""); thesis = thesis[:1].upper() + thesis[1:]
+    tags = "".join(f'<span class="btag">{c}</span>' for c in cats)
+    def kpi(k, v, s_, col=INK):
+        return f'<div class="bk"><div class="bkk">{k}</div><div class="bkv" style="color:{col}">{v}</div><div class="bks">{s_}</div></div>'
+    kpis = (kpi("Win rate", f"{favw}%", f"vs {bfavw}% base", GRN if edge_w > 0 else INK)
+            + kpi("Edge", f'{"+" if edge_w >= 0 else ""}{edge_w:.0f} pts', "win-rate lift over base", GRN if edge_w > 0 else RED)
+            + kpi("Median move", fm(favm), "in the trade&rsquo;s favor", GRN if favm > 0 else RED)
+            + kpi("Hold", DUR[h], f"{h} sessions &middot; to {_sess_after(h)}")
+            + kpi("Analogs", f"{n}", f"eff. n {best.get('neff', n):g} weighted" + (" &middot; small" if n < 20 else ""), RED if n < 20 else INK)
+            + kpi("Size", f"{size}%", "NAV &middot; &frac14;-Kelly, capped"))
+    reg = (f'<div class="breg"><b>Time-weighted model</b> ({TW_LABEL}). Unweighted, all history: {best.get("uw_favw")}% win / '
+           f'{fm(best.get("uw_favm") or 0)} median &mdash; the weighting moves the read {"+" if favw - (best.get("uw_favw") or favw) >= 0 else ""}{favw - (best.get("uw_favw") or favw):.0f} pts.</div>')
+    plan = (f'<div class="bplan"><div class="bph">The trade</div>'
+            f'<div class="bpst">{struct}</div><div class="bpd">{sdet}</div>'
+            f'<table class="bpt"><tr><td>Reference price</td><td><b>{px:,.2f}</b> <span class="dim">({ASOF_D} close)</span></td></tr>'
+            f'<tr><td>Target</td><td><b style="color:{GRN}">{tgt:,.2f}</b> <span class="dim">median move {fm(favm)} {"up" if L else "down"} over {DUR[h]}</span></td></tr>'
+            f'<tr><td>Thesis fails</td><td><b style="color:{RED}">{fail:,.2f}</b> <span class="dim">{adverse:+.1f}% against = its typical adverse tail (re-evaluate / stop)</span></td></tr>'
+            f'<tr><td>Time exit</td><td><b>{_sess_after(h)}</b> <span class="dim">{h} sessions if neither level prints</span></td></tr></table></div>')
     return (
-        f'<div class="brfh"><b>{t}</b> <span class="bcl">{cls}</span> &middot; '
-        f'<span style="color:{GRN if L else RED};font-weight:800">{"LONG" if L else "SHORT"}</span> &middot; {struct}</div>'
-        f'<div class="brfk">Why it registers</div>'
-        f'<p>{t} hit the radar off a <b>{lead}</b> on {ASOF_D}. It registers as a {dirw} not on the eye test but because <b>its own history at this exact setup leans {dirw}</b>: in {n} prior instances it {winw} <b>{favw}%</b> of the time over ~{h} sessions with a <b>{"+" if favm>=0 else ""}{favm}%</b> median move — a <b>{"+" if edge_w>=0 else ""}{edge_w:.0f} pt</b> lift over its {bfavw}% base rate.{conf_line}{_regline(best, t, dirw)}</p>'
-        f'<div class="brfk">The setup today</div>'
-        f'<p>Closed <b>{"+" if g["net"]>=0 else ""}{g["net"]:.1f}%</b> on the session, reversing <b>{rev:.1f} points</b> off the {"low" if L else "high"}, and settled at <b>{g["clr"]*100:.0f}</b> in its own range. {_THESIS.get(lead, "")}</p>'
-        f'<div class="brfk">The evidence</div>'
-        f'<p>Forward move over the ~{h}-session window: median <b>{"+" if favm>=0 else ""}{favm}%</b> in the trade&rsquo;s favor, win rate <b>{favw}%</b> vs a <b>{bfavw}%</b> unconditional base. Middle-half of historical outcomes ran <b>{p25:+.1f}%</b> to <b>{p75:+.1f}%</b> — the spread, not just the point estimate.</p>'
-        f'<div class="brfk">The trade</div>'
-        f'<p><b>{struct}</b> &mdash; {sdet} Expected hold <b>{DUR[h]}</b> ({h} sessions), quarter-Kelly size <b>~{size}% NAV</b> (capped).</p>'
-        f'<div class="brfk">Risk &amp; discipline</div>'
-        f'<ul class="brfu">'
-        f'<li><b>Probability first</b> — the edge is the {favw}% win / {"+" if favm>=0 else ""}{favm}% median clearing the {bfavw}% base, not a hunch.</li>'
-        f'<li><b>Stress-reversal read</b> — the signal itself is a behavioral extreme ({lead.split(" ",1)[-1].lower()}); we&rsquo;re fading/riding an exhaustion, on the side history rewarded.</li>'
-        f'<li><b>Exit before entry</b> — target ~{"+" if favm>=0 else ""}{favm}% over {DUR[h]}; if it moves <b>{adverse:+.1f}%</b> against the setup (its typical adverse tail) the thesis is failing — re-evaluate / stop.</li>'
-        f'<li><b>Risk budget</b> — size ~{size}% NAV at quarter-Kelly; the structure ({struct.lower()}) defines the downside.</li>'
-        f'</ul>'
-        f'<div class="brfcav">Base rates are odds, not promises; measured on this name&rsquo;s own analogs since 2011.{small} Regimes change.</div>'
+        f'<div class="bhd"><div class="bhl"><span class="btk">{t}</span><span class="bcl">{cls}</span>'
+        f'<span class="bdir" style="background:{dc}">{"LONG" if L else "SHORT"}</span></div>'
+        f'<div class="bhs">{tags} &middot; signal of {ASOF_D}</div></div>'
+        f'<div class="bkpis">{kpis}</div>'
+        f'{plan}'
+        f'<div id="rgslot"></div>'
+        f'<div class="bsec"><div class="brfk">Why it registers</div>'
+        f'<p>{t} tripped a <b>{lead}</b> on {ASOF_D}. The call is {dirw} because <b>this name&rsquo;s own history at this setup leans {dirw}</b>: '
+        f'in {n} prior instances it {winw} <b>{favw}%</b> of the time over ~{h} sessions (base {bfavw}%), with a median move of <b>{fm(favm)}</b> in the trade&rsquo;s favor.'
+        + (f' It also tripped {len(cats)} signals at once &mdash; independent confirmation, not one screen.' if len(cats) > 1 else "")
+        + f'</p>{reg}</div>'
+        f'<div class="bsec"><div class="brfk">The setup</div>'
+        f'<p>Closed <b>{"+" if g["net"] >= 0 else ""}{g["net"]:.1f}%</b>, {rev:.1f} points off the session {"low" if L else "high"}, settling in the <b>{where}</b> of its range. {thesis}</p></div>'
+        f'<div class="bsec"><div class="brfk">The evidence</div>'
+        f'<p>The middle half of past outcomes ran <b>{p25:+.1f}%</b> to <b>{p75:+.1f}%</b> (price move) &mdash; read the spread, not only the median.'
+        + (' <b>Small sample</b> (n&lt;20): treat it as directional, not precise.' if n < 20 else "") + '</p></div>'
+        f'<div class="bsec"><div class="brfk">TEF checklist</div><ul class="bchk">'
+        f'<li><b>Probability first</b> &mdash; {favw}% win vs {bfavw}% base ({"+" if edge_w >= 0 else ""}{edge_w:.0f} pts).</li>'
+        f'<li><b>Stress read</b> &mdash; {"a one-way conviction day: we ride the momentum history rewarded" if momentum else "a behavioral extreme: we fade the exhaustion on the side history rewarded"}.</li>'
+        f'<li><b>Exit before entry</b> &mdash; target {tgt:,.2f}, thesis fails at {fail:,.2f}, time exit {_sess_after(h)}.</li>'
+        f'<li><b>Risk budget</b> &mdash; ~{size}% NAV; the {struct.lower()} defines the downside.</li></ul></div>'
+        f'<div class="brfcav">Base rates are odds, not promises &mdash; measured on {t}&rsquo;s own analogs since 2011. Regimes change. '
+        f'<a href="name_report.html?t={t}" target="_blank" rel="noopener">Open the full {t} Name Report &rarr;</a></div>'
     )
 
 ideas = []
@@ -504,15 +547,37 @@ table.ft tr:last-child td{{border-bottom:none}}
 .note{{font-size:11.5px;color:{MUT};margin-top:14px;line-height:1.6;max-width:88ch}}
 .brfbtn{{margin-top:9px;font:inherit;font-size:11.5px;font-weight:700;color:{ACCENT};background:none;border:1px solid {ACCENT};border-radius:7px;padding:5px 11px;cursor:pointer}}
 .brfbtn:hover{{background:{ACCENT};color:#fff}}
-.bov{{display:none;position:fixed;inset:0;background:rgba(18,48,58,.5);z-index:200;align-items:flex-start;justify-content:center;padding:34px 16px;overflow:auto}}
-.bbox{{background:#fff;border-radius:14px;max-width:720px;width:100%;padding:22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.3)}}
-.bxc{{float:right;background:none;border:none;font-size:24px;color:{MUT};cursor:pointer;line-height:1}}
+.wrap,.bov{{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}}
+.bov{{display:none;position:fixed;inset:0;background:rgba(18,48,58,.55);z-index:99990;align-items:flex-start;justify-content:center;padding:28px 16px;overflow:auto}}
+.bbox{{position:relative;background:#fff;border-radius:14px;max-width:900px;width:100%;padding:0 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}}
+.bbar{{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;padding:12px 0 6px;pointer-events:none}}
+.bxc{{pointer-events:auto;font:inherit;font-size:12px;font-weight:700;border:1px solid #DCE4E8;background:#fff;color:{INK};border-radius:8px;padding:5px 11px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}}
+.bxc:hover{{border-color:{ACCENT};color:{ACCENT}}}
+.bhd{{border-bottom:2px solid {ACCENT};padding:0 110px 10px 0;margin-top:-34px}}
+.bhl{{display:flex;align-items:center;gap:10px;flex-wrap:wrap}} .btk{{font-size:26px;font-weight:800;color:{INK};letter-spacing:-.3px}}
+.bcl{{font-size:11px;color:{MUT};font-weight:700;text-transform:uppercase;letter-spacing:.4px}}
+.bdir{{color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.6px;border-radius:6px;padding:3px 9px}}
+.bhs{{font-size:12px;color:{MUT};margin-top:6px}} .btag{{display:inline-block;background:#EEF4F4;color:#2A4A4A;border-radius:11px;padding:2px 9px;font-size:11px;font-weight:700;margin-right:4px}}
+.bkpis{{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0}}
+@media(max-width:760px){{.bkpis{{grid-template-columns:repeat(3,minmax(0,1fr))}} .bbox{{padding:0 16px 18px}} .bhd{{padding-right:0;margin-top:0}}}}
+.bk{{background:#F7F9F9;border:1px solid #E4E7E7;border-radius:10px;padding:9px 10px}}
+.bkk{{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{MUT}}}
+.bkv{{font-size:20px;font-weight:800;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums}} .bks{{font-size:10.5px;color:{MUT};margin-top:1px;line-height:1.3}}
+.bplan{{border:1px solid #CFE3E5;background:#F4FAFA;border-radius:12px;padding:12px 14px}}
+.bph{{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{ACCENT}}}
+.bpst{{font-size:16px;font-weight:800;color:{INK};margin-top:3px}} .bpd{{font-size:13px;line-height:1.5;color:#33312d;margin:3px 0 8px}}
+.bpt{{width:100%;border-collapse:collapse;font-size:13px}} .bpt td{{padding:5px 0;border-top:1px solid #DCEBEC;vertical-align:top}}
+.bpt td:first-child{{width:130px;color:{MUT};font-weight:700;font-size:12px}} .bpt .dim{{color:{MUT};font-size:12px}}
+.breg{{font-size:12.5px;line-height:1.55;color:#3a3833;background:#FBF7EC;border-left:3px solid #D4B896;border-radius:0 8px 8px 0;padding:8px 11px;margin-top:8px}}
+.bchk{{margin:4px 0 0;padding-left:18px}} .bchk li{{font-size:13px;line-height:1.55;color:#33312d;margin:3px 0}}
+.brfcav a{{color:{ACCENT};font-weight:700;text-decoration:none;white-space:nowrap}}
+body.bopen{{overflow:hidden}}
 .brfh{{font-size:18px;color:{INK};border-bottom:2px solid {ACCENT};padding-bottom:9px;margin-bottom:4px}} .brfh .bcl{{font-size:11px;color:{MUT};font-weight:600}}
 .brfk{{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{ACCENT};margin:14px 0 3px}}
 .bbox p{{font-size:13.5px;line-height:1.6;color:#33312d;margin:0}}
 .brfu{{margin:4px 0 0;padding-left:18px}} .brfu li{{font-size:13px;line-height:1.55;color:#33312d;margin:4px 0}}
 .brfcav{{font-size:11px;color:{MUT};margin-top:14px;border-top:1px solid #EFE7DE;padding-top:9px;line-height:1.5}}
-.rgblk{{border-top:2px solid {ACCENT};margin-top:16px;padding-top:12px}}
+.rgblk{{border:1px solid #E4E7E7;border-radius:12px;margin-top:12px;padding:12px 14px}}
 .rgh{{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{ACCENT};margin-bottom:8px}}
 .rgrow{{display:flex;align-items:center;gap:10px;flex-wrap:wrap}}
 .rgsel{{font:inherit;font-size:12.5px;font-weight:600;color:{INK};background:#fff;border:1px solid #CFC9BE;border-radius:8px;padding:6px 10px;cursor:pointer}}
@@ -525,38 +590,43 @@ BRIEFS_JSON = json.dumps({r["key"]: r["brief"] for r in top}, separators=(",", "
 _PLOTLY = '<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>'
 _MODAL_JS = """<script>
 const BRIEFS=__BRIEFS__;
-const RGW=[['all','All time',''],['2021-11','Nov 2021','2021-11-01'],['2023-04','Apr 2023 · AI / Banks','2023-04-01'],['2023-10','Oct 2023 · Bottom','2023-10-30'],['2024-11','Nov 2024 · Election','2024-11-01'],['2025Q2','Q2 2025 · Tariffs','2025-04-01'],['2025Q4','Q4 2025','2025-10-01'],['2026Q1','Q1 2026','2026-01-01'],['2026Q2','Q2 2026','2026-04-01']];
+const RGW=[['wtd','Weighted 6 / 8 / 10',''],['all','All time (unweighted)',''],['2021-11','Nov 2021','2021-11-01'],['2023-04','Apr 2023 · AI / Banks','2023-04-01'],['2023-10','Oct 2023 · Bottom','2023-10-30'],['2024-11','Nov 2024 · Election','2024-11-01'],['2025Q2','Q2 2025 · Tariffs','2025-04-01'],['2025Q4','Q4 2025','2025-10-01'],['2026Q1','Q1 2026','2026-01-01'],['2026Q2','Q2 2026','2026-04-01']];
 const PATHS=[1,3,5,10,15,21];
 let CUR=null, OCC=null;
 function _med(a){const b=a.slice().sort((x,y)=>x-y),n=b.length;return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2;}
 function _pctl(a,p){const b=a.slice().sort((x,y)=>x-y),i=(b.length-1)*p/100,lo=Math.floor(i),hi=Math.ceil(i);return lo===hi?b[lo]:b[lo]+(b[hi]-b[lo])*(i-lo);}
 function openBrief(k){
   const b=BRIEFS[k]; if(!b)return; CUR=k; OCC=null;
+  const rb=document.getElementById('rgblk'); document.querySelector('.bbox').appendChild(rb);
   document.getElementById('bbody').innerHTML=b;
-  const sel=document.getElementById('rgsel'); sel.innerHTML=RGW.map(w=>'<option value="'+w[0]+'">'+w[1]+'</option>').join(''); sel.value='all';
+  const slot=document.getElementById('rgslot'); if(slot)slot.appendChild(rb);
+  const sel=document.getElementById('rgsel'); sel.innerHTML=RGW.map(w=>'<option value="'+w[0]+'">'+w[1]+'</option>').join(''); sel.value='wtd';
   document.getElementById('rgstat').innerHTML='Loading this name&rsquo;s history&hellip;';
   if(window.Plotly)try{Plotly.purge('fchart');}catch(e){}
-  document.getElementById('bov').style.display='flex';
+  document.getElementById('bov').style.display='flex'; document.getElementById('bov').scrollTop=0; document.body.classList.add('bopen');
   const p=k.split('|'); fetch('data/dt_occ/'+p[0]+'_'+p[1]+'.json').then(r=>r.json()).then(d=>{OCC=d; drawRegime();})
     .catch(e=>{document.getElementById('rgstat').innerHTML='<span style=\\'color:#B22222\\'>Forward-path data unavailable for this name.</span>';});
 }
-function closeBrief(e){if(e&&e.target!==document.getElementById('bov')&&e.type==='click')return; document.getElementById('bov').style.display='none';}
+function closeBrief(e){if(e&&e.target!==document.getElementById('bov')&&e.type==='click')return; document.getElementById('bov').style.display='none'; document.body.classList.remove('bopen');}
 function drawRegime(){
   if(!OCC)return; const we=RGW.find(w=>w[0]===document.getElementById('rgsel').value)||RGW[0];
   const since=we[2], dir=OCC.dir, ds=dir==='long'?1:-1;
   const rows=OCC.rows.filter(r=>!since||r[0]>=since);
+  const W=we[0]==='wtd'?(d=>d>='2026-01-01'?10:d>='2025-04-01'?8:d>='2023-04-01'?6:1):(d=>1);
+  const wq=(pr,p)=>{const o=pr.slice().sort((a,b)=>a[0]-b[0]),T=o.reduce((s,x)=>s+x[1],0);let a=0;for(const x of o){a+=x[1];if(a>=p*T)return x[0];}return o.length?o[o.length-1][0]:null;};
   const HZC={5:3,10:4,21:6};
-  const parts=[5,10,21].map(h=>{const col=HZC[h],v=rows.map(r=>r[col]).filter(x=>x!=null);
-    if(v.length<8)return '<b>'+h+'d</b> &mdash;';
-    const m=_med(v)*ds, w=(dir==='long'?v.filter(x=>x>0).length:v.filter(x=>x<0).length)/v.length*100;
+  const parts=[5,10,21].map(h=>{const col=HZC[h],pr=rows.filter(r=>r[col]!=null).map(r=>[r[col],W(r[0])]);
+    if(pr.length<8)return '<b>'+h+'d</b> &mdash;';
+    const T=pr.reduce((s,x)=>s+x[1],0), m=wq(pr,.5)*ds, w=pr.filter(x=>x[0]*ds>0).reduce((s,x)=>s+x[1],0)/T*100;
     return '<b>'+h+'d</b> <span style=\\'color:'+(m>=0?'#1B7A43':'#B22222')+'\\'>'+(m>=0?'+':'')+m.toFixed(1)+'%</span> · '+w.toFixed(0)+'% win';}).join(' &nbsp;&middot;&nbsp; ');
-  document.getElementById('rgstat').innerHTML='<b>'+rows.length+'</b> analogs '+(since?'since '+we[1]:'(all history)')+' &mdash; forward move in the '+dir+'&rsquo;s favor: &nbsp;'+parts;
+  document.getElementById('rgstat').innerHTML='<b>'+rows.length+'</b> analogs '+(we[0]==='wtd'?'(all history, time-weighted)':since?'since '+we[1]:'(all history)')+' &mdash; forward move in the '+dir+'&rsquo;s favor: &nbsp;'+parts;
   if(!window.Plotly){setTimeout(drawRegime,300);return;}
   const X=[0].concat(PATHS);
   const paths=rows.map(r=>[0].concat(r.slice(1)));
   const med=[],q1=[],q3=[];
   for(let j=0;j<X.length;j++){const v=paths.map(p=>p[j]).filter(x=>x!=null).sort((a,b)=>a-b);
-    if(!v.length){med.push(null);q1.push(null);q3.push(null);continue;} med.push(_pctl(v,50));q1.push(_pctl(v,25));q3.push(_pctl(v,75));}
+    if(!v.length){med.push(null);q1.push(null);q3.push(null);continue;}
+    const pr=paths.map((p,k)=>[p[j],W(rows[k][0])]).filter(x=>x[0]!=null); med.push(wq(pr,.5));q1.push(wq(pr,.25));q3.push(wq(pr,.75));}
   const tr=[{x:X,y:q3,mode:'lines',line:{width:0},hoverinfo:'skip',showlegend:false},
             {x:X,y:q1,mode:'lines',fill:'tonexty',fillcolor:'rgba(14,124,134,.12)',line:{width:0},name:'25\\u201375%',hoverinfo:'skip'}];
   let show=paths,note=''; const CAP=24;
@@ -599,10 +669,10 @@ body = f"""
 </div>
 <div class="bov" id="bov" onclick="closeBrief(event)">
   <div class="bbox" onclick="event.stopPropagation()">
-    <button class="bxc" onclick="closeBrief()">&times;</button>
+    <div class="bbar"><button class="bxc" onclick="closeBrief()">Close &#10005;</button></div>
     <div id="bbody"></div>
-    <div class="rgblk">
-      <div class="rgh">📊 Forward-return test &middot; pick a starting point</div>
+    <div class="rgblk" id="rgblk">
+      <div class="rgh">📊 Every past instance &middot; forward path</div>
       <div class="rgrow"><label style="font-size:12px;color:#6B7A82;font-weight:700">Test since</label><select class="rgsel" id="rgsel" onchange="drawRegime()"></select></div>
       <div class="rgstat" id="rgstat"></div>
       <div id="fchart"></div>

@@ -275,6 +275,12 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **CLOSED 2026-10-12 (Brad: remove entirely):** 3 sold @ 1,289.14 entry-FX pts (OSE IBKR mid 72000C 1465/1505, 80000C 188/201, USDJPY 158.587)
   = -$5,786; L1 (-25%) never fired (-19%). Build ended 3 of 5; tasks AQI_NKY01_Add_20261012/13 DISABLED.
 
+## Daily Testing time-weighted model + brief (Brad 2026-10-12)
+- daily_testing.py study(): every analog weighted by date - 2026-01-01+ = 10, 2025-04-01 (Tariffs) = 8, 2023-04-01 = 6, earlier = 1
+  (Brad gave no pre-Apr-2023 weight; 1 = kept, barely). Win / median / p25-p75 AND the base rate are weighted (TW, TW_PRE, wstats);
+  structure, size and target/stop all follow. Replaces the theme regime blend on this page (no double-counting). Brief pop-out redesigned:
+  KPI tiles, trade plan in PRICES (target / thesis-fails / time-exit date), chart under the plan (default 'Weighted 6/8/10'), z-index above the nav.
+
 ## ZC-01 hold to expiry (Brad 2026-10-12)
 - The Oct 9 ticket take-profit is restated as a PARTIAL: 4 of 14 bought back @ 0.81 (+$463); 10 short Nov20 520/540 call spreads ride to expiry.
   `hold_to_expiry: true` = exit_guard 2c option ratchet skips it; brief_exits TP / Nov 9 pre-WASDE / Nov 19 flat are OFF; loss stops 6.50 + Dec close > 529 kept.
