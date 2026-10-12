@@ -26,6 +26,12 @@ Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, n
   stay PUBLICLY readable on the research site - 'leave it totally open'. Flagged once; do not re-raise. Cockpit, Candidates and the Name
   Report API are open to ANY signed-in session (Brad approved 2026-10-11).
 
+## EVERYTHING PUBLIC (Brad 2026-10-12: "i want everything public")
+- web/_worker.js: no login wall on ANY research/Advisor page (Flash, Cockpit, Name Report, Advisor, Sector Compass ...). A firm session only
+  adds its branding. /api/query, /api/report, /api/ask, /__series are open; the Claude reader (paid) runs only for signed-in firm/master
+  sessions - anonymous + free-look get qcParseRules. Still login-only: /api/intake (per-firm private briefs), /__admin, /__whoami.
+  Older notes below that say 'any signed-in session' / 'gated' are superseded.
+
 ## Two sites, two deploys (get this right)
 | Site | Project | Built by | Deploy |
 |---|---|---|---|

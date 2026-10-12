@@ -1161,9 +1161,7 @@ export default {
     if(url.pathname === "/api/query"){
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       if(request.method !== "POST") return J({ error:"POST a question." }, 405);
-      const s = await readSession(env, getCookie(request, COOKIE));
-      if(!s) return J({ error:"Please sign in." }, 401);
-      if(s.u === "_demo") return J({ error:"The free-look access is read-only. Ask us for a firm login to run your own questions." }, 403);
+      // OPEN TO ALL (Brad 2026-10-12: "i want everything public") - rules-only parser, nothing stored
       let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
       let spec, parsed = null;
       try {
@@ -1187,8 +1185,9 @@ export default {
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       if(request.method !== "POST") return J({ error:"POST only." }, 405);
       const s = await readSession(env, getCookie(request, COOKIE));
-      if(!s) return J({ error:"Please sign in." }, 401);
-      // any signed-in session (Brad 2026-10-11: "flows seamlessly for all"; was master-only)
+      // OPEN TO ALL (Brad 2026-10-12: "i want everything public"). The Claude reader (paid API) runs only for signed-in firm / master
+      // sessions; anonymous and free-look visitors get the built-in rules reader, so a public page cannot run up the API bill.
+      const useClaude = !!(s && s.u !== "_demo" && env.ANTHROPIC_API_KEY);
       let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
       if(url.pathname === "/api/report"){
         const tk = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
@@ -1201,7 +1200,7 @@ export default {
         else {
           const q = String(b.q || "").slice(0, 400);
           if(q.trim().length < 3) return J({ error:"Ask a question." }, 400);
-          if(env.ANTHROPIC_API_KEY){
+          if(useClaude){
             try { parsed = await qcParseClaude(env.ANTHROPIC_API_KEY, q, new Date().toISOString().slice(0, 10)); reader = "claude"; }
             catch(e){ parsed = qcParseRules(q); reader = "rules"; parsed.notes.push("Claude could not read it (" + String(e.message || e).slice(0, 120) + "), so the built-in rules did."); }
           } else { parsed = qcParseRules(q); reader = "rules"; }
@@ -1230,8 +1229,7 @@ export default {
     // adjusted-close, ~6y, cached ~12h at the edge. Session required so it is
     // not an open proxy; ticker is sanitized to block SSRF/abuse.
     if(url.pathname === "/__series" || url.pathname === "/__px"){
-      const s = await readSession(env, getCookie(request, COOKIE));
-      if(!s) return new Response(JSON.stringify({ error:"auth" }), { status:401, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      // OPEN TO ALL (Brad 2026-10-12) - ticker sanitized below, responses edge-cached 12h
       const t = (url.searchParams.get("t")||"").toUpperCase().replace(/[^A-Z0-9.\-=^]/g,"").slice(0,12);
       if(!t) return new Response(JSON.stringify({ error:"bad ticker" }), { status:400, headers:{ "content-type":"application/json" } });
       const useCache = (typeof caches !== "undefined") && caches.default;
@@ -1267,11 +1265,11 @@ export default {
 
     // ---- gated: require a valid session -----------------------------------
     const session = await readSession(env, getCookie(request, COOKIE));
-    if(!session){ return gatePage("", url.pathname); }
+    // EVERYTHING PUBLIC (Brad 2026-10-12): no login wall on any page. A firm session still gets its branding; visitors see it unbranded.
     // Candidates + Research Cockpit: any signed-in session (Brad 2026-10-11 opened them to all; were master-only)
 
     // resolve branding (master = unbranded); always current from the store
-    const client = session.u === "_master" ? null : await getClient(env, session.u);
+    const client = (!session || session.u === "_master") ? null : await getClient(env, session.u);
 
     const res = await env.ASSETS.fetch(request);
     const ct = res.headers.get("content-type") || "";
