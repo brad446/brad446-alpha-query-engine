@@ -272,6 +272,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   10:00-15:00 JST window guard, live two-sided mids only; FX-exact average entry (entry-FX points). Marked by `mark_ose_ibkr.py` (all passes).
   Fill 2 = 1,580 (Oct 8 JST). Fill 3 REVERSED 2026-10-09 (Brad): a ~10h TWS hang booked it at 20:23 JST (evening session) stamped 10:10 JST;
   Oct 9 session missed -> build ends 4 of 5. Since then: IBKR RequestTimeout 30s + the window is re-checked at booking.
+- **CLOSED 2026-10-12 (Brad: remove entirely):** 3 sold @ 1,289.14 entry-FX pts (OSE IBKR mid 72000C 1465/1505, 80000C 188/201, USDJPY 158.587)
+  = -$5,786; L1 (-25%) never fired (-19%). Build ended 3 of 5; tasks AQI_NKY01_Add_20261012/13 DISABLED.
 
 ## Gated event-study entries
 - **SI-01 CANCELLED 2026-10-07 (Brad): both tasks disabled, state 'cancelled' (the script refuses to act); no reclaim had happened (SIZ26 61.61 vs MA 63.47).**
