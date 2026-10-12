@@ -1,26 +1,69 @@
 {
  "tranches": 3,
  "date": "2026-10-12",
- "times": ["09:44", "10:14", "11:14"],
+ "times": [
+  "09:44",
+  "10:14",
+  "11:14"
+ ],
  "built": "2026-10-12 09:25",
  "log": [
   "Brad 2026-10-12: deploy the best ideas developed today in 3 equal tranches 09:44 / 10:14 / 11:14 ('go, exit ITW Oct 22 before earnings')",
   "Source: Daily Testing time-weighted model (2026 x10 / Tariffs x8 / Apr 2023 x6 / earlier x1) + truth test (+5 pts, p<0.10 on effective n): AMD short, ITW long, DHI long, EW long",
   "Desk Blend (Kelly + Brier on the weighted stats, n = effective n): AMD 5.50%, ITW 4.95% -> DEPLOY at the 0.75% NAV options risk cap; DHI 0 (Kelly f -0.042), EW 0 (Kelly f -0.139) -> NO TRADE (Blend 0)",
-  "Flash Report 2026-10-12: 0 trades passed every procedure (independent MA-stretch re-test); these deploy on the weighted Daily Testing evidence"
+  "Flash Report 2026-10-12: 0 trades passed every procedure (independent MA-stretch re-test); these deploy on the weighted Daily Testing evidence",
+  "2026-10-12 10:12 Brad: 'use IBKR' - legs priced off IBKR two-sided mids (px_src ibkr) from tranche 2; tranche 1 (10:07) filled at yfinance mids - restated to IBKR"
  ],
  "legs": [
-  {"id": "d12_amd_oct30_605_535_ps", "ticker": "AMD", "structure": "put_spread", "premium_kind": "debit",
-   "long_strike": 605.0, "short_strike": 535.0, "expiry": "2026-10-30", "mult": 100, "side": "Long",
-   "target_risk": 9375, "ladder_exempt": false, "feed": "Daily Testing",
-   "brief_exits": {"tp_mark": null, "stop_mark": null, "und_close_above": null, "und_close_below": null, "time_stop": "2026-10-23", "src": "Daily Testing 10-session horizon"},
+  {
+   "id": "d12_amd_oct30_605_535_ps",
+   "ticker": "AMD",
+   "structure": "put_spread",
+   "premium_kind": "debit",
+   "long_strike": 605.0,
+   "short_strike": 535.0,
+   "expiry": "2026-10-30",
+   "mult": 100,
+   "side": "Long",
+   "target_risk": 9375,
+   "ladder_exempt": false,
+   "feed": "Daily Testing",
+   "brief_exits": {
+    "tp_mark": null,
+    "stop_mark": null,
+    "und_close_above": null,
+    "und_close_below": null,
+    "time_stop": "2026-10-23",
+    "src": "Daily Testing 10-session horizon"
+   },
    "sym": "AMD Oct30 605/535 put spread (bear) - Daily Testing",
-   "note": "Day plan 2026-10-12 - Daily Testing (time-weighted): Open & Go short, 59% vs 44% weighted base (+15 pts, p 0.07, n54 / eff n 24.5), median +2.65% in favor over 10 sessions; target 591.99, thesis fails 648.23. Desk Blend 5.50% (Kelly 3.5% / Brier 7.5%) -> options risk capped 0.75% NAV. Wide bear put spread ~11.5% (no naked shorts; wide not tight). Expiry Oct 30 = before AMD earnings Nov 3; time stop Oct 23 close (10 sessions). 3 equal tranches 09:44/10:14/11:14."},
-  {"id": "d12_itw_nov20_260_290_cs", "ticker": "ITW", "structure": "call_spread", "premium_kind": "debit",
-   "long_strike": 260.0, "short_strike": 290.0, "expiry": "2026-11-20", "mult": 100, "side": "Long",
-   "target_risk": 9375, "ladder_exempt": false, "feed": "Daily Testing",
-   "brief_exits": {"tp_mark": null, "stop_mark": null, "und_close_above": null, "und_close_below": null, "time_stop": "2026-10-22", "src": "Brad 2026-10-12: exit Oct 22 before ITW earnings Oct 23"},
+   "note": "Day plan 2026-10-12 - Daily Testing (time-weighted): Open & Go short, 59% vs 44% weighted base (+15 pts, p 0.07, n54 / eff n 24.5), median +2.65% in favor over 10 sessions; target 591.99, thesis fails 648.23. Desk Blend 5.50% (Kelly 3.5% / Brier 7.5%) -> options risk capped 0.75% NAV. Wide bear put spread ~11.5% (no naked shorts; wide not tight). Expiry Oct 30 = before AMD earnings Nov 3; time stop Oct 23 close (10 sessions). 3 equal tranches 09:44/10:14/11:14.",
+   "px_src": "ibkr"
+  },
+  {
+   "id": "d12_itw_nov20_260_290_cs",
+   "ticker": "ITW",
+   "structure": "call_spread",
+   "premium_kind": "debit",
+   "long_strike": 260.0,
+   "short_strike": 290.0,
+   "expiry": "2026-11-20",
+   "mult": 100,
+   "side": "Long",
+   "target_risk": 9375,
+   "ladder_exempt": false,
+   "feed": "Daily Testing",
+   "brief_exits": {
+    "tp_mark": null,
+    "stop_mark": null,
+    "und_close_above": null,
+    "und_close_below": null,
+    "time_stop": "2026-10-22",
+    "src": "Brad 2026-10-12: exit Oct 22 before ITW earnings Oct 23"
+   },
    "sym": "ITW Nov20 260/290 call spread - Daily Testing",
-   "note": "Day plan 2026-10-12 - Daily Testing (time-weighted): long, 64% vs 57% weighted base (+7 pts, p 0.04, n302 / eff n 129), median +2.33% over 21 sessions. Desk Blend 4.95% (Kelly 3.5% / Brier 6.4%) -> options risk capped 0.75% NAV. Call spread 260/290 (~11% wide). TIME STOP Oct 22 close - out before ITW earnings Oct 23 (Brad). 3 equal tranches 09:44/10:14/11:14."}
+   "note": "Day plan 2026-10-12 - Daily Testing (time-weighted): long, 64% vs 57% weighted base (+7 pts, p 0.04, n302 / eff n 129), median +2.33% over 21 sessions. Desk Blend 4.95% (Kelly 3.5% / Brier 6.4%) -> options risk capped 0.75% NAV. Call spread 260/290 (~11% wide). TIME STOP Oct 22 close - out before ITW earnings Oct 23 (Brad). 3 equal tranches 09:44/10:14/11:14.",
+   "px_src": "ibkr"
+  }
  ]
 }

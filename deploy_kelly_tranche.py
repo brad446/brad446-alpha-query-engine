@@ -32,6 +32,34 @@ FUT_MULT = {"CL": 1000, "BZ": 1000, "HO": 42000, "RB": 42000, "NG": 10000, "HG":
             "CC": 10, "OJ": 150, "ZT": 2000, "ZF": 1000, "ZN": 1000, "ZB": 1000}
 
 
+def ib_price(spec):
+    """IBKR two-sided mids for an equity-option vertical / single (Brad 2026-10-12: 'use IBKR'). Same shape as remark_options.price:
+    {'mark', 'spot', 'detail'}; None unless every leg has a live two-sided quote. Client id 58."""
+    import ib_fetch as I
+    from ib_async import Option, Stock
+    ok = lambda x: x is not None and not (isinstance(x, float) and math.isnan(x)) and x > 0
+    right = "C" if spec["structure"] in ("call_spread", "bear_call_spread", "long_call") else "P"
+    exp = spec["expiry"].replace("-", "")
+    keys = [("strike", 1)] if spec["structure"] in ("long_call", "long_put") else [("long_strike", 1), ("short_strike", -1)]
+    ib = I.connect(client_id=58)[0]
+    try:
+        ib.reqMarketDataType(3)
+        st = ib.reqMktData(ib.qualifyContracts(Stock(spec["ticker"], "SMART", "USD"))[0], "", False, False)
+        tk = []
+        for k, sg in keys:
+            c = ib.qualifyContracts(Option(spec["ticker"], exp, float(spec[k]), right, "SMART", currency="USD"))
+            if not c: return None
+            tk.append((sg, float(spec[k]), ib.reqMktData(c[0], "", False, False)))
+        ib.sleep(6)
+        if not all(ok(t.bid) and ok(t.ask) for _, _, t in tk): return None
+        mark = round(sum(sg * (t.bid + t.ask) / 2 for sg, _, t in tk), 2)
+        spot = st.last if ok(st.last) else ((st.bid + st.ask) / 2 if ok(st.bid) and ok(st.ask) else None)
+        det = " / ".join(f"{'L' if sg > 0 else 'S'} {k:g}{right} {t.bid:g}/{t.ask:g}" for sg, k, t in tk) + f" | IBKR mid (mdtype {tk[0][2].marketDataType})"
+        return {"mark": abs(mark), "spot": spot, "detail": det}
+    finally:
+        ib.disconnect()
+
+
 def rhu(x):
     return int(math.floor(x + 0.5))
 
@@ -125,7 +153,8 @@ def main():
         spec = {"id": pid, "ticker": leg["ticker"], "structure": leg["structure"], "strike": leg.get("strike"),
                 "short_strike": leg.get("short_strike"), "long_strike": leg.get("long_strike"),
                 "expiry": leg["expiry"], "mult": leg.get("mult", 100)}
-        pr = price(spec)
+        pr = ib_price(spec) if leg.get("px_src") == "ibkr" else price(spec)
+        if pr and leg.get("px_src") == "ibkr": print(f"  {pid}: {pr['detail']}")
         if not pr or pr.get("mark") is None:
             print(f"  {pid}: option chain unavailable — skip tranche {N}, will catch up"); return
         px = float(pr["mark"]); mult = leg.get("mult", 100)
