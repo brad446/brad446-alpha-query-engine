@@ -1,19 +1,20 @@
 """weekly_testing.py — Weekly Ideas (the "weekly twist" on Daily Testing).
 Resamples the scan universe to W-FRI weekly candles and runs the same reversal/trend pattern
 family on the LATEST COMPLETE WEEK (e.g. 8/31–9/4), then a forward-return study on each name's
-own WEEKLY history (prior weekly occurrences → forward 1–4 week returns). Writes
+own WEEKLY history (prior weekly occurrences → forward 1–4 week returns), TIME-WEIGHTED 1/6/8/10 with the house
+truth test (edge >= +5 pts over the weighted base, p < 0.10 on effective n) - same model as daily_testing.py (Brad 2026-10-12). Writes
 web/data/dt_ideas_weekly.json for the AQI Radar's "Weekly Ideas" section.
 
 Thresholds are scaled ~2× the daily ones (a week ranges wider than a day). Reads the shared
 scan_rangeclose OHLC cache. Run after build_rc_history / daily_testing in the nightly.
 """
-import sys, json
+import sys, json, math
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
-from regime_blend import regime_for, blend, pack   # THEME regime defaults (energy Mar-2026 · memory/semis Aug-2025), Brad 2026-09-18
+# (regime_blend no longer used here - Brad 2026-10-12: the time-weighted model below replaces it; blending too would double-count recency)
 from export_dashboard import (_scan_fetch, _build_research_nav_html, _aq_chrome_header,
                               _aq_chrome_footer, _fmt_stamp)
 
@@ -69,10 +70,38 @@ def _metrics(o, h, l, c, pc):
             "og": _og(o, h, l, c), "rng": rng / pc * 100}
 
 
+# ── TIME-WEIGHTED MODEL (Brad 2026-10-12, same as daily_testing.py): every weekly analog counts by WHEN it happened ──
+#   Apr 1 2023 -> Tariffs (Apr 1 2025) = 6 · Tariffs -> Q1 2026 = 8 · Q1 2026 -> now = 10 · before Apr 2023 = 1. Win rate, median,
+#   p25/p75 AND the base rate use the same weights (edge over base stays like-for-like). Replaces the theme regime blend.
+TW = [("2026-01-01", 10), ("2025-04-01", 8), ("2023-04-01", 6)]; TW_PRE = 1
+EDGE_MIN, P_MAX = 5, 0.10                         # truth-test bar (Brad 2026-10-12)
+TW_LABEL = "weights 1 / 6 / 8 / 10 &mdash; pre-Apr 2023 / Apr 2023&rarr;Tariffs / Tariffs&rarr;2025 / 2026&rarr;now"
+def tw(dt):
+    for d0, w in TW:
+        if dt >= d0: return w
+    return TW_PRE
+def wpct(vals, wts, q):
+    o = sorted(zip(vals, wts)); tot = sum(w for _, w in o); acc = 0.0
+    for v, w in o:
+        acc += w
+        if acc >= q * tot: return v
+    return o[-1][0]
+def wstats(vals, wts, sg):
+    """weighted read of signed-for-the-trade outcomes: (favm, favw, p25, p75 (raw price move), effective n)."""
+    tot = sum(wts); fav = [v * sg for v in vals]
+    favw = sum(w for v, w in zip(fav, wts) if v > 0) / tot * 100
+    return (wpct(fav, wts, .5), favw, wpct(vals, wts, .25), wpct(vals, wts, .75), tot * tot / sum(w * w for w in wts))
+def qkelly(favw, em):
+    pw = min(max(favw / 100.0, 0.01), 0.99); q = 1 - pw
+    b = (em / 6.0) if em else 1.0
+    kelly = max(0.0, pw - q / b) if b > 0 else 0.0
+    return round(min(max(0.25 * kelly * 100.0, 0.25), 3.0), 2)   # % NAV, floor 0.25 / cap 3 (same as daily_testing.qkelly)
+
+
 WK_PATHS = [1, 2, 3, 4, 6, 8]                                 # forward WEEKS for the interactive chart
 def study(cw, hw, lw, ow, cat, inst=None):
-    """Forward weekly-return study: prior weeks matching this pattern → best horizon win/median,
-    plus the full forward-path matrix (per occurrence) for the chart, percentiles, and base rate."""
+    """Forward weekly-return study: prior weeks matching this pattern -> best horizon win/median, TIME-WEIGHTED
+    (TW) with a weighted base rate and the house truth test, plus the forward-path matrix (per occurrence) for the chart."""
     pc = cw.shift(1); rng = (hw - lw); clr = (cw - lw) / rng
     lexc = (lw - pc) / pc * 100; hexc = (hw - pc) / pc * 100; net = (cw - pc) / pc * 100
     olr = (ow - lw) / rng * 100; cfo = (cw - ow) / ow * 100
@@ -87,39 +116,34 @@ def study(cw, hw, lw, ow, cat, inst=None):
     vals = cw.values
     idx = [i for i in np.where(mask.values)[0] if i < len(vals) - 1]     # exclude the live bar
     best = None
+    dts = [str(x.date()) for x in cw.index]
     for k in HZ:
-        fr = [(vals[i + k] / vals[i] - 1) * 100 * sgn for i in idx
-              if i + k < len(vals) and vals[i] > 0 and np.isfinite(vals[i + k])]
-        if len(fr) < 8:
+        ii = [i for i in idx if i + k < len(vals) and vals[i] > 0 and np.isfinite(vals[i + k])]
+        raw_ = [(vals[i + k] / vals[i] - 1) * 100 for i in ii]          # raw price move (p25/p75 read on this, as daily)
+        if len(raw_) < 8:
             continue
-        favw = sum(1 for x in fr if x > 0) / len(fr) * 100
-        favm = float(np.median(fr))
-        _b = None
-        _rg = regime_for(inst) if inst is not None else None
-        if _rg:          # energy: the regime-blended read is the default metric
-            _b = blend([(str(cw.index[i].date()), (vals[i + k] / vals[i] - 1) * 100 * sgn) for i in idx
-                        if i + k < len(vals) and vals[i] > 0 and np.isfinite(vals[i + k])], regime=_rg["start"])
-            favw, favm = _b["win"], _b["med"]
-        if favm < 0.5 or favw < 50:
+        wts = [tw(dts[i]) for i in ii]
+        favm, favw, p25, p75, neff = wstats(raw_, wts, sgn)
+        uw = sum(1 for x in raw_ if x * sgn > 0) / len(raw_) * 100; um = float(np.median([x * sgn for x in raw_]))   # unweighted, reference
+        jj = [i for i in range(len(vals) - k) if vals[i] > 0 and np.isfinite(vals[i + k])]   # unconditional base, same weights
+        if not jj:
             continue
-        esc = favm * min(len(fr), 40) / 40 * (0.5 + favw / 200)
+        bfm, bfw, _, _, _ = wstats([(vals[i + k] / vals[i] - 1) * 100 for i in jj], [tw(dts[i]) for i in jj], sgn)
+        # Brad 2026-10-12 - the house truth test on the WEIGHTED sample: edge >= +5 pts over this name's weighted weekly base AND
+        # p < 0.10 (one-sided, normal approx on the effective n). The n_eff shrink is INTENDED (recency = regime capture).
+        _z = (favw - bfw) / 100 / math.sqrt(max(bfw / 100 * (1 - bfw / 100), 1e-9) / neff)
+        _p = 0.5 * math.erfc(_z / math.sqrt(2))
+        if favm < 0.5 or favw < 50 or round(favw) - round(bfw) < EDGE_MIN or _p >= P_MAX:
+            continue
+        esc = abs(favm) * (favw - bfw) / 10         # ranked by the edge over base (10 pts = 1) x median, as daily
         if best is None or esc > best["esc"]:
-            best = {"h": k, "favw": round(favw), "favm": round(favm, 2), "n": len(fr), "dur": DUR[k],
-                    "esc": round(esc, 2), "p25": round(float(np.percentile(fr, 25)), 1),
-                    "p75": round(float(np.percentile(fr, 75)), 1),
-                    "blend": (pack(_b, _rg) if _b else None)}
+            best = {"h": k, "favw": round(favw), "favw_x": round(favw, 2), "favm": round(favm, 2), "n": len(raw_),
+                    "neff": round(neff, 1), "pval": round(_p, 3), "dur": DUR[k], "esc": round(esc, 2),
+                    "p25": round(float(p25), 1), "p75": round(float(p75), 1),
+                    "base_favw": round(bfw), "base_favm": round(bfm, 2),
+                    "uw_favw": round(uw), "uw_favm": round(um, 2), "blend": None}
     if best is None:
         return None
-    k = best["h"]                                                         # base rate = unconditional forward at that horizon
-    allfr = [(vals[i + k] / vals[i] - 1) * 100 * sgn for i in range(len(vals) - k) if vals[i] > 0 and np.isfinite(vals[i + k])]
-    best["base_favw"] = round(sum(1 for x in allfr if x > 0) / len(allfr) * 100) if allfr else 50
-    best["base_favm"] = round(float(np.median(allfr)), 2) if allfr else 0.0
-    _bl = best.get("blend")                      # like-for-like (Rule 4): a blended signal needs a base blended at the SAME lambda,
-    if _bl:                                      # else edge = (mostly-history signal) - (mostly-regime base) and the theme's drift becomes fake edge
-        _bb = blend([(str(cw.index[i].date()), (vals[i + k] / vals[i] - 1) * 100 * sgn) for i in range(len(vals) - k)
-                     if vals[i] > 0 and np.isfinite(vals[i + k])], regime=_bl["regime"], lam=_bl["lam"])
-        if _bb["win"] is not None:
-            best["base_favw"] = round(_bb["win"]); best["base_favm"] = round(_bb["med"], 2)
     paths = []                                                            # forward-path matrix for the chart (direction-adjusted)
     for i in idx:
         row = [str(cw.index[i].date())]
@@ -132,29 +156,37 @@ def study(cw, hw, lw, ow, cat, inst=None):
 
 
 GRN, RED = "#1B7A43", "#B22222"
-def build_brief_weekly(t, direction, cls, lead, b, struct, week_lbl):
+def build_brief_weekly(t, direction, cls, lead, b, struct, week_lbl, size):
     L = direction == "long"; winw = "rose" if L else "fell"
     favw, favm, n, h = b["favw"], b["favm"], b["n"], b["h"]
     edge = favw - b["base_favw"]; adverse = b["p25"] if L else b["p75"]
+    neff, pval = b.get("neff", n), b.get("pval", 0)
     a = lambda s: "".join(ch for ch in s if ord(ch) < 128)
-    small = ' <b>Small sample</b> (n&lt;15) — directional, not precise.' if n < 15 else ""
+    small = ' <b>Small sample</b> (effective n&lt;15) &mdash; directional, not precise.' if neff < 15 else ""
+    dw = favw - (b.get("uw_favw") or favw)
     return (
       f'<div class="brfh"><b>{t}</b> <span class="bcl">{cls}</span> &middot; '
       f'<span style="color:{GRN if L else RED};font-weight:800">{"LONG" if L else "SHORT"}</span> &middot; {struct}</div>'
       f'<div class="brfk">Why it registers</div>'
       f'<p>{t} printed a <b>{a(lead)}</b> on the <b>{week_lbl}</b> weekly candle. It leans {"long" if L else "short"} because its own '
-      f'weekly history at this exact setup does: in {n} prior weekly instances it {winw} <b>{favw}%</b> of the time over ~{h} week(s) '
-      f'with a <b>{"+" if favm>=0 else ""}{favm}%</b> median — a <b>{"+" if edge>=0 else ""}{edge:.0f} pt</b> lift over its {b["base_favw"]}% weekly base rate.</p>'
+      f'weekly history at this exact setup does: across {n} prior weekly instances (time-weighted, effective n <b>{neff:g}</b>) it {winw} '
+      f'<b>{favw}%</b> of the time over ~{h} week(s) with a <b>{"+" if favm>=0 else ""}{favm}%</b> median &mdash; a '
+      f'<b>{"+" if edge>=0 else ""}{edge:.0f} pt</b> edge over its {b["base_favw"]}% weighted weekly base rate (one-sided <b>p {pval:.2f}</b>).</p>'
       f'<div class="brfk">The evidence</div>'
       f'<p>Forward move over ~{h} week(s): median <b>{"+" if favm>=0 else ""}{favm}%</b> in the trade&rsquo;s favour, win <b>{favw}%</b> '
-      f'vs a {b["base_favw"]}% unconditional base. The middle-half of outcomes ran <b>{b["p25"]:+.1f}%</b> to <b>{b["p75"]:+.1f}%</b> — the spread, not just the point estimate.</p>'
+      f'vs a {b["base_favw"]}% unconditional base, both on the same weights. The middle half of price moves ran <b>{b["p25"]:+.1f}%</b> to '
+      f'<b>{b["p75"]:+.1f}%</b> &mdash; the spread, not just the point estimate.</p>'
+      f'<p style="font-size:12.5px;color:#6b665a"><b>Time-weighted model</b> ({TW_LABEL}). Passes the truth test: edge &ge; +{EDGE_MIN} pts '
+      f'and p &lt; {P_MAX:.2f} on the effective n. Unweighted, all history: {b.get("uw_favw")}% win / '
+      f'{"+" if (b.get("uw_favm") or 0)>=0 else ""}{b.get("uw_favm")}% median &mdash; the weighting moves the read {"+" if dw>=0 else ""}{dw:.0f} pts.</p>'
       f'<div class="brfk">The trade</div>'
-      f'<p><b>{struct}</b> — expected hold <b>{b["dur"]}</b>. Target ~{"+" if favm>=0 else ""}{favm}%; if it moves <b>{adverse:+.1f}%</b> '
-      f'against the setup (its typical adverse tail) the thesis is failing — re-evaluate / stop.</p>'
+      f'<p><b>{struct}</b> &mdash; expected hold <b>{b["dur"]}</b>, &frac14;-Kelly <b>{size}%</b> NAV (sized on 50% + edge, capped). '
+      f'Target ~{"+" if favm>=0 else ""}{favm}%; if price moves <b>{adverse:+.1f}%</b> '
+      f'(its typical adverse tail) the thesis is failing &mdash; re-evaluate / stop.</p>'
       f'<div class="brfcav">Weekly base rates are odds, not promises; measured on this name&rsquo;s own weekly analogs.{small} Regimes change.</div>'
     )
 
-ideas = []
+ideas = []; N_CAND = 0
 for t in tickers:
     if t not in Cw.columns:
         continue
@@ -173,6 +205,7 @@ for t in tickers:
     hits = [c for c, (lbl, d, pred) in CATS.items() if pred(m)]
     if not hits:
         continue
+    N_CAND += 1
     best_idea = None
     for cat in hits:
         st = study(cw, hw, lw, ow, cat, inst=t)
@@ -192,18 +225,22 @@ for t in tickers:
     struct_s = "Long put spread" if hv else "Bear call spread"               # bearish expression
     struct = struct_l if direction == "long" else struct_s
     wk_lbl = week_end.strftime("%b %d, %Y")
+    sz = qkelly(50 + best_idea["favw"] - best_idea["base_favw"], abs(best_idea["favm"]))   # sized from the EDGE over base, not the raw win
     ideas.append({"t": t, "dir": direction, "cls": CLS.get(t, ""), "cats": [lbl], "lead": lbl,
                   "px": round(close, 2), "favm": best_idea["favm"], "favw": best_idea["favw"],
                   "n": best_idea["n"], "h": best_idea["h"], "dur": best_idea["dur"],
                   "esc": best_idea["esc"], "rank": best_idea["esc"], "struct": struct,
                   "struct_l": struct_l, "struct_s": struct_s,
                   "p25": best_idea["p25"], "p75": best_idea["p75"],
-                  "base_favw": best_idea["base_favw"], "base_favm": best_idea["base_favm"], "blend": best_idea.get("blend"),
+                  "base_favw": best_idea["base_favw"], "base_favm": best_idea["base_favm"], "blend": None,
+                  "edge": best_idea["favw"] - best_idea["base_favw"], "neff": best_idea["neff"], "pval": best_idea["pval"],
+                  "favw_x": best_idea["favw_x"], "uw_favw": best_idea["uw_favw"], "uw_favm": best_idea["uw_favm"],
                   "sdet": f"Weekly {''.join(ch for ch in lbl if ord(ch)<128).strip().lower()} on the {week_end.strftime('%b %d')} week; "
-                          f"{best_idea['favw']}% win / {best_idea['favm']:+.1f}% median over {best_idea['dur']} on {best_idea['n']} prior weekly analogs.",
-                  "size": 0.25, "d50": round(d50, 1), "vol": round(vol, 1) if vol else None,
+                          f"{best_idea['favw']}% win (vs {best_idea['base_favw']}% base, p {best_idea['pval']:.2f}) / {best_idea['favm']:+.1f}% median over {best_idea['dur']} "
+                          f"on {best_idea['n']} prior weekly analogs (time-weighted, eff. n {best_idea['neff']:g}).",
+                  "size": sz, "d50": round(d50, 1), "vol": round(vol, 1) if vol else None,
                   "key": f"{t}|{direction}",
-                  "brief": build_brief_weekly(t, direction, CLS.get(t, ""), lbl, best_idea, struct, wk_lbl),
+                  "brief": build_brief_weekly(t, direction, CLS.get(t, ""), lbl, best_idea, struct, wk_lbl, sz),
                   "paths": best_idea["paths"]})
 
 ideas.sort(key=lambda x: -x["rank"])
@@ -212,9 +249,11 @@ top = ideas[:30]
 # slim JSON for the Radar (drop the heavy brief + paths)
 slim = [{k: v for k, v in r.items() if k not in ("brief", "paths")} for r in top]
 (WEB / "data" / "dt_ideas_weekly.json").write_text(
-    json.dumps({"asof": str(week_end.date()), "week_end": week_end.strftime("%b %d, %Y"), "mode": "weekly", "ideas": slim},
+    json.dumps({"asof": str(week_end.date()), "week_end": week_end.strftime("%b %d, %Y"), "mode": "weekly",
+                "model": "time-weighted 1/6/8/10; truth test edge>=5 & p<0.10 on eff. n", "candidates": N_CAND, "ideas": slim},
                ensure_ascii=False, indent=1), encoding="utf-8")
-print(f"dt_ideas_weekly.json: {len(ideas)} weekly ideas (top {len(top)} kept), week ending {week_end.date()}")
+print(f"dt_ideas_weekly.json: {len(ideas)} weekly ideas pass the weighted truth test (top {len(top)} kept) "
+      f"of {N_CAND} weekly pattern candidates, week ending {week_end.date()}")
 
 # ── build the Weekly Ideas research page (clickable brief + forward-return chart) ──
 BYID = {r["key"]: {"brief": r["brief"], "paths": r["paths"], "wkp": WK_PATHS,
@@ -229,8 +268,8 @@ def _card(i, r):
             f'<div class="wkm"><span class="wkt">{r["t"]}</span> <span class="wkcl">{r["cls"]}</span>'
             f'<span class="wkd {"lg" if L else "sh"}">{"LONG" if L else "SHORT"}</span></div>'
             f'<div class="wkp">{lead}</div>'
-            f'<div class="wks"><b>{r["favw"]}%</b> win · <b>{"+" if r["favm"]>=0 else ""}{r["favm"]}%</b> med · {r["dur"]}'
-            f' <span class="wkn">n={r["n"]}</span></div>'
+            f'<div class="wks"><b>{r["favw"]}%</b> win vs {r["base_favw"]}% · <b>+{r["edge"]}</b> pts · <b>{"+" if r["favm"]>=0 else ""}{r["favm"]}%</b> med · {r["dur"]}'
+            f' <span class="wkn">n={r["n"]} · eff {r["neff"]:g} · p {r["pval"]:.2f} · {r["size"]}% NAV</span></div>'
             f'<div class="wkst">{r["struct"]}</div></div>')
 cards = "".join(_card(i + 1, r) for i, r in enumerate(top))
 
@@ -281,34 +320,39 @@ body{margin:0;background:#f4f1ea;color:#26241f;font:15px/1.55 Georgia,'Times New
 }
 """
 JS = r"""
-const BY=__BYID__; let CUR=null, CURCUT='';
-const REGIMES=[['All-time',''],['Nov 2021','2021-11-01'],['Apr 2023','2023-04-01'],['Oct 30 2023','2023-10-30'],['Nov Election 2024','2024-11-05'],['Tariff Apr 2025','2025-04-01'],['Iran Mar 2026','2026-03-01']];
+const BY=__BYID__; let CUR=null, CURCUT='wtd';
+const REGIMES=[['Weighted 6 / 8 / 10','wtd'],['All-time (unweighted)',''],['Nov 2021','2021-11-01'],['Apr 2023','2023-04-01'],['Oct 30 2023','2023-10-30'],['Nov Election 2024','2024-11-05'],['Tariff Apr 2025','2025-04-01'],['Iran Mar 2026','2026-03-01']];
 function selHtml(id,cb){return '<select class="wksel" id="'+id+'" onchange="'+cb+'">'+REGIMES.map(function(r){return '<option value="'+r[1]+'">'+r[0]+'</option>';}).join('')+'</select>';}
+function cutOf(c){return c==='wtd'?'':c;}
+function Wf(c){return c==='wtd'?(d=>d>='2026-01-01'?10:d>='2025-04-01'?8:d>='2023-04-01'?6:1):(d=>1);}
+const wq=(pr,p)=>{const o=pr.slice().sort((a,b)=>a[0]-b[0]),T=o.reduce((s,x)=>s+x[1],0);let a=0;for(const x of o){a+=x[1];if(a>=p*T)return x[0];}return o.length?o[o.length-1][0]:null;};
 function pctile(a,p){a=a.filter(v=>v!=null).sort((x,y)=>x-y);if(!a.length)return null;const idx=(a.length-1)*p,lo=Math.floor(idx),hi=Math.ceil(idx);return lo===hi?a[lo]:a[lo]+(a[hi]-a[lo])*(idx-lo);}
-const REGLABEL={'':'all-time','2021-11-01':'Nov 2021','2023-04-01':'Apr 2023','2023-10-30':'Oct 30 2023','2024-11-05':'Nov Election 2024','2025-04-01':'Tariff Apr 2025','2026-03-01':'Iran Mar 2026'};
+const REGLABEL={'wtd':'all history, time-weighted 6/8/10','':'all-time','2021-11-01':'Nov 2021','2023-04-01':'Apr 2023','2023-10-30':'Oct 30 2023','2024-11-05':'Nov Election 2024','2025-04-01':'Tariff Apr 2025','2026-03-01':'Iran Mar 2026'};
 function regimeRead(d,cut){
- const rows=d.paths.filter(function(r){return !cut||r[0]>=cut;});
+ const cc=cutOf(cut), W=Wf(cut);
+ const rows=d.paths.filter(function(r){return !cc||r[0]>=cc;});
  const hi=d.wkp.indexOf(d.h); if(hi<0)return {n:0};
- const col=rows.map(function(r){return r[hi+1];}).filter(function(v){return v!=null;});
- if(!col.length)return {n:0};
- const s=col.slice().sort(function(a,b){return a-b;}), med=s[Math.floor((s.length-1)*0.5)];
- const winFav=col.filter(function(v){return v>0;}).length/col.length*100, flips=med<0;
+ const pr=rows.filter(function(r){return r[hi+1]!=null;}).map(function(r){return [r[hi+1],W(r[0])];});
+ if(!pr.length)return {n:0};
+ const T=pr.reduce(function(s,x){return s+x[1];},0), med=wq(pr,.5);
+ const winFav=pr.filter(function(x){return x[0]>0;}).reduce(function(s,x){return s+x[1];},0)/T*100, flips=med<0;
  const effDir=flips?(d.dir==='long'?'short':'long'):d.dir;
- return {n:col.length,flips:flips,effDir:effDir,effMed:Math.round((flips?-med:med)*10)/10,effWin:Math.round(flips?100-winFav:winFav),struct:(effDir==='long'?d.struct_l:d.struct_s),nominal:d.dir,reg:REGLABEL[cut]||cut,h:d.h};
+ return {n:pr.length,wtd:cut==='wtd',flips:flips,effDir:effDir,effMed:Math.round((flips?-med:med)*10)/10,effWin:Math.round(flips?100-winFav:winFav),struct:(effDir==='long'?d.struct_l:d.struct_s),nominal:d.dir,reg:REGLABEL[cut]||cut,h:d.h};
 }
 function verdictHtml(r){
  if(!r||!r.n)return '<div class="rgv">No analog weeks in this window - widen the lookback to read the regime.</div>';
  const dc=r.effDir==='long'?'#1B7A43':'#B22222', sm=r.n<6?' <span class="rgsm">&middot; thin (n&lt;6)</span>':'';
- return '<div class="rgv'+(r.flips?' flip':'')+'"><b>Since '+r.reg+'</b> (n='+r.n+', ~'+r.h+'w): median <b>'+(r.effMed>=0?'+':'')+r.effMed+'%</b> &middot; '+r.effWin+'% win &rarr; '
+ return '<div class="rgv'+(r.flips?' flip':'')+'"><b>'+(r.wtd?'Time-weighted 6 / 8 / 10':'Since '+r.reg)+'</b> (n='+r.n+', ~'+r.h+'w): median <b>'+(r.effMed>=0?'+':'')+r.effMed+'%</b> &middot; '+r.effWin+'% win &rarr; '
   +'<span style="color:'+dc+';font-weight:800">'+r.effDir.toUpperCase()+'</span> &middot; '+r.struct
-  +(r.flips?' <span class="rgflip">&#9888; inverts vs all-time '+r.nominal.toUpperCase()+'</span>':'')+sm+'</div>';
+  +(r.flips?' <span class="rgflip">&#9888; inverts vs the idea\'s '+r.nominal.toUpperCase()+'</span>':'')+sm+'</div>';
 }
 function draw(divId,d,cut){
- const rows=d.paths.filter(function(r){return !cut||r[0]>=cut;});
+ const cc=cutOf(cut), W=Wf(cut);
+ const rows=d.paths.filter(function(r){return !cc||r[0]>=cc;});
  const el=document.getElementById(divId); if(!el)return 0;
  if(!rows.length){el.innerHTML='<div style="color:#9a9486;font-style:italic;text-align:center;padding:56px 10px">No analog weeks in this window — widen the lookback.</div>';return 0;}
  const cols=rows.map(function(r){return r.slice(1);}),wkp=[0].concat(d.wkp),med=[0],p25=[0],p75=[0];
- for(let j=0;j<d.wkp.length;j++){const col=cols.map(function(r){return r[j];}).filter(v=>v!=null);med.push(pctile(col,0.5));p25.push(pctile(col,0.25));p75.push(pctile(col,0.75));}
+ for(let j=0;j<d.wkp.length;j++){const pr=rows.filter(function(r){return r[j+1]!=null;}).map(function(r){return [r[j+1],W(r[0])];});med.push(wq(pr,0.5));p25.push(wq(pr,0.25));p75.push(wq(pr,0.75));}
  const band={x:wkp.concat(wkp.slice().reverse()),y:p75.concat(p25.slice().reverse()),fill:'toself',fillcolor:'rgba(122,46,122,0.12)',line:{width:0},hoverinfo:'skip',showlegend:false};
  const strands=cols.slice(0,40).map(function(r){return {x:wkp,y:[0].concat(r.map(v=>v==null?null:v)),mode:'lines',line:{width:1,color:'rgba(122,46,122,0.16)'},hoverinfo:'skip',showlegend:false};});
  const medln={x:wkp,y:med,mode:'lines+markers',line:{width:3,color:'#7A2E7A'},marker:{size:5},name:'median',hovertemplate:'wk %{x}: %{y:+.1f}%<extra></extra>'};
@@ -349,7 +393,13 @@ body = (f'<div class="wrap"><style>{CSS}</style>'
         f'<p class="intro"><b>Weekly Ideas — the same reversal/trend family, read on the full weekly candle.</b> '
         f'For the week ending <b>{week_end.strftime("%b %d, %Y")}</b>, each name that printed a weekly hammer, star, reversal, '
         f'open-&amp;-go or 4%/10% intra-week reversal is run through its own <b>weekly</b> forward-return history. '
-        f'Ranked by edge; click any idea for its brief and the forward-return study.</p>'
+        f'Every analog week is <b>time-weighted</b> by when it happened (2026 &times;10 &middot; Tariffs Apr 2025&rarr;2025 &times;8 &middot; '
+        f'Apr 2023&rarr;Tariffs &times;6 &middot; earlier &times;1); win rate, median, the p25&ndash;p75 range AND the name&rsquo;s own weekly '
+        f'base rate all use the same weights. An idea is shown only if it passes the <b>truth test</b> on that weighted sample: a win-rate edge of '
+        f'<b>+{EDGE_MIN} pts or more</b> over the weighted base with one-sided <b>p &lt; {P_MAX:.2f}</b> on the effective n (the recency weights '
+        f'shrink the effective n on purpose). Ranked by edge &times; median move; size is quarter-Kelly on 50% + edge, capped at 3% NAV. '
+        f'{N_CAND} names printed a weekly pattern; {len(ideas)} passed. Click any idea for its brief and the forward-return study '
+        f'(default view: Weighted 6 / 8 / 10).</p>'
         f'<div class="grid"><div class="list">{cards}</div>'
         f'<div class="detail" id="detail"><div class="dempty">Select an idea for its brief and forward-return study.</div></div></div>'
         f'</div>'
@@ -363,7 +413,7 @@ body = (f'<div class="wrap"><style>{CSS}</style>'
         '<button class="wkbtn" onclick="wkPrint()">Print</button><button class="wkmx" onclick="wkClose()">&times;</button></div></div>'
         '<div id="rgvboxm"></div>'
         '<div id="wkmchart"></div>'
-        '<div style="font-size:11px;color:#9a9486;margin-top:10px;border-top:1px solid #eee6d8;padding-top:8px">Median (bold) with the p25&ndash;p75 band and up to 40 direction-adjusted analog paths. Educational &mdash; not investment advice.</div>'
+        '<div style="font-size:11px;color:#9a9486;margin-top:10px;border-top:1px solid #eee6d8;padding-top:8px">Median (bold) with the p25&ndash;p75 band (time-weighted in the Weighted view) and up to 40 direction-adjusted analog paths. Educational &mdash; not investment advice.</div>'
         '</div></div>'
         f'<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script><script>{JS}</script>')
 

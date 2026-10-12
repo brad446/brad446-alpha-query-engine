@@ -283,6 +283,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Ideas must pass the house TRUTH TEST on the weighted sample (Brad 2026-10-12): edge >= +5 pts over the name's weighted base AND
   p < 0.10 (one-sided, effective n) - EDGE_MIN / P_MAX. The shrink in effective n is INTENDED (Brad: recency = regime capture). Ranked by edge x median;
   size = quarter-Kelly on p = 50% + edge (not the raw win rate), floor 0.25% / cap 3%.
+- weekly_testing.py (Weekly Ideas) uses the SAME model (2026-10-12): weekly analogs weighted 1/6/8/10 by signal week, weighted base,
+  truth test (edge >= +5, p < 0.10 on effective n), rank = |median| x edge/10, quarter-Kelly on 50% + edge; regime_blend dropped there.
+  dt_ideas_weekly.json now carries edge / neff / pval / uw_favw / uw_favm + top-level `candidates`; chart default 'Weighted 6 / 8 / 10'.
 
 ## ZC-01 hold to expiry (Brad 2026-10-12)
 - The Oct 9 ticket take-profit is restated as a PARTIAL: 4 of 14 bought back @ 0.81 (+$463); 10 short Nov20 520/540 call spreads ride to expiry.
