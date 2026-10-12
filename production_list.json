@@ -697,7 +697,7 @@
    "note": "Gap-Open mirror standout Sep 17: index up-gap +1.42% (mirror lens): own analogs 69% / +1.9% over 10 sessions (n13), still -2.6% below its 65d. 5% NAV "
   },
   "xsd_gap": {
-   "size": "10.0%",
+   "size": "closed",
    "since": "2026-09-17",
    "note": "Gap-Open mirror standout Sep 17: semi-ETF up-gap +3.06% (mirror lens): own analogs 56% / +4.5% over 10 sessions (n18). 5% NAV = 126 sh target: 30% at "
   },
@@ -760,7 +760,112 @@
    "size": "14.8%",
    "since": "",
    "note": ""
+  },
+  "bt_dash_long_put": {
+   "size": "closed",
+   "since": "",
+   "note": "Best Trades 2026-09-23 09:51: Daily Testing edge +18, POP 60.1%, EV +95.3% of risk, g 18.99 | R1 rule exit 2026-09-29 12:00."
+  },
+  "bt_nflx_bear_call_spread": {
+   "size": "closed",
+   "since": "",
+   "note": "Best Trades 2026-09-22 09:58: Ensemble 25 edge +21, POP 77.3%, EV +20.9% of risk, g 5.21 (engine's best was Short call (naked) g 7.8; defined-risk swa"
+  },
+  "d25_amd_long_call": {
+   "size": "1.4%",
+   "since": "",
+   "note": ""
+  },
+  "d25_mu_call_spread": {
+   "size": "1.0%",
+   "since": "",
+   "note": ""
+  },
+  "d28_hpe_t15": {
+   "size": "closed",
+   "since": "",
+   "note": "Testing 15 #10: HPE short ~2 weeks (Daily Testing Reversal Day), win 67% vs base 45%, n=18 (small). Blend = Kelly 3.5% (the house FLOOR - raw f is 0.0"
+  },
+  "d24_pgr_t15": {
+   "size": "closed",
+   "since": "",
+   "note": "Day plan 2026-09-24 - Testing 15 #11: Ensemble 25 long edge +11 (73% vs 62% base, n137, med 2.47%); house Kelly p* 0.695 b 0.82 f 0.323 -> q 8.1% -> 7"
+  },
+  "d28_mpc_t15": {
+   "size": "5.6%",
+   "since": "",
+   "note": ""
+  },
+  "lqd_es_spy_oct30_755_725_ps": {
+   "size": "closed",
+   "since": "",
+   "note": "Event study AQI-ES-2026-LQD-01: LQD bearish outside week (-1.42%, 26-wk low) with SPY 0.4% from its high. 22 prior signals (2002-2025, rebuilt from Ya"
+  },
+  "d01_ewq_short": {
+   "size": "closed",
+   "since": "",
+   "note": "Brad 2026-10-01 09:29: replaces the CAC 40 futures short (d01_cac_short, 1 FCEV26 @ 7916.0 = $89,344 notional) with the EWQ ETF. Shorted 2100 sh @ 42."
+  },
+  "gldslv_d29_gld": {
+   "size": "closed",
+   "since": "",
+   "note": "GLD/SLV ratio LONG (Brad 2026-09-29: 'a signal in our ratio spreads to buy GLD/SLV'). OVERRIDE CONFIRMED (Brad 2026-09-29 ~09:25): no GLD/SLV signal w"
+  },
+  "gldslv_d29_slv": {
+   "size": "closed",
+   "since": "",
+   "note": "GLD/SLV ratio LONG (Brad 2026-09-29: 'a signal in our ratio spreads to buy GLD/SLV'). OVERRIDE CONFIRMED (Brad 2026-09-29 ~09:25): no GLD/SLV signal w"
+  },
+  "d01_ibit_nov20_47_54_cs": {
+   "size": "closed",
+   "since": "",
+   "note": "RE-ENTRY (Brad 2026-10-01 12:06: 'buyback our IBIT call spread at 12:28 in the same structure as we exited'). Same structure as d30_ibit_nov20_47_54_c"
+  },
+  "d02_mu_oct30_1095_1270_cs": {
+   "size": "closed",
+   "since": "",
+   "note": "MU option leg alongside the 85-share stock (Brad 2026-10-02: 'Stock + call spread'). Trade-type engine (best_trades 2026-10-01 19:39, Testing 15 MU id"
+  },
+  "d30_cop_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "Testing 15 #2 (Sep 30): COP long ~21d, win 76% vs 54% base (n=127, med +3.78%; Ensemble 25 + STORM 50). Best Trades top structure (Sep 29 15:40, live "
+  },
+  "gldgdxj_d28_gld": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly Spreads Weekly Star GDXJ/GLD (week of Sep 21). Since-Nov-2024 regime view: n=26, 58% win, median +1.2% over ~1w -> SHORT the ratio: long GLD / "
+  },
+  "gldgdxj_d28_gdxj": {
+   "size": "closed",
+   "since": "",
+   "note": "Weekly Spreads Weekly Star GDXJ/GLD (week of Sep 21). Since-Nov-2024 regime view: n=26, 58% win, median +1.2% over ~1w -> SHORT the ratio: long GLD / "
+  },
+  "d07_abbv_oct16_272p5_call": {
+   "size": "1.4%",
+   "since": "",
+   "note": ""
+  },
+  "d30_crak_gap": {
+   "size": "10.0%",
+   "since": "",
+   "note": ""
+  },
+  "d06_v_dec18_355_325_bps": {
+   "size": "closed",
+   "since": "",
+   "note": "Visa 65d-MA breakout (Brad's Visa Quantitative Analysis Report, trigger 2026-10-05 close 369.71 vs MA 365.44; desk rebuild reproduces the report exact"
+  },
+  "d06_nky01_dec10_72000_80000_cs": {
+   "size": "2.4%",
+   "since": "",
+   "note": "NKY-01 (Brad 2026-10-06): Nikkei 225 exposure - long 5 OSE Dec10 72,000/80,000 call spreads at 2,230 (¥11.15M = $70,572 at USDJPY 157.995). Fill 2,230"
+  },
+  "d01_zc_nov20_520_540_bcs": {
+   "size": "0.7%",
+   "since": "",
+   "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 3"
   }
  },
- "updated": "2026-09-24 16:00"
+ "updated": "2026-10-12 08:30"
 }

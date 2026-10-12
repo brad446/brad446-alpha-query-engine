@@ -306,6 +306,8 @@ _SFR = [20, 30, 30, 20]
 for _sp in pos:
     if _sp.get("closed") or _sp.get("structure") not in _SPREAD:
         continue
+    if _sp.get("hold_to_expiry"):                                   # Brad 2026-10-12 (ZC-01): rides to expiry - no TP ladder / exhaustion-out; brief STOPS only
+        continue
     _sid = _sp["id"]; _ent = float(_sp.get("entry_prem") or 0); _m = mk.get(_sid, {}); _mark = _m.get("mark")
     if _mark is None or _ent <= 0 or int(_sp.get("contracts") or 0) <= 0:
         continue

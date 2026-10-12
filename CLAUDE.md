@@ -290,6 +290,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 ## ZC-01 hold to expiry (Brad 2026-10-12)
 - The Oct 9 ticket take-profit is restated as a PARTIAL: 4 of 14 bought back @ 0.81 (+$463); 10 short Nov20 520/540 call spreads ride to expiry.
   `hold_to_expiry: true` = exit_guard 2c option ratchet skips it; brief_exits TP / Nov 9 pre-WASDE / Nov 19 flat are OFF; loss stops 6.50 + Dec close > 529 kept.
+- 2026-10-12 08:30 the tripwires.py option-spread 20-30-30-20 TP ladder sold all 10 (it ignored hold_to_expiry) - REVERSED with Brad's approval
+  (audit web/data/zc01_tripwire_ladder_reversed_2026-10-12.json); tripwires now skips hold_to_expiry too. Any NEW exit path must honour the flag.
 
 ## Gated event-study entries
 - **SI-01 CANCELLED 2026-10-07 (Brad): both tasks disabled, state 'cancelled' (the script refuses to act); no reclaim had happened (SIZ26 61.61 vs MA 63.47).**
