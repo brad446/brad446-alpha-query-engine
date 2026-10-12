@@ -280,6 +280,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (Brad gave no pre-Apr-2023 weight; 1 = kept, barely). Win / median / p25-p75 AND the base rate are weighted (TW, TW_PRE, wstats);
   structure, size and target/stop all follow. Replaces the theme regime blend on this page (no double-counting). Brief pop-out redesigned:
   KPI tiles, trade plan in PRICES (target / thesis-fails / time-exit date), chart under the plan (default 'Weighted 6/8/10'), z-index above the nav.
+- Ideas REQUIRE a positive win-rate edge over the name's weighted base (>= +1 pt as shown, Brad 2026-10-12); ranked by edge x median;
+  size = quarter-Kelly on p = 50% + edge (not the raw win rate), floor 0.25% / cap 3%.
 
 ## ZC-01 hold to expiry (Brad 2026-10-12)
 - The Oct 9 ticket take-profit is restated as a PARTIAL: 4 of 14 bought back @ 0.81 (+$463); 10 short Nov20 520/540 call spreads ride to expiry.

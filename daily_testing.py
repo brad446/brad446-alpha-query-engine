@@ -243,12 +243,12 @@ def study(t, cat, direction):
         wts = [tw(dts[i]) for i in idx]
         favm, favw, p25, p75, neff = wstats(vals, wts, _sg)
         uw = sum(1 for x in vals if x * _sg > 0) / len(vals) * 100; um = float(np.median(vals)) * _sg     # unweighted, for reference
-        if favm < 0.3 or favw < 50:                 # forward edge (weighted) must confirm the direction
+        allv = [(c[i + h] / c[i] - 1) * 100 for i in range(N - h)]         # unconditional base rate, same weights
+        bfm, bfw, _, _, _ = wstats(allv, [tw(dts[i]) for i in range(N - h)], _sg)
+        if favm < 0.3 or favw < 50 or round(favw) - round(bfw) < 1:   # Brad 2026-10-12: a POSITIVE win-rate edge over base (>= +1 pt as shown)
             continue
-        esc = abs(favm) * max(0.2, abs(favw - 50) / 25)
+        esc = abs(favm) * (favw - bfw) / 10         # ranked by the edge over base (10 pts = 1), not the raw win rate
         if best is None or esc > best["esc"]:
-            allv = [(c[i + h] / c[i] - 1) * 100 for i in range(N - h)]     # unconditional base rate, same weights
-            bfm, bfw, _, _, _ = wstats(allv, [tw(dts[i]) for i in range(N - h)], _sg)
             best = dict(h=h, favm=favm, favw=favw, n=len(vals), neff=round(neff, 1), esc=esc,
                         p25=round(float(p25), 1), p75=round(float(p75), 1),
                         base_favm=round(bfm, 2), base_favw=round(bfw),
@@ -411,7 +411,7 @@ for (t, direction), g in groups.items():
         continue
     conf = len(g["cats"])
     rank = best["esc"] * (1 + 0.15 * (conf - 1))
-    em = abs(best["favm"]); sz = qkelly(best["favw"], em)
+    em = abs(best["favm"]); sz = qkelly(50 + best["favw"] - best["base_favw"], em)   # sized from the EDGE over base (coin flip + lift), not the raw win rate
     struct, sdet = rec_structure(g["close"], best["favm"], best["favw"], direction, g["d50"], g["vol21"])
     brief = build_brief(t, direction, g["cls"], g["cats"], best_cat, best, struct, sdet, sz, g)
     ideas.append(dict(t=t, dir=direction, cls=g["cls"], cats=g["cats"], lead=best_cat,
