@@ -275,6 +275,10 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **CLOSED 2026-10-12 (Brad: remove entirely):** 3 sold @ 1,289.14 entry-FX pts (OSE IBKR mid 72000C 1465/1505, 80000C 188/201, USDJPY 158.587)
   = -$5,786; L1 (-25%) never fired (-19%). Build ended 3 of 5; tasks AQI_NKY01_Add_20261012/13 DISABLED.
 
+## ZC-01 hold to expiry (Brad 2026-10-12)
+- The Oct 9 ticket take-profit is restated as a PARTIAL: 4 of 14 bought back @ 0.81 (+$463); 10 short Nov20 520/540 call spreads ride to expiry.
+  `hold_to_expiry: true` = exit_guard 2c option ratchet skips it; brief_exits TP / Nov 9 pre-WASDE / Nov 19 flat are OFF; loss stops 6.50 + Dec close > 529 kept.
+
 ## Gated event-study entries
 - **SI-01 CANCELLED 2026-10-07 (Brad): both tasks disabled, state 'cancelled' (the script refuses to act); no reclaim had happened (SIZ26 61.61 vs MA 63.47).**
 - `si_reclaim_watch.py` (AQI-ES-2026-SI-01, silver 65d-MA reclaim): tasks AQI_SI01_Close (13:45 weekdays to Oct 13) and AQI_SI01_Morning

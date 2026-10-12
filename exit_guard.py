@@ -278,6 +278,8 @@ for p in pos:
         continue
     if p.get("tp_fired") or "_bw_" in p["id"]:          # ladder R1 stage active / buy-write leg (the unit ladder manages both legs)
         continue
+    if p.get("hold_to_expiry"):                         # Brad 2026-10-12 (ZC-01): rides to expiry - only its brief STOPS can close it
+        continue
     m = mk.get(p["id"], {}); mark = m.get("mark"); e = float(p.get("entry_prem") or 0)
     credit = p.get("premium_kind") == "credit"; best = m.get("run_lo" if credit else "run_hi")
     if mark is None or best is None or e <= 0:
