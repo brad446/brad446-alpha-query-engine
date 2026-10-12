@@ -60,6 +60,19 @@ def ib_price(spec):
         ib.disconnect()
 
 
+def ib_spot(t):
+    """IBKR live two-sided MID for a US stock (Brad 2026-10-12: 'use IBKR'); None without a live bid and ask. Client id 58."""
+    import ib_fetch as I
+    from ib_async import Stock
+    ok = lambda x: x is not None and not (isinstance(x, float) and math.isnan(x)) and x > 0
+    ib = I.connect(client_id=58)[0]
+    try:
+        ib.reqMarketDataType(3); q = ib.reqMktData(ib.qualifyContracts(Stock(t, "SMART", "USD"))[0], "", False, False); ib.sleep(4)
+        return round((q.bid + q.ask) / 2, 4) if ok(q.bid) and ok(q.ask) else None
+    finally:
+        ib.disconnect()
+
+
 def rhu(x):
     return int(math.floor(x + 0.5))
 
@@ -280,7 +293,7 @@ def main():
 
     # ---- outright stock (Best Trades plan: target_usd notional) ----
     def handle_stock(leg):
-        px = spot(leg["ticker"])
+        px = ib_spot(leg["ticker"]) if leg.get("px_src") == "ibkr" else spot(leg["ticker"])
         if px is None:
             print(f"  {leg['id']}: {leg['ticker']} price unavailable - skip tranche {N}"); return
         long_ = leg["structure"] == "long_equity"; side = "Long" if long_ else "Short"

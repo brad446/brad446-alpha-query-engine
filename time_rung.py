@@ -123,7 +123,19 @@ for key, legs in groups.items():
     runs_ladder = any(not l.get("ladder_exempt") and not l.get("pair_ladder") and not l.get("pair_lead") for l in eq)
     combined = sum(leg_pnl(l) for l in eq)
     working = has_rung or ((not runs_ladder) and combined > 0)
-    if working and not int(lead.get("horizon_ext") or 0):
+    _erns = None
+    if working and not int(lead.get("horizon_ext") or 0):            # Brad 2026-10-12 (ITW): NEVER extend a position into its own earnings
+        try:
+            _ev = json.loads((__import__("pathlib").Path(__file__).parent / "ledger" / "events.json").read_text(encoding="utf-8"))
+            _ed = (_ev.get("earnings") or _ev).get(str(lead.get("ticker", "")).upper()) if isinstance(_ev, dict) else None
+            _end = str(np.busday_offset(np.datetime64(TS[:10]), math.ceil(int(lead["horizon_d"]) / 2), roll="forward"))
+            if _ed and TS[:10] < str(_ed)[:10] <= _end: _erns = str(_ed)[:10]
+        except Exception:
+            pass
+        if _erns:
+            line = f"{key}: D{don} >= horizon {h}, working, but {lead.get('ticker')} reports {_erns} inside the extension - NO extension, exit at the horizon"
+            fired.append(line); print(("DRY " if a.dry else "") + line)
+    if working and not int(lead.get("horizon_ext") or 0) and not _erns:
         ext = math.ceil(int(lead["horizon_d"]) / 2)
         line = f"{key}: D{don} ≥ horizon {h} but WORKING ({'rung banked' if has_rung else f'P&L {combined:+,}'}) → extended +{ext} sessions (to D{h + ext}); trailing/exhaustion stops own it"
         fired.append(line); print(("DRY " if a.dry else "") + line)
