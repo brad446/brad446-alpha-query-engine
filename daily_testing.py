@@ -13,7 +13,7 @@ and a quarter-Kelly size hint.
 Reads: the shared scan_rangeclose OHLC cache (+ IBKR fresh tail) and web/data/rc_hist/*.json.
 Writes: web/daily_testing.html (PUBLIC, TRADING IDEAS nav).  Run after build_rc_history.py.
 """
-import sys, os, json
+import sys, os, json, math
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -203,6 +203,7 @@ def _hist(t):
 #   weight for it; kept in, barely). Win rate, median, p25/p75 AND the base rate use the same weights, so edge-over-base stays
 #   like-for-like. Replaces the theme regime blend on this page (the weights ARE the recency model; blending too would double-count).
 TW = [("2026-01-01", 10), ("2025-04-01", 8), ("2023-04-01", 6)]; TW_PRE = 1
+EDGE_MIN, P_MAX = 5, 0.10                         # truth-test bar (Brad 2026-10-12)
 TW_LABEL = "weights 1 / 6 / 8 / 10 &mdash; pre-Apr 2023 / Apr 2023&rarr;Tariffs / Tariffs&rarr;2025 / 2026&rarr;now"
 def tw(dt):
     for d0, w in TW:
@@ -245,11 +246,16 @@ def study(t, cat, direction):
         uw = sum(1 for x in vals if x * _sg > 0) / len(vals) * 100; um = float(np.median(vals)) * _sg     # unweighted, for reference
         allv = [(c[i + h] / c[i] - 1) * 100 for i in range(N - h)]         # unconditional base rate, same weights
         bfm, bfw, _, _, _ = wstats(allv, [tw(dts[i]) for i in range(N - h)], _sg)
-        if favm < 0.3 or favw < 50 or round(favw) - round(bfw) < 1:   # Brad 2026-10-12: a POSITIVE win-rate edge over base (>= +1 pt as shown)
+        # Brad 2026-10-12 - the house truth test on the WEIGHTED sample: edge >= +5 pts over this name's weighted base AND p < 0.10
+        # (one-sided, normal approx on the effective n). The recency weights shrink n_eff ON PURPOSE (regime capture) - the p-value
+        # simply makes a recent-heavy edge prove itself on what it actually rests on.
+        _z = (favw - bfw) / 100 / math.sqrt(max(bfw / 100 * (1 - bfw / 100), 1e-9) / neff)
+        _p = 0.5 * math.erfc(_z / math.sqrt(2))
+        if favm < 0.3 or favw < 50 or round(favw) - round(bfw) < EDGE_MIN or _p >= P_MAX:
             continue
         esc = abs(favm) * (favw - bfw) / 10         # ranked by the edge over base (10 pts = 1), not the raw win rate
         if best is None or esc > best["esc"]:
-            best = dict(h=h, favm=favm, favw=favw, n=len(vals), neff=round(neff, 1), esc=esc,
+            best = dict(h=h, favm=favm, favw=favw, n=len(vals), neff=round(neff, 1), pval=round(_p, 3), esc=esc,
                         p25=round(float(p25), 1), p75=round(float(p75), 1),
                         base_favm=round(bfm, 2), base_favw=round(bfw),
                         uw_favw=round(uw), uw_favm=round(um, 2), blend=None)
@@ -359,7 +365,7 @@ def build_brief(t, direction, cls, cats, lead, best, struct, sdet, size, g):
     def kpi(k, v, s_, col=INK):
         return f'<div class="bk"><div class="bkk">{k}</div><div class="bkv" style="color:{col}">{v}</div><div class="bks">{s_}</div></div>'
     kpis = (kpi("Win rate", f"{favw}%", f"vs {bfavw}% base", GRN if edge_w > 0 else INK)
-            + kpi("Edge", f'{"+" if edge_w >= 0 else ""}{edge_w:.0f} pts', "win-rate lift over base", GRN if edge_w > 0 else RED)
+            + kpi("Edge", f'{"+" if edge_w >= 0 else ""}{edge_w:.0f} pts', f"over base &middot; p {best.get('pval', 0):.2f}", GRN if edge_w > 0 else RED)
             + kpi("Median move", fm(favm), "in the trade&rsquo;s favor", GRN if favm > 0 else RED)
             + kpi("Hold", DUR[h], f"{h} sessions &middot; to {_sess_after(h)}")
             + kpi("Analogs", f"{n}", f"eff. n {best.get('neff', n):g} weighted" + (" &middot; small" if n < 20 else ""), RED if n < 20 else INK)
@@ -417,7 +423,7 @@ for (t, direction), g in groups.items():
     ideas.append(dict(t=t, dir=direction, cls=g["cls"], cats=g["cats"], lead=best_cat,
                       px=round(g["close"], 2), favm=round(best["favm"], 2), favw=round(best["favw"]),
                       n=best["n"], h=best["h"], dur=DUR[best["h"]], esc=round(best["esc"], 2),
-                      base_favw=best["base_favw"], base_favm=best["base_favm"],
+                      base_favw=best["base_favw"], base_favm=best["base_favm"], neff=best.get("neff"), favw_x=round(best["favw"], 2),
                       edge=round(best["favw"] - best["base_favw"]),   # win-rate lift over the unconditional base
                       blend=best.get("blend"),                          # energy war-regime blend detail (None for non-energy)
                       rank=round(rank, 2), conf=conf, struct=struct, sdet=sdet, size=sz,
@@ -655,7 +661,7 @@ body = f"""
 
   <div class="sec">
     <h2>🎯 Top trade ideas &middot; best probability first</h2>
-    <div class="sub">Ranked by forward edge (win-rate &times; median move), with a confluence bonus when a name trips more than one signal. Structure follows the STORM playbook; size is quarter-Kelly, capped.</div>
+    <div class="sub">Every idea passes the truth test on <b>time-weighted</b> history (2026 &times;10 &middot; Tariffs&rarr;2025 &times;8 &middot; Apr 2023&rarr;Tariffs &times;6 &middot; earlier &times;1): a win-rate edge of <b>+5 pts or more</b> over the name&rsquo;s own weighted base, with <b>p &lt; 0.10</b> on the weighted sample. Ranked by edge &times; median move, with a confluence bonus when a name trips more than one signal. Structure follows the STORM playbook; size is quarter-Kelly, capped.</div>
     <div class="ideas">{_cards}</div>
   </div>
 

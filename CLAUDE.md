@@ -280,7 +280,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (Brad gave no pre-Apr-2023 weight; 1 = kept, barely). Win / median / p25-p75 AND the base rate are weighted (TW, TW_PRE, wstats);
   structure, size and target/stop all follow. Replaces the theme regime blend on this page (no double-counting). Brief pop-out redesigned:
   KPI tiles, trade plan in PRICES (target / thesis-fails / time-exit date), chart under the plan (default 'Weighted 6/8/10'), z-index above the nav.
-- Ideas REQUIRE a positive win-rate edge over the name's weighted base (>= +1 pt as shown, Brad 2026-10-12); ranked by edge x median;
+- Ideas must pass the house TRUTH TEST on the weighted sample (Brad 2026-10-12): edge >= +5 pts over the name's weighted base AND
+  p < 0.10 (one-sided, effective n) - EDGE_MIN / P_MAX. The shrink in effective n is INTENDED (Brad: recency = regime capture). Ranked by edge x median;
   size = quarter-Kelly on p = 50% + edge (not the raw win rate), floor 0.25% / cap 3%.
 
 ## ZC-01 hold to expiry (Brad 2026-10-12)
