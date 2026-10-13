@@ -228,7 +228,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - `primary_ideas.py` -> Flash Report section "★ Today's primary ideas" ABOVE the funnel (now labelled "Second opinion"): Daily Testing eq +
   commodities + Range-Close passes, same name+side merged (confluence), desk Blend, levels in prices (target / thesis-fails / time exit),
   earnings in the window, book conflicts, data-suspect guard (>50% one-day move in 63 sessions). TRADE = Blend > 0 + no earnings + no
-  conflict + clean data; else WATCH with the reason. NO correlation clustering yet (RB/HO/CL = one energy bet). They skip the funnel's re-test.
+  conflict + clean data + cluster leader; else WATCH with the reason. They skip the funnel's re-test. ONE BET PER CLUSTER (Brad 2026-10-13):
+  same direction + 60-session return corr >= 0.7 (rc_hist) or the same regime theme -> the top-ranked TRADE leads, the rest WATCH 'same bet as X';
+  each card also lists the HELD positions it adds to (same side, corr >= 0.7 or same theme).
 - flash_meta.json carries `primary` [{sym, dir, tier, src, blend}] + primary_asof; the 7am push leads with the primary TRADES.
 - Menu: new top-level DAILY IDEAS (Daily Testing, Range-Close Reversals, Daily Testing - Commodities) right after FLASH REPORT; removed from WORKSHOP.
 

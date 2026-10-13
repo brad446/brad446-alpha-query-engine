@@ -93,7 +93,68 @@ def build(held):
         r["stale"] = bool(latest and r["asof"] and r["asof"] < latest)
         r["rank"] = abs(r["med"]) * (r["win"] - r["base"]) / 10
         out[k] = r
-    return sorted(out.values(), key=lambda r: (r["tier"] != "trade", r["stale"], -r["rank"])), latest
+    ideas = sorted(out.values(), key=lambda r: (r["tier"] != "trade", r["stale"], -r["rank"]))
+    ideas = _cluster(ideas, held)
+    return sorted(ideas, key=lambda r: (r["tier"] != "trade", r["stale"], -r["rank"])), latest
+
+
+_CL = {}
+def _rets(sym):
+    """last 60 daily returns keyed by date from rc_hist (None when the name has no history file)."""
+    if sym not in _CL:
+        d = _load(WEB / "data" / "rc_hist" / f"{sym}.json") or {}
+        c, dt = d.get("c") or [], d.get("dates") or []
+        _CL[sym] = {dt[i]: c[i] / c[i - 1] - 1 for i in range(max(1, len(c) - 60), len(c)) if c[i - 1]} if len(c) > 30 else None
+    return _CL[sym]
+
+
+def _corr(a, b):
+    ra, rb = _rets(a), _rets(b)
+    if not ra or not rb: return None
+    k = sorted(set(ra) & set(rb))
+    if len(k) < 20: return None
+    return float(np.corrcoef([ra[x] for x in k], [rb[x] for x in k])[0, 1])
+
+
+def _theme(sym):
+    try:
+        from regime_blend import regime_for
+        rg = regime_for(sym) or {}; return rg.get("key") or rg.get("theme")
+    except Exception:
+        return None
+
+
+def _cluster(ideas, held):
+    """ONE BET PER CLUSTER (Brad 2026-10-13, same rule as the funnel): same direction and 60-session return correlation >= 0.7, or the same
+    regime theme (energy / semis / memory). Ideas arrive ranked, so the first TRADE in a cluster leads it; later trade-tier members
+    become WATCH 'same bet as X'. Each idea also notes the held positions it ADDS to (same direction, corr >= 0.7 or same theme)."""
+    leaders = []
+    for r in ideas:
+        r["theme"] = _theme(r["sym"])
+        r["adds_to"] = []
+        for h in held:
+            if h["sym"] == r["sym"] or h["dir"] != r["dir"]: continue
+            c = _corr(r["sym"], h["sym"])
+            if (c is not None and c >= 0.7) or (r["theme"] and r["theme"] == _theme(h["sym"])):
+                why_ = ([f"{r['theme']} theme"] if r["theme"] and r["theme"] == _theme(h["sym"]) else []) + ([f"corr {c:.2f}"] if c is not None else [])
+                r["adds_to"].append(f'{h["label"][:40]} ({", ".join(why_)})')
+        if r["tier"] != "trade":
+            continue
+        dup = None
+        for L in leaders:
+            if L["dir"] != r["dir"]: continue
+            c = _corr(r["sym"], L["sym"])
+            if (c is not None and c >= 0.7) or (r["theme"] and r["theme"] == L["theme"]):
+                dup = (L["sym"], c, r["theme"] if r["theme"] == L["theme"] else None); break
+        if dup:
+            r["tier"] = "watch"; r["cluster_of"] = dup[0]
+            r["why"].append(f"same bet as {dup[0]} (" + (f"60-session corr {dup[1]:.2f}" if dup[1] is not None else "") +
+                            (", " if dup[1] is not None and dup[2] else "") + (f"{dup[2]} theme" if dup[2] else "") + ")")
+        else:
+            leaders.append(r)
+    for L in leaders:
+        L["cluster"] = [r["sym"] for r in ideas if r.get("cluster_of") == L["sym"]]
+    return ideas
 
 
 def _fx(v):
@@ -109,6 +170,8 @@ def to_html(ideas, latest):
         size = (f'{r["blend"]*100:.2f}% NAV = ${round(r["blend"]*NAV):,}<small> (Kelly {r["kelly"]*100:.1f}% · Brier {r["brier"]*100:.1f}%; options risk capped at 0.75% NAV)</small>'
                 if r["blend"] > 0 else f'0 · no trade<small> (Kelly {r["kelly"]*100:.1f}% · Brier {r["brier"]*100:.1f}%)</small>')
         held = "; ".join(("HELD same side: " if x["dir"] == r["dir"] else "CONFLICT: ") + x["label"] for x in r["held"]) or "not held"
+        if r.get("adds_to"): held += " · ADDS TO held: " + "; ".join(r["adds_to"])
+        if r.get("cluster"): held += " · leads one bet with: " + ", ".join(r["cluster"])
         why = f'<tr><td>Why watch</td><td class="why">{E("; ".join(r["why"]))}</td></tr>' if r["why"] else ""
         stale = f'<span class="pstale">older session {E(r["asof"])}</span>' if r["stale"] else ""
         sig = f' · {E(r["signal"])}' if r["signal"] else ""
@@ -128,7 +191,7 @@ def to_html(ideas, latest):
     nt = sum(1 for r in ideas if r["tier"] == "trade")
     return (f'<p class="note" style="margin-top:0">Session {E(latest)} · {len(ideas)} idea{"s" if len(ideas) != 1 else ""} passed the house truth test on '
             f'time-weighted history (2026 ×10 · Tariffs→2025 ×8 · Apr 2023→Tariffs ×6 · earlier ×1; edge ≥ +5 pts, p &lt; 0.10 on the weighted sample) · '
-            f'<b>{nt} clear every desk rule</b> (Blend &gt; 0, no earnings in the window, no conflict with the book, clean data).</p>' + "".join(cards))
+            f'<b>{nt} clear every desk rule</b> (Blend &gt; 0, no earnings in the window, no conflict with the book, clean data, one bet per correlated cluster: 60-session corr ≥ 0.7 or the same regime theme).</p>' + "".join(cards))
 
 
 CSS = """
