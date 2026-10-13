@@ -1,0 +1,19 @@
+{
+ "tranches": 1,
+ "date": "2026-10-13",
+ "times": ["15:44"],
+ "built": "2026-10-13 14:55",
+ "log": [
+  "Brad 2026-10-13: 'lets establish this XLE position at 3:44 today in full' (AQI-ES-2026-XLE-01, core idea A) - '2% of capital in premium please'",
+  "Desk Blend 0 on the brief's primary evidence (20 joint-high trigger days: XLE 40% up at 21d vs 62% base); the favourable <=12%-stretch bucket (12/12) is one episode - the brief: 'not a measured edge'. Flagged to Brad; he chose the ticket's 2% size = KNOWING OVERRIDE of Blend 0 and of the 0.75% NAV options cap."
+ ],
+ "legs": [
+  {"id": "d13_xle_nov20_67_72_cs", "ticker": "XLE", "structure": "call_spread", "premium_kind": "debit",
+   "long_strike": 67.0, "short_strike": 72.0, "expiry": "2026-11-20", "mult": 100, "side": "Long",
+   "target_risk": 25000, "max_debit": 1.80, "px_src": "ibkr", "ladder_exempt": false, "feed": "Event Studies",
+   "brief_exits": {"tp_mark": 4.00, "stop_mark": null, "und_close_above": 72.4, "und_close_below": 65.00, "time_stop": "2026-11-11",
+                   "src": "AQI-ES-2026-XLE-01 trade ticket (T2 hard exit < 65.00, T3 take profit XLE >= 72.4 / spread >= 4.00, T6 time exit Nov 11)"},
+   "sym": "XLE Nov20 67/72 call spread - AQI-ES-2026-XLE-01 (OVERRIDE, 2% risk)",
+   "note": "AQI-ES-2026-XLE-01 'Three Highs, No Stretch' core idea A (Brad 2026-10-13). XOM/CVX/COP joint 252-day highs with XLE; today the first UNSTRETCHED trigger (basket +9.5% over its 65d MA vs +12.8-21% on every prior trigger). OVERRIDE CONFIRMED (Brad chose '2% of capital in premium' after being told Blend 0): primary signal 20 trigger days XLE 40% up at 21d vs 62% base -> Blend 0; favourable <=12% bucket = one January episode. Size 2% NAV premium = $25,000 (above the 0.75% options cap), limit 1.70, do not pay above 1.80 (IBKR mid at 14:50 = 1.70: 67C 2.41/2.47, 72C 0.73/0.75, XLE 67.04). Max gain/loss 3.30/1.70 per share, breakeven 68.70. Exits (brief_exits): take profit spread >= 4.00 or XLE close >= 72.4 (T3; booked by the und_close_above rule); HARD EXIT XLE close < 65.00 (T2); time exit Nov 11 (T6). House debit ladder + option ratchet also apply. NOT automated (desk watch): T1 two closes < 65.93 -> close + buy the 65/63 put spread (C); T4 CVX/COP fail to clear 217.77/141.22 by Oct 20 while XOM leads -> cut half. Correlated with the held CRAK long (energy)."}
+ ]
+}
