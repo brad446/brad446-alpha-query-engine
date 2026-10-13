@@ -13,7 +13,7 @@ warnings.filterwarnings("ignore")
 D = Path(r"C:/Users/bsul/Documents/weighted_ad"); sys.path.insert(0, str(D))
 from order_log import append_order
 import pandas as pd, yfinance as yf
-ap = argparse.ArgumentParser(); ap.add_argument("--ids", required=True); ap.add_argument("--time", required=True); ap.add_argument("--why", default="desk exit (Brad)"); ap.add_argument("--no-rebuild", action="store_true")   # slot sits just before a :00/:30 hourly pass -> let that pass rebuild/deploy
+ap = argparse.ArgumentParser(); ap.add_argument("--ids", required=True); ap.add_argument("--time", required=True); ap.add_argument("--why", default="desk exit (Brad)"); ap.add_argument("--no-rebuild", action="store_true"); ap.add_argument("--ibkr", action="store_true")   # --ibkr: fill at the IBKR live two-sided MID at run time (Brad 2026-10-12: use IBKR)   # slot sits just before a :00/:30 hourly pass -> let that pass rebuild/deploy
 a = ap.parse_args()
 LOG = D / "close_at.log"
 def log(s):
@@ -39,7 +39,12 @@ for pid in [s.strip() for s in a.ids.split(",") if s.strip()]:
     p = byid.get(pid)
     if not p or p.get("closed") or int(p.get("shares") or 0) <= 0: log(f"{pid}: not open — skip"); continue
     if any(o.get("id") == pid and o.get("ts") == TS and o.get("action") in ("sell", "cover") for o in ol): log(f"{pid}: already closed at {TS} — skip"); continue
-    px, how = print_at(p["ticker"], a.time)
+    if a.ibkr:
+        from deploy_kelly_tranche import ib_spot
+        px, how = ib_spot(p["ticker"]), "IBKR mid"
+        px = round(px, 2) if px else None
+    else:
+        px, how = print_at(p["ticker"], a.time)
     if px is None: log(f"{pid}: no price — NOT closed"); continue
     q = int(p["shares"]); e = float(p["entry_prem"]); mult = float(p.get("mult") or 1); short = p.get("side") == "Short"
     rl = round(((e - px) if short else (px - e)) * q * mult)
