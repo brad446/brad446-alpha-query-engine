@@ -219,6 +219,19 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - AUTO ZONE: the Kelly and Brier arms take NO new ideas (zone_engine: sizing != "blend" -> no candidates); Blend books carry on; open paper
   positions in the retired arms run off their exits. Ends the Kelly/Brier/Blend A/B/C sizing test.
 
+## PRIMARY IDEAS = Daily Testing + Range-Close Reversals (Brad 2026-10-13: "bring these ideas to the forefront moving forward")
+- `tw_model.py` = the shared house model: time-weighted analogs (2026+ x10, Tariffs x8, Apr 2023 x6, earlier x1), weighted base, truth test
+  (edge >= +5 pts AND p < 0.10 on effective n), blend_size() (desk Kelly + Brier Blend). range_close.py imports it; daily/weekly_testing keep
+  inline copies of the same constants.
+- range_close.py COMPLETED REVERSALS now rank by the weighted model (best of 5/10/21 vs the name's weighted base; regime_blend dropped);
+  only truth-test PASSES feed cand_rangeclose.json (with h/base/edge/neff/pval/p25/p75). Day one (Oct 13): 53 reversals -> 5 pass.
+- `primary_ideas.py` -> Flash Report section "★ Today's primary ideas" ABOVE the funnel (now labelled "Second opinion"): Daily Testing eq +
+  commodities + Range-Close passes, same name+side merged (confluence), desk Blend, levels in prices (target / thesis-fails / time exit),
+  earnings in the window, book conflicts, data-suspect guard (>50% one-day move in 63 sessions). TRADE = Blend > 0 + no earnings + no
+  conflict + clean data; else WATCH with the reason. NO correlation clustering yet (RB/HO/CL = one energy bet). They skip the funnel's re-test.
+- flash_meta.json carries `primary` [{sym, dir, tier, src, blend}] + primary_asof; the 7am push leads with the primary TRADES.
+- Menu: new top-level DAILY IDEAS (Daily Testing, Range-Close Reversals, Daily Testing - Commodities) right after FLASH REPORT; removed from WORKSHOP.
+
 ## FLASH REPORT - the front door for trade ideas (Brad 2026-10-11)
 - web/flash.html (flash.py, nightly after cockpit.py; any signed-in session) = the ONE page for "what do we trade": 1 data gate, 2 trade
   cards (candidates.py), 3 watch list with reasons, 4 book check (same name held agrees/CONFLICTS, 60-session corr >= 0.6 with each open

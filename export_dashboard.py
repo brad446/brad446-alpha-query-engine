@@ -453,6 +453,10 @@ def _build_nav_html(etf_up: str, active_label: str) -> str:
 # ── research site nav: standalone front-door nav for the Research destination ──
 _RESEARCH_NAV = [
     ("FLASH REPORT",  "flash.html",      []),   # the front door for trade ideas (flash.py, 2026-10-11)
+    ("DAILY IDEAS", None, [                     # the PRIMARY feeds, second in the menu (Brad 2026-10-13)
+        ("daily_testing.html", "🧪 Daily Testing"),
+        ("range_close.html",   "🕯 Range-Close Reversals"),
+        ("daily_testing_commodities.html","🛢 Daily Testing · Commodities")]),
     ("OVERVIEW",      "research.html",   []),
     ("PORTFOLIO", None, [
         ("production.html",    "🟢 Production"),
@@ -471,15 +475,12 @@ _RESEARCH_NAV = [
         ("name_report.html",   "📑 Name Report"),
         ("cockpit.html",       "🧭 Research Cockpit"),
         ("regime_protocol.html","🧭 Regime Protocol"),
-        ("daily_testing.html", "🧪 Daily Testing"),
-        ("daily_testing_commodities.html","🛢 Daily Testing · Commodities"),
         ("weekly_testing.html", "🗓 Weekly Ideas"),
         ("weekly_spreads.html", "🧩 Weekly Spreads"),
         ("ratio_regime.html",  "🔀 Fade vs Momentum"),
         ("stretch_lab.html",   "📏 MA Stretch Lab"),
         ("gap_regime.html",    "🕳 Gap-Open Regime"),
         ("reversal_band.html", "🔻 Reversal Band"),
-        ("range_close.html",   "🕯 Range-Close Reversals"),
         ("semi_top5.html",     "🚀 Top-5 Days · Semis & Memory"),
         ("best_trades.html",   "🎛 Best Trades")]),
     ("TRADING IDEAS", None, [

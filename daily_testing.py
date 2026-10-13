@@ -423,7 +423,7 @@ for (t, direction), g in groups.items():
     ideas.append(dict(t=t, dir=direction, cls=g["cls"], cats=g["cats"], lead=best_cat,
                       px=round(g["close"], 2), favm=round(best["favm"], 2), favw=round(best["favw"]),
                       n=best["n"], h=best["h"], dur=DUR[best["h"]], esc=round(best["esc"], 2),
-                      base_favw=best["base_favw"], base_favm=best["base_favm"], neff=best.get("neff"), favw_x=round(best["favw"], 2),
+                      base_favw=best["base_favw"], base_favm=best["base_favm"], neff=best.get("neff"), favw_x=round(best["favw"], 2), pval=best.get("pval"), p25=best.get("p25"), p75=best.get("p75"),
                       edge=round(best["favw"] - best["base_favw"]),   # win-rate lift over the unconditional base
                       blend=best.get("blend"),                          # energy war-regime blend detail (None for non-energy)
                       rank=round(rank, 2), conf=conf, struct=struct, sdet=sdet, size=sz,

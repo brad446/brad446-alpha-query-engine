@@ -219,21 +219,47 @@ def _rd_occ(t, dr):                                   # prior identical setups +
     return occ
 from regime_blend import regime_for, blend, pack   # THEME regime defaults (energy Mar-2026 · memory/semis Aug-2025), Brad 2026-09-18
 REVDAY = []
+import tw_model as TWM                                 # house time-weighted model + truth test (Brad 2026-10-13: Range-Close = a PRIMARY feed)
+_RD_BASE = {}
+def _rd_base(t, h, ds):
+    """the name's own unconditional weighted base for the same direction and horizon (rc_hist closes, same weights)."""
+    k = (t, h, ds)
+    if k not in _RD_BASE:
+        fp = WEB / "data" / "rc_hist" / f"{t}.json"; v = None
+        try:
+            d = json.loads(fp.read_text(encoding="utf-8")); c, dts = d["c"], d["dates"]; N = len(c)
+            allv = [(c[i + h] / c[i] - 1) * 100 for i in range(N - h)]
+            if len(allv) >= 250:
+                fm, fw, _, _, _ = TWM.wstats(allv, [TWM.tw(dts[i]) for i in range(N - h)], ds); v = (fw, fm)
+        except Exception:
+            v = None
+        _RD_BASE[k] = v
+    return _RD_BASE[k]
 def _rd_score(occ, dr, t=None):
-    """the daily RANK: the setup's own 21-day forward edge on identical completed reversals —
-    favorable win% (shrunk toward 50 on thin samples, K=10) × favorable median, house esc form."""
+    """the daily RANK (Brad 2026-10-13): the TIME-WEIGHTED forward edge of identical completed reversals in the name's own history,
+    best of 5/10/21 sessions, vs the name's weighted base; PASSES the house truth test (edge >= +5 pts, p < 0.10 on effective n).
+    Passing ideas rank by |median| x edge/10; non-passing rows stay on the board below them (score < 0)."""
     ds = 1 if dr == "bull" else -1
-    f21 = [o[3] * ds for o in occ if o[3] is not None]
-    if not f21: return dict(n21=0, favw=None, favm=None, score=-99.0)
-    n = len(f21); w = sum(1 for x in f21 if x > 0) / n * 100; m = float(np.median(f21))
-    bl = None
-    _rg = regime_for(t) if t is not None else None
-    if _rg:                                                             # themed name: since-regime-start blended with all history is the DEFAULT metric
-        _b = blend([(o[0], o[3] * ds) for o in occ if o[3] is not None], regime=_rg["start"])
-        w, m = _b["win"], _b["med"]
-        bl = pack(_b, _rg)
-    ws = (w * n + 50 * 10) / (n + 10)                                   # add-10 shrink toward 50
-    return dict(n21=n, favw=round(w), favm=round(m, 2), score=round(m * max(0.2, abs(ws - 50) / 25), 2), blend=bl)
+    best = None; first = None
+    for col, h in ((1, 5), (2, 10), (3, 21)):
+        rows = [o for o in occ if o[col] is not None]
+        if len(rows) < 8: continue
+        vals = [o[col] for o in rows]; wts = [TWM.tw(o[0]) for o in rows]
+        favm, favw, p25, p75, neff = TWM.wstats(vals, wts, ds)
+        bs = _rd_base(t, h, ds) if t else None
+        bfw = bs[0] if bs else 50.0
+        ok, edge, pv = TWM.truth(favw, bfw, neff)
+        rec = dict(h=h, n21=len(vals), favw=round(favw), favm=round(favm, 2), base=round(bfw), edge=edge, neff=round(neff, 1),
+                   pval=round(pv, 3), p25=round(p25, 1), p75=round(p75, 1), passed=bool(ok and favm >= 0.3))
+        if first is None or h == 21: first = rec
+        if rec["passed"]:
+            rec["score"] = round(abs(favm) * edge / 10, 2)
+            if best is None or rec["score"] > best["score"]: best = rec
+    if best:
+        return dict(best, blend=None)
+    if first:
+        return dict(first, score=round(-1 + min(first["edge"], 0) / 100, 2), blend=None)
+    return dict(n21=0, favw=None, favm=None, score=-99.0, passed=False, blend=None)
 for r in fresh:
     dr = _strict_dir(r)
     if not dr: continue
@@ -335,16 +361,16 @@ def _rc_candidate_strict(x):
     """candidate from a COMPLETED reversal (the ranked daily list) — analogs = identical completed
     reversals on the name's own history; the forward edge must confirm the direction to feed STORM / Ensemble."""
     direction = "long" if x["dir"] == "bull" else "short"
-    f21 = [o[3] for o in x["occ"] if o[3] is not None]
-    if len(f21) < 8 or x["favm"] is None or x["favm"] < 0.3 or x["favw"] < 50: return None
-    m21 = float(np.median(f21)); w21 = sum(1 for v in f21 if v > 0) / len(f21) * 100
+    if not x.get("passed"): return None                                 # Brad 2026-10-13: only truth-test PASSES feed the funnel / Flash Report
+    w21 = x["favw"] if direction == "long" else 100 - x["favw"]; m21 = x["favm"] if direction == "long" else -x["favm"]   # back to price-direction stats
     _bl = x.get("blend"); _btxt = ""
     if _bl:                                                             # regime-blended (favorable-direction) -> back to raw long-direction w21/m21
         w21 = x["favw"] if direction == "long" else 100 - x["favw"]; m21 = x["favm"] if direction == "long" else -x["favm"]
         _g = _bl["reg"]; _btxt = (f' · {_bl["short"]} (regime {_g["win"]:.0f}%/{_g["med"]:+.1f}% n{_g["n"]}{" thin" if _bl["thin"] else ""}, all {_bl["all"]["win"]:.0f}%)' if _g["n"] else ' · no regime analogs yet (all-history)')
     return dict(inst=x["t"], cls=x["cls"], trade=direction,
                 signal=f'Completed reversal {"from the low" if direction=="long" else "from the high"} · clr {x["clr"]} · net {x["net"]:+.1f}% · rng {x["rng"]:.1f}% · rank #{x["rank"]}' + _btxt,
-                n=len(f21), m21=round(m21, 2), w21=round(w21), m5=None, w5=None,
+                n=x["n21"], m21=round(m21, 2), w21=round(w21), m5=None, w5=None, h=x["h"], base=x["base"], edge=x["edge"],
+                neff=x["neff"], pval=x["pval"], p25=x.get("p25"), p75=x.get("p75"), model="time-weighted 1/6/8/10 + truth test",
                 escore=x["score"], px=None, vol=None, href="range_close.html", fresh=True, source="rangeclose")
 if not COMMO:      # only the equities page feeds the Board / STORM candidate pool — now the RANKED completed reversals
     _rc_cands = [c for c in (_rc_candidate_strict(x) for x in REVDAY) if c]

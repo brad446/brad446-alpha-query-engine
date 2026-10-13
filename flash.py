@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer
 import query_lab as QL
 import event_calendar as EC
+import primary_ideas as PI          # Daily Testing + Range-Close = the PRIMARY ideas (Brad 2026-10-13)
 
 E = html.escape
 LONG_STRUCT = {"long_equity", "long_call", "call_spread", "bull_put_spread", "long_future"}
@@ -212,10 +213,14 @@ def build():
     rep, macro = held_events(held, cands)
     sc = scorecard(); ch = changes(d)
     sd, nt, nw, alerts = section(d, book, "daily") if d else ("", 0, 0, 0)
+    prim, prim_asof = PI.build(held)
+    ptrade = [r for r in prim if r["tier"] == "trade"]
     sw = section(w, book, "weekly")[0] if w else '<p class="none">No weekly report yet.</p>'
     g = (d or {}).get("data_gate") or {"status": "degraded", "issues": ["no report"]}
     trades = [r for r in (d or {}).get("candidates", []) if r["tier"] == "trade"]
-    verdict = (f"{nt} trade{'s' if nt != 1 else ''} today" + (": " + ", ".join(f"{r['sym']} {r['dir']}" for r in trades) if trades else " - nothing passed every procedure")
+    pv = ((f"{len(prim)} primary idea{'s' if len(prim) != 1 else ''} (" + ", ".join(f"{r['sym']} {r['dir']}" for r in prim[:6]) + (", ..." if len(prim) > 6 else "")
+           + f") - {len(ptrade)} clear every desk rule") if prim else "0 primary ideas")
+    verdict = pv + " | funnel: " + (f"{nt} trade{'s' if nt != 1 else ''} today" + (": " + ", ".join(f"{r['sym']} {r['dir']}" for r in trades) if trades else " - nothing passed every procedure")
                + f" · {nw} on watch · data {g['status']}" + (f" · {alerts} book alert{'s' if alerts != 1 else ''}" if alerts else ""))
     gate = (f'<div class="gate {g["status"]}"><b>Data {g["status"]}.</b> ' + ("Nightly build complete, feeds and checks passed." if g["status"] == "clean"
             else "Read with care: " + E("; ".join(g["issues"])[:500])) + "</div>")
@@ -240,6 +245,8 @@ def build():
 <p class="verdict">{E(verdict)}</p>
 <p class="note" style="margin-top:0">Feed date {E(str((d or {}).get("asof")))} · built {datetime.now():%b %d, %Y %H:%M}. Every idea from every research feed, run through the house procedures.</p>
 <h2><span class="num">1</span>Can I trust today's data?</h2>{gate}
+<h2><span class="num">★</span>Today's primary ideas · Daily Testing + Range Reversals</h2>{PI.to_html(prim, prim_asof)}
+<h2 style="margin-top:30px">Second opinion · the full funnel (every research feed, independent re-test)</h2>
 <div class="cd-tabs" role="tablist"><button role="tab" data-t="d" aria-selected="true">Daily</button><button role="tab" data-t="w" aria-selected="false">Weekly</button></div>
 <section id="t-d">{sd}</section><section id="t-w" hidden>{sw}</section>
 <h2><span class="num">4</span>What this does to the book</h2>
@@ -252,7 +259,7 @@ Held names reporting, and macro releases, in the next 10 sessions:</p>{ev_html}
 <script>document.querySelectorAll('.cd-tabs button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('.cd-tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
 document.getElementById('t-d').hidden=b.dataset.t!=='d';document.getElementById('t-w').hidden=b.dataset.t!=='w';}});</script>'''
     page = ('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>Flash Report</title><style>{QL.PAGE_CSS}</style><style>{QL.CSS}</style><style>{CSS}</style></head><body>'
+            f'<title>Flash Report</title><style>{QL.PAGE_CSS}</style><style>{QL.CSS}</style><style>{CSS}</style><style>{PI.CSS}</style></head><body>'
             + _build_research_nav_html("FLASH REPORT", "")
             + _aq_chrome_header("Flash Report", "Today's trade ideas - every research feed, run through the house procedures")
             + '<div class="wrap"><h1>Flash Report</h1>' + body + '</div>'
@@ -260,7 +267,8 @@ document.getElementById('t-d').hidden=b.dataset.t!=='d';document.getElementById(
     (WEB / "flash.html").write_text(page, encoding="utf-8")
     (WEB / "candidates.html").write_text('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0; url=flash.html">'
                                          '<title>Flash Report</title></head><body><a href="flash.html">The Candidates page is now the Flash Report.</a></body></html>', encoding="utf-8")
-    (ROOT / "candidates" / "flash_meta.json").write_text(json.dumps({"asof": (d or {}).get("asof"), "verdict": verdict, "gate": g["status"], "alerts": alerts,
+    (ROOT / "candidates" / "flash_meta.json").write_text(json.dumps({"asof": (d or {}).get("asof"), "verdict": verdict, "gate": g["status"], "alerts": alerts, "primary_asof": prim_asof,
+                                                                     "primary": [{"sym": r["sym"], "dir": r["dir"], "tier": r["tier"], "src": " + ".join(r["srcs"]), "blend": r["blend"]} for r in prim],
                                                                      "url": "https://alphaquery-research.pages.dev/flash"}, indent=1), encoding="utf-8")
     print(f"Saved: web/flash.html | {verdict}")
 
