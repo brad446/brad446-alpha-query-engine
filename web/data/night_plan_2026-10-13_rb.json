@@ -1,0 +1,12 @@
+{
+ "tranches": 1,
+ "date": "2026-10-13",
+ "times": ["18:58"],
+ "built": "2026-10-13 18:58",
+ "log": ["Brad 2026-10-13: 'buy 1 RBZ6 tonight' (Globex) - the Flash Report primary energy bet (Daily Testing commodities RB=F long; HO + CL = same bet, not bought)"],
+ "legs": [
+  {"id": "d13_rbz6_long", "ticker": "RB=F", "contract": "RBZ26", "structure": "futures_long", "dir": "long", "target_ct": 1, "target_risk": 0,
+   "px_src": "ibkr", "horizon_d": 21, "ladder_exempt": false, "feed": "Daily Testing", "sym_disp": "RBOB Gasoline Dec26 (RBZ6)",
+   "note": "Daily Testing commodities (time-weighted) RB=F long, Oct 13 close: 74% vs 62% weighted base (+12 pts, p 0.04, n52 / eff n 51.5 - ALL analogs inside the 2026 energy regime: energy futures history is short, one regime), median +7.76% over 21 sessions; Flash Report primary TRADE and energy-cluster leader (HO + CL = same bet, not bought). Brad 2026-10-13: 'buy 1 RBZ6 tonight' on Globex. Signal measured on the front month (Nov, expires Oct 30) -> traded Dec RBZ6. SIZE KNOWINGLY ABOVE THE CAP: 1 ct = 42,000 gal ~ $131.7k notional = 10.5% NAV vs the 7.5% Blend cap (no micro RB exists) - Brad chose the contract after being told. Exits: futures margin ladder (exit_guard 1b, margin $6,500/ct: TP +20/30/40/50/70/90, stop -20 -> 50%, -40 -> all) + time rung 21 sessions (Nov 11). Adds to the held energy longs (XLE Nov20 67/72 cs, CRAK). IBKR live mid."}
+ ]
+}

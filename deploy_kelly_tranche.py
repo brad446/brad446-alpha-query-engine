@@ -73,6 +73,27 @@ def ib_spot(t):
         ib.disconnect()
 
 
+def ib_fut_mid(code):
+    """IBKR live two-sided MID for a dated future (e.g. 'RBZ26'), any session incl. Globex nights (Brad 2026-10-13). Client id 58."""
+    import ib_fetch as I, re as _re
+    from ib_async import Future
+    ok = lambda x: x is not None and not (isinstance(x, float) and math.isnan(x)) and x > 0
+    m = _re.fullmatch(r"([A-Z]{1,3})([FGHJKMNQUVXZ])(\d{2})", code)
+    if not m: return None
+    mon = "FGHJKMNQUVXZ".index(m.group(2)) + 1
+    ib = I.connect(client_id=58)[0]
+    try:
+        ib.reqMarketDataType(3)
+        exch = (getattr(I, "_SPEC_EXCH", {}) or {}).get(m.group(1), "NYMEX")
+        exch = exch[0] if isinstance(exch, (tuple, list)) else exch
+        c = ib.qualifyContracts(Future(m.group(1), f"20{m.group(3)}{mon:02d}", exch))
+        if not c or c[0] is None: return None
+        t = ib.reqMktData(c[0], "", False, False); ib.sleep(4)
+        return round((t.bid + t.ask) / 2, 4) if ok(t.bid) and ok(t.ask) else None
+    finally:
+        ib.disconnect()
+
+
 def rhu(x):
     return int(math.floor(x + 0.5))
 
@@ -251,7 +272,9 @@ def main():
         if mult is None:
             print(f"  {leg['id']}: no mult for future root '{root}' — SKIP"); return
         px = None
-        if leg.get("contract"):                              # a dated contract prices off IBKR (the continuous =F may still be the expiring month)
+        if leg.get("contract") and leg.get("px_src") == "ibkr":      # live two-sided mid (works on Globex nights)
+            px = ib_fut_mid(leg["contract"])
+        elif leg.get("contract"):                            # a dated contract prices off IBKR (the continuous =F may still be the expiring month)
             try:
                 import ib_fetch; px = ib_fetch.specifics_many([leg["contract"]], verbose=False).get(leg["contract"])
             except Exception: px = None
