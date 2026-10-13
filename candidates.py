@@ -182,7 +182,9 @@ def main(weekly=False):
     prior_of, statuses = priors()
     status, gate_why, gate_at = gate()
     feeds = F.read_all()
-    latest = max((a for _, a, _ in feeds if a), default=None)
+    # the session = the newest date among feeds that CARRY ideas (2026-10-13: an empty intraday Gap-Open feed stamped with today's
+    # date made every real feed 'stale' and emptied the pool); the funnel's own dc_* output never sets it
+    latest = max((a for f, a, ideas in feeds if a and ideas and not f['key'].startswith('dc_')), default=None)
     pool, stale = defaultdict(list), []
     for f, a, ideas in feeds:
         if weekly and f["key"] not in WEEKLY_FEEDS: continue
