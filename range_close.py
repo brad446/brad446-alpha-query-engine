@@ -523,14 +523,14 @@ tr.clk{cursor:pointer} table.bt tr.clk:hover{background:#F2F9F9}
 .note{font-size:11.5px;color:var(--mut);margin:9px 2px 0;line-height:1.5}
 .clkhint{font-size:11px;color:var(--acc);font-weight:600}
 /* analog modal */
-.rcov{display:none;position:fixed;inset:0;background:rgba(18,48,58,.5);z-index:100;align-items:flex-start;justify-content:center;padding:34px 16px;overflow:auto}
-.rcbox{background:#fff;border-radius:14px;max-width:860px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.rcov{display:none;position:fixed;inset:0;background:rgba(18,48,58,.55);z-index:100000;align-items:center;justify-content:center;padding:2vh 2vw;overflow:hidden}  /* above the sticky aq-nav (z 999) - Brad 2026-10-13 */
+.rcbox{background:#fff;border-radius:14px;width:min(1500px,96vw);height:96vh;max-height:96vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
 .rchd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:#F7FAFA}
 .rchd h3{margin:0;font-size:18px;letter-spacing:-.01em}
 .rchd .sub{font-size:12px;color:var(--mut)}
 .rchd .x{margin-left:auto;cursor:pointer;font-size:22px;color:var(--mut);line-height:1;border:none;background:none;padding:0 4px}
 .rchd .x:hover{color:var(--ink)}
-#rcBody{padding:16px 18px 20px}
+#rcBody{padding:16px 18px 20px;flex:1 1 auto;overflow:auto}
 .rcload{padding:40px;text-align:center;color:var(--mut)}
 .rcq{background:#F6FAFA;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:12px}
 .rcqrow{display:flex;flex-wrap:wrap;gap:9px 14px;align-items:center}
@@ -543,8 +543,13 @@ tr.clk{cursor:pointer} table.bt tr.clk:hover{background:#F2F9F9}
 .rccur{font-size:11px;color:var(--mut);flex:1 1 100%}
 .rcrun{font:inherit;font-size:12px;font-weight:700;padding:5px 16px;background:var(--ink);color:#fff;border:none;border-radius:7px;cursor:pointer}
 .rcchart{width:100%;min-height:330px}
+.rchd{flex:0 0 auto}
 .rctable{margin-top:10px}
 table.rcht{border-collapse:collapse;font-size:12.5px;width:100%;max-width:460px}
+.rclbl{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.rcreg{margin:12px 0 4px}.rcrh{font-size:11.5px;color:var(--mut);margin:0 0 6px;line-height:1.5}
+table.rcrt{max-width:none}table.rcrt td{vertical-align:top}table.rcrt .dim{font-weight:500;color:var(--mut);font-size:11px}
+tr.rcwr{cursor:pointer}tr.rcwr:hover{background:#F2F9F9}tr.rcwr.on{background:#E6F3F2}
 table.rcht th{background:#FAFCFC;color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.03em;padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}
 table.rcht th:first-child{text-align:left}
 table.rcht td{padding:5px 10px;text-align:right;border-bottom:1px solid #F2F6F7;font-weight:600}
@@ -617,7 +622,7 @@ const HZ=[1,3,5,10,21], MAXH=21;
 // mode: 'rc' editable analog query (default) · 'og' Open-and-Go · 'rd' Reversal-day
 function openRC(t, mode, dir){
   mode=mode||'rc';
-  const ov=document.getElementById('rcov'); ov.style.display='flex';
+  const ov=document.getElementById('rcov'); ov.style.display='flex'; document.body.style.overflow='hidden';
   document.getElementById('rcT').textContent=t;
   document.getElementById('rcSub').textContent = mode==='og' ? 'Open-and-Go · forward-return study'
       : mode==='rd' ? 'Reversal-day · forward-return study' : 'forward-return analog study';
@@ -629,59 +634,96 @@ function openRC(t, mode, dir){
   fetch('data/rc_hist/'+t+'.json').then(r=>r.json()).then(d=>{RCH[t]=d; go();})
     .catch(()=>{body.innerHTML='<div class="rcload">Could not load '+t+' history.</div>';});
 }
-function closeRC(e){ if(e&&e.target!==document.getElementById('rcov')&&e.type==='click')return; document.getElementById('rcov').style.display='none'; }
+function closeRC(e){ if(e&&e.target!==document.getElementById('rcov')&&e.type==='click')return; document.getElementById('rcov').style.display='none'; document.body.style.overflow=''; }
+function rcH(){ return Math.round(Math.max(340, Math.min(720, window.innerHeight*0.52))); }   // chart grows with the (now full-screen) pop-out
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.getElementById('rcov').style.display==='flex') closeRC(); });
 function curBar(t){ return ROWS.find(r=>r.t===t)||null; }
 
-function dirDefaults(cur,bear){
-  if(bear) return {clr: cur?Math.min(40,Math.round(cur.clr*100+15)):30, exc: cur?Math.max(1,+(cur.high_exc*0.5).toFixed(1)):1};
-  return {clr: cur?Math.max(60,Math.round(cur.clr*100-15)):70, exc: cur?Math.min(-1,+(cur.low_exc*0.5).toFixed(1)):-1};
+// ── analog query BUILT FROM THE EVENT BAR (Brad 2026-10-13): the clicked bar's own range / close-in-range / excursion set the filters;
+//    one tightness control scales them; any edit re-runs; every regime window is shown side by side ──
+const REGW=[['all','Since 2011',''],['2021-11','Nov 2021','2021-11-01'],['2023-04','Apr 2023','2023-04-01'],['2023-10','Oct 30 2023','2023-10-30'],
+            ['2024-11','Election 2024','2024-11-05'],['2025-04','Tariffs Apr 2025','2025-04-02'],['2025Q4','Q4 2025','2025-10-01'],['2026-03','Iran War 2026','2026-03-01']];
+const TIGHT={tight:{r:.85,c:8,x:.7,l:'Tight'},normal:{r:.75,c:15,x:.5,l:'Normal'},loose:{r:.6,c:25,x:.3,l:'Loose'}};
+function winSince(w){ const r=REGW.find(z=>z[0]===w); return r?r[2]:''; }
+function buildFromBar(cur,bear,tk){
+  const k=TIGHT[tk]||TIGHT.normal;
+  if(!cur) return {rng:2,clr:bear?30:70,net:0,exc:bear?1:-1};
+  return {rng:Math.max(1,+(cur.rngpct*k.r).toFixed(1)),
+          clr:bear?Math.min(50,Math.round(cur.clr*100+k.c)):Math.max(50,Math.round(cur.clr*100-k.c)),
+          net:0,
+          exc:bear?Math.max(0.5,+(cur.high_exc*k.x).toFixed(1)):Math.min(-0.5,+(cur.low_exc*k.x).toFixed(1))};
 }
 function setupQuery(t){
-  const cur=curBar(t); const bear=!cur||cur.clr<=0.5; const dd=dirDefaults(cur,bear);
-  RCQ={t,bear,rng: cur?Math.max(1.5,+(cur.rngpct*0.75).toFixed(1)):2, clr:dd.clr, net:0, exc:dd.exc, since:2011};
+  const cur=curBar(t); const bear=!cur||cur.clr<=0.5;
+  RCQ=Object.assign({t,bear,tight:'normal',win:'all'},buildFromBar(cur,bear,'normal'));
   renderQueryUI(t); runQuery();
 }
-function setDir(bear){ const cur=curBar(RCQ.t); const dd=dirDefaults(cur,bear);
-  RCQ.bear=bear; RCQ.clr=dd.clr; RCQ.exc=dd.exc; renderQueryUI(RCQ.t); runQuery(); }
+function setDir(bear){ RCQ.bear=bear; Object.assign(RCQ,buildFromBar(curBar(RCQ.t),bear,RCQ.tight==='custom'?'normal':RCQ.tight)); renderQueryUI(RCQ.t); runQuery(); }
+function setTight(tk){ RCQ.tight=tk; Object.assign(RCQ,buildFromBar(curBar(RCQ.t),RCQ.bear,tk)); renderQueryUI(RCQ.t); runQuery(); }
+function setWin(w){ RCQ.win=w; document.querySelectorAll('.rcwin').forEach(b=>b.classList.toggle('on',b.dataset.w===w)); runQuery(); }
+let _qT=null;
 function applyQuery(){
-  RCQ.rng=+document.getElementById('qrng').value; RCQ.clr=+document.getElementById('qclr').value;
-  RCQ.net=+document.getElementById('qnet').value; RCQ.exc=+document.getElementById('qexc').value;
-  RCQ.since=+document.getElementById('qsince').value; runQuery();
+  ['rng','clr','net','exc'].forEach(k=>{const v=parseFloat(document.getElementById('q'+k).value); if(!isNaN(v)) RCQ[k]=v;});
+  RCQ.tight='custom'; document.querySelectorAll('.rctk').forEach(b=>b.classList.remove('on'));
+  clearTimeout(_qT); _qT=setTimeout(runQuery,250);
 }
 function renderQueryUI(t){
-  const q=RCQ, cur=curBar(t), cmp=q.bear?'\\u2264':'\\u2265';
-  const excLbl=q.bear?'High exc \\u2265':'Low exc \\u2264';
-  const curline=cur?('This day \\u2014 range '+cur.rngpct.toFixed(1)+'% \\u00b7 close-in-range '+(cur.clr*100).toFixed(0)+' \\u00b7 net '+cur.net.toFixed(1)+'% \\u00b7 high-exc '+cur.high_exc.toFixed(1)+'% \\u00b7 low-exc '+cur.low_exc.toFixed(1)+'%'):'';
+  const q=RCQ, cur=curBar(t), cmp=q.bear?'&le;':'&ge;';
+  const excLbl=q.bear?'High exc &ge;':'Low exc &le;';
+  const curline=cur?('Built from this bar: range <b>'+cur.rngpct.toFixed(1)+'%</b> &middot; close-in-range <b>'+(cur.clr*100).toFixed(0)+'</b> &middot; net <b>'+cur.net.toFixed(1)+'%</b> &middot; high-exc <b>'+cur.high_exc.toFixed(1)+'%</b> &middot; low-exc <b>'+cur.low_exc.toFixed(1)+'%</b>'):'No bar for this name today - generic filters.';
+  const tk=Object.keys(TIGHT).map(k=>`<button class="rcdir rctk ${q.tight===k?'on':''}" onclick="setTight('${k}')">${TIGHT[k].l}</button>`).join('');
+  const wins=REGW.map(w=>`<button class="rcdir rcwin ${q.win===w[0]?'on':''}" data-w="${w[0]}" onclick="setWin('${w[0]}')">${w[1]}</button>`).join('');
   document.getElementById('rcBody').innerHTML=`
     <div class="rcq">
       <div class="rcqrow">
-        <button class="rcdir ${q.bear?'on':''}" onclick="setDir(true)">\\u25bc Spike &amp; fade</button>
-        <button class="rcdir ${q.bear?'':'on'}" onclick="setDir(false)">\\u25b2 Flush &amp; recover</button>
+        <button class="rcdir ${q.bear?'on':''}" onclick="setDir(true)">&#9660; Spike &amp; fade</button>
+        <button class="rcdir ${q.bear?'':'on'}" onclick="setDir(false)">&#9650; Flush &amp; recover</button>
         <span class="rccur">${curline}</span>
       </div>
+      <div class="rcqrow"><span class="rclbl">Match</span>${tk}<span class="rccur" style="flex:1 1 auto">How closely past days must resemble this bar (Normal = range &ge; 75% of today's, close-in-range within 15, excursion &ge; half of today's).</span></div>
       <div class="rcqrow">
-        <label>Range % \\u2265 <input id="qrng" type="number" step="0.5" value="${q.rng}"></label>
-        <label>Close-in-range ${cmp} <input id="qclr" type="number" step="1" value="${q.clr}"></label>
-        <label>Net % ${cmp} <input id="qnet" type="number" step="0.5" value="${q.net}"></label>
-        <label>${excLbl} <input id="qexc" type="number" step="0.5" value="${q.exc}"></label>
-        <label>Since <select id="qsince">${[2011,2015,2018,2020,2022,2024].map(y=>`<option ${y===q.since?'selected':''}>${y}</option>`).join('')}</select></label>
-        <button class="rcrun" onclick="applyQuery()">Run</button>
+        <label>Range % &ge; <input id="qrng" type="number" step="0.5" value="${q.rng}" oninput="applyQuery()"></label>
+        <label>Close-in-range ${cmp} <input id="qclr" type="number" step="1" value="${q.clr}" oninput="applyQuery()"></label>
+        <label>Net % ${cmp} <input id="qnet" type="number" step="0.5" value="${q.net}" oninput="applyQuery()"></label>
+        <label>${excLbl} <input id="qexc" type="number" step="0.5" value="${q.exc}" oninput="applyQuery()"></label>
+        <span class="rccur" style="flex:1 1 auto">Fine-tune only if you want - edits re-run instantly.</span>
       </div>
+      <div class="rcqrow"><span class="rclbl">Window</span>${wins}</div>
     </div>
     <div id="rcchart" class="rcchart"></div>
+    <div id="rcreg" class="rcreg"></div>
     <div id="rctable" class="rctable"></div>
     <div id="rcdates" class="rcdates"></div>`;
 }
-function runQuery(){
-  const d=RCH[RCQ.t], q=RCQ, N=d.dates.length, ev=[];
+function matchEv(d,q,since){
+  const N=d.dates.length, ev=[];
   for(let i=0;i<N-1;i++){
-    if(+d.dates[i].slice(0,4)<q.since) continue;
+    if(since && d.dates[i]<since) continue;
     if(d.rng[i]<q.rng) continue;
     if(q.bear){ if(d.clr[i]>q.clr) continue; if(d.net[i]>q.net) continue; if(d.hexc[i]<q.exc) continue; }
     else      { if(d.clr[i]<q.clr) continue; if(d.net[i]<q.net) continue; if(d.lexc[i]>q.exc) continue; }
     ev.push(i);
   }
-  drawStudy(ev);
+  return ev;
+}
+function runQuery(){
+  const d=RCH[RCQ.t]; drawStudy(matchEv(d,RCQ,winSince(RCQ.win))); regTable();
+}
+function regTable(){
+  const d=RCH[RCQ.t], N=d.c.length, H=[5,10,21];
+  const st=(ev,h)=>{const v=ev.filter(i=>i+h<N).map(i=>(d.c[i+h]/d.c[i]-1)*100).sort((a,b)=>a-b);
+    return v.length?{n:v.length,up:v.filter(z=>z>0).length/v.length*100,md:pctl(v,.5)}:null;};
+  const base=(since,h)=>{let c=0,t=0;for(let i=0;i+h<N;i++){if(since&&d.dates[i]<since)continue;t++;if(d.c[i+h]>d.c[i])c++;}return t?c/t*100:null;};
+  const col=z=>z>0?'#1B7A43':(z<0?'#B22222':'#8A97A0');
+  const rows=REGW.map(w=>{
+    const ev=matchEv(d,RCQ,w[2]); let ep=0,last=-99; ev.forEach(i=>{if(i-last>5)ep++; last=i;});   // independent episodes (>5 sessions apart)
+    const cells=H.map(h=>{const s=st(ev,h), b=base(w[2],h);
+      if(!s) return '<td class="na">&mdash;</td>';
+      const e=b==null?null:s.up-b;
+      return `<td><b>${s.up.toFixed(0)}%</b> <span class="dim">vs ${b==null?'?':b.toFixed(0)}%</span>${e==null?'':` <span style="color:${col(e)}">${e>0?'+':''}${e.toFixed(0)}</span>`}<div class="dim" style="color:${col(s.md)}">med ${s.md>0?'+':''}${s.md.toFixed(2)}%</div></td>`;}).join('');
+    return `<tr class="rcwr ${RCQ.win===w[0]?'on':''}" onclick="setWin('${w[0]}');regTable()"><td><b>${w[1]}</b><div class="dim">${w[2]||'full history'}</div></td><td><b>${ep}</b><div class="dim">${ev.length} days</div></td>${cells}</tr>`;}).join('');
+  document.getElementById('rcreg').innerHTML=`<div class="rcrh">Same match in every regime window &mdash; % of analog days higher after N sessions vs any day in that window (raw return; for a spike &amp; fade, a lower % up means the fade worked). Click a row to chart it.</div>
+    <div class="tw"><table class="rcht rcrt"><thead><tr><th>Window</th><th>Episodes</th><th>+5d</th><th>+10d</th><th>+21d</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function pctl(v,f){ return v[Math.min(v.length-1,Math.max(0,Math.round(f*(v.length-1))))]; }
 function drawStudy(ev){
@@ -697,11 +739,11 @@ function drawStudy(ev){
   if(paths.length>CAP){show=[];const st=paths.length/CAP;for(let k=0;k<CAP;k++)show.push(paths[Math.floor(k*st)]);note=' (showing '+CAP+' of '+paths.length+')';}
   show.forEach(p=>tr.push({x:x.slice(0,p.length),y:p,mode:'lines',line:{width:.8,color:'rgba(120,140,150,.45)'},hoverinfo:'skip',showlegend:false}));
   tr.push({x,y:med,mode:'lines',line:{width:3,color:acc},name:'Median'});
-  Plotly.newPlot('rcchart',tr,{margin:{l:46,r:14,t:32,b:36},height:340,
-    title:{text:RCQ.t+' \\u00b7 forward path from '+ev.length+' analog day'+(ev.length===1?'':'s')+note,font:{size:13}},
+  Plotly.newPlot('rcchart',tr,{margin:{l:46,r:14,t:58,b:36},height:rcH(),
+    title:{x:0.01,xanchor:'left',text:RCQ.t+' \\u00b7 forward path from '+ev.length+' analog day'+(ev.length===1?'':'s')+note,font:{size:13}},
     xaxis:{title:'sessions forward',zeroline:false,dtick:3},
     yaxis:{title:'return %',zeroline:true,zerolinecolor:'#ccc',ticksuffix:'%'},
-    showlegend:true,legend:{orientation:'h',y:1.14,x:0},paper_bgcolor:'#fff',plot_bgcolor:'#fff'},
+    showlegend:true,legend:{orientation:'h',y:1.02,yanchor:'bottom',x:1,xanchor:'right'},paper_bgcolor:'#fff',plot_bgcolor:'#fff'},
     {displayModeBar:false,responsive:true});
   const rowsH=HZ.map(h=>{const v=paths.map(p=>p[h]).filter(x=>x!==undefined).sort((a,b)=>a-b);
     if(!v.length)return `<tr><td>${h}d</td><td>\\u2014</td><td>\\u2014</td><td>\\u2014</td><td>0</td></tr>`;
@@ -714,7 +756,7 @@ function drawStudy(ev){
   document.getElementById('rcdates').innerHTML=ev.length?('<b>Most recent analog dates:</b> '+recent.join(' \\u00b7 ')):'<i>No matching days \\u2014 loosen the query.</i>';
 }
 // ── fixed-definition forward study for the Open-and-Go / Reversal-day boards ──
-const SIGSINCE={'all':'','2021-01':'2021-01-01','2021-11':'2021-11-01','2023-04':'2023-04-01','2023-10':'2023-10-30','2024-11':'2024-11-01','2025Q2':'2025-04-01','2025Q4':'2025-10-01','2026Q1':'2026-01-01','2026Q2':'2026-04-01'};
+const SIGSINCE={'all':'','2021-11':'2021-11-01','2023-04':'2023-04-01','2023-10':'2023-10-30','2024-11':'2024-11-05','2025-04':'2025-04-02','2025Q4':'2025-10-01','2026-03':'2026-03-01'};
 function sigMatch(d, mode, dir, sinceStr){
   const N=d.dates.length, ev=[];
   for(let i=1;i<N-1;i++){
@@ -815,7 +857,7 @@ function spRender(){
 }
 function openSPD(k){
   const r=SPREADS.find(x=>x.t===k); if(!r) return;
-  const ov=document.getElementById('rcov'); ov.style.display='flex';
+  const ov=document.getElementById('rcov'); ov.style.display='flex'; document.body.style.overflow='hidden';
   document.getElementById('rcT').textContent=k;
   document.getElementById('rcSub').textContent=(r.root||'')+' calendar spread · '+r.label+' · 2-year history';
   const body=document.getElementById('rcBody');
@@ -829,7 +871,7 @@ function drawSPD(d,r){
   const x=d.dates, c=d.c;
   const tr=[{x,y:c,mode:'lines',line:{width:1.6,color:acc},name:'Spread',hovertemplate:'%{x}<br>%{y:.3f}<extra></extra>'}];
   const last=c[c.length-1];
-  Plotly.newPlot('rcchart',tr,{margin:{l:52,r:14,t:34,b:40},height:360,
+  Plotly.newPlot('rcchart',tr,{margin:{l:52,r:14,t:34,b:40},height:rcH(),
     title:{text:d.t+' \\u00b7 '+(d.label||'')+' \\u00b7 2-year spread (points)',font:{size:13}},
     xaxis:{zeroline:false},
     yaxis:{title:'spread (points)',zeroline:true,zerolinecolor:'#ccc'},
@@ -854,9 +896,8 @@ strip = "".join([
 ])
 
 _RDOPTS = "".join(f'<option value="{v}">{lbl}</option>' for v, lbl in [
-    ("all", "All history"), ("2021-01", "Jan 2021"), ("2021-11", "Nov 2021 · tech top"),
-    ("2023-04", "Apr 2023 · AI/banks"), ("2023-10", "Oct 30 2023 · bottom"), ("2024-11", "Nov 2024 · election"),
-    ("2025Q2", "Q2 2025"), ("2025Q4", "Q4 2025"), ("2026Q1", "Q1 2026"), ("2026Q2", "Q2 2026")])
+    ("all", "Since 2011"), ("2021-11", "Nov 2021"), ("2023-04", "Apr 2023"), ("2023-10", "Oct 30 2023"),
+    ("2024-11", "Election 2024"), ("2025-04", "Tariffs Apr 2025"), ("2025Q4", "Q4 2025"), ("2026-03", "Iran War 2026")])
 REVDAY_SECTION = f"""
 <style>tr.sigrow{{cursor:pointer}}tr.sigrow:hover{{background:#F2F7F8}}tr.sigrow:hover .tk b{{text-decoration:underline}}</style>
 <div class="sc" style="margin-bottom:18px">
@@ -876,7 +917,7 @@ REVDAY_SECTION = f"""
 REVDAY_JS = """
 <script>
 const REVDAY=__REVDAY__, RDNEAR=__RDNEAR__, RDASOF="__RDASOF__";
-const RDSM={'all':'','2021-01':'2021-01-01','2021-11':'2021-11-01','2023-04':'2023-04-01','2023-10':'2023-10-30','2024-11':'2024-11-01','2025Q2':'2025-04-01','2025Q4':'2025-10-01','2026Q1':'2026-01-01','2026Q2':'2026-04-01'};
+const RDSM={'all':'','2021-11':'2021-11-01','2023-04':'2023-04-01','2023-10':'2023-10-30','2024-11':'2024-11-05','2025-04':'2025-04-02','2025Q4':'2025-10-01','2026-03':'2026-03-01'};
 let RDSINCE='all', RDDIR='all';
 function rdEdge(o,dir){
   const s=RDSM[RDSINCE]||''; const f=s?o.filter(x=>x[0]>=s):o; const ds=dir==='bull'?1:-1;
@@ -931,7 +972,7 @@ OPENGO_SECTION = f"""
 OPENGO_JS = """
 <script>
 const OPENGO=__OPENGO__, OGNEAR=__OGNEAR__, OGASOF="__OGASOF__";
-const OGSM={'all':'','2021-01':'2021-01-01','2021-11':'2021-11-01','2023-04':'2023-04-01','2023-10':'2023-10-30','2024-11':'2024-11-01','2025Q2':'2025-04-01','2025Q4':'2025-10-01','2026Q1':'2026-01-01','2026Q2':'2026-04-01'};
+const OGSM={'all':'','2021-11':'2021-11-01','2023-04':'2023-04-01','2023-10':'2023-10-30','2024-11':'2024-11-05','2025-04':'2025-04-02','2025Q4':'2025-10-01','2026-03':'2026-03-01'};
 let OGSINCE='all', OGDIR='all';
 function ogEdge(o,dir){
   const s=OGSM[OGSINCE]||''; const f=s?o.filter(x=>x[0]>=s):o; const ds=dir==='bull'?1:-1;
