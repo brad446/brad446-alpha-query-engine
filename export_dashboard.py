@@ -497,8 +497,7 @@ _RESEARCH_NAV = [
     ("UPDATES",       "updates.html",    []),
     ("THEMATIC",      None, [
         ("space.html",         "SpaceX Ecosystem"),
-        ("dispersion.html",    "DSPX Dispersion"),
-        ("advisor_analog.html", "🛢 Oil Shock Analog")]),
+        ("dispersion.html",    "DSPX Dispersion")]),
     ("ANALYTICS",     None, [                   # Brad 2026-10-14: old items removed; the Advisor's stronger research tools linked in
         ("advisor_rrg.html",     "🔄 RRG · Sector Rotation"),
         ("advisor_factors.html", "📐 Factors · Cross-Asset Weekly"),

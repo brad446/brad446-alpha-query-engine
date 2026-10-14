@@ -184,7 +184,6 @@ def chrome(active, title, body, sub=""):
                   for a, t, h in [("daily", "Daily Note", "advisor_daily.html"),
                                   ("factors", "Factors", "advisor_factors.html"),
                                   ("credit", "Credit Lens", "advisor_credit.html"),
-                                  ("analog", "Oil Shock Analog", "advisor_analog.html"),
                                   ("stretch", "Stretch History", "advisor_stretch.html"),
                                   ("compass", "Sector Compass", "advisor_sectors.html"),
                                   ("rrg", "RRG", "advisor_rrg.html"),
@@ -766,6 +765,11 @@ for fn in _pdfs:
     _rows.append(dict(fn=fn, title=m.get("title") or fn[:-4].replace("_", " "),
                       cat=m.get("category") or "Study", date=m.get("date") or "",
                       blurb=m.get("blurb") or "", featured=bool(m.get("featured"))))
+# LIVE studies (Brad 2026-10-14): manifest entries with an "href" are interactive pages rebuilt nightly (no PDF) - e.g. the Oil Shock Analog
+for _k, m in _man.items():
+    if m.get("href") and _k not in _pdfs:
+        _rows.append(dict(fn=_k, href=m["href"], title=m.get("title") or _k, cat=m.get("category") or "Study", date=m.get("date") or "",
+                          blurb=m.get("blurb") or "", featured=bool(m.get("featured"))))
 def _dkey(r):
     return r["date"] or "0000-00-00"
 _rows.sort(key=_dkey, reverse=True)
@@ -791,7 +795,7 @@ def _fmt_short(r):
 def scard(r):
     hay = _html.escape((r["title"] + " " + r["cat"] + " " + r["blurb"]).lower())
     badge = '<span class="snew">New</span>' if _is_new(r) else ""
-    return (f'<a class="scard" href="studies/{r["fn"]}" target="_blank" data-cat="{_html.escape(r["cat"])}" data-hay="{hay}">'
+    return (f'<a class="scard" href="{r.get("href") or "studies/" + r["fn"]}" target="_blank" data-cat="{_html.escape(r["cat"])}" data-hay="{hay}">'
             f'<div class="t">{_html.escape(r["cat"])}{badge}</div><h3>{_html.escape(r["title"])}</h3>'
             f'<div class="sd">{_fmt_short(r)}</div><p>{_html.escape(r["blurb"])}</p></a>')
 
@@ -808,7 +812,7 @@ def _lcard(r):
     except Exception:
         dt = r["date"]
     meta = " &middot; ".join(x for x in (_html.escape(r["cat"]), dt) if x)
-    return (f'<a class="lcard {cls}" href="studies/{r["fn"]}" target="_blank">'
+    return (f'<a class="lcard {cls}" href="{r.get("href") or "studies/" + r["fn"]}" target="_blank">'
             f'<div class="lhead">{badge}<span class="lmeta">{meta}</span></div>'
             f'<h3>{_html.escape(r["title"])}</h3><p>{_html.escape(r["blurb"])}</p>'
             f'<span class="lopen">Open study &rarr;</span></a>')
