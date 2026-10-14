@@ -160,6 +160,11 @@ MANUAL = [
          decided="QQQ long 7% NAV ($87,500; 2x the recommended 3.5% at Brad's call) in 5 tranches 09:44-11:39 at IBKR mids; stop -2%; exit Oct 15 close", override=1,
          why="Brad: 'lets buy the QQQ over the next 2 hours in the size u recommend' - AQI-ES-2026-QQQ-CPI-01 CPI gap-down relief (3/3 in band, 7/7 broader)",
          evidence={"in_band_n": 3, "in_band_med_d1": 2.05, "broader_n": 7, "broader_med_d1": 1.92, "all_cpi_up_d1": 73, "base_up_d1": 57}),
+    dict(dec_id="2026-10-13|gldslv_d13_gld|enter", ts="2026-10-13 16:00", kind="override", position_id="gldslv_d13_gld",
+         sym="GLD/SLV", dir="long", source="Spread Lab", who="brad", rule_says="no GLD/SLV signal in the desk feeds (no Blend); fills are never back-dated",
+         decided="long GLD 164 @ 381.67 / short SLV 1,168 @ 53.49 (5% NAV per leg), BACK-DATED to the Oct 13 close", override=1,
+         why="Brad: 'we should have purchased the GLD/SLV ratio on the close of trading yesterday given the breakout trade' - ratio 7.135 = new 20-day high; ratio ~7.44 (+4.2%) when booked",
+         evidence={"ratio_close": 7.135, "high_20d_prior": 7.135, "high_65d": 7.255, "ratio_at_booking": 7.44}),
 ]
 
 
