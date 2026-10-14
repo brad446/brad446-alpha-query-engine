@@ -1,0 +1,230 @@
+"""decisions.py - the DECISION LEDGER (Brad 2026-10-14; spec docs/decision_records_spec.md).
+
+One row per DECISION (enter / exit / override / skip / reverse / restate / rule_change), not per fill, in ledger/decisions.db
+(git-tracked with -f like ideas.db; NOT in web/ - it holds the reasons behind desk trades).
+
+    python decisions.py            sweep the blotter + positions, log today's primary ideas, record skips, fill outcomes
+    python decisions.py --show     print the ledger
+
+Where rows come from
+  SWEEP (code)   every booking / exit script already writes web/data/order_log.json, so one sweep covers them all:
+                 the first fill of each position = its ENTER decision; each day's closing fills = an EXIT decision, classified
+                 'rule' (AUTO ladder / take-profit / stop / ratchet / time rung / margin ladder / brief exits) or 'brad'
+                 (DESK close / user exit level). Entries whose note says OVERRIDE are kind 'override', who 'brad'.
+  MANUAL         decisions made in chat, written with their reasons (MANUAL below = this week's backfill). A manual row with
+                 the same dec_id replaces the swept one (richer rule_says / why).
+  SKIPS          a Flash Report primary TRADE (primary_log) with no position opened in the next session = 'skip', who 'brad'.
+  OUTCOMES       an ENTER/override row gets its outcome when the position closes: realized $, return on the capital its opening
+                 fills used, days held, exit reasons, best/worst P&L (pnl_history) and capture = realized / best.
+Nothing here places or changes a trade.
+"""
+import json, re, sqlite3, sys
+from datetime import datetime, date
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+D = ROOT / "web" / "data"
+DB = ROOT / "ledger" / "decisions.db"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS decisions(
+  dec_id TEXT PRIMARY KEY, ts TEXT, kind TEXT, position_id TEXT, sym TEXT, dir TEXT, source TEXT, idea_id TEXT,
+  who TEXT, rule_says TEXT, decided TEXT, override INTEGER, why TEXT,
+  evidence TEXT, ext_context TEXT, int_context TEXT, plan TEXT, counterfactual TEXT, outcome TEXT,
+  origin TEXT, updated TEXT);
+CREATE TABLE IF NOT EXISTS primary_log(
+  asof TEXT, sym TEXT, dir TEXT, tier TEXT, src TEXT, blend REAL, logged TEXT, PRIMARY KEY(asof, sym, dir));
+"""
+RULE_EXIT = re.compile(r"AUTO|LADDER|TAKE PROFIT|STOP|RATCHET|TIME RUNG|TIME STOP|EXHAUSTION|BREAKEVEN|TRAIL|TRIPWIRE|EXIT-GUARD|"
+                       r"captured >= TP|cut to preserve|R1|L2|margin|BUYWRITE", re.I)
+BRAD_EXIT = re.compile(r"DESK close|user exit|Brad|desk exit|EXITED at|manual", re.I)
+OPEN_ACTIONS = {"buy", "open", "add", "sell", "cover"}
+
+
+def J(x): return json.dumps(x, ensure_ascii=False, separators=(",", ":")) if x is not None else None
+def load(p, d=None):
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception: return d
+
+
+def db():
+    c = sqlite3.connect(DB); c.executescript(SCHEMA); return c
+
+
+def upsert(c, r, keep_manual=True):
+    """write a decision; a swept row never overwrites a MANUAL row with the same dec_id."""
+    if keep_manual and r.get("origin") == "sweep":
+        o = c.execute("SELECT origin FROM decisions WHERE dec_id=?", (r["dec_id"],)).fetchone()
+        if o and o[0] == "manual":
+            return
+    cols = ["dec_id", "ts", "kind", "position_id", "sym", "dir", "source", "idea_id", "who", "rule_says", "decided", "override", "why",
+            "evidence", "ext_context", "int_context", "plan", "counterfactual", "outcome", "origin", "updated"]
+    r = dict(r); r["updated"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+    for k in ("evidence", "ext_context", "int_context", "plan", "counterfactual", "outcome"):
+        if isinstance(r.get(k), (dict, list)): r[k] = J(r[k])
+    old = c.execute("SELECT outcome FROM decisions WHERE dec_id=?", (r["dec_id"],)).fetchone()
+    if old and old[0] and not r.get("outcome"): r["outcome"] = old[0]           # keep a filled outcome
+    c.execute(f"INSERT OR REPLACE INTO decisions({','.join(cols)}) VALUES({','.join('?' * len(cols))})", [r.get(k) for k in cols])
+
+
+def pdir(p):
+    st = p.get("structure") or ""
+    if st in ("put_spread", "long_put", "bear_call_spread", "short_index", "short_equity"): return "short"
+    if st in ("short_call",) and "covered" not in str(p.get("sym", "")).lower(): return "short"
+    return "long"
+
+
+# ── 1. sweep: positions + blotter -> enter / exit decisions ─────────────────────────────────────────────────────────────
+def sweep(c):
+    P = load(D / "option_positions.json", []) or []; O = load(D / "order_log.json", []) or []
+    byid = {}
+    for o in O: byid.setdefault(o.get("id"), []).append(o)
+    n = 0
+    for p in P:
+        rows = sorted(byid.get(p["id"], []), key=lambda o: str(o.get("ts")))
+        if not rows: continue
+        note = str(p.get("note") or "")
+        first = next((o for o in rows if o.get("action") in OPEN_ACTIONS and o.get("realized") in (None, 0)), rows[0])
+        ovr = "OVERRIDE" in note.upper()
+        who = "brad" if ovr else ("rule+brad" if (p.get("feed") in ("Desk Call", "Event Studies") or "Brad" in note[:400]
+                                                  or note.startswith(("Day plan", "Night plan"))) else "rule")
+        upsert(c, dict(dec_id=f"{str(first.get('ts'))[:10]}|{p['id']}|enter", ts=first.get("ts"), kind="override" if ovr else "enter",
+                       position_id=p["id"], sym=p.get("ticker"), dir=pdir(p), source=p.get("feed"), who=who,
+                       rule_says=("house sizing said no trade / smaller size (Blend 0 or above the cap)" if ovr else "trade"),
+                       decided=f"{p.get('structure')} {p.get('orig_qty') or p.get('contracts') or p.get('shares')} @ {p.get('entry_prem')}",
+                       override=1 if ovr else 0, why=note[:300], plan=J({"structure": p.get("structure"), "horizon_d": p.get("horizon_d"),
+                       "brief_exits": p.get("brief_exits"), "ladder_exempt": p.get("ladder_exempt"), "hold_to_expiry": p.get("hold_to_expiry")}),
+                       origin="sweep"))
+        n += 1
+        # exits: one decision per (date, who)
+        groups = {}
+        for o in rows:
+            if o.get("realized") in (None,) or o is first: continue
+            if o.get("action") not in ("sell", "cut", "trim", "cover"): continue
+            det = str(o.get("detail") or "")
+            w = "brad" if BRAD_EXIT.search(det) and not RULE_EXIT.search(det[:40]) else "rule"
+            k = (str(o.get("ts"))[:10], w); g = groups.setdefault(k, {"qty": 0, "realized": 0, "ts": o.get("ts"), "why": []})
+            g["qty"] += o.get("qty") or 0; g["realized"] += o.get("realized") or 0
+            if len(g["why"]) < 3: g["why"].append(det[:120])
+        for (d0, w), g in groups.items():
+            upsert(c, dict(dec_id=f"{d0}|{p['id']}|exit|{w}", ts=g["ts"], kind="exit", position_id=p["id"], sym=p.get("ticker"), dir=pdir(p),
+                           source=p.get("feed"), who=w, rule_says=("rule exit" if w == "rule" else "rules would hold"),
+                           decided=f"closed {g['qty']} for {g['realized']:+,.0f}", override=0 if w == "rule" else 1,
+                           why=" | ".join(g["why"]), outcome=J({"realized": round(g["realized"])}), origin="sweep"))
+            n += 1
+    return n
+
+
+# ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
+MANUAL = [
+    dict(dec_id="2026-10-12|d06_nky01_dec10_72000_80000_cs|exit|brad", ts="2026-10-12 07:59", kind="exit", position_id="d06_nky01_dec10_72000_80000_cs",
+         sym="N225", dir="long", source="Desk Call", who="brad", rule_says="hold - L1 (-25%) not hit (-19%)", decided="sold 3 @ 1,289.14 = -5,786", override=1,
+         why="Brad: 'we should now be stopped out of our Nikkei trade, if not, please price and remove entirely'"),
+    dict(dec_id="2026-10-12|d01_zc_nov20_520_540_bcs|restate", ts="2026-10-12 09:10", kind="restate", position_id="d01_zc_nov20_520_540_bcs",
+         sym="ZC", dir="short", source="Event Studies", who="brad", rule_says="ticket take-profit 1.60 closes all 14", decided="4 covered @ 0.81 (+463), 10 ride to expiry",
+         override=1, why="Brad: 'it should have bought back 4 spreads and kept 10' - the trade was meant to ride to expiration"),
+    dict(dec_id="2026-10-12|d01_zc_nov20_520_540_bcs|reverse", ts="2026-10-12 09:40", kind="reverse", position_id="d01_zc_nov20_520_540_bcs",
+         sym="ZC", dir="short", source="Event Studies", who="brad", rule_says="tripwires TP ladder sells 10 @ 84% captured", decided="reversed as a system error; tripwires honours hold_to_expiry",
+         override=1, why="Brad approved the reversal - keep it on to expiration"),
+    dict(dec_id="2026-10-12|d12_itw_nov20_260_290_cs|rule_change", ts="2026-10-12 10:22", kind="override", position_id="d12_itw_long",
+         sym="ITW", dir="long", source="Daily Testing", who="brad", rule_says="Daily Testing structure: Nov20 260/290 call spread", decided="6 spreads closed @ 10.10 (+108); 231 shares @ 266.64",
+         override=1, why="Brad: 'adjust ITW into a stock trade for liquid purposes'; exit Oct 22 before earnings"),
+    dict(dec_id="2026-10-12|DHI|skip", ts="2026-10-12 09:25", kind="skip", sym="DHI", dir="long", source="Daily Testing", who="rule",
+         rule_says="Blend 0 (Kelly f -0.042)", decided="not traded", override=0, why="truth-test pass but the payoff is too small for Kelly"),
+    dict(dec_id="2026-10-12|EW|skip", ts="2026-10-12 09:25", kind="skip", sym="EW", dir="long", source="Daily Testing", who="rule",
+         rule_says="Blend 0 (Kelly f -0.139)", decided="not traded", override=0, why="truth-test pass but the payoff is too small for Kelly"),
+    dict(dec_id="2026-10-13|iwfiwd_d02_iwf|exit|brad", ts="2026-10-13 09:44", kind="exit", position_id="iwfiwd_d02_iwf", sym="IWF/IWD", dir="long",
+         source="Spread Lab", who="brad", rule_says="hold - pair horizon / ladder not reached", decided="both legs closed at the IBKR mid, -5,581", override=1,
+         why="Brad: 'iwf/iwd should be exited fully at 9:44'"),
+    dict(dec_id="2026-10-13|SI|skip", ts="2026-10-13 10:00", kind="skip", sym="SI=F", dir="short", source="Daily Testing", who="brad",
+         rule_says="Blend 0 (Kelly f -1.36); 2 full contracts = 48% NAV", decided="scrapped before booking", override=0, why="Brad: 'scrap the trade'"),
+    dict(dec_id="2026-10-13|d13_xle_nov20_67_72_cs|enter", ts="2026-10-13 15:44", kind="override", position_id="d13_xle_nov20_67_72_cs",
+         sym="XLE", dir="long", source="Event Studies", who="brad", rule_says="Blend 0 (20 trigger days: 40% vs 62% base); options cap 0.75% NAV",
+         decided="145 Nov20 67/72 call spreads @ 1.72 = $24,940 (2% NAV)", override=1,
+         why="AQI-ES-2026-XLE-01: the only long that survives all four analog sets; Brad chose the ticket's 2% size knowing Blend 0",
+         evidence={"win": 40, "base": 62, "n": 20, "fav_bucket": "12/12 up at <=12% stretch (one episode)"}),
+    dict(dec_id="2026-10-13|d13_rbz6_long|enter", ts="2026-10-13 18:56", kind="override", position_id="d13_rbz6_long",
+         sym="RB=F", dir="long", source="Daily Testing", who="brad", rule_says="Blend capped 7.5% NAV = $93,750; 1 ct = $131.7k (10.5%)",
+         decided="1 RBZ6 @ 3.1354 on Globex", override=1, why="Brad: 'buy 1 RBZ6 tonight' - the primary energy bet, no micro RB exists",
+         evidence={"win": 74.1, "base": 62, "n": 52, "neff": 51.5, "p": 0.043, "med": 7.76, "h": 21, "note": "all analogs in the 2026 energy regime"}),
+    dict(dec_id="2026-10-13|HO=F|skip", ts="2026-10-13 18:50", kind="skip", sym="HO=F", dir="long", source="Daily Testing", who="rule",
+         rule_says="same bet as RB=F (energy theme)", decided="not traded", override=0, why="one bet per correlated cluster"),
+    dict(dec_id="2026-10-13|CL=F|skip", ts="2026-10-13 18:50", kind="skip", sym="CL=F", dir="long", source="Daily Testing", who="rule",
+         rule_says="same bet as RB=F (corr 0.76, energy theme)", decided="not traded", override=0, why="one bet per correlated cluster"),
+    dict(dec_id="2026-10-14|d12_amd_oct30_605_535_ps|exit|brad", ts="2026-10-14 09:35", kind="exit", position_id="d12_amd_oct30_605_535_ps",
+         sym="AMD", dir="short", source="Daily Testing", who="brad", rule_says="hold to the Oct 23 time stop", decided="close at the 9:35 IBKR mid", override=1,
+         why="Brad: 'close the short put' - Daily Testing and Range-Close both flipped AMD long; earnings Nov 3"),
+]
+
+
+def manual(c):
+    for r in MANUAL: upsert(c, dict(r, origin="manual"), keep_manual=False)
+    return len(MANUAL)
+
+
+# ── 3. primary log + skips ─────────────────────────────────────────────────────────────────────────────────────────────
+def primary_and_skips(c):
+    m = load(ROOT / "candidates" / "flash_meta.json", {}) or {}
+    a = str(m.get("primary_asof") or "")[:10]
+    for r in m.get("primary") or []:
+        c.execute("INSERT OR REPLACE INTO primary_log VALUES(?,?,?,?,?,?,?)", (a, r["sym"], r["dir"], r["tier"], r.get("src"), r.get("blend"),
+                                                                             datetime.now().strftime("%Y-%m-%d %H:%M")))
+    P = load(D / "option_positions.json", []) or []
+    opened = {}
+    for p in P:
+        t = str(p.get("ticker") or "").upper(); t = "RB=F" if t.startswith("RB") and p.get("asset_class") == "future" else t
+        opened.setdefault(t, []).append(str(p.get("open_dt") or "")[:10])
+    import numpy as np
+    today = date.today().isoformat(); n = 0
+    c.execute("DELETE FROM decisions WHERE kind='skip' AND origin='sweep' AND substr(ts,1,10) >= ?",
+              (str(np.busday_offset(np.datetime64(today), -1, roll="backward")),))     # not yet past its next session
+    for asof, sym, d_, tier, src, bl in c.execute("SELECT asof, sym, dir, tier, src, blend FROM primary_log WHERE tier='trade'").fetchall():
+        if str(np.busday_offset(np.datetime64(asof), 1, roll="forward")) >= today: continue   # its next session must have CLOSED
+        if any(o >= asof for o in opened.get(sym.upper(), [])): continue
+        dec = f"{asof}|{sym}|skip"
+        if c.execute("SELECT 1 FROM decisions WHERE dec_id=?", (dec,)).fetchone(): continue
+        upsert(c, dict(dec_id=dec, ts=asof, kind="skip", sym=sym, dir=d_, source=src, who="brad", rule_says=f"Flash primary TRADE (Blend {bl})",
+                       decided="not taken", override=1, why="primary trade not opened by the next session", origin="sweep"))
+        n += 1
+    return n
+
+
+# ── 4. outcomes ────────────────────────────────────────────────────────────────────────────────────────────────────────
+def outcomes(c):
+    P = {p["id"]: p for p in load(D / "option_positions.json", []) or []}
+    O = load(D / "order_log.json", []) or []
+    H = (load(D / "pnl_history.json", {}) or {}).get("trades", {})
+    n = 0
+    for dec_id, pid, ts in c.execute("SELECT dec_id, position_id, ts FROM decisions WHERE kind IN ('enter','override') AND position_id IS NOT NULL").fetchall():
+        p = P.get(pid)
+        if not p or not p.get("closed"): continue
+        rows = [o for o in O if o.get("id") == pid]
+        cap = sum(abs(o.get("usd") or 0) for o in rows if o.get("realized") in (None, 0) and o.get("action") in OPEN_ACTIONS) or None
+        rl = float(p.get("realized") or 0)
+        exits = sorted({re.sub(r"\s+", " ", str(o.get("detail") or ""))[:60] for o in rows if o.get("realized") not in (None,)})[:4]
+        last = max((str(o.get("ts"))[:10] for o in rows), default=None)
+        s = (H.get(pid) or {}).get("summary") or {}
+        best = s.get("best"); worst = s.get("worst")
+        try: days = (date.fromisoformat(last) - date.fromisoformat(str(p.get("open_dt"))[:10])).days if last else None
+        except Exception: days = None
+        out = {"realized": round(rl), "capital": round(cap) if cap else None, "ret_pct": round(rl / cap * 100, 2) if cap else None,
+               "win": rl > 0, "days": days, "closed": last, "best": best, "worst": worst,
+               "capture_pct": round(rl / best * 100, 1) if best and best > 0 else None, "exits": exits}
+        c.execute("UPDATE decisions SET outcome=?, updated=? WHERE dec_id=?", (J(out), datetime.now().strftime("%Y-%m-%d %H:%M"), dec_id))
+        n += 1
+    return n
+
+
+def main():
+    c = db()
+    s = sweep(c); m = manual(c); k = primary_and_skips(c); o = outcomes(c)
+    c.commit()
+    tot = c.execute("SELECT COUNT(*), SUM(override), SUM(outcome IS NOT NULL) FROM decisions").fetchone()
+    print(f"decisions: {tot[0]} rows ({tot[1]} overrides, {tot[2]} with outcomes) | swept {s}, manual {m}, new skips {k}, outcomes {o}")
+    if "--show" in sys.argv:
+        for r in c.execute("SELECT ts, kind, who, sym, decided, override FROM decisions ORDER BY ts DESC LIMIT 40"): print(r)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    main()

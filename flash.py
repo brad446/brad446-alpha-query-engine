@@ -205,6 +205,28 @@ def section(o, book, mode):
     return "\n".join(out), len(trades), len(watch), alerts
 
 
+def decision_scorecard_html():
+    """section 5a - the per-node scorecard of the decision function (scorecard.py -> ledger/scorecard.json, Brad 2026-10-14)."""
+    sc = load(ROOT / "ledger" / "scorecard.json")
+    if not sc: return '<p class="note">Decision scorecard not built yet (decisions.py + scorecard.py run nightly).</p>'
+    def vcls(v): return "n" if v.startswith("FLAG") else ("p" if v.startswith("ahead") else "")
+    rows = "".join(f'<tr><td><b>{E(n["node"])}</b><small> {E(n["score"])}</small></td><td>{n["n"]}</td><td class="wrap">{E(n["detail"])}</td>'
+                   f'<td class="{vcls(n["verdict"])}">{E(n["verdict"])}</td></tr>' for n in sc["nodes"])
+    src = "".join(f'<tr><td>{E(r["source"])}</td><td>{r["n"]}</td><td>{r.get("win")}%</td><td>{pct(r.get("median_ret"), 2)}</td><td>{r.get("realized", 0):+,}</td></tr>'
+                  for r in sc["by_source"] if r["n"] >= 5)
+    rec = "".join(f'<tr><td>{E(str(r["ts"])[:16])}</td><td>{E(r["kind"])}</td><td>{E(r["who"])}</td><td><b>{E(str(r["sym"]))}</b></td>'
+                  f'<td class="wrap">{E(str(r["rule_says"] or ""))}</td><td class="wrap">{E(str(r["decided"] or ""))}</td><td>{"override" if r["override"] else ""}</td></tr>'
+                  for r in sc["recent"][:12])
+    return (f'<p class="note" style="margin-top:0">{sc["decisions"]} decisions on record ({sc["overrides"]} overrides of the house rules), '
+            f'{sc["closed_entries"]} closed trades scored. Each step of the decision function is scored against a version without it; '
+            f'under {sc["min_n"]} decisions a step says "too few". The scorecard never changes a rule - FLAGs are for Brad.</p>'
+            '<div class="tw"><table><thead><tr><th>Step</th><th>n</th><th>Measured</th><th>Verdict</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+            '<h3 style="margin:16px 0 6px;font-size:15px">By research source (closed trades, n ≥ 5)</h3>'
+            '<div class="tw"><table><thead><tr><th>Source</th><th>n</th><th>Win</th><th>Median return</th><th>Realized</th></tr></thead><tbody>' + src + '</tbody></table></div>'
+            '<h3 style="margin:16px 0 6px;font-size:15px">Latest decisions</h3>'
+            '<div class="tw"><table><thead><tr><th>When</th><th>Kind</th><th>Who</th><th>Name</th><th>Rule said</th><th>Decided</th><th></th></tr></thead><tbody>' + rec + '</tbody></table></div>')
+
+
 def build():
     d, w = load(ROOT / "candidates" / "latest.json"), load(ROOT / "candidates" / "latest_weekly.json")
     held = held_book()
@@ -252,7 +274,9 @@ def build():
 <h2><span class="num">4</span>What this does to the book</h2>
 <p class="note" style="margin-top:0">Each card and watch line above carries its book check: same name held (agrees or conflicts) and 60-session correlation with every open position.
 Held names reporting, and macro releases, in the next 10 sessions:</p>{ev_html}
-<h2><span class="num">5</span>Are our procedures working?</h2>{sc_html}
+<h2><span class="num">5</span>Are our procedures working?</h2>
+<h3 style="margin:4px 0 6px;font-size:15px">The decision scorecard</h3>{decision_scorecard_html()}
+<h3 style="margin:16px 0 6px;font-size:15px">Idea ledger: claimed vs actual</h3>{sc_html}
 <h2>What changed</h2>{chg}
 <p class="note">Research only - nothing here places a trade. Option strikes are indicative; price the structure on the live chain at entry. Engine: candidates.py · flash.py.</p>
 </div>

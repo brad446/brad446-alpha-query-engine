@@ -234,6 +234,19 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - flash_meta.json carries `primary` [{sym, dir, tier, src, blend}] + primary_asof; the 7am push leads with the primary TRADES.
 - Menu: new top-level DAILY IDEAS (Daily Testing, Range-Close Reversals, Daily Testing - Commodities) right after FLASH REPORT; removed from WORKSHOP.
 
+## DECISION LEDGER + per-node SCORECARD (Brad 2026-10-14, spec docs/decision_records_spec.md - the North Star before any LLM step)
+- `decisions.py` (nightly after idea_ledger) -> ledger/decisions.db (git -f, NOT web/): one row per DECISION (enter / override / exit / skip /
+  reverse / restate). A SWEEP of order_log + positions covers every booking/exit script (first fill = enter; each day's closing fills = exit,
+  who 'rule' for AUTO/ladder/stop/ratchet/time exits, 'brad' for DESK close / user exits; note 'OVERRIDE' = override). MANUAL rows (chat
+  decisions with rule_says + why) replace swept rows with the same dec_id - ADD ONE to decisions.MANUAL whenever Brad makes a call in chat.
+  primary_log snapshots each Flash primary list; a primary TRADE not opened by the close of its next session = 'skip' (who brad).
+  Outcomes fill when the position closes (realized, return on opening capital, days, best/worst daily-mark P&L, capture).
+- `scorecard.py` -> ledger/scorecard.json -> Flash Report section 5 "The decision scorecard". Nodes vs counterfactuals: N3 ideas, N4 filter
+  (logging), N5 sizing (within stock / debit option / future - credit spreads excluded: logged capital = credit), N7 overrides (win rate; exits
+  pending a price-after counterfactual), N8 execution (not measurable on a model ledger), N9 exits (green trades that finished flat/red).
+  MIN_N 10, FLAG at 30+. Day one: 623 decisions back to Aug, 86 overrides, 216 closed entries; FLAGS: stock sizing trails equal size,
+  55 of 170 ever-green trades finished flat or red. Pair legs are scored as separate stock entries (caveat).
+
 ## FLASH REPORT - the front door for trade ideas (Brad 2026-10-11)
 - web/flash.html (flash.py, nightly after cockpit.py; any signed-in session) = the ONE page for "what do we trade": 1 data gate, 2 trade
   cards (candidates.py), 3 watch list with reasons, 4 book check (same name held agrees/CONFLICTS, 60-session corr >= 0.6 with each open

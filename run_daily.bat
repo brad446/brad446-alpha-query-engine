@@ -124,6 +124,9 @@ rem macro studies (Brad 2026-09-28): global rates curve/vigilante/spread ideas +
 :: candidates_dash.py ARCHIVED 2026-10-11 (Brad: cut the obvious)
 :: idea ledger: log every feed's ideas + score matured outcomes (idea_ledger.py, 2026-10-10)
 %PY% idea_ledger.py >> %LOG% 2>&1
+:: decision ledger + per-node scorecard (Brad 2026-10-14, docs/decision_records_spec.md) - before flash.py, which shows it
+%PY% decisions.py >> %LOG% 2>&1
+%PY% scorecard.py >> %LOG% 2>&1
 :: research cockpit: ledger export + page (cockpit_export.py, cockpit.py; 2026-10-11)
 %PY% cockpit_export.py >> %LOG% 2>&1
 %PY% cockpit.py >> %LOG% 2>&1

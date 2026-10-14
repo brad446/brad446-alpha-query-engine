@@ -1,0 +1,471 @@
+{
+ "generated": "2026-10-14 08:38",
+ "min_n": 10,
+ "flag_n": 30,
+ "decisions": 623,
+ "overrides": 86,
+ "closed_entries": 216,
+ "nodes": [
+  {
+   "node": "N3 Ideas",
+   "score": "claimed win vs realized hit, per protocol",
+   "n": 0,
+   "detail": "idea ledger outcomes (first ones mature ~Oct 16) - full table in the Research Cockpit",
+   "verdict": "too few (0 < 10)"
+  },
+  {
+   "node": "N4 Filter",
+   "score": "TRADE tier vs WATCH tier vs every primary idea (forward return at horizon)",
+   "n": 16,
+   "detail": "primary ideas logged since 2026-10-13: trade 2, watch 14; scored once their horizons pass",
+   "verdict": "logging - scored once horizons pass"
+  },
+  {
+   "node": "N5 Sizing",
+   "score": "P&L of the sizes used vs the same trades at equal capital, within each instrument class (credit spreads excluded)",
+   "n": 176,
+   "detail": "stock n=116: actual +32,286 vs equal-size +73,011 | debit option n=31: actual +35,094 vs equal-size +22,518 | future n=29: actual +70,123 vs equal-size +203,389",
+   "verdict": "FLAG: sizing trails equal size"
+  },
+  {
+   "node": "N7 Overrides (entries)",
+   "score": "override entries vs rule entries - win rate and mean return on capital",
+   "n": 18,
+   "detail": "overrides n=18 win 66.7% · +37,829 total (+2,102/decision) | rule n=198 win 52.0% · +168,964 total (+853/decision)",
+   "verdict": "ahead of its counterfactual"
+  },
+  {
+   "node": "N7 Overrides (exits)",
+   "score": "discretionary exits vs rule exits (realized at the exit; what-happened-next comparison pending)",
+   "n": 55,
+   "detail": "brad: 55 exits, -24,311 | rule: 303 exits, +286,450",
+   "verdict": "measured - counterfactual (price after the exit) pending"
+  },
+  {
+   "node": "N8 Execution",
+   "score": "fill vs IBKR mid at decision time",
+   "n": 0,
+   "detail": "the model ledger fills at the mid by construction - measurable once broker fills exist",
+   "verdict": "not measurable on a model ledger"
+  },
+  {
+   "node": "N9 Exits",
+   "score": "trades ever green (on daily marks) that finished flat or red; capture = realized / best daily-mark P&L",
+   "n": 170,
+   "detail": "median capture 100% · 55 of 170 trades that were ever green finished flat or red",
+   "verdict": "FLAG: over a quarter of green trades finish flat or red"
+  }
+ ],
+ "by_source": [
+  {
+   "source": "Desk Call",
+   "n": 31,
+   "win": 67.7,
+   "median_ret": 1.2,
+   "realized": 101835
+  },
+  {
+   "source": "Radar Deploy",
+   "n": 29,
+   "win": 51.7,
+   "median_ret": 0.34,
+   "realized": 815
+  },
+  {
+   "source": "Research Board",
+   "n": 24,
+   "win": 45.8,
+   "median_ret": -1.16,
+   "realized": 17648
+  },
+  {
+   "source": "Kelly Radar",
+   "n": 19,
+   "win": 63.2,
+   "median_ret": 2.4,
+   "realized": 5414
+  },
+  {
+   "source": "Event Studies",
+   "n": 14,
+   "win": 57.1,
+   "median_ret": 5.47,
+   "realized": 64464
+  },
+  {
+   "source": "Spread Lab",
+   "n": 13,
+   "win": 76.9,
+   "median_ret": 0.82,
+   "realized": 11957
+  },
+  {
+   "source": "Testing 15",
+   "n": 13,
+   "win": 23.1,
+   "median_ret": -1.25,
+   "realized": -1581
+  },
+  {
+   "source": "Best Trades",
+   "n": 12,
+   "win": 25.0,
+   "median_ret": -12.79,
+   "realized": -9447
+  },
+  {
+   "source": "STORM 50",
+   "n": 10,
+   "win": 30.0,
+   "median_ret": -0.19,
+   "realized": -2057
+  },
+  {
+   "source": "(none)",
+   "n": 8,
+   "win": 50.0,
+   "median_ret": 0.1,
+   "realized": -3442
+  },
+  {
+   "source": "Daily Radar",
+   "n": 7,
+   "win": 85.7,
+   "median_ret": 24.89,
+   "realized": 14803
+  },
+  {
+   "source": "Macro Studies",
+   "n": 7,
+   "win": 28.6,
+   "median_ret": -0.03,
+   "realized": 21
+  },
+  {
+   "source": "Weekly Ideas",
+   "n": 6,
+   "win": 33.3,
+   "median_ret": -15.96,
+   "realized": -2886
+  },
+  {
+   "source": "Gap Study",
+   "n": 6,
+   "win": 66.7,
+   "median_ret": 0.33,
+   "realized": 6050
+  },
+  {
+   "source": "AI Buy-Writes",
+   "n": 5,
+   "win": 80.0,
+   "median_ret": 0.8,
+   "realized": 4181
+  },
+  {
+   "source": "Commodity Deploy",
+   "n": 4,
+   "win": 25.0,
+   "median_ret": -0.24,
+   "realized": -3640
+  },
+  {
+   "source": "Daily Testing",
+   "n": 4,
+   "win": 75.0,
+   "median_ret": 15.19,
+   "realized": -902
+  },
+  {
+   "source": "Completed Reversals",
+   "n": 3,
+   "win": 66.7,
+   "median_ret": 4.0,
+   "realized": 3030
+  },
+  {
+   "source": "MA Stretch",
+   "n": 1,
+   "win": 100.0,
+   "median_ret": 3.69,
+   "realized": 530
+  }
+ ],
+ "recent": [
+  {
+   "ts": "2026-10-14 09:35",
+   "kind": "exit",
+   "who": "brad",
+   "sym": "AMD",
+   "dir": "short",
+   "rule_says": "hold to the Oct 23 time stop",
+   "decided": "close at the 9:35 IBKR mid",
+   "override": 1,
+   "why": "Brad: 'close the short put' - Daily Testing and Range-Close both flipped AMD long; earnings Nov 3"
+  },
+  {
+   "ts": "2026-10-13 18:56",
+   "kind": "override",
+   "who": "brad",
+   "sym": "RB=F",
+   "dir": "long",
+   "rule_says": "Blend capped 7.5% NAV = $93,750; 1 ct = $131.7k (10.5%)",
+   "decided": "1 RBZ6 @ 3.1354 on Globex",
+   "override": 1,
+   "why": "Brad: 'buy 1 RBZ6 tonight' - the primary energy bet, no micro RB exists"
+  },
+  {
+   "ts": "2026-10-13 18:50",
+   "kind": "skip",
+   "who": "rule",
+   "sym": "HO=F",
+   "dir": "long",
+   "rule_says": "same bet as RB=F (energy theme)",
+   "decided": "not traded",
+   "override": 0,
+   "why": "one bet per correlated cluster"
+  },
+  {
+   "ts": "2026-10-13 18:50",
+   "kind": "skip",
+   "who": "rule",
+   "sym": "CL=F",
+   "dir": "long",
+   "rule_says": "same bet as RB=F (corr 0.76, energy theme)",
+   "decided": "not traded",
+   "override": 0,
+   "why": "one bet per correlated cluster"
+  },
+  {
+   "ts": "2026-10-13 15:44",
+   "kind": "override",
+   "who": "brad",
+   "sym": "XLE",
+   "dir": "long",
+   "rule_says": "Blend 0 (20 trigger days: 40% vs 62% base); options cap 0.75% NAV",
+   "decided": "145 Nov20 67/72 call spreads @ 1.72 = $24,940 (2% NAV)",
+   "override": 1,
+   "why": "AQI-ES-2026-XLE-01: the only long that survives all four analog sets; Brad chose the ticket's 2% size knowing Blend 0"
+  },
+  {
+   "ts": "2026-10-13 10:00",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "UNP",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 1 for +758",
+   "override": 0,
+   "why": "AUTO take-profit 20% · R1 @ 20.25 (gap open — filled the opening print)"
+  },
+  {
+   "ts": "2026-10-13 10:00",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "SI=F",
+   "dir": "short",
+   "rule_says": "Blend 0 (Kelly f -1.36); 2 full contracts = 48% NAV",
+   "decided": "scrapped before booking",
+   "override": 0,
+   "why": "Brad: 'scrap the trade'"
+  },
+  {
+   "ts": "2026-10-13 09:44",
+   "kind": "exit",
+   "who": "brad",
+   "sym": "IWD",
+   "dir": "short",
+   "rule_says": "rules would hold",
+   "decided": "closed 800 for -4,827",
+   "override": 1,
+   "why": "DESK close 100% @ 09:44 IBKR mid — covered 800 sh @ 255.44; Brad 2026-10-13: exit IWF/IWD fully at 9:44 (IBKR mid)"
+  },
+  {
+   "ts": "2026-10-13 09:44",
+   "kind": "exit",
+   "who": "brad",
+   "sym": "IWF/IWD",
+   "dir": "long",
+   "rule_says": "hold - pair horizon / ladder not reached",
+   "decided": "both legs closed at the IBKR mid, -5,581",
+   "override": 1,
+   "why": "Brad: 'iwf/iwd should be exited fully at 9:44'"
+  },
+  {
+   "ts": "2026-10-12 16:00",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "XLY",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 456 for +1,347",
+   "override": 0,
+   "why": "XLY/XLP RATCHET STOP: ratio back to +0.1% <= +0.2% (1 TP banked, stop at just above entry) — flatten balance @ mkt"
+  },
+  {
+   "ts": "2026-10-12 16:00",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "XLP",
+   "dir": "short",
+   "rule_says": "rule exit",
+   "decided": "closed 603 for -1,289",
+   "override": 0,
+   "why": "XLY/XLP RATCHET STOP: ratio back to +0.1% <= +0.2% (1 TP banked, stop at just above entry) — flatten balance @ mkt"
+  },
+  {
+   "ts": "2026-10-12 15:01",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "JNJ",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 5 for +513",
+   "override": 0,
+   "why": "AUTO take-profit 20% · R1 @ 3.09 (static rung · session low print) | d07_jnj_nov6_255_235_bps EXHAUSTION-OUT: peaked +26% past P1 (25%) then failed back to +23% - flatten balance @ P1 3.09"
+  },
+  {
+   "ts": "2026-10-12 10:23",
+   "kind": "enter",
+   "who": "rule+brad",
+   "sym": "ITW",
+   "dir": "long",
+   "rule_says": "trade",
+   "decided": "long_equity 231 @ 266.6373",
+   "override": 0,
+   "why": "Day plan 2026-10-12 - Daily Testing (time-weighted): long, 64% vs 57% weighted base (+7 pts, p 0.04, n302 / eff n 129), median +2.33% over 21 sessions. Desk Blend 4.95% NAV (Kelly 3.5% / Brier 6.4%) = $61,875 stock. Converted from the Nov20 260/290 call spread at 10:22 (Brad: stock for liquidity). H"
+  },
+  {
+   "ts": "2026-10-12 10:22",
+   "kind": "exit",
+   "who": "brad",
+   "sym": "ITW",
+   "dir": "long",
+   "rule_says": "rules would hold",
+   "decided": "closed 6 for +108",
+   "override": 1,
+   "why": "DESK close 100% 10:22 - sold 6 @ 10.10 (IBKR mid; spot 266.435); Brad 2026-10-12: convert ITW to a STOCK trade for liqui"
+  },
+  {
+   "ts": "2026-10-12 10:22",
+   "kind": "override",
+   "who": "brad",
+   "sym": "ITW",
+   "dir": "long",
+   "rule_says": "Daily Testing structure: Nov20 260/290 call spread",
+   "decided": "6 spreads closed @ 10.10 (+108); 231 shares @ 266.64",
+   "override": 1,
+   "why": "Brad: 'adjust ITW into a stock trade for liquid purposes'; exit Oct 22 before earnings"
+  },
+  {
+   "ts": "2026-10-12 10:07",
+   "kind": "enter",
+   "who": "rule+brad",
+   "sym": "AMD",
+   "dir": "short",
+   "rule_says": "trade",
+   "decided": "put_spread 3 @ 25.19",
+   "override": 0,
+   "why": "Day plan 2026-10-12 - Daily Testing (time-weighted): Open & Go short, 59% vs 44% weighted base (+15 pts, p 0.07, n54 / eff n 24.5), median +2.65% in favor over 10 sessions; target 591.99, thesis fails 648.23. Desk Blend 5.50% (Kelly 3.5% / Brier 7.5%) -> options risk capped 0.75% NAV. Wide bear put "
+  },
+  {
+   "ts": "2026-10-12 10:07",
+   "kind": "enter",
+   "who": "rule+brad",
+   "sym": "ITW",
+   "dir": "long",
+   "rule_says": "trade",
+   "decided": "call_spread None @ 9.92",
+   "override": 0,
+   "why": "Day plan 2026-10-12 - Daily Testing (time-weighted): long, 64% vs 57% weighted base (+7 pts, p 0.04, n302 / eff n 129), median +2.33% over 21 sessions. Desk Blend 4.95% (Kelly 3.5% / Brier 6.4%) -> options risk capped 0.75% NAV. Call spread 260/290 (~11% wide). TIME STOP Oct 22 close - out before IT"
+  },
+  {
+   "ts": "2026-10-12 09:40",
+   "kind": "reverse",
+   "who": "brad",
+   "sym": "ZC",
+   "dir": "short",
+   "rule_says": "tripwires TP ladder sells 10 @ 84% captured",
+   "decided": "reversed as a system error; tripwires honours hold_to_expiry",
+   "override": 1,
+   "why": "Brad approved the reversal - keep it on to expiration"
+  },
+  {
+   "ts": "2026-10-12 09:25",
+   "kind": "skip",
+   "who": "rule",
+   "sym": "DHI",
+   "dir": "long",
+   "rule_says": "Blend 0 (Kelly f -0.042)",
+   "decided": "not traded",
+   "override": 0,
+   "why": "truth-test pass but the payoff is too small for Kelly"
+  },
+  {
+   "ts": "2026-10-12 09:25",
+   "kind": "skip",
+   "who": "rule",
+   "sym": "EW",
+   "dir": "long",
+   "rule_says": "Blend 0 (Kelly f -0.139)",
+   "decided": "not traded",
+   "override": 0,
+   "why": "truth-test pass but the payoff is too small for Kelly"
+  },
+  {
+   "ts": "2026-10-12 09:10",
+   "kind": "restate",
+   "who": "brad",
+   "sym": "ZC",
+   "dir": "short",
+   "rule_says": "ticket take-profit 1.60 closes all 14",
+   "decided": "4 covered @ 0.81 (+463), 10 ride to expiry",
+   "override": 1,
+   "why": "Brad: 'it should have bought back 4 spreads and kept 10' - the trade was meant to ride to expiration"
+  },
+  {
+   "ts": "2026-10-12 08:00",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "ZNZ26",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 7 for -391",
+   "override": 0,
+   "why": "FUTURES BREAKEVEN STOP - peaked at +17.3 (>= +10, zone 1 +20 never banked) and came back to -1.7; balance 7 ct @ entry 4"
+  },
+  {
+   "ts": "2026-10-12 07:59",
+   "kind": "exit",
+   "who": "brad",
+   "sym": "N225",
+   "dir": "long",
+   "rule_says": "hold - L1 (-25%) not hit (-19%)",
+   "decided": "sold 3 @ 1,289.14 = -5,786",
+   "override": 1,
+   "why": "Brad: 'we should now be stopped out of our Nikkei trade, if not, please price and remove entirely'"
+  },
+  {
+   "ts": "2026-10-09 15:16",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "PGR",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 232 for +2,625",
+   "override": 0,
+   "why": "AUTO take-profit 30% · R3 @ 210.0 (TRAIL · ran toward R3, sold at the level-1 exit price 210.0) | AUTO r2 trailing stop @ 218.07 — 3 take-profits banked, balance stopped at the R2 (profit) level; flattened"
+  },
+  {
+   "ts": "2026-10-09 12:16",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "ZC",
+   "dir": "short",
+   "rule_says": "rule exit",
+   "decided": "closed 4 for +463",
+   "override": 0,
+   "why": "TAKE PROFIT (partial, restated 2026-10-12 per Brad) - bought back 4 of 14 @ 0.81; 10 held to expiry (AQI-ES-2026-ZC-01)"
+  }
+ ]
+}
