@@ -493,7 +493,7 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion"];
 const QC_DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const QC_MON = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -514,7 +514,8 @@ function qcClean(b){
     if(kind === "new_high" || kind === "new_low") o.n = int(c.n, 2, 2520, "The high/low lookback");
     if(kind === "ma_dist"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA distance"); o.pct = Math.abs(num(c.pct, 0, 300, "The MA distance")); }
     if(kind === "ma_cross"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA cross"); }
-    if(kind === "move"){ o.n = int(c.n == null ? 1 : c.n, 1, 252, "The move window"); o.side = sideOf(c.side, ["up", "down"], "Move"); o.pct = Math.abs(num(c.pct, 0, 500, "The move size")); }
+    if(kind === "move"){ o.n = int(c.n == null ? 1 : c.n, 1, 252, "The move window"); o.side = sideOf(c.side, ["up", "down"], "Move"); o.pct = Math.abs(num(c.pct, 0, 1e6, "The move size")); if(c.unit === "pts") o.unit = "pts"; }
+    if(kind === "excursion"){ o.side = sideOf(c.side, ["up", "down"], "Intraday excursion"); o.pct = Math.abs(num(c.pct, 0, 1e6, "The intraday excursion")); if(c.unit === "pts") o.unit = "pts"; }
     if(kind === "gap"){ o.side = sideOf(c.side, ["up", "down"], "Gap"); o.pct = Math.abs(num(c.pct, 0, 100, "The gap size")); }
     if(kind === "day_range"){ o.side = sideOf(c.side, ["top", "bottom"], "Close in range"); o.pct = num(c.pct, 1, 50, "The range band"); }
     if(kind === "streak"){ o.n = int(c.n, 2, 20, "The streak length"); o.side = sideOf(c.side, ["up", "down"], "Streak"); }
@@ -546,7 +547,10 @@ function qcLabel0(c){
     case "new_low": return c.n === 252 ? "closes at a new 52-week low" : `closes at a new ${c.n}-day low`;
     case "ma_dist": return c.pct > 0 ? `closes ${p(c.pct)} or more ${c.side} its ${c.n}-day MA` : `closes ${c.side} its ${c.n}-day MA`;
     case "ma_cross": return `crosses ${c.side} its ${c.n}-day MA`;
-    case "move": return c.n === 1 ? `${c.side === "up" ? "rises" : "falls"} ${p(c.pct)} or more in a day` : `${c.side === "up" ? "rises" : "falls"} ${p(c.pct)} or more over ${c.n} sessions`;
+    case "move": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
+      return c.n === 1 ? `${c.side === "up" ? "closes up" : "closes down"} ${a} or more on the day` : `${c.side === "up" ? "rises" : "falls"} ${a} or more over ${c.n} sessions`; }
+    case "excursion": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
+      return `trades ${c.side} ${a} or more intraday (session ${c.side === "down" ? "low" : "high"} vs the prior close)`; }
     case "gap": return `gaps ${c.side} ${p(c.pct)} or more at the open`;
     case "day_range": return `closes in the ${c.side} ${c.pct}% of the day's range`;
     case "streak": return `${c.n}+ ${c.side} closes in a row`;
@@ -580,7 +584,16 @@ function qcMask(S, c){
       else if(i > 0 && st[i - 1] != null) m[i] = c.side === "above" ? +(st[i] > 0 && st[i - 1] <= 0) : +(st[i] < 0 && st[i - 1] >= 0);
     }
   } else if(c.kind === "move"){
-    for(let i = c.n; i < N; i++){ const r = (cl[i] / cl[i - c.n] - 1) * 100; m[i] = c.side === "up" ? +(r >= c.pct) : +(r <= -c.pct); }
+    for(let i = c.n; i < N; i++){ const r = c.unit === "pts" ? cl[i] - cl[i - c.n] : (cl[i] / cl[i - c.n] - 1) * 100; m[i] = c.side === "up" ? +(r >= c.pct) : +(r <= -c.pct); }
+  } else if(c.kind === "excursion"){
+    if(!h || !l) need("a high and low");
+    for(let i = 1; i < N; i++){
+      const hi = h[i], lo = l[i], pc = cl[i - 1];
+      if(!(hi > 0) || !(lo > 0) || lo > Math.min(cl[i], o ? o[i] : cl[i]) + 1e-9 || hi < Math.max(cl[i], o ? o[i] : cl[i]) - 1e-9) continue;   // bad bar
+      if(Math.abs(lo / pc - 1) > 0.25 || Math.abs(hi / pc - 1) > 0.25) continue;                                                  // data suspect (roll / spike)
+      const x = c.side === "down" ? (c.unit === "pts" ? lo - pc : (lo / pc - 1) * 100) : (c.unit === "pts" ? hi - pc : (hi / pc - 1) * 100);
+      m[i] = c.side === "down" ? +(x <= -c.pct) : +(x >= c.pct);
+    }
   } else if(c.kind === "gap"){
     if(!o) need("an open price");
     for(let i = 1; i < N; i++){ const g = (o[i] / cl[i - 1] - 1) * 100; m[i] = c.side === "up" ? +(g >= c.pct) : +(g <= -c.pct); }
@@ -598,7 +611,7 @@ function qcMask(S, c){
   return m;
 }
 // First session on which a condition can be judged at all (MA / lookback warm-up), so the window starts after it.
-function qcWarm(c){ return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : 1); }
+function qcWarm(c){ return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : 1); }   // excursion: 1
 function qcMaskL(S, c){ const m = qcMask(S, c); if(!c.lag) return m; const o = new Uint8Array(m.length); for(let i = 1; i < m.length; i++) o[i] = m[i - 1]; return o; }
 const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021", "2021-11-01"], ["Apr 2023", "2023-04-01"], ["Oct 30 2023", "2023-10-30"],
                 ["Election 2024", "2024-11-05"], ["Tariffs Apr 2025", "2025-04-02"], ["Q4 2025", "2025-10-01"], ["Iran War 2026", "2026-03-01"]];
@@ -740,15 +753,26 @@ function qcParseRules(q){
   if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
   const mv = lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
   if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
+  // Query Machine v2: "traded down -30/32 only to reverse and finish +14/32" -> intraday excursion down + close up, in POINTS (32nds / handles / pts)
+  const amt = "[-+]?(\\d+(?:\\.\\d+)?)\\s*(?:(\\/\\s*32(?:nds?)?)|\\s*(pts?|points?|handles?|ticks?)|\\s*(%))?";
+  const toV = (m, i) => { const v = +m[i]; if(m[i + 1]) return { pct: v / 32, unit: "pts" }; if(m[i + 2]) return { pct: /tick/.test(m[i + 2]) ? v / 32 : v, unit: "pts" }; return { pct: v, unit: m[i + 3] ? "pct" : "pts" }; };
+  const exm = lo.match(new RegExp("(?:traded|trades|trading|was|went|fell|dropped|sold off|down)\\s+(?:as much as\\s+|as low as\\s+)?(down|lower|up|higher)?\\s*(?:by\\s+)?" + amt + "[^.]*?(?:only to|then|before|but|and)\\s+(?:reverse\\s+(?:and\\s+)?)?(?:finish|finished|close|closed|settle|settled|end|ended)\\s+(?:the\\s+(?:day|session)\\s+)?(?:at\\s+)?(up|down|higher|lower)?\\s*" + amt));
+  if(exm && (/\/\s*32|pts?\b|points?|handles?|ticks?/.test(exm[0]) || !/%/.test(exm[0]))){
+    const a = toV(exm, 2), b = toV(exm, 7), downFirst = !exm[1] || /down|lower/.test(exm[1]) || /-\s*\d/.test(exm[0].split(/only to|then|before|but/)[0]);
+    const finUp = exm[6] ? /up|higher/.test(exm[6]) : !/-/.test(exm[0].split(/finish|close|settle|end/).pop());
+    C({ kind: "excursion", side: downFirst ? "down" : "up", pct: a.pct, unit: a.unit });
+    C({ kind: "move", n: 1, side: finUp ? "up" : "down", pct: b.pct, unit: b.unit });
+    out.notes.push(`Read as: the session ${downFirst ? "low" : "high"} at least ${+(a.pct).toFixed(4)} ${a.unit === "pts" ? "points" : "%"} ${downFirst ? "below" : "above"} the prior close, and the close at least ${+(b.pct).toFixed(4)} ${b.unit === "pts" ? "points" : "%"} ${finUp ? "above" : "below"} it ("of this extreme" = this size or bigger). 32nds converted to points.`);
+  }
   // Query Machine (2026-10-14): a bare "% drop" with no window is a one-day move ("SI dropped at least 5%", "down over -5% today")
-  const mv2 = mv ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  const mv2 = mv || exm ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
   // an MA STATE with no % of its own ("below its 65-day MA"); "already / was / had been" = judged on the session before the event
   const pctMA = /\d+(?:\.\d+)?\s*%\s*(?:or more\s+|or greater\s+)?(?:below|above|under|over)\s+(?:its\s+|the\s+)?\d{1,3}/.test(lo);
   const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
   if(mst) C({ kind: "ma_dist", n: +mst[3], side: /below|under/.test(mst[2]) ? "below" : "above", pct: 0,
               lag: (mst[1] && (mv || mv2 || gap)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
-  if(!gap && !mv && !mv2 && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+  if(!gap && !mv && !mv2 && !exm && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
     C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(days.length) C({ kind: "weekday", days });
@@ -766,11 +790,11 @@ const QC_SCHEMA = {
   required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported"],
   properties: {
     ticker: { type: "string" },
-    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag"],
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag", "unit"],
       properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] }, lag: { type: "boolean" },
                     pct: { anyOf: [{ type: "number" }, { type: "null" }] },
                     side: { type: "string", enum: ["above", "below", "up", "down", "top", "bottom", "none"] },
-                    days: { type: "array", items: { type: "integer" } } } } },
+                    days: { type: "array", items: { type: "integer" } }, unit: { type: "string", enum: ["pct", "pts"] } } } },
     start: { anyOf: [{ type: "string" }, { type: "null" }] }, end: { anyOf: [{ type: "string" }, { type: "null" }] },
     horizons: { type: "array", items: { type: "integer" } }, featured: { anyOf: [{ type: "integer" }, { type: "null" }] },
     notes: { type: "array", items: { type: "string" } }, unsupported: { anyOf: [{ type: "string" }, { type: "null" }] },
@@ -780,7 +804,7 @@ const QC_SYSTEM = [
   "You translate a market-research question into conditions for an event-study engine that runs on DAILY adjusted prices (open, high, low, close) of one Yahoo Finance symbol or a ratio of two.",
   "",
   "Return one JSON object. Fields:",
-  "- ticker: the Yahoo symbol in capitals. A ratio, spread or relative question (\"A vs B\", \"A/B\", \"A relative to B\") is \"A/B\". Indexes: S&P 500 ^GSPC, Nasdaq 100 ^NDX, Dow ^DJI, Russell 2000 ^RUT, VIX ^VIX. Futures: CL=F crude, GC=F gold, SI=F silver, NG=F natural gas, ZB=F bonds. Crypto: BTC-USD. Use an ETF only if the user names it.",
+  "- ticker: the Yahoo symbol in capitals. A ratio, spread or relative question (\"A vs B\", \"A/B\", \"A relative to B\") is \"A/B\". Indexes: S&P 500 ^GSPC, Nasdaq 100 ^NDX, Dow ^DJI, Russell 2000 ^RUT, VIX ^VIX. Futures: CL=F crude, GC=F gold, SI=F silver, NG=F natural gas, ZB=F 30-year bonds, ZN=F 10-year notes, ZF=F 5-year, ZT=F 2-year, ES=F S&P, NQ=F Nasdaq. Crypto: BTC-USD. Use an ETF only if the user names it.",
   "- conditions: every condition must hold on the same day (AND). Kinds and fields (unused fields: n null, pct null, side \"none\", days []):",
   "  ath / atl: closes at a new all-time high / low.",
   "  new_high / new_low: n = lookback in sessions (52-week = 252, N weeks = 5N, N months = 21N).",
@@ -793,6 +817,8 @@ const QC_SYSTEM = [
   "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
   "  lag: true when a condition describes the state BEFORE the event day, so it is judged on the previous session (\"fell 5% while it was ALREADY below its 65-day MA\" = move n 1 down 5 with lag false, plus ma_dist n 65 below pct 0 with lag true). Otherwise false.",
   "  A plain \"below / above its N-day MA\" with no distance is ma_dist with pct 0.",
+  "  excursion: side down|up, pct = how far the session LOW (down) or HIGH (up) got from the PRIOR CLOSE. \"Traded down 30/32 then finished up 14/32\" = excursion down 0.9375 + move n 1 up 0.4375, both unit pts.",
+  "  unit: \"pts\" when the user gives price points, ticks or 32nds (Treasury futures quote in 32nds of a point: 30/32 = 0.9375; a tick = 1/32), else \"pct\". Applies to move and excursion; use \"pct\" for other kinds.",
   "- start / end: ISO dates for the study window, or null. \"from 2023\" = 2023-01-01; \"through today\" = end null; \"last 5 years\" = five years before today's date.",
   "- horizons: forward horizons in sessions only if the user names them (\"next week\" 5, \"a month later\" 21, \"3 months\" 63); otherwise []. featured: the one they care about most, or null.",
   "- notes: short plain-English assumptions you made, one per item (for example \"Read 'record close' as a new all-time closing high\").",
@@ -813,7 +839,7 @@ async function qcParseClaude(apiKey, q, today){
   if(msg.stop_reason === "max_tokens") throw new Error("The reading was cut off.");
   const j = JSON.parse(msg.content.filter(b => b.type === "text").map(b => b.text).join(""));
   j.conditions = (j.conditions || []).map(c => { const o = { kind: c.kind };
-    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; return o; });
+    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; if(c.unit === "pts" && (c.kind === "move" || c.kind === "excursion")) o.unit = "pts"; return o; });
   j.notes = (j.notes || []).slice(0, 5); if(j.unsupported) j.notes.push("Left out: " + j.unsupported);
   j.q = q;
   return j;
