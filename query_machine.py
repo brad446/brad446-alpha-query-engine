@@ -1,0 +1,361 @@
+"""query_machine.py - the QUERY MACHINE (Brad 2026-10-14): ask any price-condition question in plain English, get the answer graded by the
+truth test, see it in every regime window and as spaghetti paths, then turn it into a TRADING BRIEF and send it to the desk.
+
+    python query_machine.py   -> web/query_machine.html  (research nav: top-level QUERY MACHINE tab)
+
+Engine: web/_worker.js  POST /api/ask  (qcRun: conditions with an optional `lag` = judged on the previous session, the truth test per
+horizon, `regimes` = the same test in Brad's windows, `paths` = every episode's forward path).  Claude reads the question for signed-in
+desk/firm sessions; anyone else gets the built-in rules reader. Nothing is stored by asking.
+Brief: built in the browser from the result - best horizon, direction, expected returns, stop / target from the episodes' paths,
+house Kelly / Brier / Blend, regime check, trade ideas by instrument type. "Send to desk" -> POST /api/brief (desk sessions ONLY, D1
+qm_briefs) -> qm_ingest.py on the trading machine stages it on the AQI terminal. Nothing is ever placed without Brad.
+"""
+from pathlib import Path
+import pandas as pd
+from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer
+import query_lab as QL
+
+WEB = Path(__file__).parent / "web"
+
+CSS = r"""
+.qm{--acc:#1B7A6E;--line:#E2E8EC;--mut:#5F6E78;--ink:#14212B;--up:#0F6B5F;--dn:#9C2F23;--gold:#B7791F}
+.qm .askbar{display:flex;gap:8px;align-items:stretch;margin:6px 0 8px}
+.qm .askbar textarea{flex:1;font:inherit;font-size:15px;line-height:1.45;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:54px;resize:vertical;background:#fff}
+.qm .askbar button{font-size:15px;padding:0 22px}
+.qm button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:7px 14px;background:var(--acc);color:#fff;cursor:pointer}
+.qm button.sec{background:#EEF3F5;color:var(--ink)} .qm button:disabled{opacity:.5;cursor:default}
+.qm button:focus-visible,.qm textarea:focus-visible,.qm input:focus-visible,.qm select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.qm .ex{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.qm .ex span{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;color:#33454D}
+.qm .ex span:hover{border-color:var(--acc);color:var(--acc)}
+.qm .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.qm .panel h2{font-size:15px;margin:0 0 8px;letter-spacing:-.01em}
+.qm .lbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.qm .cond{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.qm .cond select,.qm .cond input,.qm .row input{font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.qm .cond input[type=number]{width:74px!important;flex:0 0 auto} .qm .cond select{width:auto!important;flex:0 0 auto} .qm .cond button{flex:0 0 auto} .qm .cond label{font-size:12.5px;color:#33454D;display:flex;gap:4px;align-items:center}
+.qm .cond button{padding:3px 9px;background:#EEF3F5;color:var(--ink)}
+.qm .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
+.qm .row label{font-size:12.5px;color:#33454D;display:flex;gap:6px;align-items:center}
+.qm .desc{font-size:16px;font-weight:700;margin:2px 0 6px;text-wrap:balance}
+.qm .meta{font-size:12px;color:var(--mut);line-height:1.6}
+.qm .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap}
+.qm .chip.up{background:#DDF1EE;color:var(--up)} .qm .chip.dn{background:#F8E4E1;color:var(--dn)} .qm .chip.no{background:#EEF1F3;color:var(--mut)}
+.qm .chip.few{background:#FFF4E0;color:#8A6400} .qm .chip.live{background:#FFF1D6;color:#8A5A00}
+.qm .tw{overflow-x:auto}
+.qm table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.qm th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:right;padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.qm th:first-child,.qm td:first-child{text-align:left}
+.qm td{padding:6px 9px;border-bottom:1px solid #F1F4F6;text-align:right;vertical-align:top}
+.qm td .s{display:block;font-size:11px;color:var(--mut);font-weight:500}
+.qm .pos{color:var(--up)} .qm .neg{color:var(--dn)}
+.qm tr.rw{cursor:pointer} .qm tr.rw:hover td{background:#F2F8F7} .qm tr.rw.on td{background:#E6F3F1}
+.qm .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.qm .ctl button{padding:4px 11px;font-size:12px;background:#fff;color:var(--mut);border:1px solid var(--line)}
+.qm .ctl button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.qm .chart{width:100%;height:min(560px,62vh)}
+.qm .note{font-size:11.5px;color:var(--mut);margin-top:6px;line-height:1.5}
+.qm .err{background:#F8E4E1;color:var(--dn);border-radius:10px;padding:10px 14px;margin:10px 0}
+.qm .warn{background:#FFF4E0;color:#7A5200;border-radius:10px;padding:9px 13px;margin:8px 0;font-size:13px}
+.qm .busy{color:var(--mut);font-size:13px;padding:10px 2px}
+/* brief */
+.qm .brief{border:2px solid var(--ink);border-radius:14px;padding:18px 20px;background:#fff;margin:16px 0}
+.qm .brief .bh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.qm .brief .bh h2{font-size:22px;margin:0;letter-spacing:-.02em}
+.qm .brief .bh .dir{font-size:13px;font-weight:800;padding:3px 10px;border-radius:6px}
+.qm .brief .dir.long{background:#DDF1EE;color:var(--up)} .qm .brief .dir.short{background:#F8E4E1;color:var(--dn)} .qm .brief .dir.none{background:#EEF1F3;color:var(--mut)}
+.qm .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.qm .kp div{background:#F7FAFA;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.qm .kp b{display:block;font-size:19px;letter-spacing:-.01em} .qm .kp span{font-size:11px;color:var(--mut)}
+.qm .ideas li{margin:6px 0;font-size:13.5px;line-height:1.5}
+.qm .bact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.qm .sent{font-size:13px;margin-top:8px}
+@media print{ body>*:not(.wrap), .wrap>*:not(.qm), .qm>*:not(#briefWrap), .bact{display:none!important} .qm .brief{border:0;margin:0;padding:0} }
+@media (max-width:640px){ .qm .askbar{flex-direction:column} .qm .askbar button{padding:10px} }
+"""
+
+BODY = r"""
+<div class="qm">
+<div class="askbar">
+  <textarea id="q" aria-label="Your question" placeholder="Silver futures were down over 5% today - show me the forward returns for any session in which SI dropped at least that much and was already below its 65-day MA"></textarea>
+  <button id="go">Ask</button>
+</div>
+<div class="ex" id="ex"></div>
+<div id="err" class="err" hidden></div>
+
+<div class="panel" id="edPanel" hidden>
+  <h2>The question, as conditions <span class="meta" id="reader"></span></h2>
+  <div class="meta" id="notes"></div>
+  <div class="row"><label>Ticker <input id="tk" style="width:130px;text-transform:uppercase" aria-label="Ticker"></label></div>
+  <div id="conds"></div>
+  <div class="row">
+    <button class="sec" id="addc" type="button">+ Add a condition</button>
+    <label>Horizons (sessions) <input id="hz" style="width:150px" aria-label="Horizons"></label>
+    <label>Episode gap <input id="gp" type="number" min="1" max="252" style="width:64px" aria-label="Episode gap"></label>
+    <button id="rerun" type="button">Run</button>
+  </div>
+  <div class="note">All conditions must hold on the same session. Tick <b>prior session</b> to judge a condition on the day before the event (e.g. "was already below its 65-day MA" before the drop). Episodes = signal days more than the gap apart.</div>
+</div>
+
+<div id="res"></div>
+<div id="briefWrap"></div>
+</div>
+"""
+
+JS = r"""
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = (v, d = 2) => v == null || !isFinite(v) ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%';
+const cl = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const NAV = 1250000;
+const KINDS = {ath:'New all-time high', atl:'New all-time low', new_high:'New N-day high', new_low:'New N-day low', ma_dist:'Distance from MA',
+  ma_cross:'Crosses MA', move:'Move over N sessions', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', weekday:'Weekday', month:'Month'};
+const FIELDS = {ath:[], atl:[], new_high:['n'], new_low:['n'], ma_dist:['n','side','pct'], ma_cross:['n','side'], move:['n','side','pct'],
+  gap:['side','pct'], day_range:['side','pct'], streak:['n','side'], weekday:['days'], month:['days']};
+const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down']};
+const FLBL = {n:'N', pct:'%', side:'', days:'days'};
+const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
+  'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
+  'Crude (CL=F) rises 5% in a day', 'KBWB/SPY falls 6% over 10 days', 'NVDA 3 down closes in a row while above its 50-day MA'];
+let R = null, CHW = 0, CHH = 21, busy = false;
+
+async function post(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'content-type':'application/json'}, credentials:'same-origin', body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error:'The server sent back something unreadable.'}));
+  j._status = r.status; return j;
+}
+function showErr(m){ const e = $('err'); e.hidden = !m; e.textContent = m || ''; }
+
+// ---- condition editor ----
+function condRow(c){
+  const w = document.createElement('div'); w.className = 'cond';
+  const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Condition');
+  Object.entries(KINDS).forEach(([k, l]) => sel.append(new Option(l, k))); sel.value = c.kind || 'move';
+  const box = document.createElement('span'); box.style.display = 'contents';
+  const draw = () => {
+    box.innerHTML = ''; const k = sel.value;
+    for(const f of FIELDS[k]){
+      if(f === 'side'){ const s = document.createElement('select'); s.dataset.f = 'side'; SIDES[k].forEach(x => s.append(new Option(x, x))); if(c.side && SIDES[k].includes(c.side)) s.value = c.side; box.append(s); }
+      else if(f === 'days'){ const i = document.createElement('input'); i.dataset.f = 'days'; i.placeholder = k === 'weekday' ? '1-5, e.g. 5' : '1-12, e.g. 10'; i.value = (c.days || []).join(','); i.style.width = '110px'; box.append(i); }
+      else { const lb = document.createElement('label'); lb.textContent = FLBL[f] + ' '; const i = document.createElement('input'); i.type = 'number'; i.dataset.f = f; i.step = f === 'pct' ? '0.5' : '1';
+             i.value = c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : 50) : 2); lb.append(i); box.append(lb); }
+    }
+    if(!['weekday','month'].includes(k)){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'lag'; cb.checked = !!c.lag; lb.append(cb, document.createTextNode(' prior session')); box.append(lb); }
+  };
+  sel.onchange = () => { c = {kind: sel.value}; draw(); };
+  const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove'; rm.onclick = () => w.remove();
+  draw(); w.append(sel, box, rm); return w;
+}
+function fillEditor(spec, reader, notes){
+  $('edPanel').hidden = false; $('tk').value = spec.ticker || '';
+  $('conds').innerHTML = ''; (spec.conditions || []).forEach(c => $('conds').append(condRow(c)));
+  $('hz').value = (spec.horizons || [5,10,21,42,63]).join(', '); $('gp').value = spec.gap || 10;
+  $('reader').textContent = reader === 'claude' ? '· read by Claude' : reader === 'rules' ? '· read by the built-in rules (sign in for the Claude reader)' : '';
+  $('notes').innerHTML = (notes || []).map(n => '&bull; ' + esc(n)).join('<br>');
+}
+function readEditor(){
+  const conds = [...$('conds').children].map(w => {
+    const o = {kind: w.querySelector('select').value};
+    w.querySelectorAll('[data-f]').forEach(i => {
+      const f = i.dataset.f;
+      if(f === 'lag') o.lag = i.checked ? 1 : 0;
+      else if(f === 'side') o.side = i.value;
+      else if(f === 'days') o.days = i.value.split(/[ ,]+/).map(Number).filter(Boolean);
+      else o[f] = Number(i.value);
+    });
+    return o;
+  });
+  return {ticker: $('tk').value.trim().toUpperCase(), conditions: conds,
+          horizons: $('hz').value.split(/[ ,]+/).map(Number).filter(x => x >= 1 && x <= 252), gap: Number($('gp').value) || 10};
+}
+
+// ---- run ----
+async function run(body){
+  if(busy) return; busy = true; showErr(''); $('briefWrap').innerHTML = '';
+  $('res').innerHTML = '<div class="busy">Running the full history…</div>'; $('go').disabled = $('rerun').disabled = true;
+  try {
+    const j = await post('/api/ask', body);
+    if(j.parsed && j.parsed.ticker) fillEditor(j.parsed, j.reader, j.parsed.notes);
+    if(j.error){ $('res').innerHTML = ''; showErr(j.error); return; }
+    R = j; fillEditor(j.spec, j.reader, j.spec.notes);
+    CHH = j.spec.featured || (j.spec.horizons.includes(21) ? 21 : j.spec.horizons[Math.floor(j.spec.horizons.length / 2)]); CHW = 0;
+    render();
+  } catch(e){ $('res').innerHTML = ''; showErr('Could not run: ' + e.message); }
+  finally { busy = false; $('go').disabled = $('rerun').disabled = false; }
+}
+const vchip = v => !v ? '' : `<span class="chip ${v === 'Upside edge' ? 'up' : v === 'Downside edge' ? 'dn' : v === 'Too few episodes' ? 'few' : 'no'}">${esc(v)}</span>`;
+
+function render(){
+  const H = R.spec.horizons, t = R.truth;
+  const live = R.now.on ? `<span class="chip live">Live today &middot; ${esc(R.now.date)}${R.now.run_days > 1 ? ' (' + R.now.run_days + ' sessions running)' : ''}</span>` : `<span class="chip no">Not on today (${esc(R.now.date)})</span>`;
+  let h = `<div class="panel"><div class="desc">${esc(R.desc)}</div>
+    <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
+      &middot; ${R.kind === 'future' ? 'futures (continuous, Yahoo)' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; ${esc(R.source)}</div>
+    ${R.thin ? '<div class="warn">Thin sample: fewer than 10 episodes. Read the numbers as anecdotes, not odds.</div>' : ''}
+    <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Verdict</th></tr></thead><tbody>`;
+  for(const k of H){
+    const e = R.cols.episodes[k] || {}, x = t[k] || {};
+    h += `<tr><td><b>+${k}d</b></td><td><b>${x.up == null ? '&mdash;' : x.up.toFixed(0) + '%'}</b></td><td>${x.bup == null ? '&mdash;' : x.bup.toFixed(0) + '%'}</td>
+      <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x.verdict)}</td></tr>`;
+  }
+  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>`;
+  // regimes
+  h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>+${k}d</th>`).join('')}</tr></thead><tbody>`;
+  R.regimes.forEach((g, gi) => {
+    h += `<tr class="rw ${gi === CHW ? 'on' : ''}" data-w="${gi}"><td><b>${esc(g.label)}</b><span class="s">${esc(g.from || g.start || '')}</span></td><td>${g.episodes}</td>` +
+      H.map(k => { const x = g.h[k]; if(!x || !x.n) return '<td>&mdash;</td>';
+        return `<td><b>${x.up.toFixed(0)}%</b> <span style="color:var(--mut)">vs ${x.bup == null ? '?' : x.bup.toFixed(0)}%</span> <span class="${cl(x.diff)}">${x.diff > 0 ? '+' : ''}${x.diff.toFixed(0)}</span><span class="s"><span class="${cl(x.med)}">med ${pct(x.med, 1)}</span> &middot; n${x.n} ${x.verdict === 'Upside edge' ? '&#9650;' : x.verdict === 'Downside edge' ? '&#9660;' : ''}</span></td>`; }).join('') + '</tr>';
+  });
+  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes. Recent windows share episodes with the longer ones; small n is flagged as too few episodes in the verdict.</div></div>`;
+  // spaghetti
+  h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">+${k}d</button>`).join('')}</div>
+    <div id="chart" class="chart" role="img" aria-label="Forward paths after each episode"></div>
+    <div class="note">Thin lines = each episode in the selected window (green ended up, red ended down); gold = an episode still running; teal = median episode path; dashed = the instrument's normal (any-day) median path.</div></div>`;
+  // episodes
+  const eps = R.episodes.slice(-15).reverse();
+  h += `<div class="panel"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>+${k}d</th>`).join('')}</tr></thead><tbody>` +
+    eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
+  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button></div>`;
+  $('res').innerHTML = h;
+  $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
+  $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
+  $('mk').onclick = makeBrief;
+  drawChart('chart', CHH, CHW);
+}
+function epsIn(w){ const st = (R.regimes[w] || {}).start || ''; return R.paths.eps.filter(e => !st || e.d >= st); }
+function med(a){ const b = a.filter(x => x != null).sort((x, y) => x - y); if(!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+function q(a, f){ const b = a.filter(x => x != null).sort((x, y) => x - y); if(!b.length) return null; return b[Math.min(b.length - 1, Math.max(0, Math.round(f * (b.length - 1))))]; }
+function drawChart(id, H, w){
+  if(!window.Plotly){ $(id).innerHTML = '<div class="busy">Loading the chart library…</div>'; return; }
+  const eps = epsIn(w), x = [...Array(H + 1).keys()], tr = [];
+  eps.forEach(e => { const y = e.p.slice(0, H + 1), last = [...y].reverse().find(v => v != null), done = y[H] != null;
+    tr.push({x, y, mode:'lines', hoverinfo:'text', text: x.map(k => e.d + ' · +' + k + 'd ' + (y[k] == null ? '' : y[k].toFixed(2) + '%')),
+      line:{width: done ? 1 : 2.6, color: done ? (last >= 0 ? 'rgba(15,107,95,.35)' : 'rgba(156,47,35,.35)') : '#B7791F'}, showlegend:false}); });
+  tr.push({x, y: R.paths.base.slice(0, H + 1), mode:'lines', name:'normal (any-day median)', line:{width:2, dash:'dash', color:'#5F6E78'}});
+  tr.push({x, y: x.map(k => med(eps.map(e => e.p[k]))), mode:'lines', name:'median episode (n' + eps.length + ')', line:{width:3.4, color:'#1B7A6E'}});
+  Plotly.react(id, tr, {margin:{l:52, r:14, t:30, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'closest',
+    title:{text: R.spec.ticker + ' · ' + (R.regimes[w] || {}).label + ' · ' + eps.length + ' episodes', x:0.01, xanchor:'left', font:{size:13}},
+    xaxis:{title:'sessions after the signal', gridcolor:'#EEF1F3', zeroline:false}, yaxis:{title:'% from the signal close', gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix:'%'},
+    legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
+}
+
+// ---- trading brief ----
+function sizing(win, base, n, medv){
+  const p = (win / 100 * n + 12.5) / (n + 25), b = Math.min(medv, 8) / 3;
+  let k = 0; if(b > 0){ const f = p - (1 - p) / b; if(f > 0) k = Math.min(Math.max(f / 4, 0.035), 0.075); }
+  const e = (win - base) / 100 * n / (n + 25), br = (e <= 0 || b <= 0) ? 0 : Math.min(Math.max(1.32 * e * b, 0.01), 0.075);
+  return {kelly: +(k * 100).toFixed(2), brier: +(br * 100).toFixed(2), blend: k > 0 && br > 0 ? +((k + br) / 2 * 100).toFixed(2) : 0};
+}
+function pickHorizon(){
+  let best = null;
+  for(const h of R.spec.horizons){ const x = R.truth[h]; if(!x || !x.n || x.diff == null) continue;
+    const edge = x.verdict === 'Upside edge' || x.verdict === 'Downside edge', sc = (edge ? 1e6 : 0) + Math.abs(x.diff) * Math.sqrt(x.n) - (edge ? x.p * 100 : 0);
+    if(!best || sc > best.sc) best = {h, sc, edge, x}; }
+  return best;
+}
+function makeBrief(){
+  const pk = pickHorizon(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
+  const h = pk.h, x = pk.x, long = x.diff > 0, dir = !pk.edge ? 'none' : long ? 'long' : 'short';
+  const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
+  const sz = sizing(win, base, x.n, mv);
+  const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
+  const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
+  const stop = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
+  const e = R.cols.episodes[h] || {};
+  const recent = R.regimes.filter(g => ['Tariffs Apr 2025', 'Q4 2025', 'Iran War 2026'].includes(g.label)).map(g => ({label: g.label, x: g.h[h]})).filter(r => r.x && r.x.n);
+  const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
+  const usd = Math.round(sz.blend / 100 * NAV);
+  const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
+  const ideas = [];
+  if(dir === 'none') ideas.push(`<b>No trade.</b> No horizon passes the truth test (best: +${h}d, ${x.up}% vs ${x.bup}% normal, p ${x.p}). Keep it as research.`);
+  else {
+    const side = long ? 'long' : 'short';
+    if(kind === 'future'){
+      ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Blend ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), time stop ${h} sessions.`);
+      ideas.push(`<b>Options on futures</b>: a ${long ? 'call' : 'put'} debit spread about 8-16% wide expiring just past ${h} sessions, risk capped at 0.75% NAV ($${Math.round(0.0075 * NAV).toLocaleString()}). Priced on the live chain at the desk.`);
+    } else if(kind === 'ratio'){
+      const [a, b] = tk.split('/');
+      ideas.push(`<b>Pair trade, dollar-neutral</b>: ${long ? 'long ' + esc(a) + ' / short ' + esc(b) : 'short ' + esc(a) + ' / long ' + esc(b)}, $${usd.toLocaleString()} per leg (Blend ${sz.blend}% NAV). Ratio stop ${pct(stop, 1)}, target ${pct(target, 1)}, time stop ${h} sessions.`);
+    } else {
+      const und = kind === 'index' ? ({'^GSPC':'SPY', '^NDX':'QQQ', '^RUT':'IWM', '^DJI':'DIA'}[tk] || tk) : tk;
+      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - $${usd.toLocaleString()} (Blend ${sz.blend}% NAV, house range 3.5-7.5%). House ladder; stop ${pct(stop, 1)}, time stop ${h} sessions.`);
+      if(vol >= 30) ideas.push(`<b>${esc(und)} ${long ? 'call' : 'put'} debit spread</b>, 8-16% wide, expiring just past ${h} sessions (realized vol ${vol}% favors buying a spread). Risk up to 0.75% NAV.`);
+      else ideas.push(`<b>${esc(und)} ${long ? 'bull put' : 'bear call'} credit spread</b>, short strike near the ${long ? '25th' : '75th'} percentile path, 8-16% wide (realized vol ${vol}% favors selling premium). Risk up to 0.75% NAV; no naked short options.`);
+    }
+    if(sz.blend === 0) ideas.unshift(`<b>Blend 0 - placing this would OVERRIDE the sizing policy.</b> Kelly ${sz.kelly}% / Brier ${sz.brier}%. Only on your deliberate call, with the reason recorded.`);
+  }
+  const B = {v:1, created: new Date().toISOString(), question: $('q').value.trim() || R.spec.q || R.desc, ticker: tk, kind, desc: R.desc, spec: R.spec,
+    horizon: h, direction: dir, verdict: x.verdict, now: R.now, vol,
+    stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes},
+    sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h},
+    regimes: R.regimes.map(g => ({label: g.label, start: g.start, episodes: g.episodes, h: g.h[h] || null})),
+    regime_flag: against.map(r => r.label), ideas: ideas.map(s => s.replace(/<[^>]+>/g, '')),
+    path: {median: R.paths.med.slice(0, h + 1), normal: R.paths.base.slice(0, h + 1),
+           p25: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .25)), p75: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .75))}};
+  window.QM_BRIEF = B;
+  const dl = dir === 'long' ? 'Long' : dir === 'short' ? 'Short' : 'No trade';
+  let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h}-session brief</h2><span class="dir ${dir}">${dl}</span>${vchip(x.verdict)}
+      <span class="meta" style="margin-left:auto">AlphaQuery Query Machine &middot; ${new Date().toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}</span></div>
+    <div class="meta"><b>Question:</b> ${esc(B.question)}<br><b>Tested as:</b> ${esc(R.desc)} &middot; ${R.now.on ? '<b>live today</b>' : 'not on today'}</div>
+    <div class="kp">
+      <div><span>Odds after ${h} sessions</span><b>${win.toFixed(0)}% vs ${base.toFixed(0)}%</b><span>${dir === 'short' ? 'down' : 'up'} vs normal &middot; n${x.n} &middot; p ${x.p}</span></div>
+      <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>normal ${pct(x.bmed, 1)} &middot; mean ${pct(e.mean, 1)}</span></div>
+      <div><span>Range (25th / 75th)</span><b>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</b><span>across ${R.n.episodes} episodes</span></div>
+      <div><span>Stop / target</span><b>${pct(stop, 1)} / ${pct(target, 1)}</b><span>10th-pct adverse path / ${long ? '75th' : '25th'}-pct outcome</span></div>
+      <div><span>Kelly / Brier / Blend</span><b>${sz.kelly}% / ${sz.brier}% / ${sz.blend}%</b><span>of NAV &middot; ${sz.blend ? '$' + usd.toLocaleString() : 'Blend 0'}</span></div>
+      <div><span>Time stop</span><b>${h} sessions</b><span>house exits apply</span></div>
+    </div>
+    ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(r => `${esc(r.label)} ${r.x.up.toFixed(0)}% vs ${r.x.bup.toFixed(0)}% (n${r.x.n})`).join(' &middot; ')}. The full-history edge has not held lately.</div>` : ''}
+    <div id="bchart" class="chart" style="height:380px"></div>
+    <h3 style="font-size:14px;margin:14px 0 4px">Best trade ideas</h3><ul class="ideas">${ideas.map(s => `<li>${s}</li>`).join('')}</ul>
+    <h3 style="font-size:14px;margin:14px 0 4px">By regime window (+${h}d)</h3><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th><th>Up %</th><th>Normal</th><th>Median</th><th>Verdict</th></tr></thead><tbody>` +
+    R.regimes.map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z.verdict)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
+    `</tbody></table></div>
+    <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the independent-episode odds; the desk prices structures on the live chain and books only on your instruction.</div>
+    <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Print / save PDF</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
+    <div class="sent" id="sent"></div></div>`;
+  $('briefWrap').innerHTML = hh; drawChart('bchart', h, 0);
+  $('prn').onclick = () => window.print();
+  $('dlj').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], {type:'application/json'})); a.download = `qm_brief_${tk.replace(/[^A-Z0-9]/g, '')}_${h}d.json`; a.click(); };
+  $('send').onclick = async () => {
+    $('send').disabled = true; $('sent').textContent = 'Sending…';
+    const j = await post('/api/brief', {brief: B}).catch(e => ({error: e.message}));
+    if(j.ok){ $('sent').innerHTML = `<b>Sent.</b> Brief <code>${esc(j.id)}</code> is queued for the desk; it appears on the trading terminal at the next pass. Nothing is placed until you say so.`; }
+    else { $('send').disabled = false; $('sent').innerHTML = `<span class="neg">${esc(j.error || 'Not sent.')}</span>`; }
+  };
+  $('brief').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---- start ----
+EXAMPLES.forEach(t => { const s = document.createElement('span'); s.textContent = t; s.tabIndex = 0; s.onclick = () => { $('q').value = t; run({q: t}); }; s.onkeydown = e => { if(e.key === 'Enter') s.click(); }; $('ex').append(s); });
+$('go').onclick = () => { const v = $('q').value.trim(); if(v.length < 3) return showErr('Ask a question.'); run({q: v}); };
+$('q').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('go').click(); });
+$('rerun').onclick = () => run({spec: readEditor()});
+$('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'down', pct:2}));
+const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R) drawChart('chart', CHH, CHW); }; document.head.append(s);
+const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
+})();
+"""
+
+
+def build():
+    now = pd.Timestamp.now()
+    html = ('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>Query Machine</title><style>{QL.PAGE_CSS}</style><style>{CSS}</style></head><body>'
+            + _build_research_nav_html("QUERY MACHINE", "")
+            + _aq_chrome_header("Query Machine", "Ask any price-condition question - graded by the truth test, in every regime window - and turn it into a trading brief")
+            + '<div class="wrap"><h1>Query Machine</h1>'
+            '<p class="intro">Ask in plain English: a ticker, a future (SI=F), an index or a ratio (A/B), and the conditions. The machine reads it into '
+            'conditions you can edit, runs the full daily history, grades every horizon against normal, repeats the test in each regime window, '
+            'draws every episode\'s path - and builds a trading brief you can send straight to the desk.</p>'
+            + BODY + f"<script>{JS}</script></div>"
+            + _aq_chrome_footer(f"Built {now:%b %d, %Y} &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice")
+            + "</body></html>")
+    out = WEB / "query_machine.html"
+    out.write_text(html, encoding="utf-8")
+    print(f"Saved: {out} ({len(html):,} bytes)")
+
+
+if __name__ == "__main__":
+    build()

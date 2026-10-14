@@ -520,6 +520,7 @@ function qcClean(b){
     if(kind === "streak"){ o.n = int(c.n, 2, 20, "The streak length"); o.side = sideOf(c.side, ["up", "down"], "Streak"); }
     if(kind === "weekday"){ o.days = [...new Set((c.days || []).map(Number))].filter(d => d >= 1 && d <= 5).sort(); if(!o.days.length) throw new Error("Pick at least one weekday (1 = Monday ... 5 = Friday)."); }
     if(kind === "month"){ o.days = [...new Set((c.days || []).map(Number))].filter(d => d >= 1 && d <= 12).sort((a, b) => a - b); if(!o.days.length) throw new Error("Pick at least one month (1-12)."); }
+    if(c.lag && kind !== "weekday" && kind !== "month") o.lag = 1;      // Query Machine: judged on the PREVIOUS session
     return o;
   });
   const okd = x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
@@ -535,14 +536,15 @@ function qcClean(b){
   return spec;
 }
 
-function qcLabel(c){
+function qcLabel(c){ const t = qcLabel0(c); return c.lag ? t.replace(/^closes /, "closed ").replace(/^crosses /, "crossed ").replace(/^gaps /, "gapped ") + " the session before" : t; }
+function qcLabel0(c){
   const p = v => (Math.round(v * 100) / 100) + "%";
   switch(c.kind){
     case "ath": return "closes at a new all-time high";
     case "atl": return "closes at a new all-time low";
     case "new_high": return c.n === 252 ? "closes at a new 52-week high" : `closes at a new ${c.n}-day high`;
     case "new_low": return c.n === 252 ? "closes at a new 52-week low" : `closes at a new ${c.n}-day low`;
-    case "ma_dist": return `closes ${p(c.pct)} or more ${c.side} its ${c.n}-day MA`;
+    case "ma_dist": return c.pct > 0 ? `closes ${p(c.pct)} or more ${c.side} its ${c.n}-day MA` : `closes ${c.side} its ${c.n}-day MA`;
     case "ma_cross": return `crosses ${c.side} its ${c.n}-day MA`;
     case "move": return c.n === 1 ? `${c.side === "up" ? "rises" : "falls"} ${p(c.pct)} or more in a day` : `${c.side === "up" ? "rises" : "falls"} ${p(c.pct)} or more over ${c.n} sessions`;
     case "gap": return `gaps ${c.side} ${p(c.pct)} or more at the open`;
@@ -596,13 +598,16 @@ function qcMask(S, c){
   return m;
 }
 // First session on which a condition can be judged at all (MA / lookback warm-up), so the window starts after it.
-function qcWarm(c){ return ["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : 1; }
+function qcWarm(c){ return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : 1); }
+function qcMaskL(S, c){ const m = qcMask(S, c); if(!c.lag) return m; const o = new Uint8Array(m.length); for(let i = 1; i < m.length; i++) o[i] = m[i - 1]; return o; }
+const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021", "2021-11-01"], ["Apr 2023", "2023-04-01"], ["Oct 30 2023", "2023-10-30"],
+                ["Election 2024", "2024-11-05"], ["Tariffs Apr 2025", "2025-04-02"], ["Q4 2025", "2025-10-01"], ["Iran War 2026", "2026-03-01"]];
 
 async function qcRun(spec, S0){
   const S = S0 || await ySeries(spec.ticker);
   const c = S.c, d = S.d, N = c.length;
   if(N < 60) throw new Error(`${spec.ticker}: only ${N} sessions of history.`);
-  const masks = spec.conditions.map(x => qcMask(S, x));
+  const masks = spec.conditions.map(x => qcMaskL(S, x));
   const sig = new Uint8Array(N); for(let i = 0; i < N; i++) sig[i] = masks.every(m => m[i]) ? 1 : 0;
   const first = Math.min(N - 1, Math.max(...spec.conditions.map(qcWarm)));
   let i0 = first; if(spec.start){ while(i0 < N && d[i0] < spec.start) i0++; }
@@ -653,13 +658,68 @@ async function qcRun(spec, S0){
     episodes: epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, close: +c[e.i].toPrecision(6),
                               fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
     chart, marks: epW.map(e => d[e.i]),
+    regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap),
+    paths: qmPaths(c, d, epW, i0, i1, H),
+    vol: qmVol(c), kind: spec.ticker.includes("/") ? "ratio" : /=F$/.test(spec.ticker) ? "future" : /^\^/.test(spec.ticker) ? "index" : "single",
   };
 }
+// Query Machine: the truth test per regime window (independent episodes = signal days more than h sessions apart; base = every day in the window)
+function qmRegimes(sig, c, d, first, i1, H, gap){
+  const N = c.length, r2 = v => v == null ? null : Math.round(v * 100) / 100, out = [];
+  for(const [label, start] of QM_WIN){
+    let lo = first; if(start){ while(lo <= i1 && d[lo] < start) lo++; }
+    if(lo > i1){ out.push({ label, start, episodes: 0, h: {} }); continue; }
+    let ep = 0, last = -1e9; for(let i = lo; i <= i1; i++) if(sig[i]){ if(i - last > gap) ep++; last = i; }
+    const hs = {};
+    for(const h of H){
+      const fr = [], base = []; let lst = -1e9;
+      for(let i = lo; i <= i1; i++){
+        if(i + h >= N) break;
+        const v = (c[i + h] / c[i] - 1) * 100; base.push(v);
+        if(sig[i] && i - lst > h){ fr.push(v); lst = i; }
+      }
+      const n = fr.length, ups = fr.filter(v => v > 0).length, up = n ? ups / n * 100 : null;
+      const bup = base.length ? base.filter(v => v > 0).length / base.length * 100 : null;
+      const p = n && bup != null ? binomP(ups, n, bup / 100) : 1, diff = up == null ? null : up - bup;
+      const verdict = n < ENG.MIN_EP ? "Too few episodes" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge" : "Downside edge";
+      hs[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null };
+    }
+    out.push({ label, start, from: d[lo], episodes: ep, h: hs });
+  }
+  return out;
+}
+// every episode's forward path (cumulative %, day 0 = the signal close) out to the longest horizon (max 126), plus the any-day median path
+function qmPaths(c, d, ep, i0, i1, H){
+  const N = c.length, L = Math.min(126, Math.max(...H)), r2 = v => Math.round(v * 100) / 100;
+  const eps = ep.slice(-400).map(e => { const p = [0]; for(let k = 1; k <= L; k++) p.push(e.i + k < N ? r2((c[e.i + k] / c[e.i] - 1) * 100) : null); return { d: d[e.i], p }; });
+  const med = [0], base = [0];
+  for(let k = 1; k <= L; k++){
+    const v = eps.map(e => e.p[k]).filter(x => x != null); med.push(v.length ? r2(median(v)) : null);
+    const b = []; for(let i = i0; i <= i1 && i + k < N; i++) b.push((c[i + k] / c[i] - 1) * 100); base.push(b.length ? r2(median(b)) : null);
+  }
+  return { len: L, eps, med, base };
+}
+function qmVol(c){ const N = c.length, k = Math.min(252, N - 1); let s = 0, s2 = 0;
+  for(let i = N - k; i < N; i++){ const r = Math.log(c[i] / c[i - 1]); s += r; s2 += r * r; }
+  return Math.round(Math.sqrt(Math.max(0, (s2 - s * s / k) / (k - 1))) * Math.sqrt(252) * 1000) / 10; }
 
 // Rule-based reader: the fallback when no Claude key is set (or the API call fails). Covers the common phrasings;
 // anything it can't place is left out and said so, and the user can add it in the editable conditions.
+// futures / commodity / index names the rules reader should resolve (Claude reads these itself)
+const QM_ROOTS = new Set(["SI", "GC", "CL", "NG", "HG", "HO", "RB", "BZ", "ZB", "ZN", "ZF", "ZT", "ES", "NQ", "YM", "RTY", "ZC", "ZW", "ZS", "KC", "SB", "CT", "CC", "PL", "PA", "LE", "HE", "6E", "6J", "6B"]);
+const QM_NAMES = [[/\bsilver\b/, "SI=F"], [/\bgold\b/, "GC=F"], [/\bbrent\b/, "BZ=F"], [/\b(crude|wti|oil)\b/, "CL=F"], [/natural gas|\bnat ?gas\b/, "NG=F"],
+  [/\bcopper\b/, "HG=F"], [/heating oil/, "HO=F"], [/\b(rbob|gasoline)\b/, "RB=F"], [/\bplatinum\b/, "PL=F"], [/\bcorn\b/, "ZC=F"], [/\bwheat\b/, "ZW=F"],
+  [/\bsoybeans?\b/, "ZS=F"], [/\bcoffee\b/, "KC=F"], [/\bsugar\b/, "SB=F"], [/\bcotton\b/, "CT=F"], [/\bcocoa\b/, "CC=F"], [/\bbitcoin\b/, "BTC-USD"],
+  [/s&p 500|\bs&p\b|\bspx\b/, "^GSPC"], [/nasdaq/, "^NDX"], [/russell 2000/, "^RUT"]];
+function qmTicker(tk, lo){
+  if(tk && QM_ROOTS.has(tk) && /futures?|contract/.test(lo)) return tk + "=F";
+  if(tk) return tk;
+  for(const [re, sym] of QM_NAMES) if(re.test(lo)) return sym;
+  return tk;
+}
 function qcParseRules(q){
   const base = qlParse(q), s = base.q.replace(/[−–—]/g, "-"), lo = s.toLowerCase();
+  base.ticker = qmTicker(base.ticker, lo);
   const out = { ticker: base.ticker, conditions: [], start: base.start || null, end: base.end || null, horizons: base.horizons,
                 featured: base.featured || null, notes: [], q: base.q };
   const C = x => out.conditions.push(x);
@@ -680,7 +740,15 @@ function qcParseRules(q){
   if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
   const mv = lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
   if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
-  if(!gap && !mv && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+  // Query Machine (2026-10-14): a bare "% drop" with no window is a one-day move ("SI dropped at least 5%", "down over -5% today")
+  const mv2 = mv ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
+  // an MA STATE with no % of its own ("below its 65-day MA"); "already / was / had been" = judged on the session before the event
+  const pctMA = /\d+(?:\.\d+)?\s*%\s*(?:or more\s+|or greater\s+)?(?:below|above|under|over)\s+(?:its\s+|the\s+)?\d{1,3}/.test(lo);
+  const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
+  if(mst) C({ kind: "ma_dist", n: +mst[3], side: /below|under/.test(mst[2]) ? "below" : "above", pct: 0,
+              lag: (mst[1] && (mv || mv2 || gap)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
+  if(!gap && !mv && !mv2 && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
     C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(days.length) C({ kind: "weekday", days });
@@ -698,8 +766,8 @@ const QC_SCHEMA = {
   required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported"],
   properties: {
     ticker: { type: "string" },
-    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days"],
-      properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] },
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag"],
+      properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] }, lag: { type: "boolean" },
                     pct: { anyOf: [{ type: "number" }, { type: "null" }] },
                     side: { type: "string", enum: ["above", "below", "up", "down", "top", "bottom", "none"] },
                     days: { type: "array", items: { type: "integer" } } } } },
@@ -723,6 +791,8 @@ const QC_SYSTEM = [
   "  day_range: side top|bottom, pct = band (closes in the top 25% of the day's range = top, 25). Single symbols only.",
   "  streak: n = consecutive closes, side up|down.",
   "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
+  "  lag: true when a condition describes the state BEFORE the event day, so it is judged on the previous session (\"fell 5% while it was ALREADY below its 65-day MA\" = move n 1 down 5 with lag false, plus ma_dist n 65 below pct 0 with lag true). Otherwise false.",
+  "  A plain \"below / above its N-day MA\" with no distance is ma_dist with pct 0.",
   "- start / end: ISO dates for the study window, or null. \"from 2023\" = 2023-01-01; \"through today\" = end null; \"last 5 years\" = five years before today's date.",
   "- horizons: forward horizons in sessions only if the user names them (\"next week\" 5, \"a month later\" 21, \"3 months\" 63); otherwise []. featured: the one they care about most, or null.",
   "- notes: short plain-English assumptions you made, one per item (for example \"Read 'record close' as a new all-time closing high\").",
@@ -743,7 +813,7 @@ async function qcParseClaude(apiKey, q, today){
   if(msg.stop_reason === "max_tokens") throw new Error("The reading was cut off.");
   const j = JSON.parse(msg.content.filter(b => b.type === "text").map(b => b.text).join(""));
   j.conditions = (j.conditions || []).map(c => { const o = { kind: c.kind };
-    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; return o; });
+    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; return o; });
   j.notes = (j.notes || []).slice(0, 5); if(j.unsupported) j.notes.push("Left out: " + j.unsupported);
   j.q = q;
   return j;
@@ -1212,6 +1282,32 @@ export default {
       } catch(e){ return J({ error:String(e.message || e), parsed, reader }, 400); }
       try { const R = await qcRun(spec); R.reader = reader; return J(R); }
       catch(e){ return J({ error:String(e.message || e), spec, reader }, 502); }
+    }
+
+    // ---- QUERY MACHINE briefs (Brad 2026-10-14): a research result turned into a trading brief, sent to the desk ----------------
+    // POST /api/brief {brief} stores it in D1 qm_briefs (status 'new'); qm_ingest.py on the trading machine pulls 'new' rows and stages
+    // them on the AQI terminal. DESK ONLY: the master session or a username listed in DESK_USERS - an advisor session can never send
+    // (firewall: advisor-submitted ideas must not reach the desk). GET /api/brief lists the last 30 for the same sessions.
+    if(url.pathname === "/api/brief"){
+      const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      const s = await readSession(env, getCookie(request, COOKIE));
+      const desk = !!(s && (s.u === "_master" || String(env.DESK_USERS || "").split(",").map(x => x.trim()).filter(Boolean).includes(s.u)));
+      if(!desk) return J({ error:"Sign in as the desk to send briefs to the trading system." }, 403);
+      if(!(env.CLIENTS_DB && env.CLIENTS_DB.prepare)) return J({ error:"The brief store is not bound on this deploy." }, 500);
+      await env.CLIENTS_DB.prepare("CREATE TABLE IF NOT EXISTS qm_briefs (id TEXT PRIMARY KEY, created TEXT, username TEXT, ticker TEXT, direction TEXT, horizon INTEGER, verdict TEXT, payload TEXT, status TEXT)").run();
+      if(request.method === "GET"){
+        const rs = await env.CLIENTS_DB.prepare("SELECT id, created, ticker, direction, horizon, verdict, status FROM qm_briefs ORDER BY created DESC LIMIT 30").all();
+        return J({ briefs: rs.results || [] });
+      }
+      if(request.method !== "POST") return J({ error:"POST or GET." }, 405);
+      let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
+      const br = b && b.brief; if(!br || typeof br !== "object") return J({ error:"No brief." }, 400);
+      const payload = JSON.stringify(br); if(payload.length > 400000) return J({ error:"The brief is too large." }, 413);
+      const id = "qm_" + new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14) + "_" + bytesToHex(crypto.getRandomValues(new Uint8Array(3)));
+      const now = new Date().toISOString().replace("T", " ").slice(0, 19);
+      await env.CLIENTS_DB.prepare("INSERT INTO qm_briefs (id, created, username, ticker, direction, horizon, verdict, payload, status) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'new')")
+        .bind(id, now, s.u, String(br.ticker || "").slice(0, 25), String(br.direction || "").slice(0, 10), Number(br.horizon) || null, String(br.verdict || "").slice(0, 40), payload).run();
+      return J({ ok:true, id, created: now });
     }
 
     // ---- whoami (debug/health; any authenticated session) -----------------

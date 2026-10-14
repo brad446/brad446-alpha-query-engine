@@ -280,6 +280,18 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   claimed-vs-actual strip, a per-protocol calibration table (claimed win vs realized hit at own horizon; gap = overconfidence) and the ideas
   table; click an idea -> its Name Report in the side panel. Nightly: idea_ledger -> cockpit_export -> cockpit -> deploy.
 
+## Query Machine (research top-level tab, Brad 2026-10-14)
+- `query_machine.py` -> web/query_machine.html. Plain-English price-condition questions -> worker POST /api/ask (qcRun): conditions AND-ed on one
+  session, any condition can carry `lag` (judged on the PREVIOUS session: "was already below its 65-day MA"), truth test per horizon, `regimes`
+  (same test in Full / 2011 / Nov 2021 / Apr 2023 / Oct 30 2023 / Election 2024 / Tariffs Apr 2025 / Q4 2025 / Iran War 2026), `paths` (spaghetti).
+  Claude reader for signed-in sessions; the rules reader now knows futures names (silver -> SI=F, SI + "futures" -> SI=F), bare "% drop" = 1-day
+  move, "below its N-day MA" = ma_dist pct 0, "already/was" -> lag.
+- Trading brief (in the browser): best horizon, direction, odds, median / 25-75, stop (10th-pct adverse path) / target, house Kelly/Brier/Blend,
+  regime-disagreement flag, trade ideas by instrument (futures outright + FOP spread / stock + debit or credit spread by vol / pair legs).
+  "Send to the trading desk" -> POST /api/brief -> D1 `qm_briefs` -- DESK SESSIONS ONLY (master or env DESK_USERS); an advisor session gets 403
+  (firewall). `qm_ingest.py` (hourly, after intake_run) pulls 'new' rows -> web/data/qm_briefs.json -> terminal Radar "Query Machine briefs"
+  (`qm_view.py`). Staged only; Brad books in chat (feed "Query Machine"; protocol registry entry query_machine).
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record

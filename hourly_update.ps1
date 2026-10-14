@@ -45,6 +45,8 @@ Set-Location $repo
 & C:\Python314\python.exe run_step.py 8 intake_run.py *>> $log
 "-- intake_run exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 "-- zone_engine exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+& C:\Python314\python.exe run_step.py 4 qm_ingest.py *>> $log
+"-- qm_ingest exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe run_step.py 8 build_radar_slate.py *>> $log
 & C:\Python314\python.exe run_step.py 8 integrity_check.py *>> $log
 & C:\Python314\python.exe run_step.py 8 macro_dials.py *>> $log

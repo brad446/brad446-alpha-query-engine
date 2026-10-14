@@ -42,6 +42,7 @@ REGISTRY = [
     ("hilo", "High/Low Breaks", "generator", ["high_low_breaks.py"], None, "hilo", "New-high / new-low breaks."),
     ("touch_go", "65d Touch & Go", "generator", ["touch_go.py"], None, "touch", "Pullback to a rising 65-day MA in an uptrend."),
     ("stretch", "MA Stretch", "generator", ["stretch_model.py"], "MA Stretch", "stretch", "2-of-3 MA stretch extremes, mean reversion."),
+    ("query_machine", "Query Machine", "discretionary", ["query_machine.py", "qm_ingest.py"], "Query Machine", None, "Brad's own plain-English condition questions, graded by the truth test in every regime window; briefs sent to the desk (feed 'Query Machine'). Booked only on Brad's call."),
     ("stretch_lab", "MA Stretch Lab", "generator", ["ma_stretch_lab.py"], None, "stretchlab", "Total odds after a 21/65/200 MA stretch; fade vs momentum measured per GROUP, multiple-testing corrected, OOS-confirmed. Shadow first."),
     ("reversal_trend", "Reversal & Trend", "generator", ["reversal_trend.py"], None, None, "4% intraday reversals in context."),
     ("trigger_portal", "Trigger Portal", "generator", ["trigger_portal.py"], None, None, "Standardized trigger scan across products and ratios."),

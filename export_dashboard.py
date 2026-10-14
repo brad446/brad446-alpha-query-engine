@@ -457,6 +457,7 @@ _RESEARCH_NAV = [
         ("daily_testing.html", "🧪 Daily Testing"),
         ("range_close.html",   "🕯 Range-Close Reversals"),
         ("daily_testing_commodities.html","🛢 Daily Testing · Commodities")]),
+    ("QUERY MACHINE", "query_machine.html", []),   # ask any condition question -> graded answer -> trading brief to the desk (Brad 2026-10-14)
     ("OVERVIEW",      "research.html",   []),
     # PORTFOLIO group removed from the research nav (Brad 2026-10-14) - its pages still build and stay reachable by URL
     ("TESTING", None, [

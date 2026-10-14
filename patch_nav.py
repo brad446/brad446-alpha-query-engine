@@ -26,6 +26,7 @@ research_nav = {
     "testing.html":       ("TESTING", "🧪 Testing Hub"),
     "name_report.html":   ("TESTING", "📑 Name Report"),
     "flash.html":         ("FLASH REPORT", ""),
+    "query_machine.html": ("QUERY MACHINE", ""),
     "cockpit.html":       ("TESTING", "🧭 Research Cockpit"),
     "regime_protocol.html": ("TESTING", "🧭 Regime Protocol"),
     "semi_top5.html":     ("TESTING", "🚀 Top-5 Days · Semis & Memory"),

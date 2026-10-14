@@ -1243,7 +1243,12 @@ desk_body = f"""
   {TP_BLOCK}
   {desk_js}
 """
+try:
+    import qm_view as _QMV; _qm_block = _QMV.block()          # Query Machine briefs sent from the research site (Brad 2026-10-14)
+except Exception as _e:
+    _qm_block = ""; print("qm_view skipped:", _e)
 radar_body = f"""
+  {_qm_block}
   {CK.radar_table(rslate, gapstand, _held_pnl)}
   <details class="more"><summary>Card view by feed <span>&middot; every feed's own section, as before</span></summary>
   <div class="sec" style="margin-top:8px"><h2>📡 Radar · Daily Testing candidates</h2><div class="d">Fresh best-probability ideas from <b>{radar_gen}</b> — each cleared a confirming forward edge (win-rate &times; median over 5/10/21 sessions). Staged here for review; <b style="color:#9aa7b8">not deployed</b> until you give the go-ahead.</div></div>
