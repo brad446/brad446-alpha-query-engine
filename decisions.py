@@ -165,6 +165,12 @@ MANUAL = [
          decided="long GLD 164 @ 381.67 / short SLV 1,168 @ 53.49 (5% NAV per leg), BACK-DATED to the Oct 13 close", override=1,
          why="Brad: 'we should have purchased the GLD/SLV ratio on the close of trading yesterday given the breakout trade' - ratio 7.135 = new 20-day high; ratio ~7.44 (+4.2%) when booked",
          evidence={"ratio_close": 7.135, "high_20d_prior": 7.135, "high_65d": 7.255, "ratio_at_booking": 7.44}),
+    dict(dec_id="2026-10-14|d14_qqq_cpi_long|exit|brad", ts="2026-10-14 16:00", kind="exit", position_id="d14_qqq_cpi_long", sym="QQQ", dir="long",
+         source="Event Studies", who="brad", rule_says="brief time exit = Oct 15 close (D+1); -2% stop 723.73 not hit", decided="sold 119 @ 728.95 (Oct 14 close) = -807", override=1,
+         why="Brad: 'make sure we exited the QQQ and SPY/RSP on the close' - back-dated to the Oct 14 official close at his instruction"),
+    dict(dec_id="2026-10-14|spyrsp_d02_spy|exit|brad", ts="2026-10-14 16:00", kind="exit", position_id="spyrsp_d02_spy", sym="SPY/RSP", dir="long",
+         source="Spread Lab", who="brad", rule_says="hold - pair ladder / horizon not reached", decided="closed both legs at the Oct 14 close = -3,324", override=1,
+         why="Brad: 'make sure we exited the QQQ and SPY/RSP on the close' - back-dated to the Oct 14 official close at his instruction"),
 ]
 
 

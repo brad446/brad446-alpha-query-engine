@@ -7160,7 +7160,7 @@
    "cond_time_stop": null,
    "time_stop": null,
    "src": "AQI-ES-2026-ZC-01 trade ticket",
-   "checked": "2026-10-13",
+   "checked": "2026-10-14",
    "note": "Brad 2026-10-12: rides to the Nov 20 expiry - TP 1.60, the Nov 9 pre-WASDE exit and the Nov 19 flat are OFF; loss stops (6.50 / Dec close > 529) kept"
   },
   "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch. | RESTATED 2026-10-12 (Brad: 'it should have bought back 4 spreads and kept 10'): the 2026-10-09 12:16 take-profit is a PARTIAL - bought back 4 @ 0.81 = +463; 10 spreads stay open at the 3.125 credit and RIDE TO EXPIRY (hold_to_expiry: TP, ratchet, Nov 9 + Nov 19 time exits off; loss stops 6.50 / Dec close > 529 kept). | d01_zc_nov20_520_540_bcs credit spread 84% captured >= TP3 (75%): take 30% @ mkt 2026-10-12 08:30. | REVERSED 2026-10-12 (Brad approved): the 08:30 tripwires spread TP ladder (3+4+3 @ 84% captured) ignored hold_to_expiry - removed as never transacted (system error); tripwires now skips hold_to_expiry.",
@@ -7336,14 +7336,14 @@
   "sym": "SPY long - SPY/RSP ratio (48% gross)",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 387,
+  "shares": 0,
   "contracts": null,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 770.4054,
   "open_dt": "2026-10-02",
   "status": "filled",
-  "realized": 0,
+  "realized": -312,
   "orig_qty": 387,
   "tp_fired": [],
   "cl_fired": [],
@@ -7356,8 +7356,11 @@
    "2/3",
    "3/3"
   ],
-  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: bought 129 @ 772.17 (print) -> 129 sh, avg 772.17 | T2/3 2026-10-02 11:38: bought 129 @ 769.37 (print) -> 258 sh, avg 770.77 | T3/3 2026-10-02 12:38: bought 129 @ 769.68 (print) -> 387 sh, avg 770.41",
-  "days_on": 9
+  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: bought 129 @ 772.17 (print) -> 129 sh, avg 772.17 | T2/3 2026-10-02 11:38: bought 129 @ 769.37 (print) -> 258 sh, avg 770.77 | T3/3 2026-10-02 12:38: bought 129 @ 769.68 (print) -> 387 sh, avg 770.41 | CLOSED 100% @ 769.6 (official close 2026-10-14) = -312; Brad 2026-10-14 evening: 'make sure we exited the QQQ and SPY/RSP on the close' - BACK-DATED to the Oct 14 official close at his explicit instruction (booked ~18:50)",
+  "days_on": 9,
+  "closed": true,
+  "exit_px": 769.6,
+  "exit_dt": "2026-10-14 16:00"
  },
  {
   "id": "spyrsp_d02_rsp",
@@ -7365,14 +7368,14 @@
   "sym": "RSP short - SPY/RSP ratio (48% gross)",
   "side": "Short",
   "structure": "short_index",
-  "shares": 1427,
+  "shares": 0,
   "contracts": null,
   "mult": 1,
   "premium_kind": "credit",
   "entry_prem": 209.9795,
   "open_dt": "2026-10-02",
   "status": "filled",
-  "realized": 0,
+  "realized": -3012,
   "orig_qty": 1427,
   "tp_fired": [],
   "cl_fired": [],
@@ -7385,8 +7388,11 @@
    "2/3",
    "3/3"
   ],
-  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: shorted 475 @ 210.41 (print) -> 475 sh, avg 210.41 | T2/3 2026-10-02 11:38: shorted 476 @ 209.84 (print) -> 951 sh, avg 210.12 | T3/3 2026-10-02 12:38: shorted 476 @ 209.69 (print) -> 1427 sh, avg 209.98",
-  "days_on": 9
+  "note": "Brad's own event study (not on file): LONG SPY / SHORT RSP (cap-weight over equal-weight). OVERRIDE CONFIRMED (Brad 2026-10-02): no study on file to size -> Blend not measurable (= 0); our spread screen reads the ratio RICH (z +1.2, +3.8% 65d, 'fade') and the movers screen +2.9%/15d shows no edge (48% n33) - Brad chose long knowingly. $300k per side (24% NAV/leg, 48% gross) in 3 tranches. House ratio-pair ladder; 21-session horizon. | T1/3 2026-10-02 10:38: shorted 475 @ 210.41 (print) -> 475 sh, avg 210.41 | T2/3 2026-10-02 11:38: shorted 476 @ 209.84 (print) -> 951 sh, avg 210.12 | T3/3 2026-10-02 12:38: shorted 476 @ 209.69 (print) -> 1427 sh, avg 209.98 | CLOSED 100% @ 212.09 (official close 2026-10-14) = -3,012; Brad 2026-10-14 evening: 'make sure we exited the QQQ and SPY/RSP on the close' - BACK-DATED to the Oct 14 official close at his explicit instruction (booked ~18:50)",
+  "days_on": 9,
+  "closed": true,
+  "exit_px": 212.09,
+  "exit_dt": "2026-10-14 16:00"
  },
  {
   "id": "d05_gilt_bund",
@@ -7782,7 +7788,7 @@
    "und_close_below": 65.0,
    "time_stop": "2026-11-11",
    "src": "AQI-ES-2026-XLE-01 trade ticket (T2 hard exit < 65.00, T3 take profit XLE >= 72.4 / spread >= 4.00, T6 time exit Nov 11)",
-   "checked": "2026-10-13"
+   "checked": "2026-10-14"
   },
   "horizon_d": 29,
   "horizon_src": "expiry",
@@ -7796,13 +7802,13 @@
   "side": "Long",
   "structure": "long_equity",
   "asset_class": "future",
-  "contracts": 1,
+  "contracts": 0,
   "mult": 42000,
   "premium_kind": "debit",
   "entry_prem": 3.1354,
   "open_dt": "2026-10-13",
   "status": "filled",
-  "realized": 0,
+  "realized": -88,
   "orig_qty": 1,
   "tp_fired": [],
   "cl_fired": [],
@@ -7810,20 +7816,21 @@
   "contract": "RBZ26",
   "feed": "Daily Testing",
   "horizon_d": 21,
-  "note": "Daily Testing commodities (time-weighted) RB=F long, Oct 13 close: 74% vs 62% weighted base (+12 pts, p 0.04, n52 / eff n 51.5 - ALL analogs inside the 2026 energy regime: energy futures history is short, one regime), median +7.76% over 21 sessions; Flash Report primary TRADE and energy-cluster leader (HO + CL = same bet, not bought). Brad 2026-10-13: 'buy 1 RBZ6 tonight' on Globex. Signal measured on the front month (Nov, expires Oct 30) -> traded Dec RBZ6. SIZE KNOWINGLY ABOVE THE CAP: 1 ct = 42,000 gal ~ $131.7k notional = 10.5% NAV vs the 7.5% Blend cap (no micro RB exists) - Brad chose the contract after being told. Exits: futures margin ladder (exit_guard 1b, margin $6,500/ct: TP +20/30/40/50/70/90, stop -20 -> 50%, -40 -> all) + time rung 21 sessions (Nov 11). Adds to the held energy longs (XLE Nov20 67/72 cs, CRAK). IBKR live mid.",
+  "note": "Daily Testing commodities (time-weighted) RB=F long, Oct 13 close: 74% vs 62% weighted base (+12 pts, p 0.04, n52 / eff n 51.5 - ALL analogs inside the 2026 energy regime: energy futures history is short, one regime), median +7.76% over 21 sessions; Flash Report primary TRADE and energy-cluster leader (HO + CL = same bet, not bought). Brad 2026-10-13: 'buy 1 RBZ6 tonight' on Globex. Signal measured on the front month (Nov, expires Oct 30) -> traded Dec RBZ6. SIZE KNOWINGLY ABOVE THE CAP: 1 ct = 42,000 gal ~ $131.7k notional = 10.5% NAV vs the 7.5% Blend cap (no micro RB exists) - Brad chose the contract after being told. Exits: futures margin ladder (exit_guard 1b, margin $6,500/ct: TP +20/30/40/50/70/90, stop -20 -> 50%, -40 -> all) + time rung 21 sessions (Nov 11). Adds to the held energy longs (XLE Nov20 67/72 cs, CRAK). IBKR live mid. | EXIT-GUARD fully exited 2026-10-14 15:15.",
   "fm_ladder": {
    "base_qty": 1,
    "armed": "2026-10-13 22:46",
    "tp": [],
    "sl": [],
-   "peak": 6.6,
-   "last": 5.5,
+   "peak": 11.4,
+   "last": -1.6,
    "margin": 6500,
    "stop_R": null,
-   "last_ts": "2026-10-14 12:45"
+   "last_ts": "2026-10-14 15:15"
   },
   "horizon_src": "manual",
-  "days_on": 2
+  "days_on": 2,
+  "closed": true
  },
  {
   "id": "d14_qqq_cpi_long",
@@ -7831,18 +7838,18 @@
   "sym": "QQQ long - AQI-ES-2026-QQQ-CPI-01 (OVERRIDE, 7% NAV)",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 119,
+  "shares": 0,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 735.7356,
   "open_dt": "2026-10-14",
   "status": "filled",
-  "realized": 0,
+  "realized": -807,
   "orig_qty": 119,
   "tp_fired": [],
   "cl_fired": [],
   "ladder_exempt": true,
-  "note": "AQI-ES-2026-QQQ-CPI-01 'Buy the CPI flush' (Brad 2026-10-14). Sep CPI print at 8:30 took QQQ from +0.17% to -0.72% pre-market (vs 743.57). CPI-day gap-downs since 2023: 3 of 3 in the -0.5%..-0.95% band up by the next-day close (median +2.05% open->D+1), 7 of 7 for any gap <= -0.5% (median +1.92%); non-CPI gaps in the band = no edge (95 cases, +0.19%). OVERRIDE CONFIRMED: house Kelly+Brier Blend 0 (p* 0.61 on n 7, b 0.64 -> f ~0); Brad chose the recommended 3.5% NAV ($43,750) knowingly. LATE ENTRY: the study enters at the gap-day OPEN; this builds 09:44-11:39 in 5 tranches at IBKR mids. Exits: stop -2% from the first fill (exit_levels, exit_guard); time exit = Oct 15 close (task AQI_Close_20261015_1555_QQQ). Adds long Nasdaq beta to a book long XLE / ITW / RB / SPY pair legs. | 2026-10-14 Brad: 'we should 2x the size' -> target $87,500 (7% NAV, inside the 7.5% stock cap); remaining tranches catch up to the new cumulative target.",
+  "note": "AQI-ES-2026-QQQ-CPI-01 'Buy the CPI flush' (Brad 2026-10-14). Sep CPI print at 8:30 took QQQ from +0.17% to -0.72% pre-market (vs 743.57). CPI-day gap-downs since 2023: 3 of 3 in the -0.5%..-0.95% band up by the next-day close (median +2.05% open->D+1), 7 of 7 for any gap <= -0.5% (median +1.92%); non-CPI gaps in the band = no edge (95 cases, +0.19%). OVERRIDE CONFIRMED: house Kelly+Brier Blend 0 (p* 0.61 on n 7, b 0.64 -> f ~0); Brad chose the recommended 3.5% NAV ($43,750) knowingly. LATE ENTRY: the study enters at the gap-day OPEN; this builds 09:44-11:39 in 5 tranches at IBKR mids. Exits: stop -2% from the first fill (exit_levels, exit_guard); time exit = Oct 15 close (task AQI_Close_20261015_1555_QQQ). Adds long Nasdaq beta to a book long XLE / ITW / RB / SPY pair legs. | 2026-10-14 Brad: 'we should 2x the size' -> target $87,500 (7% NAV, inside the 7.5% stock cap); remaining tranches catch up to the new cumulative target. | CLOSED 100% @ 728.95 (official close 2026-10-14) = -807; Brad 2026-10-14 evening: 'make sure we exited the QQQ and SPY/RSP on the close' - BACK-DATED to the Oct 14 official close at his explicit instruction (booked ~18:50); QQQ exits one session before the brief's Oct 15 time exit",
   "feed": "Event Studies",
   "exit_levels": {
    "stop": 723.73,
@@ -7852,7 +7859,10 @@
   "horizon_d": 10,
   "horizon_src": "single",
   "horizon_ext": 0,
-  "days_on": 1
+  "days_on": 1,
+  "closed": true,
+  "exit_px": 728.95,
+  "exit_dt": "2026-10-14 16:00"
  },
  {
   "id": "gldslv_d13_gld",
@@ -7876,7 +7886,8 @@
   "open_dt": "2026-10-13",
   "realized": 0,
   "feed": "Spread Lab",
-  "backdated": "2026-10-13 16:00 close, booked 2026-10-14 at Brad's explicit instruction"
+  "backdated": "2026-10-13 16:00 close, booked 2026-10-14 at Brad's explicit instruction",
+  "days_on": 2
  },
  {
   "id": "gldslv_d13_slv",
@@ -7900,6 +7911,7 @@
   "open_dt": "2026-10-13",
   "realized": 0,
   "feed": "Spread Lab",
-  "backdated": "2026-10-13 16:00 close, booked 2026-10-14 at Brad's explicit instruction"
+  "backdated": "2026-10-13 16:00 close, booked 2026-10-14 at Brad's explicit instruction",
+  "days_on": 2
  }
 ]
