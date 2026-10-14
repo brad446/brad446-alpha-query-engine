@@ -88,17 +88,13 @@ SECTIONS = [
          h="The Cboe S&amp;P 500 Dispersion Index sits near record highs at the same time as the index &mdash; a pairing that essentially never occurred before 2024. Rolling return correlations, the post-2024 regime break (0 joint-high days in 2014&ndash;19 &rarr; 66% of 2026), and the structural drivers: single-stock leverage, the AI complex, and a now-crowded dispersion trade.",
          badges=[("MARKET STRUCTURE","#5A4B8C"),("INTERACTIVE","#2D6A9F")]),
  ]),
- ("Analytics", "Correlation, positioning &amp; hedging utilities", "#B26A00", [
-    dict(f="macro.html", t="Macro Correlation",
-         h="Rolling cross-asset correlation heatmaps and anomaly scores (20-day &amp; 60-day).", badges=[]),
-    dict(f="squeeze.html", t="Squeeze Screener",
-         h="Short-squeeze candidates by short interest, borrow rate and options flow.", badges=[]),
-    dict(f="hedge.html", t="Hedge Designer",
-         h="Portfolio hedge construction across volatility, rates and credit.", badges=[]),
- ]),
- ("Resources", "Curated reading", "#7A5F45", [
-    dict(f="news.html", t="News &amp; Feeds",
-         h="Curated public X feeds for macro, technology and options research.", badges=[]),
+ ("Analytics", "Rotation, factors &amp; credit &mdash; from the Advisor research suite (Brad 2026-10-14)", "#B26A00", [
+    dict(f="advisor_rrg.html", t="RRG &middot; Sector Rotation",
+         h="Relative rotation graph: which sectors are gaining or losing leadership against the market, and in which direction they are turning.", badges=[]),
+    dict(f="advisor_factors.html", t="Factors &middot; Cross-Asset Weekly",
+         h="Which factor tilts earned their keep, which moves were genuinely big, and how the year is stacking up &mdash; live weekly data.", badges=[]),
+    dict(f="advisor_credit.html", t="Credit Lens",
+         h="Hyperscaler credit: reported CDS, equity-implied spreads, capex vs free cash flow, and the banks-vs-hyperscalers divergence.", badges=[]),
  ]),
 ]
 

@@ -471,7 +471,9 @@ _RESEARCH_NAV = [
         ("gap_regime.html",    "🕳 Gap-Open Regime"),
         ("reversal_band.html", "🔻 Reversal Band"),
         ("semi_top5.html",     "🚀 Top-5 Days · Semis & Memory"),
-        ("best_trades.html",   "🎛 Best Trades")]),
+        ("best_trades.html",   "🎛 Best Trades"),
+        ("advisor_stretch.html", "📈 Stretch History"),
+        ("advisor_query.html",   "❓ Ask the Data")]),
     ("TRADING IDEAS", None, [
         ("sector_compass.html","🧭 Sector Compass"),
         ("trigger_portal.html","⚡ Trigger Portal"),
@@ -495,12 +497,12 @@ _RESEARCH_NAV = [
     ("UPDATES",       "updates.html",    []),
     ("THEMATIC",      None, [
         ("space.html",         "SpaceX Ecosystem"),
-        ("dispersion.html",    "DSPX Dispersion")]),
-    ("ANALYTICS",     None, [
-        ("macro.html",         "Macro Correlation"),
-        ("squeeze.html",       "Squeeze Screener"),
-        ("hedge.html",         "Hedge Designer"),
-        ("news.html",          "News & Feeds")]),
+        ("dispersion.html",    "DSPX Dispersion"),
+        ("advisor_analog.html", "🛢 Oil Shock Analog")]),
+    ("ANALYTICS",     None, [                   # Brad 2026-10-14: old items removed; the Advisor's stronger research tools linked in
+        ("advisor_rrg.html",     "🔄 RRG · Sector Rotation"),
+        ("advisor_factors.html", "📐 Factors · Cross-Asset Weekly"),
+        ("advisor_credit.html",  "🏦 Credit Lens")]),
 ]
 
 def _build_research_nav_html(active_group: str, active_label: str = "") -> str:
