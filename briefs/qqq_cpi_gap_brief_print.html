@@ -1,0 +1,187 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QQQ CPI Gap-Down Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a single desk-memo column (max 860px) - verdict and trade ticket first, then the evidence exhibits in the order a PM reads them. */
+:root{
+  --bg:#f7f8f9; --paper:#ffffff; --ink:#14212b; --muted:#5e6d78; --rule:#dde3e7;
+  --accent:#0e7c86; --accent-soft:#e3f2f3; --band:#c2611c; --band-soft:#fbeee4; --up:#1b7a43; --down:#b22222;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"Source Serif 4",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f161b; --paper:#162129; --ink:#e7edf1; --muted:#9aaab5; --rule:#2a3843;
+  --accent:#4cc3cc; --accent-soft:#163a3e; --band:#f08a4b; --band-soft:#3a2416; --up:#5ccf8a; --down:#f07272; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161b; --paper:#162129; --ink:#e7edf1; --muted:#9aaab5; --rule:#2a3843;
+  --accent:#4cc3cc; --accent-soft:#163a3e; --band:#f08a4b; --band-soft:#3a2416; --up:#5ccf8a; --down:#f07272; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding-inline:20px;padding-block:28px 56px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,40px);line-height:1.1;margin:.3em 0 .2em;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 .4em;text-wrap:balance}
+h3{font-family:var(--display);font-weight:700;font-size:15px;margin:0 0 .3em}
+p{margin:0 0 .8em;max-width:68ch}
+.sub{color:var(--muted);font-size:15px}
+section{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:20px 22px;margin-top:18px}
+.scqa{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 16px;font-size:15.5px}
+.scqa b{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--accent);padding-top:3px}
+.answer{border-left:3px solid var(--band);border-radius:0;padding:12px 16px;background:var(--band-soft);margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpi{border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+.kpi i{display:block;font-style:normal;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi b{display:block;font-family:var(--display);font-size:24px;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi small{color:var(--muted);font-size:12.5px}
+.tw{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);font-weight:600;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:13px;white-space:nowrap}
+tr.band td{background:var(--band-soft)}
+tr.base td{color:var(--muted)}
+.p{color:var(--up)}.n{color:var(--down)}
+.chart{position:relative;width:100%;height:300px;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:16px;height:3px;display:inline-block}
+.ticket{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:0;font-size:15px}
+.ticket div{padding:8px 0;border-bottom:1px solid var(--rule)}
+.ticket div:nth-child(odd){font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:11px}
+.note{font-size:13.5px;color:var(--muted)}
+ul{margin:.2em 0 .8em;padding-left:1.2em}li{margin:.25em 0;max-width:68ch}
+@media (max-width:560px){.scqa,.ticket{grid-template-columns:minmax(0,1fr)}.ticket div:nth-child(odd){border-bottom:0;padding-bottom:0}}
+</style><style>@page{size:Letter;margin:0.5in}
+body{background:#fff}.wrap{max-width:none;padding:0}
+section{break-inside:avoid;page-break-inside:avoid}
+.chart{height:270px}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>
+
+<div class="wrap">
+<div class="eyebrow">AlphaQuery Intelligence · Event study &amp; trade brief · AQI-ES-2026-QQQ-CPI-01 · October 14, 2026</div>
+<h1>Buy the CPI flush: QQQ after a −0.5% to −0.95% open</h1>
+<p class="sub">Data through the Oct 13 close plus today's pre-market (9:00 ET). QQQ daily bars, raw open vs prior close. CPI release dates from the BLS archive, Jan 2023 – Sep 2026. Research, not investment advice.</p>
+
+<section>
+<div class="scqa">
+<b>SITUATION</b><div>The September CPI print at 8:30 ET took QQQ from +0.17% (8:29) to −0.72% by 9:00 — 738.24 against Tuesday's 743.57 close.</div>
+<b>COMPLICATION</b><div>An ordinary QQQ gap-down is noise: 95 non-CPI gaps of −0.5% to −0.95% since 2023 returned +0.19% to the next day's close, the same as any day.</div>
+<b>QUESTION</b><div>Does a CPI-morning gap in the same −0.5% to −0.95% band behave differently?</div>
+<b>ANSWER</b><div>Every CPI gap-down since 2023 was higher by the next day's close — 3 of 3 in this band (median +2.05%) and 7 of 7 for any gap of −0.5% or worse (median +1.92%). It is a relief pattern after the print, but it rests on very few cases.</div>
+</div>
+<div class="answer"><b>The trade:</b> if QQQ opens between <b>736.51 and 739.86</b> (−0.95% to −0.5%), buy at the open and sell at the close of <b>Thursday, Oct 15</b>. Stop 2.0% below entry. House sizing is zero (a ~2% payoff is too small for Kelly), so this is a knowing-override trade at a small size.</div>
+<div class="kpis">
+<div class="kpi"><i>In-band CPI cases</i><b>3 of 3</b><small>up by next-day close</small></div>
+<div class="kpi"><i>Median, open → D+1</i><b class="p">+2.05%</b><small>all days +0.22%</small></div>
+<div class="kpi"><i>Worst dip, D0–D1</i><b class="n">−1.64%</b><small>median −1.24%</small></div>
+<div class="kpi"><i>Pre-market 9:00</i><b>−0.72%</b><small>inside the band</small></div>
+</div>
+</section>
+
+<section>
+<h2>1 · Trade ticket</h2>
+<div class="ticket">
+<div>Trigger</div><div>CPI morning, QQQ regular-session open between 736.51 and 739.86 (−0.95% to −0.5% vs 743.57). Outside the band: no trade.</div>
+<div>Entry</div><div>Buy QQQ at the 9:30 open (IBKR mid).</div>
+<div>Exit</div><div>Close of Thursday, Oct 15 (session D+1). The edge is front-loaded: by D+3, two of the seven broader cases had turned negative.</div>
+<div>Stop</div><div>−2.0% from entry (≈ 723.2 on a 738 entry). The worst in-band dip was −1.64%; the only deeper dip in the broader set was the Apr 2025 tariff whipsaw (−4.6%, −2.67% gap, outside this band).</div>
+<div>Size</div><div>House Kelly + Brier blend = 0 (p* 0.61 on n 7, payoff b 0.64 → f ≈ 0). Override required. Reference: 3.5% NAV ≈ $43,750 ≈ 59 shares.</div>
+<div>Book</div><div>Adds long Nasdaq beta beside XLE, ITW and RB longs and the SPY pair legs; the AMD put spread is the only bearish position.</div>
+</div>
+</section>
+
+<section>
+<h2>2 · The evidence by group</h2>
+<p class="note">Entry at the gap day's open. D0 = that day's close, D+1 = next day's close.</p>
+<div class="tw"><table>
+<thead><tr><th>Group (2023 → now)</th><th>n</th><th>Open → D0</th><th>Open → D+1</th><th>Up by D+1</th><th>Open → D+2</th><th>Worst dip D0–D1</th></tr></thead>
+<tbody>
+<tr class="band"><td><b>CPI day, gap −0.5% to −0.95%</b></td><td>3</td><td>−0.14%</td><td class="p"><b>+2.05%</b></td><td><b>100%</b></td><td class="p">+1.63%</td><td>−1.24% (worst −1.64%)</td></tr>
+<tr><td>CPI day, gap ≤ −0.5%</td><td>7</td><td>+0.30%</td><td class="p">+1.92%</td><td>100%</td><td class="p">+1.63%</td><td>−0.65% (worst −4.61%)</td></tr>
+<tr><td>CPI day, any gap</td><td>44</td><td>+0.14%</td><td class="p">+0.67%</td><td>73%</td><td class="p">+0.84%</td><td>—</td></tr>
+<tr><td>Non-CPI, gap −0.5% to −0.95%</td><td>95</td><td>+0.24%</td><td>+0.19%</td><td>57%</td><td>+0.17%</td><td>−0.84% (worst −4.02%)</td></tr>
+<tr><td>Any day, gap −0.5% to −0.95%, Jun 2026 →</td><td>11</td><td>−0.11%</td><td>+0.15%</td><td>55%</td><td>+0.17%</td><td>−1.19% (worst −3.55%)</td></tr>
+<tr><td>Any day, gap below −0.95%, Jun 2026 →</td><td>13</td><td>−0.29%</td><td class="n">−0.38%</td><td>46%</td><td>+0.09%</td><td>−1.06% (worst −4.24%)</td></tr>
+<tr class="base"><td>All days</td><td>947</td><td>+0.10%</td><td>+0.22%</td><td>57%</td><td>+0.31%</td><td>−0.83%</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:10px">Read across the rows: the gap alone adds nothing (non-CPI rows match all days); the CPI release adds lift on its own (73% vs 57%); the CPI gap-down is the strongest and smallest group. This summer, gaps deeper than −0.95% did worse than the band — the band is the better side of the gap.</p>
+</section>
+
+<section>
+<h2>3 · Every CPI gap-down since 2023</h2>
+<div class="tw"><table>
+<thead><tr><th>CPI day</th><th>Gap</th><th>Close D0</th><th>Close D+1</th><th>Close D+2</th><th>Close D+3</th></tr></thead>
+<tbody id="t7"></tbody></table></div>
+<p class="note" style="margin-top:8px">Highlighted rows sit inside today's −0.5% to −0.95% band. Returns from the gap-day open, in %.</p>
+</section>
+
+<section>
+<h2>4 · Path from the open, CPI gap-downs</h2>
+<div class="legend" id="lg1"></div>
+<div class="chart"><canvas id="c1" role="img" aria-label="Seven CPI gap-down paths from the open; the three in-band cases are drawn heavy and end D+1 between +0.9 and +2.2 percent; medians for all CPI days and all days shown dashed.">CPI gap-down paths.</canvas></div>
+</section>
+
+<section>
+<h2>5 · Every CPI day: the gap vs open → next-day close</h2>
+<div class="legend"><span><span class="sw" style="background:var(--band);height:10px;width:10px;border-radius:50%"></span>in band (3)</span><span><span class="sw" style="background:var(--accent);height:10px;width:10px;border-radius:50%"></span>gap below −0.95% (4)</span><span><span class="sw" style="background:var(--muted);height:10px;width:10px"></span>other CPI days (37)</span><span>shaded = −0.95% to −0.5% band · dashed = today −0.72%</span></div>
+<div class="chart" style="height:290px"><canvas id="c2" role="img" aria-label="Scatter of 44 CPI days; the shaded band from -0.95 to -0.5 percent holds three points, all above +0.9 percent; today's pre-market gap of -0.72 percent falls inside the band.">CPI scatter.</canvas></div>
+</section>
+
+<section>
+<h2>6 · This summer's ordinary gap-downs in the same band</h2>
+<p class="note">11 complete cases since Jun 1, 2026 (any day, gap −0.5% to −0.95%). Only Jun 10 was a CPI day.</p>
+<div class="legend"><span><span class="sw" style="background:var(--accent)"></span>median</span><span><span class="sw" style="background:var(--band)"></span>Jun 10 (CPI)</span><span><span class="sw" style="background:var(--rule);height:2px"></span>each case</span></div>
+<div class="chart" style="height:280px"><canvas id="c3" role="img" aria-label="Eleven summer gap-downs in the band, spread from -3 to +6 percent by D+3; the median stays near zero; the June 10 CPI case is the highest.">Summer band spaghetti.</canvas></div>
+</section>
+
+<section>
+<h2>7 · Risks</h2>
+<ul>
+<li><b>Thin evidence.</b> Three in-band cases and seven in the broader set, over almost four years, with no losers. The pattern fits a relief rally after the print; it is not a measured edge.</li>
+<li><b>Open drift.</b> If QQQ opens deeper than −0.95%, the setup is off: this summer those gaps lost money by D+1.</li>
+<li><b>Correlated book.</b> The trade adds long equity beta to a book already long XLE, ITW, RB and SPY pair legs.</li>
+<li><b>Day-0 weakness.</b> Two of three in-band cases closed the CPI day below the open; the lift came on D+1. Holding through the first close is part of the trade.</li>
+</ul>
+</section>
+
+<p class="note" style="margin-top:18px">Method: QQQ daily OHLC (Yahoo, unadjusted); gap = open ÷ prior close − 1, so ex-dividend dates shift a gap by about 0.1%. CPI dates = BLS release archive (Oct 2025 release skipped in the federal funding lapse; the Sep 2026 release is today and is not yet archived). Returns from the gap-day open to each later close. "Worst dip" = lowest low over D0–D1 vs the open. House sizing: Kelly p* = (w·n + 12.5)/(n + 25), b = median/3.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const G={"2023-02-14":{gap:-0.53,p:[0.0,1.27,2.05,0.14,-0.57]},"2024-02-13":{gap:-1.85,p:[0.0,0.3,1.39,1.69,0.77]},"2024-04-10":{gap:-1.18,p:[0.0,0.31,1.92,0.29,-1.36]},"2025-02-12":{gap:-1.08,p:[0.0,1.15,2.6,3.03,3.27]},"2025-04-10":{gap:-2.67,p:[0.0,-1.63,0.19,0.86,0.98]},"2026-05-12":{gap:-0.71,p:[0.0,-0.14,0.92,1.63,0.1]},"2026-06-10":{gap:-0.87,p:[0.0,-1.14,2.2,2.8,6.03]}};
+const cpiAll=[0.0,0.14,0.67,0.84,0.56], allMed=[0.0,0.11,0.22,0.32,0.49];
+const S=[["2025-04-10",-2.67,0.19],["2024-02-13",-1.85,1.39],["2024-04-10",-1.18,1.92],["2025-02-12",-1.08,2.6],["2026-06-10",-0.87,2.2],["2026-05-12",-0.71,0.92],["2023-02-14",-0.53,2.05],["2024-10-10",-0.47,0.51],["2024-11-13",-0.1,-0.72],["2026-02-13",-0.03,0.14],["2023-12-12",0.01,2.07],["2024-07-11",0.02,-1.64],["2026-01-13",0.02,-1.23],["2023-09-13",0.06,1.14],["2023-10-12",0.14,-1.74],["2026-03-11",0.19,-1.92],["2024-08-14",0.2,2.35],["2023-01-12",0.21,1.02],["2025-05-13",0.26,1.87],["2025-06-11",0.26,-0.37],["2024-09-11",0.27,2.89],["2026-04-10",0.27,0.91],["2024-01-11",0.32,-0.06],["2025-08-12",0.4,0.9],["2025-09-11",0.44,0.59],["2024-03-12",0.53,0.12],["2024-05-15",0.56,0.79],["2023-04-12",0.63,0.42],["2025-07-15",0.73,-0.53],["2023-05-10",0.77,0.64],["2023-06-13",0.78,0.72],["2023-08-10",0.83,-1.28],["2024-06-12",0.85,1.0],["2024-12-11",0.85,0.29],["2025-10-24",0.89,1.96],["2026-09-11",0.99,-0.91],["2023-07-12",1.13,1.83],["2026-07-14",1.19,-0.34],["2026-08-12",1.2,0.69],["2023-03-14",1.25,1.57],["2025-12-18",1.56,1.19],["2025-01-15",1.57,0.01],["2025-03-12",1.6,-2.26],["2023-11-14",1.72,0.5]];
+const W={"2026-06-10":{gap:-0.87,p:[0.0,-1.14,2.2,2.8,6.03]},"2026-07-08":{gap:-0.63,p:[0.0,0.92,2.6,2.92,0.96]},"2026-07-16":{gap:-0.8,p:[0.0,-0.85,-2.34,-2.24,-0.43]},"2026-07-22":{gap:-0.75,p:[0.0,0.25,-1.66,-2.76,-3.06]},"2026-07-28":{gap:-0.86,p:[0.0,-0.11,-2.14,1.08,1.74]},"2026-08-06":{gap:-0.9,p:[0.0,0.54,1.72,1.41,1.07]},"2026-08-20":{gap:-0.56,p:[0.0,-0.16,0.19,-0.81,-0.19]},"2026-08-24":{gap:-0.53,p:[0.0,-0.47,0.15,0.24,1.61]},"2026-09-24":{gap:-0.8,p:[0.0,0.79,1.25,0.17,0.36]},"2026-09-28":{gap:-0.54,p:[0.0,-0.53,-0.34,-0.09,0.21]},"2026-10-07":{gap:-0.77,p:[0.0,0.52,-0.82,-0.33,-1.03]}};
+const inBand=g=>g>=-0.95&&g<=-0.5;
+const fmt=v=>v==null?'—':(v>0?'+':'')+v.toFixed(2)+'%';
+const cls=v=>v==null?'':(v>0?'p':(v<0?'n':''));
+document.getElementById('t7').innerHTML=Object.entries(G).map(([d,o])=>`<tr class="${inBand(o.gap)?'band':''}"><td>${d}</td><td>${o.gap.toFixed(2)}%</td>`+o.p.slice(1).map((v,i)=>`<td class="${cls(v)}">${i===1?'<b>':''}${fmt(v)}${i===1?'</b>':''}</td>`).join('')+'</tr>').join('');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let charts=[];
+function draw(){
+  charts.forEach(c=>c.destroy()); charts=[];
+  const ink=css('--ink'),mut=css('--muted'),rule=css('--rule'),band=css('--band'),acc=css('--accent'),bsoft=css('--band-soft');
+  Chart.defaults.font.family='"JetBrains Mono",ui-monospace,monospace'; Chart.defaults.font.size=11; Chart.defaults.animation=false; Chart.defaults.color=mut;
+  const X=['Open','Close D0','Close D+1','Close D+2','Close D+3'];
+  const pf=v=>(v>0?'+':'')+v+'%';
+  const sc={x:{grid:{display:false},ticks:{color:mut}},y:{grid:{color:rule},ticks:{color:mut,callback:pf}}};
+  const K=Object.keys(G);
+  document.getElementById('lg1').innerHTML=`<span><span class="sw" style="background:${band};height:4px"></span>in band (heavy)</span><span><span class="sw" style="background:${mut}"></span>gap below −0.95%</span><span><span class="sw" style="border-top:2px dashed ${ink};height:0"></span>all CPI days median (44)</span><span><span class="sw" style="border-top:2px dotted ${mut};height:0"></span>all days median</span>`;
+  charts.push(new Chart(c1,{type:'line',data:{labels:X,datasets:K.map(k=>({label:`${k} (gap ${G[k].gap}%)`,data:G[k].p,borderColor:inBand(G[k].gap)?band:mut,borderWidth:inBand(G[k].gap)?3:1.2,pointRadius:inBand(G[k].gap)?3:0,tension:0})).concat([{label:'All CPI days median',data:cpiAll,borderColor:ink,borderDash:[6,4],borderWidth:1.5,pointRadius:0},{label:'All days median',data:allMed,borderColor:mut,borderDash:[2,3],borderWidth:1.5,pointRadius:0}])},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+pf(c.parsed.y.toFixed(2))}}},scales:sc}}));
+  const bandBox={id:'bandBox',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;ctx.save();ctx.fillStyle=bsoft;const x0=x.getPixelForValue(-0.95),x1=x.getPixelForValue(-0.5);ctx.fillRect(x0,a.top,x1-x0,a.bottom-a.top);ctx.restore();}};
+  charts.push(new Chart(c2,{type:'scatter',plugins:[bandBox],data:{datasets:[
+    {label:'in band',data:S.filter(s=>inBand(s[1])).map(s=>({x:s[1],y:s[2],d:s[0]})),backgroundColor:band,pointRadius:7},
+    {label:'gap below -0.95%',data:S.filter(s=>s[1]<-0.95).map(s=>({x:s[1],y:s[2],d:s[0]})),backgroundColor:acc,pointRadius:6},
+    {label:'other CPI days',data:S.filter(s=>s[1]>-0.5).map(s=>({x:s[1],y:s[2],d:s[0]})),backgroundColor:mut,pointStyle:'rect',pointRadius:4},
+    {type:'line',label:'today',data:[{x:-0.72,y:-2.5},{x:-0.72,y:3.2}],borderColor:ink,borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.d?`${c.raw.d}: gap ${pf(c.raw.x)}, open to D+1 ${pf(c.raw.y)}`:'today pre-market −0.72%'}}},
+      scales:{x:{type:'linear',min:-3,max:2,grid:{color:rule},ticks:{color:mut,callback:pf},title:{display:true,text:'gap at the open',color:mut}},y:{min:-2.5,max:3.2,grid:{color:rule},ticks:{color:mut,callback:pf},title:{display:true,text:'open → next-day close',color:mut}}}}}));
+  const WK=Object.keys(W), med=[0,1,2,3,4].map(j=>{const v=WK.map(k=>W[k].p[j]).sort((a,b)=>a-b),n=v.length;return +(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2).toFixed(2)});
+  charts.push(new Chart(c3,{type:'line',data:{labels:X,datasets:WK.map(k=>({label:`${k} (gap ${W[k].gap}%)`,data:W[k].p,borderColor:k==='2026-06-10'?band:rule,borderWidth:k==='2026-06-10'?3:1.2,pointRadius:0,tension:0})).concat([{label:'Median (11)',data:med,borderColor:acc,borderWidth:3,pointRadius:3,tension:0}])},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+pf(c.parsed.y.toFixed(2))}}},scales:sc}}));
+}
+draw();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+</html>
