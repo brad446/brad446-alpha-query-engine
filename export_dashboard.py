@@ -458,18 +458,7 @@ _RESEARCH_NAV = [
         ("range_close.html",   "🕯 Range-Close Reversals"),
         ("daily_testing_commodities.html","🛢 Daily Testing · Commodities")]),
     ("OVERVIEW",      "research.html",   []),
-    ("PORTFOLIO", None, [
-        ("production.html",    "🟢 Production"),
-        ("prod_pnl.html",      "💵 Production P&L"),
-        ("the_board.html",     "◎ The Board"),
-        ("thesis.html",        "◆ First Principles"),
-        ("live_protocol.html", "📋 Model Book"),
-        ("risk_report.html",   "🛡 Trading Risk Model"),
-        ("portfolio.html",     "📈 Live Portfolio"),
-        ("storm_book.html",    "🎯 STORM Book"),
-        ("storm_blotter.html", "🎯 STORM Live Book"),
-        ("ladders.html",       "🪜 Take-It Ladders"),
-        ("blotter.html",       "📒 Blotter")]),
+    # PORTFOLIO group removed from the research nav (Brad 2026-10-14) - its pages still build and stay reachable by URL
     ("TESTING", None, [
         ("testing.html",       "🧪 Testing Hub"),
         ("name_report.html",   "📑 Name Report"),
