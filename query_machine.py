@@ -193,8 +193,8 @@ function render(){
   const live = R.now.on ? `<span class="chip live">Live today &middot; ${esc(R.now.date)}${R.now.run_days > 1 ? ' (' + R.now.run_days + ' sessions running)' : ''}</span>` : `<span class="chip no">Not on today (${esc(R.now.date)})</span>`;
   let h = `<div class="panel"><div class="desc">${esc(R.desc)}</div>
     <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
-      &middot; ${R.kind === 'future' ? 'futures (continuous, Yahoo)' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; ${esc(R.source)}</div>
-    ${R.kind === 'future' ? '<div class="note">Futures: Yahoo&#39;s bar for the CURRENT session is a partial snapshot until it settles, so &ldquo;live today&rdquo; can be wrong intraday (its completed bars match IBKR&#39;s full-session bars).</div>' : ''}
+      &middot; ${R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; ${esc(R.source)}</div>
+    ${R.kind === 'future' ? '<div class="note">Futures use IBKR&#39;s full-session daily bars where IBKR has them (about 1.5-3 years); older sessions are Yahoo closes only. IBKR&#39;s daily bar closes at the end of the evening session, not at the 2pm settlement. Deeper IBKR-quality history needs a futures data vendor.</div>' : ''}
     ${R.thin ? '<div class="warn">Thin sample: fewer than 10 episodes. Read the numbers as anecdotes, not odds.</div>' : ''}
     <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Verdict</th></tr></thead><tbody>`;
   for(const k of H){

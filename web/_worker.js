@@ -119,7 +119,31 @@ async function yHist(t){
   if(!c.length) throw new Error("no price history for " + t);
   return { d, c, o, h, l };
 }
+// ---- IBKR futures history (Query Machine v3) ----
+let QM_ENV = null, QM_ORIGIN = "";                     // set per request in fetch(); the static IBKR export is read through ASSETS
+async function qmIbkr(tk){
+  if(!QM_ENV || !QM_ENV.ASSETS || !/=F$/.test(tk)) return null;
+  try { const r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/ibkr_hist/" + encodeURIComponent(tk) + ".json")); if(!r.ok) return null; const j = await r.json(); return j && j.d && j.d.length >= 60 ? j : null; }
+  catch(e){ return null; }
+}
+async function fSeries(tk){
+  const I = await qmIbkr(tk); let Y = null; try { Y = await yHist(tk); } catch(e){ if(!I) throw e; }
+  if(!I) return Object.assign(Y, { srcNote: "Yahoo daily bars (no IBKR export for " + tk + ")" });
+  const start = I.d[0], out = { d: [], c: [], o: [], h: [], l: [] };
+  let yn = 0;
+  if(Y){
+    let k0 = Y.d.indexOf(start); if(k0 < 0){ k0 = Y.d.findIndex(x => x > start) - 1; }
+    const scale = k0 >= 0 && Y.c[k0] > 0 ? I.c[0] / Y.c[k0] : 1;
+    for(let k = 0; k < Y.d.length && Y.d[k] < start; k++){ out.d.push(Y.d[k]); out.c.push(Y.c[k] * scale); out.o.push(NaN); out.h.push(NaN); out.l.push(NaN); yn++; }
+  }
+  for(let i = 0; i < I.d.length; i++){ out.d.push(I.d[i]); out.c.push(I.c[i]); out.o.push(I.o[i]); out.h.push(I.h[i]); out.l.push(I.l[i]); }
+  out.srcNote = `IBKR full-session bars from ${start} (${I.d.length} sessions${I.built ? ", exported " + I.built : ""})` +
+    (yn ? `; before that ${yn} Yahoo CLOSES scaled to IBKR's roll-adjusted level - intraday conditions (excursion, gap, close-in-range) can only match IBKR bars` : "");
+  out.ibkrFrom = start;
+  return out;
+}
 async function ySeries(tk){
+  if(/=F$/.test(tk)) return fSeries(tk);
   if(tk.includes("/")){
     const [a, b] = tk.split("/", 2); const A = await yHist(a), B = await yHist(b);
     const m = new Map(); B.d.forEach((x, i) => m.set(x, B.c[i]));
@@ -662,7 +686,8 @@ async function qcRun(spec, S0){
   const desc = `${spec.ticker} ${spec.conditions.map(qcLabel).join(", and ")}`;
   return {
     spec, desc, engine: "conditions",
-    source: "Yahoo Finance adjusted daily prices" + (spec.ticker.includes("/") ? " (ratio of the two legs' closes; forward returns are the ratio's, i.e. A relative to B)" : ""),
+    source: S.srcNote || ("Yahoo Finance adjusted daily prices" + (spec.ticker.includes("/") ? " (ratio of the two legs' closes; forward returns are the ratio's, i.e. A relative to B)" : "")),
+    ibkr_from: S.ibkrFrom || null,
     history: { first: d[0], last: d[N - 1], window_first: d[i0], window_last: d[i1], sessions: win.length },
     now: { date: d[N - 1], close: +c[N - 1].toPrecision(6), on: !!sig[N - 1], run_days: run },
     cols: { episodes: block(epW.map(e => e.i)), signal_days: block(sigDays), baseline: block(win), full_history: block(epF.map(e => e.i)) },
@@ -1278,6 +1303,7 @@ export default {
     // ANTHROPIC_API_KEY is set, else the built-in rules) and runs it; POST /api/ask {spec} re-runs edited conditions.
     // Any signed-in session (opened to all 2026-10-11). Nothing is stored.
     if(url.pathname === "/api/report" || url.pathname === "/api/ask"){
+      QM_ENV = env; QM_ORIGIN = url.origin;
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       if(request.method !== "POST") return J({ error:"POST only." }, 405);
       const s = await readSession(env, getCookie(request, COOKIE));
