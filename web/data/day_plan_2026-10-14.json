@@ -1,13 +1,34 @@
 {
  "tranches": 5,
  "date": "2026-10-14",
- "times": ["09:44", "10:14", "10:44", "11:14", "11:39"],
+ "times": [
+  "09:44",
+  "10:14",
+  "10:44",
+  "11:14",
+  "11:39"
+ ],
  "built": "2026-10-14 09:37",
- "log": ["Brad 2026-10-14: 'lets buy the QQQ over the next 2 hours in the size u recommend' - AQI-ES-2026-QQQ-CPI-01 (CPI gap-down relief), 3.5% NAV in 5 equal tranches; KNOWING OVERRIDE of Blend 0 (told repeatedly: ~2% payoff too small for Kelly, n=3 in band / 7 broader). Late entry vs the study's open entry (the open passed at 9:30 with no instruction)."],
+ "log": [
+  "Brad 2026-10-14: 'lets buy the QQQ over the next 2 hours in the size u recommend' - AQI-ES-2026-QQQ-CPI-01 (CPI gap-down relief), 3.5% NAV in 5 equal tranches; KNOWING OVERRIDE of Blend 0 (told repeatedly: ~2% payoff too small for Kelly, n=3 in band / 7 broader). Late entry vs the study's open entry (the open passed at 9:30 with no instruction).",
+  "2026-10-14 Brad: 2x the size -> $87,500 (7% NAV); later tranches rebalance cumulatively to the new target"
+ ],
  "legs": [
-  {"id": "d14_qqq_cpi_long", "ticker": "QQQ", "structure": "long_equity", "target_usd": 43750, "px_src": "ibkr", "ladder_exempt": true,
-   "exit_levels_pct": {"stop": -2.0, "targets": [], "src": "AQI-ES-2026-QQQ-CPI-01: stop -2% from the FIRST fill; time exit = close of Oct 15 (scheduled close task)"},
-   "feed": "Event Studies", "sym": "QQQ long - AQI-ES-2026-QQQ-CPI-01 (OVERRIDE, 3.5% NAV)",
-   "note": "AQI-ES-2026-QQQ-CPI-01 'Buy the CPI flush' (Brad 2026-10-14). Sep CPI print at 8:30 took QQQ from +0.17% to -0.72% pre-market (vs 743.57). CPI-day gap-downs since 2023: 3 of 3 in the -0.5%..-0.95% band up by the next-day close (median +2.05% open->D+1), 7 of 7 for any gap <= -0.5% (median +1.92%); non-CPI gaps in the band = no edge (95 cases, +0.19%). OVERRIDE CONFIRMED: house Kelly+Brier Blend 0 (p* 0.61 on n 7, b 0.64 -> f ~0); Brad chose the recommended 3.5% NAV ($43,750) knowingly. LATE ENTRY: the study enters at the gap-day OPEN; this builds 09:44-11:39 in 5 tranches at IBKR mids. Exits: stop -2% from the first fill (exit_levels, exit_guard); time exit = Oct 15 close (task AQI_Close_20261015_1555_QQQ). Adds long Nasdaq beta to a book long XLE / ITW / RB / SPY pair legs."}
+  {
+   "id": "d14_qqq_cpi_long",
+   "ticker": "QQQ",
+   "structure": "long_equity",
+   "target_usd": 87500,
+   "px_src": "ibkr",
+   "ladder_exempt": true,
+   "exit_levels_pct": {
+    "stop": -2.0,
+    "targets": [],
+    "src": "AQI-ES-2026-QQQ-CPI-01: stop -2% from the FIRST fill; time exit = close of Oct 15 (scheduled close task)"
+   },
+   "feed": "Event Studies",
+   "sym": "QQQ long - AQI-ES-2026-QQQ-CPI-01 (OVERRIDE, 7% NAV)",
+   "note": "AQI-ES-2026-QQQ-CPI-01 'Buy the CPI flush' (Brad 2026-10-14). Sep CPI print at 8:30 took QQQ from +0.17% to -0.72% pre-market (vs 743.57). CPI-day gap-downs since 2023: 3 of 3 in the -0.5%..-0.95% band up by the next-day close (median +2.05% open->D+1), 7 of 7 for any gap <= -0.5% (median +1.92%); non-CPI gaps in the band = no edge (95 cases, +0.19%). OVERRIDE CONFIRMED: house Kelly+Brier Blend 0 (p* 0.61 on n 7, b 0.64 -> f ~0); Brad chose the recommended 3.5% NAV ($43,750) knowingly. LATE ENTRY: the study enters at the gap-day OPEN; this builds 09:44-11:39 in 5 tranches at IBKR mids. Exits: stop -2% from the first fill (exit_levels, exit_guard); time exit = Oct 15 close (task AQI_Close_20261015_1555_QQQ). Adds long Nasdaq beta to a book long XLE / ITW / RB / SPY pair legs. | 2026-10-14 Brad: 'we should 2x the size' -> target $87,500 (7% NAV, inside the 7.5% stock cap); remaining tranches catch up to the new cumulative target."
+  }
  ]
 }

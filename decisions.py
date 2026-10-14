@@ -157,7 +157,7 @@ MANUAL = [
          why="Brad: 'lets keep the AMD put spread on' - reverses his Oct 13 'close the short put'; exits unchanged (time stop Oct 23, house ladder)"),
     dict(dec_id="2026-10-14|d14_qqq_cpi_long|enter", ts="2026-10-14 09:37", kind="override", position_id="d14_qqq_cpi_long",
          sym="QQQ", dir="long", source="Event Studies", who="brad", rule_says="Blend 0 (p* 0.61 on n 7, b 0.64); study enters at the gap-day OPEN",
-         decided="QQQ long 3.5% NAV ($43,750) in 5 tranches 09:44-11:39 at IBKR mids; stop -2%; exit Oct 15 close", override=1,
+         decided="QQQ long 7% NAV ($87,500; 2x the recommended 3.5% at Brad's call) in 5 tranches 09:44-11:39 at IBKR mids; stop -2%; exit Oct 15 close", override=1,
          why="Brad: 'lets buy the QQQ over the next 2 hours in the size u recommend' - AQI-ES-2026-QQQ-CPI-01 CPI gap-down relief (3/3 in band, 7/7 broader)",
          evidence={"in_band_n": 3, "in_band_med_d1": 2.05, "broader_n": 7, "broader_med_d1": 1.92, "all_cpi_up_d1": 73, "base_up_d1": 57}),
 ]
