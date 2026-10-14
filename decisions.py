@@ -151,9 +151,10 @@ MANUAL = [
          rule_says="same bet as RB=F (energy theme)", decided="not traded", override=0, why="one bet per correlated cluster"),
     dict(dec_id="2026-10-13|CL=F|skip", ts="2026-10-13 18:50", kind="skip", sym="CL=F", dir="long", source="Daily Testing", who="rule",
          rule_says="same bet as RB=F (corr 0.76, energy theme)", decided="not traded", override=0, why="one bet per correlated cluster"),
-    dict(dec_id="2026-10-14|d12_amd_oct30_605_535_ps|exit|brad", ts="2026-10-14 09:35", kind="exit", position_id="d12_amd_oct30_605_535_ps",
-         sym="AMD", dir="short", source="Daily Testing", who="brad", rule_says="hold to the Oct 23 time stop", decided="close at the 9:35 IBKR mid", override=1,
-         why="Brad: 'close the short put' - Daily Testing and Range-Close both flipped AMD long; earnings Nov 3"),
+    dict(dec_id="2026-10-14|d12_amd_oct30_605_535_ps|hold", ts="2026-10-14 08:45", kind="override", position_id="d12_amd_oct30_605_535_ps",
+         sym="AMD", dir="short", source="Daily Testing", who="brad", rule_says="Flash book check: CONFLICT - both primary feeds flipped AMD long (Oct 13)",
+         decided="kept on; the 9:35 close (decided Oct 13) cancelled before it fired", override=1,
+         why="Brad: 'lets keep the AMD put spread on' - reverses his Oct 13 'close the short put'; exits unchanged (time stop Oct 23, house ladder)"),
 ]
 
 
