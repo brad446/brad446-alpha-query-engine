@@ -23182,5 +23182,37 @@
   "usd": 86745,
   "realized": -807,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-14 16:00",
+  "date": "2026-10-14",
+  "id": "eszb_d14_es",
+  "sym": "ESZ6 short - ES/ZB",
+  "action": "sell",
+  "side": "Short",
+  "qty": 1,
+  "unit": "ct",
+  "px": 7770.75,
+  "kind": "future",
+  "detail": "BACK-DATED to the Oct 14 16:00 close at Brad's explicit instruction (booked ~21:40) - short ES / long ZB, extension of TLT/SPY",
+  "usd": 388538,
+  "realized": null,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-14 16:00",
+  "date": "2026-10-14",
+  "id": "eszb_d14_zb",
+  "sym": "ZBZ6 long - ES/ZB",
+  "action": "buy",
+  "side": "Long",
+  "qty": 4,
+  "unit": "ct",
+  "px": 104.25,
+  "kind": "future",
+  "detail": "BACK-DATED to the Oct 14 16:00 close at Brad's explicit instruction (booked ~21:40) - short ES / long ZB, extension of TLT/SPY",
+  "usd": 417000,
+  "realized": null,
+  "status": "filled"
  }
 ]

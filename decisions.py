@@ -171,6 +171,10 @@ MANUAL = [
     dict(dec_id="2026-10-14|spyrsp_d02_spy|exit|brad", ts="2026-10-14 16:00", kind="exit", position_id="spyrsp_d02_spy", sym="SPY/RSP", dir="long",
          source="Spread Lab", who="brad", rule_says="hold - pair ladder / horizon not reached", decided="closed both legs at the Oct 14 close = -3,324", override=1,
          why="Brad: 'make sure we exited the QQQ and SPY/RSP on the close' - back-dated to the Oct 14 official close at his instruction"),
+    dict(dec_id="2026-10-14|eszb_d14_es|enter", ts="2026-10-14 16:00", kind="override", position_id="eszb_d14_es", sym="ES/ZB", dir="short",
+         source="Testing 15", who="brad", rule_says="no ES/ZB signal (no Blend); fills are never back-dated",
+         decided="short 1 ESZ6 @ 7770.75 / long 4 ZBZ6 @ 104.25 (64% NAV gross), back-dated to the Oct 14 close", override=1,
+         why="Brad: 'short es/long zb at market close ... a; its an extension of the TLT/spy buy signal' - same view as tltspy_d28 at ~20x the size"),
 ]
 
 
