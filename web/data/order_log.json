@@ -23214,5 +23214,53 @@
   "usd": 417000,
   "realized": null,
   "status": "filled"
+ },
+ {
+  "ts": "2026-10-14 22:00",
+  "date": "2026-10-14",
+  "id": "eszb_d14_zb",
+  "sym": "US T-Bond Dec26 (ZBZ6) long future - ES/ZB",
+  "action": "trim",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 105.1562,
+  "kind": "future",
+  "detail": "FUTURES MARGIN LADDER - reading +20 (P&L $906/ct on $4,500 margin) crossed +20: to 25% of 4 out; 1 ct @ the current mark 105.1562",
+  "usd": 105156,
+  "realized": 906,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-15 09:32",
+  "date": "2026-10-15",
+  "id": "d15_dell_short",
+  "sym": "DELL short - short-write",
+  "action": "sell",
+  "side": "Short",
+  "qty": 200,
+  "unit": "sh",
+  "px": 469.52,
+  "kind": "equity",
+  "detail": "SHORT 200 DELL @ 464.76 (IBKR mid at the open) - short-write with 2 Nov6 470 puts; override of the fails-test rule | RESTATED to the 09:32 IBKR midpoint 469.52 (was 464.76 at 13:48 - PC asleep) at Brad's instruction",
+  "usd": 93904,
+  "realized": null,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-15 09:32",
+  "date": "2026-10-15",
+  "id": "d15_dell_p470",
+  "sym": "DELL Nov6 470 put",
+  "action": "sell",
+  "side": "Short",
+  "qty": 2,
+  "unit": "ct",
+  "px": 30.85,
+  "kind": "options",
+  "detail": "SOLD 2 DELL Nov6 470 puts @ 32.33 (IBKR mid) - covered by the 200-share short | RESTATED to the 09:32 IBKR midpoint 30.85 (was 32.33 at 13:48 - PC asleep) at Brad's instruction",
+  "usd": 6170,
+  "realized": null,
+  "status": "filled"
  }
 ]

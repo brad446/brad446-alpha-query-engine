@@ -180,7 +180,7 @@ MANUAL = [
          why="Brad: 'if it doesnt pass the test, then no trade' - Query Machine now shows no size / no trade ideas for untested leans"),
     dict(dec_id="2026-10-15|d15_dell_short|enter", ts="2026-10-15 09:32", kind="override", position_id="d15_dell_short", sym="DELL", dir="short",
          source="Query Machine", who="brad", rule_says="FAILS the truth test (n7, p 0.24) -> no trade, by Brad's own rule set the same morning",
-         decided="short 200 DELL + sell 2 Nov6 470 puts (covered) at the open, IBKR mids; stop close > 560; out Nov 6", override=1,
+         decided="short 200 DELL @ 469.52 + sold 2 Nov6 470 puts @ 30.85 (09:32 IBKR mids; restated from the 13:48 sleep-delayed fill 464.76 / 32.33 at Brad's instruction); stop close > 560; out Nov 6", override=1,
          why="Brad: 'we are selling 200 shares short and selling the $470 strike put at todays open with a November 6 expiry' - chose the live open over the back-dated close after the hindsight flag"),
 ]
 
