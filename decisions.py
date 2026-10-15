@@ -175,6 +175,9 @@ MANUAL = [
          source="Testing 15", who="brad", rule_says="no ES/ZB signal (no Blend); fills are never back-dated",
          decided="short 1 ESZ6 @ 7770.75 / long 4 ZBZ6 @ 104.25 (64% NAV gross), back-dated to the Oct 14 close", override=1,
          why="Brad: 'short es/long zb at market close ... a; its an extension of the TLT/spy buy signal' - same view as tltspy_d28 at ~20x the size"),
+    dict(dec_id="2026-10-15|DELL|skip", ts="2026-10-15 07:45", kind="skip", sym="DELL", dir="short", source="Query Machine", who="brad",
+         rule_says="truth test FAILS (57% vs 34%, n7, p 0.24); Query Machine showed Blend 5.15% only via the 3.5% Kelly floor", decided="no trade", override=0,
+         why="Brad: 'if it doesnt pass the test, then no trade' - Query Machine now shows no size / no trade ideas for untested leans"),
 ]
 
 

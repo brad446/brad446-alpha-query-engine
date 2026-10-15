@@ -283,7 +283,9 @@ function makeBrief(){
   const pk = pickHorizon(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
   const h = pk.h, x = pk.x, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none';
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
-  const sz = sizing(win, base, x.n, mv);
+  // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade' - an untested lean gets NO size and NO trade ideas
+  const passes = !!pk.edge;
+  const sz = passes ? sizing(win, base, x.n, mv) : {kelly: 0, brier: 0, blend: 0};
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
   const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
   const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
@@ -294,10 +296,11 @@ function makeBrief(){
   const usd = Math.round(sz.blend / 100 * NAV);
   const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
   const ideas = [];
-  if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
+  if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs a gap of 5+ points AND p &lt; 0.10. Keep it as research.`);
+  else if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
   else {
     if(h === 0) ideas.push(`<b>Same-day trade:</b> ${long ? 'buy' : 'sell short'} at the open, flatten at the close (market-on-close). Options are not used for a one-session hold.`);
-    if(!pk.edge) ideas.push(`<b>Untested lean</b> - ${x.n} episode${x.n === 1 ? '' : 's'} point ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}). Rare-event read: size and risk accordingly.`);
+    if(false) ideas.push(`<b>Untested lean</b> - ${x.n} episode${x.n === 1 ? '' : 's'} point ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}). Rare-event read: size and risk accordingly.`);
     const side = long ? 'long' : 'short';
     if(kind === 'future'){
       ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Blend ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), ${tstop}.`);
@@ -344,6 +347,7 @@ function makeBrief(){
     <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Print / save PDF</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
     <div class="sent" id="sent"></div></div>`;
   $('briefWrap').innerHTML = hh; drawChart('bchart', h, 0);
+  if(!passes){ $('send').disabled = true; $('send').title = 'Fails the house test - no trade'; }
   $('prn').onclick = () => window.print();
   $('dlj').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], {type:'application/json'})); a.download = `qm_brief_${tk.replace(/[^A-Z0-9]/g, '')}_${h}d.json`; a.click(); };
   $('send').onclick = async () => {

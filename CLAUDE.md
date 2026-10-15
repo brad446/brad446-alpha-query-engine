@@ -291,6 +291,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   "Send to the trading desk" -> POST /api/brief -> D1 `qm_briefs` -- DESK SESSIONS ONLY (master or env DESK_USERS); an advisor session gets 403
   (firewall). `qm_ingest.py` (hourly, after intake_run) pulls 'new' rows -> web/data/qm_briefs.json -> terminal Radar "Query Machine briefs"
   (`qm_view.py`). Staged only; Brad books in chat (feed "Query Machine"; protocol registry entry query_machine).
+- RULE (Brad 2026-10-15, DELL): 'if it doesnt pass the test, then no trade'. A brief that fails the truth test (edge < 5 pts or p >= 0.10)
+  shows Kelly/Brier/Blend 0, a single 'No trade - fails the house test' line, and the send-to-desk button disabled. Same rule for chat requests.
 
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
