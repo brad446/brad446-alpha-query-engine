@@ -23232,7 +23232,7 @@
   "status": "filled"
  },
  {
-  "ts": "2026-10-15 09:32",
+  "ts": "2026-10-14 16:00",
   "date": "2026-10-15",
   "id": "d15_dell_short",
   "sym": "DELL short - short-write",
@@ -23240,10 +23240,10 @@
   "side": "Short",
   "qty": 200,
   "unit": "sh",
-  "px": 469.52,
+  "px": 507.93,
   "kind": "equity",
-  "detail": "SHORT 200 DELL @ 464.76 (IBKR mid at the open) - short-write with 2 Nov6 470 puts; override of the fails-test rule | RESTATED to the 09:32 IBKR midpoint 469.52 (was 464.76 at 13:48 - PC asleep) at Brad's instruction",
-  "usd": 93904,
+  "detail": "SHORT 200 DELL @ 464.76 (IBKR mid at the open) - short-write with 2 Nov6 470 puts; override of the fails-test rule | RESTATED to the 09:32 IBKR midpoint 469.52 (was 464.76 at 13:48 - PC asleep) at Brad's instruction | RESTATED to the Oct 14 close 507.93 (was 469.52) at Brad's explicit instruction - back-dated",
+  "usd": 101586,
   "realized": null,
   "status": "filled"
  },

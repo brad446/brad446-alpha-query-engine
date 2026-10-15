@@ -8004,8 +8004,8 @@
   "orig_qty": 200,
   "mult": 1,
   "premium_kind": "credit",
-  "entry_prem": 469.52,
-  "open_dt": "2026-10-15",
+  "entry_prem": 507.93,
+  "open_dt": "2026-10-14",
   "status": "filled",
   "realized": 0,
   "tp_fired": [],
@@ -8019,7 +8019,7 @@
   "horizon_d": 16,
   "horizon_src": "manual",
   "feed": "Query Machine",
-  "note": "DELL short-write (Brad 2026-10-15): short 200 @ 464.76 + short 2 Nov 6 470 puts @ 32.33 at the open (IBKR mids; L 470P 31.4/33.25 | IBKR mid (mdtype 1)). Query Machine: DELL -11.27% on Oct 14 (507.93); 42d lean down 57% vs 34% normal, n7, p 0.24 = FAILS the house test. KNOWING OVERRIDE of Brad's own same-day rule 'if it doesnt pass the test, then no trade' (flagged before booking). Size 200 sh ~ $97k = ~7.8% NAV (just above the 7.5% stock cap). Puts covered by the short stock (no naked short options). Payoff: assignment at 470 closes the short; max gain ~ (entry - 470 + put premium) x 200. Exits: close above 560 -> buy back both legs; time exit Nov 6 (put expiry). Earnings Nov 27 are outside the window. | RESTATED 2026-10-15 ~14:00 (Brad: 'restate DELL to the 9:32 open'): the PC slept 07:57-13:48 so the 09:32 task fired at 13:48 and booked 464.76; entry restated to the IBKR 09:32 1-min MIDPOINT 469.52 - the open Brad specified (back-dated at his explicit instruction)."
+  "note": "DELL short-write (Brad 2026-10-15): short 200 @ 464.76 + short 2 Nov 6 470 puts @ 32.33 at the open (IBKR mids; L 470P 31.4/33.25 | IBKR mid (mdtype 1)). Query Machine: DELL -11.27% on Oct 14 (507.93); 42d lean down 57% vs 34% normal, n7, p 0.24 = FAILS the house test. KNOWING OVERRIDE of Brad's own same-day rule 'if it doesnt pass the test, then no trade' (flagged before booking). Size 200 sh ~ $97k = ~7.8% NAV (just above the 7.5% stock cap). Puts covered by the short stock (no naked short options). Payoff: assignment at 470 closes the short; max gain ~ (entry - 470 + put premium) x 200. Exits: close above 560 -> buy back both legs; time exit Nov 6 (put expiry). Earnings Nov 27 are outside the window. | RESTATED 2026-10-15 ~14:00 (Brad: 'restate DELL to the 9:32 open'): the PC slept 07:57-13:48 so the 09:32 task fired at 13:48 and booked 464.76; entry restated to the IBKR 09:32 1-min MIDPOINT 469.52 - the open Brad specified (back-dated at his explicit instruction). | RESTATED AGAIN 2026-10-15 ~14:05 (Brad: 'dell stock should have been short from yesterdays closing print'): stock leg entry 469.52 -> 507.93 = the Oct 14 close, BACK-DATED at his explicit instruction. Flagged: DELL was already -4.5% pre-market when the trade was decided, so this entry books ~+$7,682 of move that happened before the decision (hindsight, not edge). The put leg stays at the 09:32 open (30.85)."
  },
  {
   "id": "d15_dell_p470",
