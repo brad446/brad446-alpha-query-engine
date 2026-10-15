@@ -93,6 +93,7 @@ BODY = r"""
     <button class="sec" id="addc" type="button">+ Add a condition</button>
     <label>Horizons (sessions) <input id="hz" style="width:150px" aria-label="Horizons"></label>
     <label>Episode gap <input id="gp" type="number" min="1" max="252" style="width:64px" aria-label="Episode gap"></label>
+    <label>Entry <select id="en" aria-label="Entry"><option value="close">at the signal day's close</option><option value="open">at the signal day's open</option></select></label>
     <button id="rerun" type="button">Run</button>
   </div>
   <div class="note">All conditions must hold on the same session. Tick <b>prior session</b> to judge a condition on the day before the event (e.g. "was already below its 65-day MA" before the drop). Episodes = signal days more than the gap apart.</div>
@@ -110,6 +111,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;
 const pct = (v, d = 2) => v == null || !isFinite(v) ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%';
 const cl = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
 const NAV = 1250000;
+const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd';
 const KINDS = {ath:'New all-time high', atl:'New all-time low', new_high:'New N-day high', new_low:'New N-day low', ma_dist:'Distance from MA',
   ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', weekday:'Weekday', month:'Month'};
 const FIELDS = {ath:[], atl:[], new_high:['n'], new_low:['n'], ma_dist:['n','side','pct'], ma_cross:['n','side'], move:['n','side','pct','unit'], excursion:['side','pct','unit'],
@@ -150,6 +152,7 @@ function condRow(c){
   draw(); w.append(sel, box, rm); return w;
 }
 function fillEditor(spec, reader, notes){
+  $('en').value = spec.entry === 'open' ? 'open' : 'close';
   $('edPanel').hidden = false; $('tk').value = spec.ticker || '';
   $('conds').innerHTML = ''; (spec.conditions || []).forEach(c => $('conds').append(condRow(c)));
   $('hz').value = (spec.horizons || [5,10,21,42,63]).join(', '); $('gp').value = spec.gap || 10;
@@ -170,7 +173,7 @@ function readEditor(){
     return o;
   });
   return {ticker: $('tk').value.trim().toUpperCase(), conditions: conds,
-          horizons: $('hz').value.split(/[ ,]+/).map(Number).filter(x => x >= 1 && x <= 252), gap: Number($('gp').value) || 10};
+          horizons: $('hz').value.split(/[ ,]+/).filter(x => x !== '').map(Number).filter(x => x >= ($('en').value === 'open' ? 0 : 1) && x <= 252), gap: Number($('gp').value) || 10, entry: $('en').value};
 }
 
 // ---- run ----
@@ -195,18 +198,18 @@ function render(){
   const live = R.now.on ? `<span class="chip live">Live today &middot; ${esc(R.now.date)}${R.now.run_days > 1 ? ' (' + R.now.run_days + ' sessions running)' : ''}</span>` : `<span class="chip no">Not on today (${esc(R.now.date)})</span>`;
   let h = `<div class="panel"><div class="desc">${esc(R.desc)}</div>
     <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
-      &middot; ${R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; ${esc(R.source)}</div>
+      &middot; ${R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; <b>entry at the ${R.entry === 'open' ? "signal day's OPEN" : "signal close"}</b> &middot; ${esc(R.source)}</div>
     ${R.kind === 'future' ? '<div class="note">Futures use IBKR&#39;s full-session daily bars where IBKR has them (about 1.5-3 years); older sessions are Yahoo closes only. IBKR&#39;s daily bar closes at the end of the evening session, not at the 2pm settlement. Deeper IBKR-quality history needs a futures data vendor.</div>' : ''}
     ${R.thin ? `<div class="note"><b>Rare event:</b> ${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'}. Every one is shown and counts; reads below are leans unless marked tested - check the episode list.</div>` : ''}
     <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Read</th></tr></thead><tbody>`;
   for(const k of H){
     const e = R.cols.episodes[k] || {}, x = t[k] || {};
-    h += `<tr><td><b>+${k}d</b></td><td><b>${x.up == null ? '&mdash;' : x.up.toFixed(0) + '%'}</b></td><td>${x.bup == null ? '&mdash;' : x.bup.toFixed(0) + '%'}</td>
+    h += `<tr><td><b>${HL(k)}</b>${k === 0 ? '<span class="s">open &rarr; close</span>' : ''}</td><td><b>${x.up == null ? '&mdash;' : x.up.toFixed(0) + '%'}</b></td><td>${x.bup == null ? '&mdash;' : x.bup.toFixed(0) + '%'}</td>
       <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x)}</td></tr>`;
   }
   h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window. Every horizon gets a read: <b>tested</b> (solid) = p &lt; 0.10 and a gap of 5+ points at any sample size; <b>lean</b> (dashed) = the direction the episodes point, untested. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>`;
   // regimes
-  h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>+${k}d</th>`).join('')}</tr></thead><tbody>`;
+  h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>`;
   R.regimes.forEach((g, gi) => {
     h += `<tr class="rw ${gi === CHW ? 'on' : ''}" data-w="${gi}"><td><b>${esc(g.label)}</b><span class="s">${esc(g.from || g.start || '')}</span></td><td>${g.episodes}</td>` +
       H.map(k => { const x = g.h[k]; if(!x || !x.n) return '<td>&mdash;</td>';
@@ -219,12 +222,12 @@ function render(){
       <div class="meta">Today <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b> &middot; <b>${rr.pctile}th</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
         (${rr.side === 'down' ? 'at or below' : 'at or above'}) on ${rr.hit_share}% of days &middot; 5th / 95th pct ${rr.p5}${u} / ${rr.p95}${u} &middot; range ${rr.min}${u} to ${rr.max}${u}</div>
       <div id="rchart" class="chart" style="height:340px" role="img" aria-label="Rolling return history"></div></div>`; }
-  h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">+${k}d</button>`).join('')}</div>
+  h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">${HL(k)}</button>`).join('')}</div>
     <div id="chart" class="chart" role="img" aria-label="Forward paths after each episode"></div>
     <div class="note">Thin lines = each episode in the selected window (green ended up, red ended down); gold = an episode still running; teal = median episode path; dashed = the instrument's normal (any-day) median path.</div></div>`;
   // episodes
   const eps = R.episodes.slice(-15).reverse();
-  h += `<div class="panel"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>+${k}d</th>`).join('')}</tr></thead><tbody>` +
+  h += `<div class="panel"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
     eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
   h += `<div class="bact"><button type="button" id="mk">Create trading brief</button></div>`;
   $('res').innerHTML = h;
@@ -257,7 +260,8 @@ function drawChart(id, H, w){
   tr.push({x, y: x.map(k => med(eps.map(e => e.p[k]))), mode:'lines', name:'median episode (n' + eps.length + ')', line:{width:3.4, color:'#1B7A6E'}});
   Plotly.react(id, tr, {margin:{l:52, r:14, t:30, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'closest',
     title:{text: R.spec.ticker + ' · ' + (R.regimes[w] || {}).label + ' · ' + eps.length + ' episodes', x:0.01, xanchor:'left', font:{size:13}},
-    xaxis:{title:'sessions after the signal', gridcolor:'#EEF1F3', zeroline:false}, yaxis:{title:'% from the signal close', gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix:'%'},
+    xaxis:{title: R.entry === 'open' ? 'sessions after the signal (0 = the signal day close; entry at its open)' : 'sessions after the signal', gridcolor:'#EEF1F3', zeroline:false},
+    yaxis:{title: R.entry === 'open' ? '% from the signal-day open' : '% from the signal close', gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix:'%'},
     legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
 }
 
@@ -282,7 +286,8 @@ function makeBrief(){
   const sz = sizing(win, base, x.n, mv);
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
   const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
-  const stop = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
+  const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
+  const stop = h === 0 ? null : stop0, stopTxt = stop == null ? 'none (same-day; flat at the close)' : pct(stop, 1), tstop = h === 0 ? 'exit at the close' : `${tstop}`;
   const e = R.cols.episodes[h] || {};
   const recent = R.regimes.filter(g => ['Tariffs Apr 2025', 'Q4 2025', 'Iran War 2026'].includes(g.label)).map(g => ({label: g.label, x: g.h[h]})).filter(r => r.x && r.x.n);
   const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
@@ -291,18 +296,19 @@ function makeBrief(){
   const ideas = [];
   if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
   else {
+    if(h === 0) ideas.push(`<b>Same-day trade:</b> ${long ? 'buy' : 'sell short'} at the open, flatten at the close (market-on-close). Options are not used for a one-session hold.`);
     if(!pk.edge) ideas.push(`<b>Untested lean</b> - ${x.n} episode${x.n === 1 ? '' : 's'} point ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}). Rare-event read: size and risk accordingly.`);
     const side = long ? 'long' : 'short';
     if(kind === 'future'){
-      ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Blend ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), time stop ${h} sessions.`);
+      ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Blend ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), ${tstop}.`);
       ideas.push(`<b>Options on futures</b>: a ${long ? 'call' : 'put'} debit spread about 8-16% wide expiring just past ${h} sessions, risk capped at 0.75% NAV ($${Math.round(0.0075 * NAV).toLocaleString()}). Priced on the live chain at the desk.`);
     } else if(kind === 'ratio'){
       const [a, b] = tk.split('/');
-      ideas.push(`<b>Pair trade, dollar-neutral</b>: ${long ? 'long ' + esc(a) + ' / short ' + esc(b) : 'short ' + esc(a) + ' / long ' + esc(b)}, $${usd.toLocaleString()} per leg (Blend ${sz.blend}% NAV). Ratio stop ${pct(stop, 1)}, target ${pct(target, 1)}, time stop ${h} sessions.`);
+      ideas.push(`<b>Pair trade, dollar-neutral</b>: ${long ? 'long ' + esc(a) + ' / short ' + esc(b) : 'short ' + esc(a) + ' / long ' + esc(b)}, $${usd.toLocaleString()} per leg (Blend ${sz.blend}% NAV). Ratio stop ${stopTxt}, target ${pct(target, 1)}, ${tstop}.`);
     } else {
       const und = kind === 'index' ? ({'^GSPC':'SPY', '^NDX':'QQQ', '^RUT':'IWM', '^DJI':'DIA'}[tk] || tk) : tk;
-      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - $${usd.toLocaleString()} (Blend ${sz.blend}% NAV, house range 3.5-7.5%). House ladder; stop ${pct(stop, 1)}, time stop ${h} sessions.`);
-      if(vol >= 30) ideas.push(`<b>${esc(und)} ${long ? 'call' : 'put'} debit spread</b>, 8-16% wide, expiring just past ${h} sessions (realized vol ${vol}% favors buying a spread). Risk up to 0.75% NAV.`);
+      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - $${usd.toLocaleString()} (Blend ${sz.blend}% NAV, house range 3.5-7.5%). House ladder; stop ${stopTxt}, ${tstop}.`);
+      if(h === 0){} else if(vol >= 30) ideas.push(`<b>${esc(und)} ${long ? 'call' : 'put'} debit spread</b>, 8-16% wide, expiring just past ${h} sessions (realized vol ${vol}% favors buying a spread). Risk up to 0.75% NAV.`);
       else ideas.push(`<b>${esc(und)} ${long ? 'bull put' : 'bear call'} credit spread</b>, short strike near the ${long ? '25th' : '75th'} percentile path, 8-16% wide (realized vol ${vol}% favors selling premium). Risk up to 0.75% NAV; no naked short options.`);
     }
     if(sz.blend === 0) ideas.unshift(`<b>Blend 0 - placing this would OVERRIDE the sizing policy.</b> Kelly ${sz.kelly}% / Brier ${sz.brier}%. Only on your deliberate call, with the reason recorded.`);
@@ -317,21 +323,21 @@ function makeBrief(){
            p25: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .25)), p75: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .75))}};
   window.QM_BRIEF = B;
   const dl = dir === 'long' ? 'Long' : dir === 'short' ? 'Short' : 'No trade';
-  let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h}-session brief</h2><span class="dir ${dir}">${dl}${dir !== 'none' && !pk.edge ? ' (lean)' : ''}</span>${vchip(x)}
+  let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h === 0 ? 'same-day (open to close)' : h + '-session'} brief</h2><span class="dir ${dir}">${dl}${dir !== 'none' && !pk.edge ? ' (lean)' : ''}</span>${vchip(x)}
       <span class="meta" style="margin-left:auto">AlphaQuery Query Machine &middot; ${new Date().toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}</span></div>
     <div class="meta"><b>Question:</b> ${esc(B.question)}<br><b>Tested as:</b> ${esc(R.desc)} &middot; ${R.now.on ? '<b>live today</b>' : 'not on today'}</div>
     <div class="kp">
       <div><span>Odds after ${h} sessions</span><b>${win.toFixed(0)}% vs ${base.toFixed(0)}%</b><span>${dir === 'short' ? 'down' : 'up'} vs normal &middot; n${x.n} &middot; p ${x.p}</span></div>
       <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>normal ${pct(x.bmed, 1)} &middot; mean ${pct(e.mean, 1)}</span></div>
       <div><span>Range (25th / 75th)</span><b>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</b><span>across ${R.n.episodes} episodes</span></div>
-      <div><span>Stop / target</span><b>${pct(stop, 1)} / ${pct(target, 1)}</b><span>10th-pct adverse path / ${long ? '75th' : '25th'}-pct outcome</span></div>
+      <div><span>Stop / target</span><b>${stop == null ? 'none' : pct(stop, 1)} / ${pct(target, 1)}</b><span>10th-pct adverse path / ${long ? '75th' : '25th'}-pct outcome</span></div>
       <div><span>Kelly / Brier / Blend</span><b>${sz.kelly}% / ${sz.brier}% / ${sz.blend}%</b><span>of NAV &middot; ${sz.blend ? '$' + usd.toLocaleString() : 'Blend 0'}</span></div>
-      <div><span>Time stop</span><b>${h} sessions</b><span>house exits apply</span></div>
+      <div><span>Time stop</span><b>${h === 0 ? 'the close' : h + ' sessions'}</b><span>${R.entry === 'open' ? 'entry at the open' : 'entry at the close'} &middot; house exits apply</span></div>
     </div>
     ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(r => `${esc(r.label)} ${r.x.up.toFixed(0)}% vs ${r.x.bup.toFixed(0)}% (n${r.x.n})`).join(' &middot; ')}. The full-history edge has not held lately.</div>` : ''}
     <div id="bchart" class="chart" style="height:380px"></div>
     <h3 style="font-size:14px;margin:14px 0 4px">Best trade ideas</h3><ul class="ideas">${ideas.map(s => `<li>${s}</li>`).join('')}</ul>
-    <h3 style="font-size:14px;margin:14px 0 4px">By regime window (+${h}d)</h3><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th><th>Up %</th><th>Normal</th><th>Median</th><th>Read</th></tr></thead><tbody>` +
+    <h3 style="font-size:14px;margin:14px 0 4px">By regime window (${HL(h)})</h3><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th><th>Up %</th><th>Normal</th><th>Median</th><th>Read</th></tr></thead><tbody>` +
     R.regimes.map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
     `</tbody></table></div>
     <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the independent-episode odds; the desk prices structures on the live chain and books only on your instruction.</div>

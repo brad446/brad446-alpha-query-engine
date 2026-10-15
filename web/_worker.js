@@ -552,9 +552,13 @@ function qcClean(b){
   if(b.start){ if(!okd(b.start)) throw new Error("The start date must look like 2023-01-01."); spec.start = b.start; }
   if(b.end){ if(!okd(b.end)) throw new Error("The end date must look like 2025-12-31."); spec.end = b.end; }
   if(spec.start && spec.end && spec.start > spec.end) throw new Error("The start date is after the end date.");
-  const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : QL.HORIZONS).map(Number).filter(h => Number.isInteger(h) && h >= 1 && h <= 252);
+  spec.entry = b.entry === "open" ? "open" : "close";            // Query Machine v5: enter at the signal day's OPEN (gap trades)
+  if(spec.entry === "open" && spec.ticker.includes("/")) throw new Error("Entry at the open needs a single symbol (a ratio has only closes).");
+  const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : (spec.entry === "open" ? [0].concat(QL.HORIZONS) : QL.HORIZONS)).map(Number)
+    .filter(h => Number.isInteger(h) && h >= (spec.entry === "open" ? 0 : 1) && h <= 252);
   spec.horizons = [...new Set(hz)].sort((a, c) => a - c).slice(0, 8);
   if(!spec.horizons.length) spec.horizons = QL.HORIZONS.slice();
+  if(spec.entry === "open" && !spec.horizons.includes(0)) spec.horizons = [0].concat(spec.horizons).slice(0, 8);   // +0d = the gap day open->close
   spec.gap = int(b.gap == null ? QL.GAP : b.gap, 1, 252, "The episode gap");
   if(b.featured && spec.horizons.includes(Number(b.featured))) spec.featured = Number(b.featured);
   if(b.q) spec.q = String(b.q).slice(0, 400);
@@ -650,7 +654,10 @@ async function qcRun(spec, S0){
   let i0 = first; if(spec.start){ while(i0 < N && d[i0] < spec.start) i0++; }
   let i1 = N - 1; if(spec.end){ while(i1 >= 0 && d[i1] > spec.end) i1--; }
   if(i0 > i1) throw new Error("No sessions in that date window (after the warm-up the conditions need).");
-  const fwd = (i, h) => i + h < N ? Math.round((c[i + h] / c[i] - 1) * 1e4) / 100 : null;
+  const O = spec.entry === "open" ? S.o : null;
+  if(spec.entry === "open" && !O) throw new Error("Entry at the open needs open prices.");
+  const ent = i => O ? O[i] : c[i];                                 // entry price: the signal day's open, or its close
+  const fwd = (i, h) => i + h < N && ent(i) > 0 ? Math.round((c[i + h] / ent(i) - 1) * 1e4) / 100 : null;
   const H = spec.horizons;
   const episodes = (lo, hi) => {
     const out = []; let cur = null, lastSig = -1e9;
@@ -697,9 +704,10 @@ async function qcRun(spec, S0){
     episodes: epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, close: +c[e.i].toPrecision(6),
                               fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
     chart, marks: epW.map(e => d[e.i]),
-    regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap),
+    regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap, O),
     rolling: qmRolling(spec, c, d),
-    paths: qmPaths(c, d, epW, i0, i1, H),
+    paths: qmPaths(c, d, epW, i0, i1, H, O),
+    entry: spec.entry,
     vol: qmVol(c), kind: spec.ticker.includes("/") ? "ratio" : /=F$/.test(spec.ticker) ? "future" : /^\^/.test(spec.ticker) ? "index" : "single",
   };
 }
@@ -715,7 +723,7 @@ function qmLean(n, diff, p, med, bmed){
   return { lean: dir, tested, read };
 }
 // Query Machine: the truth test per regime window (independent episodes = signal days more than h sessions apart; base = every day in the window)
-function qmRegimes(sig, c, d, first, i1, H, gap){
+function qmRegimes(sig, c, d, first, i1, H, gap, O){
   const N = c.length, r2 = v => v == null ? null : Math.round(v * 100) / 100, out = [];
   for(const [label, start] of QM_WIN){
     let lo = first; if(start){ while(lo <= i1 && d[lo] < start) lo++; }
@@ -726,7 +734,8 @@ function qmRegimes(sig, c, d, first, i1, H, gap){
       const fr = [], base = []; let lst = -1e9;
       for(let i = lo; i <= i1; i++){
         if(i + h >= N) break;
-        const v = (c[i + h] / c[i] - 1) * 100; base.push(v);
+        const e0 = O ? O[i] : c[i]; if(!(e0 > 0)) continue;
+        const v = (c[i + h] / e0 - 1) * 100; base.push(v);
         if(sig[i] && i - lst > h){ fr.push(v); lst = i; }
       }
       const n = fr.length, ups = fr.filter(v => v > 0).length, up = n ? ups / n * 100 : null;
@@ -756,15 +765,17 @@ function qmRolling(spec, c, d){
            p5: r2(sorted[Math.floor(0.05 * (sorted.length - 1))]), p95: r2(sorted[Math.floor(0.95 * (sorted.length - 1))]), hit_share: Math.round(hits / v.length * 1000) / 10, ...out };
 }
 // every episode's forward path (cumulative %, day 0 = the signal close) out to the longest horizon (max 126), plus the any-day median path
-function qmPaths(c, d, ep, i0, i1, H){
-  const N = c.length, L = Math.min(126, Math.max(...H)), r2 = v => Math.round(v * 100) / 100;
-  const eps = ep.slice(-400).map(e => { const p = [0]; for(let k = 1; k <= L; k++) p.push(e.i + k < N ? r2((c[e.i + k] / c[e.i] - 1) * 100) : null); return { d: d[e.i], p }; });
-  const med = [0], base = [0];
-  for(let k = 1; k <= L; k++){
+function qmPaths(c, d, ep, i0, i1, H, O){
+  // entry at the CLOSE: p[k] = close k sessions later vs the signal close (p[0] = 0). Entry at the OPEN: p[k] = close k sessions later vs the
+  // signal day's open, so p[0] = the signal day's own open->close.
+  const N = c.length, L = Math.min(126, Math.max(...H)), r2 = v => Math.round(v * 100) / 100, en = i => O ? O[i] : c[i];
+  const eps = ep.slice(-400).map(e => { const p = []; for(let k = 0; k <= L; k++) p.push(e.i + k < N && en(e.i) > 0 ? r2((c[e.i + k] / en(e.i) - 1) * 100) : null); return { d: d[e.i], p }; });
+  const med = [], base = [];
+  for(let k = 0; k <= L; k++){
     const v = eps.map(e => e.p[k]).filter(x => x != null); med.push(v.length ? r2(median(v)) : null);
-    const b = []; for(let i = i0; i <= i1 && i + k < N; i++) b.push((c[i + k] / c[i] - 1) * 100); base.push(b.length ? r2(median(b)) : null);
+    const b = []; for(let i = i0; i <= i1 && i + k < N; i++) if(en(i) > 0) b.push((c[i + k] / en(i) - 1) * 100); base.push(b.length ? r2(median(b)) : null);
   }
-  return { len: L, eps, med, base };
+  return { len: L, eps, med, base, entry: O ? "open" : "close" };
 }
 function qmVol(c){ const N = c.length, k = Math.min(252, N - 1); let s = 0, s2 = 0;
   for(let i = N - k; i < N; i++){ const r = Math.log(c[i] / c[i - 1]); s += r; s2 += r * r; }
@@ -798,7 +809,7 @@ function qcParseRules(q){
   }
   const cross = lo.match(/cross(?:es|ed|ing)?\s+(above|below|over|under)\s+(?:its\s+|the\s+)?(\d{1,3})/);
   if(cross) C({ kind: "ma_cross", n: +cross[2], side: /above|over/.test(cross[1]) ? "above" : "below" });
-  const gap = lo.match(/gap(?:s|ped|ping)?\s+(up|down|higher|lower)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%/);
+  const gap = lo.match(/(?:gap(?:s|ped|ping)?|opens?|opened|opening)\s+(up|down|higher|lower)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|another\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(gap) C({ kind: "gap", side: /up|higher/.test(gap[1]) ? "up" : "down", pct: +gap[2] });
   const rng = lo.match(/clos(?:es|ed|ing)?\s+(?:in|at|near)\s+the\s+(top|bottom|upper|lower|high|low)\s+(\d{1,2})\s*%/);
   if(rng) C({ kind: "day_range", side: /top|upper|high/.test(rng[1]) ? "top" : "bottom", pct: +rng[2] });
@@ -841,6 +852,15 @@ function qcParseRules(q){
   if(days.length) C({ kind: "weekday", days });
   const mons = QC_MON.slice(1).map((m, i) => new RegExp("\\b(in|during)\\s+" + m.toLowerCase() + "\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(mons.length) C({ kind: "month", days: mons });
+  // SEQUENCE (v5): "fell 2% yesterday and gaps lower 1% the next session" - the earlier event is judged on the PREVIOUS session
+  const seqPrev = /\byesterday\b|\bthe (?:day|session) before\b|\bprior (?:day|session)\b|\bprevious (?:day|session)\b/.test(lo);
+  const seqNext = /\b(?:the\s+)?(?:next|following)\s+(?:day|session|morning|open)\b|\bthen\b/.test(lo);
+  if(gap && (seqPrev || seqNext)){
+    let tagged = 0;
+    for(const c of out.conditions) if(c.kind === "move" && c.n === 1 && !c.lag){ c.lag = 1; tagged++; }
+    if(tagged) out.notes.push("Read as a sequence: the one-day move happened the session BEFORE the gap; the event day is the gap day.");
+  }
+  if(gap){ out.entry = "open"; out.notes.push("Entry at the gap day's OPEN (you can act at the open): +0d = that day's open-to-close; later horizons run from the same open."); }
   if(/volume|earnings|options?\b|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo))
     out.notes.push("Only daily prices are available here, so anything about volume, earnings, options or intraday moves was left out.");
   return out;
@@ -850,7 +870,7 @@ function qcParseRules(q){
 // edited spec, so the model never decides what runs: it only proposes conditions the user sees and can change.
 const QC_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported"],
+  required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported", "entry"],
   properties: {
     ticker: { type: "string" },
     conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag", "unit"],
@@ -861,6 +881,7 @@ const QC_SCHEMA = {
     start: { anyOf: [{ type: "string" }, { type: "null" }] }, end: { anyOf: [{ type: "string" }, { type: "null" }] },
     horizons: { type: "array", items: { type: "integer" } }, featured: { anyOf: [{ type: "integer" }, { type: "null" }] },
     notes: { type: "array", items: { type: "string" } }, unsupported: { anyOf: [{ type: "string" }, { type: "null" }] },
+    entry: { type: "string", enum: ["close", "open"] },
   },
 };
 const QC_SYSTEM = [
@@ -886,6 +907,8 @@ const QC_SYSTEM = [
   "- horizons: forward horizons in sessions only if the user names them (\"next week\" 5, \"a month later\" 21, \"3 months\" 63); otherwise []. featured: the one they care about most, or null.",
   "- notes: short plain-English assumptions you made, one per item (for example \"Read 'record close' as a new all-time closing high\").",
   "- unsupported: if the question needs anything beyond daily prices of one symbol or ratio (volume, earnings, options, fundamentals, news, intraday, several unrelated symbols), say briefly what was left out; otherwise null. Still express whatever part you can.",
+  "- entry: \"open\" when the event is known at the open (a gap condition) so the trade is entered at that day's open; otherwise \"close\". With entry open, horizons may include 0 (the event day's open-to-close).",
+  "Sequences: when one event happens the session BEFORE another (\"fell 2% yesterday and gaps lower 1% the next session\"), the event day is the later one and the earlier condition gets lag true.",
   "Never add conditions the user did not ask for.",
 ].join("\n");
 
