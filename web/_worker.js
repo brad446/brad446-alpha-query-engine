@@ -677,7 +677,8 @@ async function qcRun(spec, S0){
     const p = n && bup != null ? binomP(ups, n, bup / 100) : 1, diff = up == null ? null : up - bup;
     const verdict = n < ENG.MIN_EP ? "Too few episodes" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge" : "Downside edge";
     const r2 = v => v == null ? null : Math.round(v * 100) / 100;
-    truth[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null };
+    truth[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null,
+                 ...qmLean(n, diff, p, n ? median(fr) : null, base.length ? median(base) : null) };
   }
   let run = 0; for(let i = N - 1; i >= 0 && sig[i]; i--) run++;
   const step = Math.max(1, Math.ceil(win.length / 1500)), chart = { d: [], v: [], on: [] };
@@ -697,9 +698,21 @@ async function qcRun(spec, S0){
                               fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
     chart, marks: epW.map(e => d[e.i]),
     regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap),
+    rolling: qmRolling(spec, c, d),
     paths: qmPaths(c, d, epW, i0, i1, H),
     vol: qmVol(c), kind: spec.ticker.includes("/") ? "ratio" : /=F$/.test(spec.ticker) ? "future" : /^\^/.test(spec.ticker) ? "index" : "single",
   };
+}
+// Query Machine (rare events, Brad 2026-10-15): every horizon gets a read however few episodes - the LEAN (direction of the hit-rate gap,
+// or of the median gap when hit rates tie) and whether it is TESTED (p < 0.10 and |gap| >= 5 pts, at any n). Small n is shown, never hidden.
+function qmLean(n, diff, p, med, bmed){
+  if(!n || diff == null) return { lean: "none", tested: false, read: "No completed episode yet" };
+  let dir = diff > 0 ? "up" : diff < 0 ? "down" : (med != null && bmed != null ? (med > bmed ? "up" : med < bmed ? "down" : "flat") : "flat");
+  const tested = Math.abs(diff) >= ENG.EDGE_PTS && p < ENG.P_MAX;
+  const read = dir === "flat" ? `No difference vs normal (${n} episode${n === 1 ? "" : "s"})`
+    : tested ? (dir === "up" ? "Upside edge" : "Downside edge") + ` (tested, ${n} episode${n === 1 ? "" : "s"})`
+    : (dir === "up" ? "Upside lean" : "Downside lean") + ` (untested, ${n} episode${n === 1 ? "" : "s"})`;
+  return { lean: dir, tested, read };
 }
 // Query Machine: the truth test per regime window (independent episodes = signal days more than h sessions apart; base = every day in the window)
 function qmRegimes(sig, c, d, first, i1, H, gap){
@@ -720,11 +733,27 @@ function qmRegimes(sig, c, d, first, i1, H, gap){
       const bup = base.length ? base.filter(v => v > 0).length / base.length * 100 : null;
       const p = n && bup != null ? binomP(ups, n, bup / 100) : 1, diff = up == null ? null : up - bup;
       const verdict = n < ENG.MIN_EP ? "Too few episodes" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge" : "Downside edge";
-      hs[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null };
+      hs[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null,
+                ...qmLean(n, diff, p, n ? median(fr) : null, base.length ? median(base) : null) };
     }
     out.push({ label, start, from: d[lo], episodes: ep, h: hs });
   }
   return out;
+}
+// the rolling N-session return behind a move condition: the series, today's value and where it ranks in the instrument's own history
+function qmRolling(spec, c, d){
+  const mv = spec.conditions.find(x => x.kind === "move"); if(!mv) return null;
+  const n = mv.n, N = c.length, pts = mv.unit === "pts", v = [];
+  for(let i = n; i < N; i++) v.push(pts ? c[i] - c[i - n] : (c[i] / c[i - n] - 1) * 100);
+  if(v.length < 30) return null;
+  const now = v[v.length - 1], sorted = Float64Array.from(v).sort(), rank = sorted.filter(x => x <= now).length / sorted.length * 100;
+  const thr = mv.side === "down" ? -mv.pct : mv.pct, hits = v.filter(x => mv.side === "down" ? x <= thr : x >= thr).length;
+  const step = Math.max(1, Math.ceil(v.length / 2500)), out = { d: [], v: [] };
+  for(let k = 0; k < v.length; k += step){ out.d.push(d[k + n]); out.v.push(Math.round(v[k] * 100) / 100); }
+  if(out.d[out.d.length - 1] !== d[N - 1]){ out.d.push(d[N - 1]); out.v.push(Math.round(now * 100) / 100); }
+  const r2 = x => Math.round(x * 100) / 100;
+  return { n, unit: pts ? "pts" : "pct", side: mv.side, thr, now: r2(now), pctile: Math.round(rank * 10) / 10, min: r2(sorted[0]), max: r2(sorted[sorted.length - 1]),
+           p5: r2(sorted[Math.floor(0.05 * (sorted.length - 1))]), p95: r2(sorted[Math.floor(0.95 * (sorted.length - 1))]), hit_share: Math.round(hits / v.length * 1000) / 10, ...out };
 }
 // every episode's forward path (cumulative %, day 0 = the signal close) out to the longest horizon (max 126), plus the any-day median path
 function qmPaths(c, d, ep, i0, i1, H){
@@ -778,6 +807,15 @@ function qcParseRules(q){
   if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
   const mv = lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
   if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
+  // Query Machine v4: "has fallen at least 5% over 10 sessions", "rallied more than 8% in 3 weeks", "10-session (rolling) return below -5%"
+  let mvw = null;
+  if(!mv){
+    const a = lo.match(/\b(fallen|fell|falls?|dropped|drops?|declined?|lost|loses?|sold off|down|gained?|rallied|rall(?:y|ies)|risen|rose|rises?|up|jumped|climbed)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|over\s+-?)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|worse|better)\s+)?(?:in|over|within|during)\s+(?:the\s+(?:last|past)\s+)?(\d{1,3})\s*(day|session|week|month|trading day)s?/);
+    if(a) mvw = { n: +a[3] * unit(a[4]), pct: +a[2], side: /gain|rall|risen|rose|rise|up|jump|climb/.test(a[1]) ? "up" : "down" };
+    const b = mvw ? null : lo.match(/(\d{1,3})[- ]?(day|session|week|month|trading[- ]day)s?\s+(?:rolling\s+)?(?:return|change|move|performance|gain|loss)\s+(?:is\s+|of\s+|was\s+)?(below|under|less than|worse than|<=?|above|over|more than|better than|greater than|>=?|of|at least)?\s*([-+]?\d+(?:\.\d+)?)\s*%/);
+    if(b){ const v = +b[4], below = /below|under|less|worse|</.test(b[3] || "") || v < 0; mvw = { n: +b[1] * unit(b[2]), pct: Math.abs(v), side: below ? "down" : "up" }; }
+    if(mvw) C({ kind: "move", ...mvw });
+  }
   // Query Machine v2: "traded down -30/32 only to reverse and finish +14/32" -> intraday excursion down + close up, in POINTS (32nds / handles / pts)
   const amt = "[-+]?(\\d+(?:\\.\\d+)?)\\s*(?:(\\/\\s*32(?:nds?)?)|\\s*(pts?|points?|handles?|ticks?)|\\s*(%))?";
   const toV = (m, i) => { const v = +m[i]; if(m[i + 1]) return { pct: v / 32, unit: "pts" }; if(m[i + 2]) return { pct: /tick/.test(m[i + 2]) ? v / 32 : v, unit: "pts" }; return { pct: v, unit: m[i + 3] ? "pct" : "pts" }; };
@@ -790,14 +828,14 @@ function qcParseRules(q){
     out.notes.push(`Read as: the session ${downFirst ? "low" : "high"} at least ${+(a.pct).toFixed(4)} ${a.unit === "pts" ? "points" : "%"} ${downFirst ? "below" : "above"} the prior close, and the close at least ${+(b.pct).toFixed(4)} ${b.unit === "pts" ? "points" : "%"} ${finUp ? "above" : "below"} it ("of this extreme" = this size or bigger). 32nds converted to points.`);
   }
   // Query Machine (2026-10-14): a bare "% drop" with no window is a one-day move ("SI dropped at least 5%", "down over -5% today")
-  const mv2 = mv || exm ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  const mv2 = mv || mvw || exm ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
   // an MA STATE with no % of its own ("below its 65-day MA"); "already / was / had been" = judged on the session before the event
   const pctMA = /\d+(?:\.\d+)?\s*%\s*(?:or more\s+|or greater\s+)?(?:below|above|under|over)\s+(?:its\s+|the\s+)?\d{1,3}/.test(lo);
   const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
   if(mst) C({ kind: "ma_dist", n: +mst[3], side: /below|under/.test(mst[2]) ? "below" : "above", pct: 0,
-              lag: (mst[1] && (mv || mv2 || gap)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
-  if(!gap && !mv && !mv2 && !exm && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+              lag: (mst[1] && (mv || mvw || mv2 || gap)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
+  if(!gap && !mv && !mvw && !mv2 && !exm && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
     C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(days.length) C({ kind: "weekday", days });

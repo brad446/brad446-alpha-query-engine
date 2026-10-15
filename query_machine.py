@@ -42,6 +42,7 @@ CSS = r"""
 .qm .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap}
 .qm .chip.up{background:#DDF1EE;color:var(--up)} .qm .chip.dn{background:#F8E4E1;color:var(--dn)} .qm .chip.no{background:#EEF1F3;color:var(--mut)}
 .qm .chip.few{background:#FFF4E0;color:#8A6400} .qm .chip.live{background:#FFF1D6;color:#8A5A00}
+.qm .chip.lean{background:#fff;border:1.5px dashed currentColor}
 .qm .tw{overflow-x:auto}
 .qm table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
 .qm th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:right;padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -117,7 +118,7 @@ const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up'
 const FLBL = {n:'N', pct:'size', side:'', days:'days'};
 const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
   'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
-  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'KBWB/SPY falls 6% over 10 days', 'NVDA 3 down closes in a row while above its 50-day MA'];
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'NVDA 3 down closes in a row while above its 50-day MA'];
 let R = null, CHW = 0, CHH = 21, busy = false;
 
 async function post(path, body){
@@ -186,7 +187,8 @@ async function run(body){
   } catch(e){ $('res').innerHTML = ''; showErr('Could not run: ' + e.message); }
   finally { busy = false; $('go').disabled = $('rerun').disabled = false; }
 }
-const vchip = v => !v ? '' : `<span class="chip ${v === 'Upside edge' ? 'up' : v === 'Downside edge' ? 'dn' : v === 'Too few episodes' ? 'few' : 'no'}">${esc(v)}</span>`;
+const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${x.tested ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
+const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');
 
 function render(){
   const H = R.spec.horizons, t = R.truth;
@@ -195,23 +197,28 @@ function render(){
     <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
       &middot; ${R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; ${esc(R.source)}</div>
     ${R.kind === 'future' ? '<div class="note">Futures use IBKR&#39;s full-session daily bars where IBKR has them (about 1.5-3 years); older sessions are Yahoo closes only. IBKR&#39;s daily bar closes at the end of the evening session, not at the 2pm settlement. Deeper IBKR-quality history needs a futures data vendor.</div>' : ''}
-    ${R.thin ? '<div class="warn">Thin sample: fewer than 10 episodes. Read the numbers as anecdotes, not odds.</div>' : ''}
-    <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Verdict</th></tr></thead><tbody>`;
+    ${R.thin ? `<div class="note"><b>Rare event:</b> ${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'}. Every one is shown and counts; reads below are leans unless marked tested - check the episode list.</div>` : ''}
+    <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Read</th></tr></thead><tbody>`;
   for(const k of H){
     const e = R.cols.episodes[k] || {}, x = t[k] || {};
     h += `<tr><td><b>+${k}d</b></td><td><b>${x.up == null ? '&mdash;' : x.up.toFixed(0) + '%'}</b></td><td>${x.bup == null ? '&mdash;' : x.bup.toFixed(0) + '%'}</td>
-      <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x.verdict)}</td></tr>`;
+      <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x)}</td></tr>`;
   }
-  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>`;
+  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window. Every horizon gets a read: <b>tested</b> (solid) = p &lt; 0.10 and a gap of 5+ points at any sample size; <b>lean</b> (dashed) = the direction the episodes point, untested. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>`;
   // regimes
   h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>+${k}d</th>`).join('')}</tr></thead><tbody>`;
   R.regimes.forEach((g, gi) => {
     h += `<tr class="rw ${gi === CHW ? 'on' : ''}" data-w="${gi}"><td><b>${esc(g.label)}</b><span class="s">${esc(g.from || g.start || '')}</span></td><td>${g.episodes}</td>` +
       H.map(k => { const x = g.h[k]; if(!x || !x.n) return '<td>&mdash;</td>';
-        return `<td><b>${x.up.toFixed(0)}%</b> <span style="color:var(--mut)">vs ${x.bup == null ? '?' : x.bup.toFixed(0)}%</span> <span class="${cl(x.diff)}">${x.diff > 0 ? '+' : ''}${x.diff.toFixed(0)}</span><span class="s"><span class="${cl(x.med)}">med ${pct(x.med, 1)}</span> &middot; n${x.n} ${x.verdict === 'Upside edge' ? '&#9650;' : x.verdict === 'Downside edge' ? '&#9660;' : ''}</span></td>`; }).join('') + '</tr>';
+        return `<td><b>${x.up.toFixed(0)}%</b> <span style="color:var(--mut)">vs ${x.bup == null ? '?' : x.bup.toFixed(0)}%</span> <span class="${cl(x.diff)}">${x.diff > 0 ? '+' : ''}${x.diff.toFixed(0)}</span><span class="s"><span class="${cl(x.med)}">med ${pct(x.med, 1)}</span> &middot; n${x.n} ${arrow(x)}</span></td>`; }).join('') + '</tr>';
   });
-  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes. Recent windows share episodes with the longer ones; small n is flagged as too few episodes in the verdict.</div></div>`;
+  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes. Recent windows share episodes with the longer ones. &#9650;/&#9660; = tested edge; with ? = untested lean.</div></div>`;
   // spaghetti
+  if(R.rolling){ const rr = R.rolling, u = rr.unit === 'pts' ? ' pts' : '%';
+    h += `<div class="panel"><h2>Rolling ${rr.n}-session ${rr.unit === 'pts' ? 'change' : 'return'}</h2>
+      <div class="meta">Today <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b> &middot; <b>${rr.pctile}th</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
+        (${rr.side === 'down' ? 'at or below' : 'at or above'}) on ${rr.hit_share}% of days &middot; 5th / 95th pct ${rr.p5}${u} / ${rr.p95}${u} &middot; range ${rr.min}${u} to ${rr.max}${u}</div>
+      <div id="rchart" class="chart" style="height:340px" role="img" aria-label="Rolling return history"></div></div>`; }
   h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">+${k}d</button>`).join('')}</div>
     <div id="chart" class="chart" role="img" aria-label="Forward paths after each episode"></div>
     <div class="note">Thin lines = each episode in the selected window (green ended up, red ended down); gold = an episode still running; teal = median episode path; dashed = the instrument's normal (any-day) median path.</div></div>`;
@@ -224,7 +231,18 @@ function render(){
   $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
   $('mk').onclick = makeBrief;
-  drawChart('chart', CHH, CHW);
+  drawChart('chart', CHH, CHW); drawRolling();
+}
+function drawRolling(){
+  const rr = R && R.rolling; if(!rr || !$('rchart') || !window.Plotly) return;
+  const u = rr.unit === 'pts' ? ' pts' : '%';
+  Plotly.react('rchart', [
+    {x: rr.d, y: rr.v, mode:'lines', line:{width:1.2, color:'#5F6E78'}, name: rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return'), hovertemplate:'%{x}<br>%{y:.2f}' + u + '<extra></extra>'},
+    {x: [rr.d[0], rr.d[rr.d.length - 1]], y: [rr.thr, rr.thr], mode:'lines', line:{width:1.5, dash:'dash', color: rr.side === 'down' ? '#9C2F23' : '#0F6B5F'}, name:'threshold ' + rr.thr + u, hoverinfo:'skip'},
+    {x: [rr.d[rr.d.length - 1]], y: [rr.now], mode:'markers', marker:{size:10, color:'#B7791F', line:{width:1.5, color:'#fff'}}, name:'today ' + rr.now + u}],
+    {margin:{l:52, r:14, t:10, b:36}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'x',
+     xaxis:{gridcolor:'#EEF1F3', rangeslider:{visible:false}}, yaxis:{gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix: rr.unit === 'pts' ? '' : '%'},
+     legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
 }
 function epsIn(w){ const st = (R.regimes[w] || {}).start || ''; return R.paths.eps.filter(e => !st || e.d >= st); }
 function med(a){ const b = a.filter(x => x != null).sort((x, y) => x - y); if(!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
@@ -253,13 +271,13 @@ function sizing(win, base, n, medv){
 function pickHorizon(){
   let best = null;
   for(const h of R.spec.horizons){ const x = R.truth[h]; if(!x || !x.n || x.diff == null) continue;
-    const edge = x.verdict === 'Upside edge' || x.verdict === 'Downside edge', sc = (edge ? 1e6 : 0) + Math.abs(x.diff) * Math.sqrt(x.n) - (edge ? x.p * 100 : 0);
+    const edge = !!x.tested, sc = (edge ? 1e6 : 0) + Math.abs(x.diff || 0) * Math.sqrt(x.n) - (edge ? x.p * 100 : 0);
     if(!best || sc > best.sc) best = {h, sc, edge, x}; }
   return best;
 }
 function makeBrief(){
   const pk = pickHorizon(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
-  const h = pk.h, x = pk.x, long = x.diff > 0, dir = !pk.edge ? 'none' : long ? 'long' : 'short';
+  const h = pk.h, x = pk.x, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none';
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
   const sz = sizing(win, base, x.n, mv);
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
@@ -271,8 +289,9 @@ function makeBrief(){
   const usd = Math.round(sz.blend / 100 * NAV);
   const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
   const ideas = [];
-  if(dir === 'none') ideas.push(`<b>No trade.</b> No horizon passes the truth test (best: +${h}d, ${x.up}% vs ${x.bup}% normal, p ${x.p}). Keep it as research.`);
+  if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
   else {
+    if(!pk.edge) ideas.push(`<b>Untested lean</b> - ${x.n} episode${x.n === 1 ? '' : 's'} point ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}). Rare-event read: size and risk accordingly.`);
     const side = long ? 'long' : 'short';
     if(kind === 'future'){
       ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Blend ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), time stop ${h} sessions.`);
@@ -289,7 +308,7 @@ function makeBrief(){
     if(sz.blend === 0) ideas.unshift(`<b>Blend 0 - placing this would OVERRIDE the sizing policy.</b> Kelly ${sz.kelly}% / Brier ${sz.brier}%. Only on your deliberate call, with the reason recorded.`);
   }
   const B = {v:1, created: new Date().toISOString(), question: $('q').value.trim() || R.spec.q || R.desc, ticker: tk, kind, desc: R.desc, spec: R.spec,
-    horizon: h, direction: dir, verdict: x.verdict, now: R.now, vol,
+    horizon: h, direction: dir, verdict: x.read, tested: !!x.tested, now: R.now, vol,
     stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes},
     sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h},
     regimes: R.regimes.map(g => ({label: g.label, start: g.start, episodes: g.episodes, h: g.h[h] || null})),
@@ -298,7 +317,7 @@ function makeBrief(){
            p25: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .25)), p75: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .75))}};
   window.QM_BRIEF = B;
   const dl = dir === 'long' ? 'Long' : dir === 'short' ? 'Short' : 'No trade';
-  let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h}-session brief</h2><span class="dir ${dir}">${dl}</span>${vchip(x.verdict)}
+  let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h}-session brief</h2><span class="dir ${dir}">${dl}${dir !== 'none' && !pk.edge ? ' (lean)' : ''}</span>${vchip(x)}
       <span class="meta" style="margin-left:auto">AlphaQuery Query Machine &middot; ${new Date().toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}</span></div>
     <div class="meta"><b>Question:</b> ${esc(B.question)}<br><b>Tested as:</b> ${esc(R.desc)} &middot; ${R.now.on ? '<b>live today</b>' : 'not on today'}</div>
     <div class="kp">
@@ -312,8 +331,8 @@ function makeBrief(){
     ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(r => `${esc(r.label)} ${r.x.up.toFixed(0)}% vs ${r.x.bup.toFixed(0)}% (n${r.x.n})`).join(' &middot; ')}. The full-history edge has not held lately.</div>` : ''}
     <div id="bchart" class="chart" style="height:380px"></div>
     <h3 style="font-size:14px;margin:14px 0 4px">Best trade ideas</h3><ul class="ideas">${ideas.map(s => `<li>${s}</li>`).join('')}</ul>
-    <h3 style="font-size:14px;margin:14px 0 4px">By regime window (+${h}d)</h3><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th><th>Up %</th><th>Normal</th><th>Median</th><th>Verdict</th></tr></thead><tbody>` +
-    R.regimes.map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z.verdict)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
+    <h3 style="font-size:14px;margin:14px 0 4px">By regime window (+${h}d)</h3><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th><th>Up %</th><th>Normal</th><th>Median</th><th>Read</th></tr></thead><tbody>` +
+    R.regimes.map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
     `</tbody></table></div>
     <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the independent-episode odds; the desk prices structures on the live chain and books only on your instruction.</div>
     <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Print / save PDF</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
@@ -336,7 +355,7 @@ $('go').onclick = () => { const v = $('q').value.trim(); if(v.length < 3) return
 $('q').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('go').click(); });
 $('rerun').onclick = () => run({spec: readEditor()});
 $('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'down', pct:2}));
-const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R) drawChart('chart', CHH, CHW); }; document.head.append(s);
+const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } }; document.head.append(s);
 const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
 })();
 """
