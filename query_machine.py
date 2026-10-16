@@ -113,14 +113,14 @@ const cl = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
 const NAV = 1250000;
 const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd';
 const KINDS = {ath:'New all-time high', atl:'New all-time low', new_high:'New N-day high', new_low:'New N-day low', ma_dist:'Distance from MA',
-  ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', weekday:'Weekday', month:'Month'};
+  ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', cluster:'Big days within a window', weekday:'Weekday', month:'Month'};
 const FIELDS = {ath:[], atl:[], new_high:['n'], new_low:['n'], ma_dist:['n','side','pct'], ma_cross:['n','side'], move:['n','side','pct','unit'], excursion:['side','pct','unit'],
-  gap:['side','pct'], day_range:['side','pct'], streak:['n','side'], weekday:['days'], month:['days']};
-const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down']};
-const FLBL = {n:'N', pct:'size', side:'', days:'days'};
+  gap:['side','pct'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], weekday:['days'], month:['days']};
+const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down'], cluster:['down','up']};
+const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count'};
 const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
   'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
-  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'NVDA 3 down closes in a row while above its 50-day MA'];
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'NVDA 3 down closes in a row while above its 50-day MA'];
 let R = null, CHW = 0, CHH = 21, busy = false;
 
 async function post(path, body){
@@ -139,11 +139,12 @@ function condRow(c){
   const draw = () => {
     box.innerHTML = ''; const k = sel.value;
     for(const f of FIELDS[k]){
-      if(f === 'unit'){ const s = document.createElement('select'); s.dataset.f = 'unit'; [['pct','%'],['pts','points']].forEach(([v, l]) => s.append(new Option(l, v))); s.value = c.unit === 'pts' ? 'pts' : 'pct'; box.append(s); }
+      if(f === 'nonconsec'){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'nonconsec'; cb.checked = !!c.nonconsec; lb.append(cb, document.createTextNode(' not back-to-back')); box.append(lb); }
+      else if(f === 'unit'){ const s = document.createElement('select'); s.dataset.f = 'unit'; [['pct','%'],['pts','points']].forEach(([v, l]) => s.append(new Option(l, v))); s.value = c.unit === 'pts' ? 'pts' : 'pct'; box.append(s); }
       else if(f === 'side'){ const s = document.createElement('select'); s.dataset.f = 'side'; SIDES[k].forEach(x => s.append(new Option(x, x))); if(c.side && SIDES[k].includes(c.side)) s.value = c.side; box.append(s); }
       else if(f === 'days'){ const i = document.createElement('input'); i.dataset.f = 'days'; i.placeholder = k === 'weekday' ? '1-5, e.g. 5' : '1-12, e.g. 10'; i.value = (c.days || []).join(','); i.style.width = '110px'; box.append(i); }
-      else { const lb = document.createElement('label'); lb.textContent = FLBL[f] + ' '; const i = document.createElement('input'); i.type = 'number'; i.dataset.f = f; i.step = f === 'pct' ? '0.5' : '1';
-             i.value = c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : 50) : 2); lb.append(i); box.append(lb); }
+      else { const lb = document.createElement('label'); lb.textContent = (k === 'cluster' && f === 'n' ? 'within sessions' : k === 'cluster' && f === 'pct' ? 'day move' : FLBL[f]) + ' '; const i = document.createElement('input'); i.type = 'number'; i.dataset.f = f; i.step = f === 'pct' ? '0.5' : '1';
+             i.value = c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : k === 'cluster' ? 5 : 50) : k === 'cluster' && f === 'pct' ? 1.5 : 2); lb.append(i); box.append(lb); }
     }
     if(!['weekday','month'].includes(k)){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'lag'; cb.checked = !!c.lag; lb.append(cb, document.createTextNode(' prior session')); box.append(lb); }
   };
@@ -165,6 +166,7 @@ function readEditor(){
     w.querySelectorAll('[data-f]').forEach(i => {
       const f = i.dataset.f;
       if(f === 'lag') o.lag = i.checked ? 1 : 0;
+      else if(f === 'nonconsec'){ if(i.checked) o.nonconsec = 1; }
       else if(f === 'side') o.side = i.value;
       else if(f === 'unit'){ if(i.value === 'pts') o.unit = 'pts'; }
       else if(f === 'days') o.days = i.value.split(/[ ,]+/).map(Number).filter(Boolean);

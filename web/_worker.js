@@ -517,7 +517,7 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster"];
 const QC_DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const QC_MON = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -543,6 +543,12 @@ function qcClean(b){
     if(kind === "gap"){ o.side = sideOf(c.side, ["up", "down"], "Gap"); o.pct = Math.abs(num(c.pct, 0, 100, "The gap size")); }
     if(kind === "day_range"){ o.side = sideOf(c.side, ["top", "bottom"], "Close in range"); o.pct = num(c.pct, 1, 50, "The range band"); }
     if(kind === "streak"){ o.n = int(c.n, 2, 20, "The streak length"); o.side = sideOf(c.side, ["up", "down"], "Streak"); }
+    if(kind === "cluster"){                        // Query Machine (2026-10-16): k big one-day moves inside a rolling n-session window
+      o.k = int(c.k == null ? 2 : c.k, 2, 20, "The count of days"); o.n = int(c.n == null ? 5 : c.n, 2, 63, "The window");
+      o.side = sideOf(c.side, ["up", "down"], "Cluster"); o.pct = Math.abs(num(c.pct, 0, 1e6, "The daily move size")); if(c.unit === "pts") o.unit = "pts";
+      if(c.nonconsec) o.nonconsec = 1;
+      if(o.n < (o.nonconsec ? 2 * o.k - 1 : o.k)) throw new Error(`${o.k} ${o.nonconsec ? "non-consecutive " : ""}days cannot fit in a ${o.n}-session window.`);
+    }
     if(kind === "weekday"){ o.days = [...new Set((c.days || []).map(Number))].filter(d => d >= 1 && d <= 5).sort(); if(!o.days.length) throw new Error("Pick at least one weekday (1 = Monday ... 5 = Friday)."); }
     if(kind === "month"){ o.days = [...new Set((c.days || []).map(Number))].filter(d => d >= 1 && d <= 12).sort((a, b) => a - b); if(!o.days.length) throw new Error("Pick at least one month (1-12)."); }
     if(c.lag && kind !== "weekday" && kind !== "month") o.lag = 1;      // Query Machine: judged on the PREVIOUS session
@@ -582,6 +588,8 @@ function qcLabel0(c){
     case "gap": return `gaps ${c.side} ${p(c.pct)} or more at the open`;
     case "day_range": return `closes in the ${c.side} ${c.pct}% of the day's range`;
     case "streak": return `${c.n}+ ${c.side} closes in a row`;
+    case "cluster": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct), o = c.k === 2 ? "2nd" : c.k === 3 ? "3rd" : c.k + "th";
+      return `closes ${c.side} ${a} or more for the ${o} time within ${c.n} sessions${c.nonconsec ? " (the counted days not back-to-back)" : ""}`; }
     case "weekday": return "on a " + c.days.map(d => QC_DAY[d]).join(" or ");
     case "month": return "in " + c.days.map(d => QC_MON[d]).join(" or ");
   }
@@ -631,6 +639,17 @@ function qcMask(S, c){
   } else if(c.kind === "streak"){
     let run = 0;
     for(let i = 1; i < N; i++){ const up = cl[i] > cl[i - 1], dn = cl[i] < cl[i - 1]; run = (c.side === "up" ? up : dn) ? run + 1 : 0; m[i] = +(run >= c.n); }
+  } else if(c.kind === "cluster"){
+    // fires on the day the cluster COMPLETES: today is itself a qualifying day and, counting back through the window (today included),
+    // at least k qualifying days. Non-consecutive: count greedily from today backwards, skipping the day after each counted one (optimal on a line).
+    const q = new Uint8Array(N);
+    for(let i = 1; i < N; i++){ const r = c.unit === "pts" ? cl[i] - cl[i - 1] : (cl[i] / cl[i - 1] - 1) * 100; q[i] = c.side === "up" ? +(r >= c.pct) : +(r <= -c.pct); }
+    for(let i = c.n; i < N; i++){
+      if(!q[i]) continue;
+      let k = 0;
+      for(let j = i; j > i - c.n; j--){ if(q[j]){ k++; if(c.nonconsec) j--; } }
+      m[i] = +(k >= c.k);
+    }
   } else if(c.kind === "weekday"){
     for(let i = 0; i < N; i++) m[i] = +c.days.includes(new Date(d[i] + "T00:00:00Z").getUTCDay());
   } else if(c.kind === "month"){
@@ -639,7 +658,7 @@ function qcMask(S, c){
   return m;
 }
 // First session on which a condition can be judged at all (MA / lookback warm-up), so the window starts after it.
-function qcWarm(c){ return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : 1); }   // excursion: 1
+function qcWarm(c){ return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : c.kind === "cluster" ? c.n + 1 : 1); }   // excursion: 1
 function qcMaskL(S, c){ const m = qcMask(S, c); if(!c.lag) return m; const o = new Uint8Array(m.length); for(let i = 1; i < m.length; i++) o[i] = m[i - 1]; return o; }
 const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021", "2021-11-01"], ["Apr 2023", "2023-04-01"], ["Oct 30 2023", "2023-10-30"],
                 ["Election 2024", "2024-11-05"], ["Tariffs Apr 2025", "2025-04-02"], ["Q4 2025", "2025-10-01"], ["Iran War 2026", "2026-03-01"]];
@@ -813,14 +832,24 @@ function qcParseRules(q){
   if(gap) C({ kind: "gap", side: /up|higher/.test(gap[1]) ? "up" : "down", pct: +gap[2] });
   const rng = lo.match(/clos(?:es|ed|ing)?\s+(?:in|at|near)\s+the\s+(top|bottom|upper|lower|high|low)\s+(\d{1,2})\s*%/);
   if(rng) C({ kind: "day_range", side: /top|upper|high/.test(rng[1]) ? "top" : "bottom", pct: +rng[2] });
-  let stk = lo.match(/(\d{1,2})\s+(?:straight\s+|consecutive\s+)?(up|down|green|red|higher|lower)\s+(?:days|closes|sessions)/), sn, sw;
-  if(stk){ sn = +stk[1]; sw = stk[2]; } else { stk = lo.match(/(up|down)\s+(\d{1,2})\s+days?\s+in\s+a\s+row/); if(stk){ sn = +stk[2]; sw = stk[1]; } }
+  // CLUSTER (2026-10-16): "2 down days of at least 1.5% in a rolling 5 day window, non consecutive"
+  const NW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }, nw = x => NW[x] || +x;
+  let clu = lo.match(/\b(\d{1,2}|two|three|four|five|six)\s+(?:(?:non[- ]?consecutive|separate|distinct)\s+)?(down|up|red|green|losing|winning|negative|positive)\s+(?:days?|sessions?|closes?)\s+(?:of\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|worse\s+than\s+)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|worse|better|greater)\s+)?(?:\w+\s+){0,2}?(?:in|within|over|during|inside|of)\s+(?:a\s+|the\s+(?:last|past)\s+|any\s+)?(?:rolling\s+)?(\d{1,2})[- ]?(?:day|session|trading[- ]day)s?/);
+  if(!clu){ const b = lo.match(/\b(\d{1,2}|two|three|four|five|six)\s+(?:(?:non[- ]?consecutive|separate|distinct)\s+)?(?:days?|sessions?|closes?)\s+(down|up|lower|higher)\s+(?:at\s+least\s+|more\s+than\s+|over\s+)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+more\s+)?(?:in|within|over|during|inside|of)\s+(?:a\s+|the\s+(?:last|past)\s+|any\s+)?(?:rolling\s+)?(\d{1,2})[- ]?(?:day|session|trading[- ]day)s?/);
+           if(b) clu = b; }
+  if(clu){
+    const nonc = /non[- ]?consecutive|not consecutive|not back[- ]to[- ]back|separate days|not in a row/.test(lo), ck = nw(clu[1]), cup = /up|green|winning|positive|higher/.test(clu[2]);
+    C({ kind: "cluster", k: ck, n: +clu[4], pct: +clu[3], side: cup ? "up" : "down", ...(nonc ? { nonconsec: 1 } : {}) });
+    out.notes.push(`Read as: the event day is the day the ${ck === 2 ? "2nd" : ck === 3 ? "3rd" : ck + "th"} ${cup ? "up" : "down"} close of ${clu[3]}% or more lands inside a rolling ${clu[4]}-session window${nonc ? ", the counted days not back-to-back" : ""}. Forward returns run from that close.`);
+  }
+  let stk = clu ? null : lo.match(/(\d{1,2})\s+(?:straight\s+|consecutive\s+)?(up|down|green|red|higher|lower)\s+(?:days|closes|sessions)/), sn, sw;
+  if(stk){ sn = +stk[1]; sw = stk[2]; } else if(!clu){ stk = lo.match(/(up|down)\s+(\d{1,2})\s+days?\s+in\s+a\s+row/); if(stk){ sn = +stk[2]; sw = stk[1]; } }
   if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
-  const mv = lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
+  const mv = clu ? null : lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
   if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
   // Query Machine v4: "has fallen at least 5% over 10 sessions", "rallied more than 8% in 3 weeks", "10-session (rolling) return below -5%"
   let mvw = null;
-  if(!mv){
+  if(!mv && !clu){
     const a = lo.match(/\b(fallen|fell|falls?|dropped|drops?|declined?|lost|loses?|sold off|down|gained?|rallied|rall(?:y|ies)|risen|rose|rises?|up|jumped|climbed)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|over\s+-?)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|worse|better)\s+)?(?:in|over|within|during)\s+(?:the\s+(?:last|past)\s+)?(\d{1,3})\s*(day|session|week|month|trading day)s?/);
     if(a) mvw = { n: +a[3] * unit(a[4]), pct: +a[2], side: /gain|rall|risen|rose|rise|up|jump|climb/.test(a[1]) ? "up" : "down" };
     const b = mvw ? null : lo.match(/(\d{1,3})[- ]?(day|session|week|month|trading[- ]day)s?\s+(?:rolling\s+)?(?:return|change|move|performance|gain|loss)\s+(?:is\s+|of\s+|was\s+)?(below|under|less than|worse than|<=?|above|over|more than|better than|greater than|>=?|of|at least)?\s*([-+]?\d+(?:\.\d+)?)\s*%/);
@@ -839,14 +868,14 @@ function qcParseRules(q){
     out.notes.push(`Read as: the session ${downFirst ? "low" : "high"} at least ${+(a.pct).toFixed(4)} ${a.unit === "pts" ? "points" : "%"} ${downFirst ? "below" : "above"} the prior close, and the close at least ${+(b.pct).toFixed(4)} ${b.unit === "pts" ? "points" : "%"} ${finUp ? "above" : "below"} it ("of this extreme" = this size or bigger). 32nds converted to points.`);
   }
   // Query Machine (2026-10-14): a bare "% drop" with no window is a one-day move ("SI dropped at least 5%", "down over -5% today")
-  const mv2 = mv || mvw || exm ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  const mv2 = mv || mvw || exm || clu ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
   // an MA STATE with no % of its own ("below its 65-day MA"); "already / was / had been" = judged on the session before the event
   const pctMA = /\d+(?:\.\d+)?\s*%\s*(?:or more\s+|or greater\s+)?(?:below|above|under|over)\s+(?:its\s+|the\s+)?\d{1,3}/.test(lo);
   const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
   if(mst) C({ kind: "ma_dist", n: +mst[3], side: /below|under/.test(mst[2]) ? "below" : "above", pct: 0,
               lag: (mst[1] && (mv || mvw || mv2 || gap)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
-  if(!gap && !mv && !mvw && !mv2 && !exm && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+  if(!gap && !mv && !mvw && !mv2 && !exm && !clu && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
     C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(days.length) C({ kind: "weekday", days });
@@ -873,11 +902,12 @@ const QC_SCHEMA = {
   required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported", "entry"],
   properties: {
     ticker: { type: "string" },
-    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag", "unit"],
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag", "unit", "k", "nonconsec"],
       properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] }, lag: { type: "boolean" },
                     pct: { anyOf: [{ type: "number" }, { type: "null" }] },
                     side: { type: "string", enum: ["above", "below", "up", "down", "top", "bottom", "none"] },
-                    days: { type: "array", items: { type: "integer" } }, unit: { type: "string", enum: ["pct", "pts"] } } } },
+                    days: { type: "array", items: { type: "integer" } }, unit: { type: "string", enum: ["pct", "pts"] },
+                    k: { anyOf: [{ type: "integer" }, { type: "null" }] }, nonconsec: { type: "boolean" } } } },
     start: { anyOf: [{ type: "string" }, { type: "null" }] }, end: { anyOf: [{ type: "string" }, { type: "null" }] },
     horizons: { type: "array", items: { type: "integer" } }, featured: { anyOf: [{ type: "integer" }, { type: "null" }] },
     notes: { type: "array", items: { type: "string" } }, unsupported: { anyOf: [{ type: "string" }, { type: "null" }] },
@@ -898,6 +928,7 @@ const QC_SYSTEM = [
   "  gap: side up|down, pct = open versus prior close in %. Single symbols only.",
   "  day_range: side top|bottom, pct = band (closes in the top 25% of the day's range = top, 25). Single symbols only.",
   "  streak: n = consecutive closes, side up|down.",
+  "  cluster: k = how many big one-day moves, n = the rolling window in sessions, side up|down, pct = the one-day move size in % (positive), nonconsec true when the counted days must not be back-to-back. It fires on the day the k-th such move lands inside the window. \"2 down days of at least 1.5% in a rolling 5-day window, non consecutive\" = cluster k 2, n 5, side down, pct 1.5, nonconsec true. Use k null and nonconsec false for every other kind.",
   "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
   "  lag: true when a condition describes the state BEFORE the event day, so it is judged on the previous session (\"fell 5% while it was ALREADY below its 65-day MA\" = move n 1 down 5 with lag false, plus ma_dist n 65 below pct 0 with lag true). Otherwise false.",
   "  A plain \"below / above its N-day MA\" with no distance is ma_dist with pct 0.",
@@ -925,7 +956,7 @@ async function qcParseClaude(apiKey, q, today){
   if(msg.stop_reason === "max_tokens") throw new Error("The reading was cut off.");
   const j = JSON.parse(msg.content.filter(b => b.type === "text").map(b => b.text).join(""));
   j.conditions = (j.conditions || []).map(c => { const o = { kind: c.kind };
-    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; if(c.unit === "pts" && (c.kind === "move" || c.kind === "excursion")) o.unit = "pts"; return o; });
+    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; if(c.unit === "pts" && ["move", "excursion", "cluster"].includes(c.kind)) o.unit = "pts"; if(c.k != null) o.k = c.k; if(c.nonconsec) o.nonconsec = 1; return o; });
   j.notes = (j.notes || []).slice(0, 5); if(j.unsupported) j.notes.push("Left out: " + j.unsupported);
   j.q = q;
   return j;
