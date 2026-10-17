@@ -232,6 +232,51 @@ for c in cards:
                       f'{sz["tier"]} {sz["blend"] * 100:.0f}% (${k["usd"]:,} per leg){"" if c["verdict"] == "TRADE" else " - paper only until the evidence passes"}. '
                       f'Pair stop {pc(k["stop"])} (10th-pct adverse path), target {pc(k["target"])} (75th-pct outcome), time stop {k["h"]} sessions.', "call"))
     E += [KeepTogether(blk + [Spacer(1, 8)])]
+# ── 4. volatility page (lookbook_vol.py -> backtest/lookbook_vol.json; Brad 2026-10-17: "buying volatility in these? Straddles?") ──
+VJ = BASE / "backtest" / "lookbook_vol.json"
+if VJ.exists():
+    V = json.loads(VJ.read_text(encoding="utf-8"))
+    def ch_vol():
+        f, axs = plt.subplots(1, 2, figsize=(7.2, 2.2), sharey=True)
+        for ax, side, ttl in ((axs[0], "high", "Stretched → bigger moves?"), (axs[1], "low", "Washed out → bigger moves?")):
+            for n, col in ((10, SLATE), (21, TEAL), (65, PLUM)):
+                for wn, ls in (("since 2021", "-"), ("full history", ":")):
+                    g = sorted([x for x in V["group"] if x["side"] == side and x["n"] == n and x["wn"] == wn], key=lambda x: x["h"])
+                    ax.plot([x["h"] for x in g], [x["bigger"] for x in g], color=col, ls=ls, marker="o", ms=3, lw=1.3, label=f"{n}d · {wn}")
+            ax.axhline(50, color=INK, lw=.7); ax.set_xticks((5, 10, 21)); ax.set_xlabel("sessions after", fontsize=7); ax.set_title(ttl)
+        axs[0].set_ylabel("% of event-weeks with a bigger move", fontsize=7); h_, l_ = axs[1].get_legend_handles_labels()
+        f.legend(h_, l_, fontsize=6.3, ncol=6, loc="lower center", bbox_to_anchor=(.5, -.2)); return fig_img(f)
+    gh = [x for x in V["group"] if x["side"] == "high"]; gl = [x for x in V["group"] if x["side"] == "low"]
+    glow_short = [x for x in gl if x["h"] <= 10 and x["wn"] == "full history"]
+    srows = [["Fund", "Expiry", "Cost", "IV / RV", "Beat break-even: after vs normal", "Avg P&L at expiry: after vs normal", "Read"]]
+    for r in V["straddles"]:
+        if r.get("skip"): srows.append([r["t"], r.get("expiry", "")[5:], "—", "—", r["skip"], "", ""]); continue
+        fw = r["w"].get("full history"); sw = r["w"].get("since 2021")
+        good = bool(fw and fw["pnl"] > 0 and fw["pnl"] > fw["bpnl"] and fw["win"] - fw["bwin"] >= 5 and fw["p"] < 0.10 and r["side"] == "low" and r["sessions"] <= 24
+                    and (not sw or sw["eps"] < 5 or sw["pnl"] > 0))                       # the recent window must not be losing
+        read = ("<b>candidate</b>" if good else "no edge at this price") + (" · quote suspect" if r["suspect"] else "")
+        cell = lambda x, a, b: "—" if not x else f'{x[a]:+.1f}% vs {x[b]:+.1f}%' if a == "pnl" else f'{x[a]:.0f}% vs {x[b]:.0f}% (n{x["eps"]}, p {x["p"]:.2f})'
+        srows.append([f'{r["t"]} ({"washed" if r["side"] == "low" else "stretched"})', f'{r["expiry"][5:]} · {r["sessions"]}s', f'{r["be"]:.1f}%', f'{r["iv"]:.0f} / {r["rv1y"]:.0f}',
+                      cell(fw, "win", "bwin"), cell(fw, "pnl", "bpnl") + (f'<br/><font color="{MUTE}">since 2021 {cell(sw, "pnl", "bpnl")}</font>' if sw else ""), read])
+    E += [PageBreak(), Pp("4 · VOLATILITY", "kick"), Pp("Is buying a straddle the better way to play an extreme?", "h1"),
+          Pp("A straddle needs size, not direction. Two questions: do extremes come before <b>bigger moves</b> (group test, all funds, one observation per calendar week - the "
+             "week's median move against the fund's normal median, so 50% means no effect), and does the move beat <b>what the straddle costs today</b>?"), ch_vol(),
+          *bullets([f"<b>Stretched funds do not move more.</b> {min(x['bigger'] for x in gh):.0f}-{max(x['bigger'] for x in gh):.0f}% of event-weeks beat normal - centred on 50% - and the typical move is "
+                    f"{min(x['med_mult'] for x in gh):.2f}-{max(x['med_mult'] for x in gh):.2f}× normal.",
+                    f"<b>Washed-out funds do, for about two weeks.</b> Over 5-10 sessions {min(x['bigger'] for x in glow_short):.0f}-{max(x['bigger'] for x in glow_short):.0f}% of event-weeks beat normal over "
+                    f"the full history (the typical move {min(x['med_mult'] for x in glow_short):.2f}-{max(x['med_mult'] for x in glow_short):.2f}× normal, the average ~1.3-1.4× - a fat tail of further selling). "
+                    "By 21 sessions it has mostly faded. This is volatility clustering after a sharp relative sell-off.",
+                    "<b>The options already price it.</b> Implied vol sits well above realized for most of these funds, so straddles lost money on ordinary days at today's prices. "
+                    "After a washed-out extreme the loss shrinks by about a point, but stays a loss for every fund except one."]),
+          table(srows, [1.05, .72, .6, .62, 1.55, 1.6, .86]),
+          Pp("Straddle = the at-the-money call + put at the nearest strike with two-sided quotes on both legs (latest chain quotes); break-even = its cost / spot. "
+             "'After' = every past extreme of the same side and length, events spaced more than the expiry apart; 'normal' = every day. P&amp;L is at expiry (|move| − cost), "
+             "ignoring an early exit into a spike, and applies today's price to past episodes. Candidate = a washed-out fund whose straddle made money after past extremes, "
+             "beat break-even at least 5 points more often than normal (p &lt; 0.10) over the full history, and is not losing since 2021.", "s"),
+          Pp("<b>The flip side.</b> Because straddles lost on ordinary days, the evidence favours <i>selling</i> volatility far more than buying it - but that is the general "
+             "volatility risk premium, not a peer-RSI edge, and under house rules it would be a defined-risk iron condor, never a naked strangle. The book is already short "
+             "volatility in XLU through the buy-write.", "s")]
+
 E += [Pp("Method", "h2"),
       *bullets(["<b>Peer RSI</b> = Wilder RSI on the fund's relative-strength line against a leave-one-out basket of its peers, from the nightly Compass export (2008+).",
                 "<b>Percentiles</b> are causal (each day ranks only against the days before it): since 2021 (the Compass window, min 252 sessions) and the full history (min 504).",
