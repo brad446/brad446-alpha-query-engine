@@ -1538,6 +1538,13 @@ if riskm:
 else:
     risk_body = '<div class="empty">Risk model not built yet — run <b>risk_model.py</b>.</div>'
 
+try:                                                                   # PM BACKTEST page (Brad 2026-10-17): the desk book at full IBKR PM size
+    import pm_backtest_view
+    (OUT / "pm_backtest.html").write_text(chrome("risk", pm_backtest_view.body()), encoding="utf-8")
+    risk_body = ('<div class="d" style="margin:10px 0 0;font-size:12.5px"><a href="pm_backtest.html" style="color:#d4a24e;font-weight:800">'
+                 'Portfolio Margin backtest &rarr;</a> <span class="dim">the desk book replayed at 50 / 75 / 100% of IBKR PM capacity (equity curves)</span></div>') + risk_body
+except Exception as _pbe:
+    print(f"pm_backtest page skipped: {_pbe}")
 (OUT / "risk.html").write_text(chrome("risk", risk_body), encoding="utf-8")
 # Protocols tab - registry & scorecard of every testing protocol (protocols.py, Brad 2026-10-06), read-only
 try:
