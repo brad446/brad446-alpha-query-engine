@@ -113,14 +113,14 @@ const cl = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
 const NAV = 1250000;
 const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd';
 const KINDS = {ath:'New all-time high', atl:'New all-time low', new_high:'New N-day high', new_low:'New N-day low', ma_dist:'Distance from MA',
-  ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', cluster:'Big days within a window', weekday:'Weekday', month:'Month'};
+  ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', cluster:'Big days within a window', period:'Calendar week / month / quarter move', weekday:'Weekday', month:'Month'};
 const FIELDS = {ath:[], atl:[], new_high:['n'], new_low:['n'], ma_dist:['n','side','pct'], ma_cross:['n','side'], move:['n','side','pct','unit'], excursion:['side','pct','unit'],
-  gap:['side','pct'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], weekday:['days'], month:['days']};
-const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down'], cluster:['down','up']};
+  gap:['side','pct'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], period:['per','side','pct','unit'], weekday:['days'], month:['days']};
+const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down'], cluster:['down','up'], period:['up','down']};
 const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count'};
 const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
   'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
-  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'NVDA 3 down closes in a row while above its 50-day MA'];
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'NVDA 3 down closes in a row while above its 50-day MA'];
 let R = null, CHW = 0, CHH = 21, busy = false;
 
 async function post(path, body){
@@ -139,7 +139,8 @@ function condRow(c){
   const draw = () => {
     box.innerHTML = ''; const k = sel.value;
     for(const f of FIELDS[k]){
-      if(f === 'nonconsec'){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'nonconsec'; cb.checked = !!c.nonconsec; lb.append(cb, document.createTextNode(' not back-to-back')); box.append(lb); }
+      if(f === 'per'){ const s = document.createElement('select'); s.dataset.f = 'per'; ['week','month','quarter'].forEach(x => s.append(new Option('calendar ' + x, x))); s.value = c.per || 'week'; box.append(s); }
+      else if(f === 'nonconsec'){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'nonconsec'; cb.checked = !!c.nonconsec; lb.append(cb, document.createTextNode(' not back-to-back')); box.append(lb); }
       else if(f === 'unit'){ const s = document.createElement('select'); s.dataset.f = 'unit'; [['pct','%'],['pts','points']].forEach(([v, l]) => s.append(new Option(l, v))); s.value = c.unit === 'pts' ? 'pts' : 'pct'; box.append(s); }
       else if(f === 'side'){ const s = document.createElement('select'); s.dataset.f = 'side'; SIDES[k].forEach(x => s.append(new Option(x, x))); if(c.side && SIDES[k].includes(c.side)) s.value = c.side; box.append(s); }
       else if(f === 'days'){ const i = document.createElement('input'); i.dataset.f = 'days'; i.placeholder = k === 'weekday' ? '1-5, e.g. 5' : '1-12, e.g. 10'; i.value = (c.days || []).join(','); i.style.width = '110px'; box.append(i); }
@@ -167,6 +168,7 @@ function readEditor(){
       const f = i.dataset.f;
       if(f === 'lag') o.lag = i.checked ? 1 : 0;
       else if(f === 'nonconsec'){ if(i.checked) o.nonconsec = 1; }
+      else if(f === 'per') o.per = i.value;
       else if(f === 'side') o.side = i.value;
       else if(f === 'unit'){ if(i.value === 'pts') o.unit = 'pts'; }
       else if(f === 'days') o.days = i.value.split(/[ ,]+/).map(Number).filter(Boolean);
@@ -220,9 +222,9 @@ function render(){
   h += `</tbody></table></div><div class="note">Click a window to draw only its episodes. Recent windows share episodes with the longer ones. &#9650;/&#9660; = tested edge; with ? = untested lean.</div></div>`;
   // spaghetti
   if(R.rolling){ const rr = R.rolling, u = rr.unit === 'pts' ? ' pts' : '%';
-    h += `<div class="panel"><h2>Rolling ${rr.n}-session ${rr.unit === 'pts' ? 'change' : 'return'}</h2>
-      <div class="meta">Today <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b> &middot; <b>${rr.pctile}th</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
-        (${rr.side === 'down' ? 'at or below' : 'at or above'}) on ${rr.hit_share}% of days &middot; 5th / 95th pct ${rr.p5}${u} / ${rr.p95}${u} &middot; range ${rr.min}${u} to ${rr.max}${u}</div>
+    h += `<div class="panel"><h2>${rr.label ? esc(rr.label) + ' history' : 'Rolling ' + rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return')}</h2>
+      <div class="meta">${rr.per ? 'Last completed ' + rr.per + ' (' + esc(rr.now_date) + ')' : 'Today'} <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b>${rr.per && rr.to_date != null ? ' &middot; ' + rr.per + ' in progress so far ' + (rr.to_date > 0 ? '+' : '') + rr.to_date + u : ''} &middot; <b>${rr.pctile}th</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
+        (${rr.side === 'down' ? 'at or below' : 'at or above'}) on ${rr.hit_share}% of ${rr.per ? rr.per + 's (' + rr.count + ')' : 'days'} &middot; 5th / 95th pct ${rr.p5}${u} / ${rr.p95}${u} &middot; range ${rr.min}${u} to ${rr.max}${u}</div>
       <div id="rchart" class="chart" style="height:340px" role="img" aria-label="Rolling return history"></div></div>`; }
   h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">${HL(k)}</button>`).join('')}</div>
     <div id="chart" class="chart" role="img" aria-label="Forward paths after each episode"></div>
@@ -242,9 +244,9 @@ function drawRolling(){
   const rr = R && R.rolling; if(!rr || !$('rchart') || !window.Plotly) return;
   const u = rr.unit === 'pts' ? ' pts' : '%';
   Plotly.react('rchart', [
-    {x: rr.d, y: rr.v, mode:'lines', line:{width:1.2, color:'#5F6E78'}, name: rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return'), hovertemplate:'%{x}<br>%{y:.2f}' + u + '<extra></extra>'},
+    {x: rr.d, y: rr.v, mode:'lines', line:{width:1.2, color:'#5F6E78'}, name: rr.label || (rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return')), hovertemplate:'%{x}<br>%{y:.2f}' + u + '<extra></extra>'},
     {x: [rr.d[0], rr.d[rr.d.length - 1]], y: [rr.thr, rr.thr], mode:'lines', line:{width:1.5, dash:'dash', color: rr.side === 'down' ? '#9C2F23' : '#0F6B5F'}, name:'threshold ' + rr.thr + u, hoverinfo:'skip'},
-    {x: [rr.d[rr.d.length - 1]], y: [rr.now], mode:'markers', marker:{size:10, color:'#B7791F', line:{width:1.5, color:'#fff'}}, name:'today ' + rr.now + u}],
+    {x: [rr.d[rr.d.length - 1]], y: [rr.now], mode:'markers', marker:{size:10, color:'#B7791F', line:{width:1.5, color:'#fff'}}, name:(rr.per ? 'last ' + rr.per + ' ' : 'today ') + rr.now + u}],
     {margin:{l:52, r:14, t:10, b:36}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'x',
      xaxis:{gridcolor:'#EEF1F3', rangeslider:{visible:false}}, yaxis:{gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix: rr.unit === 'pts' ? '' : '%'},
      legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
