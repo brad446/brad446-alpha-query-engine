@@ -47,12 +47,26 @@ def truth(favw, bfw, neff):
     return (edge >= EDGE_MIN and p < P_MAX), edge, p
 
 
+# HOUSE BAND (Brad 2026-10-17, adopted from the Risk Briefing; replaces the 3.5-7.5% Kelly clamp): the Blend = average of quarter-Kelly
+# f/4 and the adapted Brier 1.32 x e x b, each CAPPED at 7.5% as before but with the FLOORS REMOVED (they made a skip impossible), both > 0, picks a size tier at 1x: < 1% skip | 1-3% -> 2% | 3-5% -> 4% | >= 5% -> 6%;
+# 7% NAV is the hard cap for any single trade (adds / overrides included). The Portfolio Margin dial multiplies these once the PM account is live.
+BAND_SKIP, BAND_CAP = .01, .07
+BAND = [(.01, .02), (.03, .04), (.05, .06)]          # (Blend from, size)
+def house_size(blend_raw):
+    """tier size (fraction of NAV) for an unclamped Blend; 0 = no trade."""
+    if blend_raw < BAND_SKIP: return 0.0
+    s = 0.0
+    for lo, sz in BAND:
+        if blend_raw >= lo: s = sz
+    return min(s, BAND_CAP)
+def tier_name(sz): return {0.0: "skip", .02: "probe", .04: "standard", .06: "full"}.get(round(sz, 2), f"{sz*100:.0f}%")
 def blend_size(win, base, n, med, nav=1_250_000):
-    """desk Kelly + Brier Blend (house constants): returns dict(kelly, brier, blend) as fractions of NAV; 0 = no trade."""
+    """desk sizing (house band): kelly / brier (each capped 7.5%, no floor) / blend_raw = their average; blend = the TIER SIZE to trade (fraction of NAV, 0 = no trade)."""
     p = (win / 100 * n + 12.5) / (n + 25); b = min(med, 8) / 3
     f = p - (1 - p) / b if b > 0 else -1
-    kq = min(max(f / 4, .035), .075) if f > 0 else 0.0
+    kq = min(f / 4, .075) if f > 0 else 0.0
     e = (win - base) / 100 * n / (n + 25)
-    bq = min(max(1.32 * e * b, .01), .075) if e > 0 and b > 0 else 0.0
-    bl = (kq + bq) / 2 if kq > 0 and bq > 0 else 0.0
-    return dict(kelly=round(kq, 4), brier=round(bq, 4), blend=round(bl, 4), kelly_f=round(f, 3))
+    bq = min(1.32 * e * b, .075) if e > 0 and b > 0 else 0.0
+    raw = (kq + bq) / 2 if kq > 0 and bq > 0 else 0.0
+    sz = house_size(raw)
+    return dict(kelly=round(kq, 4), brier=round(bq, 4), blend_raw=round(raw, 4), blend=sz, tier=tier_name(sz), kelly_f=round(f, 3))

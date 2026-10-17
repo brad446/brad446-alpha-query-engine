@@ -270,9 +270,12 @@ function drawChart(id, H, w){
 // ---- trading brief ----
 function sizing(win, base, n, medv){
   const p = (win / 100 * n + 12.5) / (n + 25), b = Math.min(medv, 8) / 3;
-  let k = 0; if(b > 0){ const f = p - (1 - p) / b; if(f > 0) k = Math.min(Math.max(f / 4, 0.035), 0.075); }
-  const e = (win - base) / 100 * n / (n + 25), br = (e <= 0 || b <= 0) ? 0 : Math.min(Math.max(1.32 * e * b, 0.01), 0.075);
-  return {kelly: +(k * 100).toFixed(2), brier: +(br * 100).toFixed(2), blend: k > 0 && br > 0 ? +((k + br) / 2 * 100).toFixed(2) : 0};
+  // HOUSE BAND (2026-10-17): Blend (each estimate capped 7.5%, no floor) -> tier: < 1% skip | 1-3 -> 2% | 3-5 -> 4% | >= 5 -> 6%; cap 7%
+  let k = 0; if(b > 0){ const f = p - (1 - p) / b; if(f > 0) k = Math.min(f / 4, 0.075); }
+  const e = (win - base) / 100 * n / (n + 25), br = (e <= 0 || b <= 0) ? 0 : Math.min(1.32 * e * b, 0.075);
+  const raw = k > 0 && br > 0 ? (k + br) / 2 : 0, tier = raw < 0.01 ? 0 : raw < 0.03 ? 0.02 : raw < 0.05 ? 0.04 : 0.06;
+  return {kelly: +(k * 100).toFixed(2), brier: +(br * 100).toFixed(2), blend_raw: +(raw * 100).toFixed(2), blend: +(Math.min(tier, 0.07) * 100).toFixed(2),
+          tier: tier === 0 ? 'skip' : tier === 0.02 ? 'probe' : tier === 0.04 ? 'standard' : 'full'};
 }
 function pickHorizon(){
   let best = null;
@@ -312,7 +315,7 @@ function makeBrief(){
       ideas.push(`<b>Pair trade, dollar-neutral</b>: ${long ? 'long ' + esc(a) + ' / short ' + esc(b) : 'short ' + esc(a) + ' / long ' + esc(b)}, $${usd.toLocaleString()} per leg (Blend ${sz.blend}% NAV). Ratio stop ${stopTxt}, target ${pct(target, 1)}, ${tstop}.`);
     } else {
       const und = kind === 'index' ? ({'^GSPC':'SPY', '^NDX':'QQQ', '^RUT':'IWM', '^DJI':'DIA'}[tk] || tk) : tk;
-      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - $${usd.toLocaleString()} (Blend ${sz.blend}% NAV, house range 3.5-7.5%). House ladder; stop ${stopTxt}, ${tstop}.`);
+      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - $${usd.toLocaleString()} (house band ${sz.tier} ${sz.blend}% NAV from Blend ${sz.blend_raw}%). House ladder; stop ${stopTxt}, ${tstop}.`);
       if(h === 0){} else if(vol >= 30) ideas.push(`<b>${esc(und)} ${long ? 'call' : 'put'} debit spread</b>, 8-16% wide, expiring just past ${h} sessions (realized vol ${vol}% favors buying a spread). Risk up to 0.75% NAV.`);
       else ideas.push(`<b>${esc(und)} ${long ? 'bull put' : 'bear call'} credit spread</b>, short strike near the ${long ? '25th' : '75th'} percentile path, 8-16% wide (realized vol ${vol}% favors selling premium). Risk up to 0.75% NAV; no naked short options.`);
     }

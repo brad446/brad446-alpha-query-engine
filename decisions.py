@@ -117,6 +117,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-10-17|policy|house_band_tef", ts="2026-10-17 10:30", kind="override", position_id="", sym="BOOK", dir="",
+         source="Risk Briefing", who="brad", rule_says="house band 3.5-7.5% NAV (Kelly clamp); TEF gross 3.0x, single asset 10% NAV, layer NAV bands",
+         decided="house band skip <1% / 2 / 4 / 6%, cap 7%; gross margin-blended, 10% for single stocks levered, pairs/spreads/futures by margin, layer bands = risk sub-caps", override=1,
+         why="Brad: 'lets go with your proposal on TEFs, and the current house band skip' - Risk Briefing evidence: size carried no information (stocks as sized +29k vs equal +76k)"),
     dict(dec_id="2026-10-16|eszb_d14_zb|reverse", ts="2026-10-16 22:35", kind="reverse", position_id="eszb_d14_zb", sym="ES/ZB", dir="long",
          source="Testing 15", who="brad", rule_says="exit_guard 1b per-leg margin ladder sold all 4 ZB (+5,406) and left the ES short alone",
          decided="ZB reinstated as though never sold (4 long @ 104.25); the pair now ladders as ONE unit (exit_guard 1c)", override=1,

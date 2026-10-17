@@ -88,7 +88,11 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   `web/data` and refuses ("NOTHING DONE", exit 2) when the plan is missing.
 
 ## House rules (the desk book)
-- Sizing: house Kelly `p* = (w·n+12.5)/(n+25)`, `b = min(med,8)/3`, `f = p* − (1−p*)/b`, `q = f/4`; stocks 3.5–7.5% NAV,
+- **HOUSE BAND (Brad 2026-10-17, replaces the 3.5–7.5% clamp):** `tw_model.blend_size` - Blend = avg(min(f/4, 7.5%), min(Brier, 7.5%)), no floors;
+  Blend < 1% skip | 1–3% → 2% | 3–5% → 4% | ≥ 5% → 6%; cap 7% NAV per trade. TEF (same day): gross measured margin-blended, 10% single-asset
+  limit = single stocks at levered size (pairs/spreads/futures by margin), TEF layer bands = risk sub-caps. PM dial / 50% ceiling / drawdown brake:
+  activate only once the PM account is live and verified (Risk Briefing tab, risk_brief_view.py; PDF = risk_report_pdf.py -> reports/).
+- Sizing (house Kelly inputs): `p* = (w·n+12.5)/(n+25)`, `b = min(med,8)/3`, `f = p* − (1−p*)/b`, `q = f/4`;
   options risk ≤ 0.75% NAV, rates b=1 with risk = DV01×10bp ≤ 0.75%.
 - **DESK SIZING = Kelly + Brier BLEND (Brad 2026-09-28: "remember to kelly/brier position size").** Every new desk trade shows house
   Kelly, adapted Brier and the Blend (both must see an edge; size = their average, same caps). When the Blend is 0 say so and let

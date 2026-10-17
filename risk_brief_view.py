@@ -79,7 +79,7 @@ def body():
 <div class="sec"><h2>Risk Briefing · the Traveler Fund on Portfolio Margin</h2>
 <div class="d">Policy and thesis for sizing and levering the desk book in a $1.25M IBKR Portfolio Margin account, built in Kenneth Grant's <i>Trading Risk</i>
 framework (our adaptation of his ideas, not his words) and tested on our own ledger: {st["n"] + do["n"]} sized entries, {co["n"]} closed decisions,
-{km["n"]:,} logged ideas, and the PM replay {bt["window"][0]} → {bt["window"][1]}. Proposed policy: <b>nothing here is live until you sign it off.</b></div></div>
+{km["n"]:,} logged ideas, and the PM replay {bt["window"][0]} → {bt["window"][1]}. <b>Adopted October 17, 2026:</b> the TEF limit changes and the house band (skip / 2 / 4 / 6%, cap 7%) are live; the leverage dial, margin ceiling and drawdown brake activate when the Portfolio Margin account is live and verified.</div></div>
 <div class="hero" style="display:flex;flex-wrap:wrap;gap:22px;margin:14px 0 6px">{tiles}</div>
 
 <div class="sec"><h2>1 · The thesis</h2></div>
@@ -153,12 +153,12 @@ to {b100l["max_dd_pct"]:.1f}%, for {b100["ret_pct"]-b100l["ret_pct"]:.0f} points
 <tr><td class="lng">How efficiently do we use margin?</td><td class="fl">Pair legs in different names margin as two outright bets: GLD/SLV posted $137k on Oct 1.</td><td class="fl">Express metals pairs as GC/SI futures (CME spread credit, to confirm on IBKR what-if) and index pairs inside the broad-index group (SPY / QQQ / IWF / IWD / RSP / DIA, 90% offset).</td></tr>
 </tbody></table></div>
 
-<div class="sec"><h2>6 · Needs your decision</h2></div>
+<div class="sec"><h2>6 · Decided October 17, 2026</h2></div>
 <ul style="font-size:12.5px;color:var(--body);line-height:1.6;margin:0 0 0 18px;max-width:1000px">
-<li><b>TEF gross limit 3.0x</b> vs PM: the 50% run averages 1.5x but spikes past 9x on rates futures face value (24 ZT on Sep 24). Proposal: measure gross margin-blended (as the Risk tab does) and govern by margin.</li>
-<li><b>TEF 10% single-asset cap</b>: kept for single stocks at levered size; proposed to measure pairs/spreads/futures by margin.</li>
-<li><b>Current house band 3.5–7.5% NAV</b> → proposed skip &lt;1% / 2 / 4 / 6, cap 7% (1x), × the PM dial. TEF's per-layer bands (L1 1–3%, L2 2–4%, L3 1–2%) were written for a 1x book; they would become the risk sub-caps per layer.</li>
-<li><b>Go-live order:</b> (1) PM account live and IBKR what-if checked against pm_margin.py; (2) dial at 1.0 → 1.5 → 1.9 over the first month; (3) brake and ceiling enforced in deploy_kelly_tranche.</li></ul>
+<li><b>TEF gross limit 3.0x</b>: gross is now measured margin-blended (rates futures face value spiked replay gross past 9x on Sep 24) and the book is governed by margin.</li>
+<li><b>TEF 10% single-asset cap</b>: single stocks at levered size; pairs, spreads and futures limited by the margin they consume.</li>
+<li><b>House band</b>: the 3.5–7.5% Kelly clamp is replaced by skip under 1% / 2 / 4 / 6%, cap 7% (1x), on the Blend of quarter-Kelly and Brier (each capped 7.5%, no floor); tw_model.blend_size. TEF's per-layer bands become risk sub-caps per layer.</li>
+<li><b>Still to do (go-live):</b> (1) PM account live and IBKR what-if checked against pm_margin.py; (2) dial at 1.0 → 1.5 → 1.9 over the first month; (3) brake and ceiling enforced in deploy_kelly_tranche.</li></ul>
 <div class="d" style="margin:14px 0;font-size:11.5px;color:var(--faint)">Sources: risk_brief.py → web/data/risk_brief.json · pm_backtest.py → backtest/pm_backtest.json · ledger/decisions.db · ledger/ideas.db.
 Model ledger, not broker fills; futures margins are desk estimates; the PM model is unconfirmed until the PM account is live.</div>
 """

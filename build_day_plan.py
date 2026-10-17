@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from bt_rules import deployable, structure_spec
 D = Path(__file__).parent / "web" / "data"
-NAV, OPT_CAP, STK_CAP, STK_FLOOR = 1_250_000, 0.0075, 0.075, 0.035
+NAV, OPT_CAP, STK_CAP, STK_FLOOR = 1_250_000, 0.0075, 0.07, 0.02   # house band 2026-10-17: cap 7%, floor 2%
 TODAY = datetime.now().strftime("%Y-%m-%d")
 LOG = []
 
@@ -84,9 +84,12 @@ for x in ([] if paused("Testing 15") else t15.get("picks", [])):
     if any(n in TAKEN for n in names): LOG.append(f"T15 {sym}: overlaps held / closed-yesterday / earlier source - skip"); continue
     p, b, f, q = kelly(x["win"], x["n"], abs(x["med"]))
     if f <= 0: LOG.append(f"T15 {sym} {d}: Kelly zero (p* {p:.3f}, b {b:.2f} from a {x['med']}% median) - skip"); continue
-    alloc = min(max(q, STK_FLOOR), STK_CAP)
+    import tw_model as _TWM                                   # house band (2026-10-17): tier on the unclamped Blend
+    _hb = _TWM.blend_size(x["win"], x.get("base", 50), x["n"], abs(x["med"]))
+    if _hb["blend"] <= 0: LOG.append(f"T15 {sym} {d}: house band skip (Blend {_hb['blend_raw']*100:.2f}% < 1%)"); continue
+    alloc = _hb["blend"]
     note = (f"Day plan {TODAY} - Testing 15 #{x.get('rank')}: {x['anchor']} {d} edge {x['edge']:+.0f} ({x['win']}% vs {x['base']}% base, n{x['n']}, "
-            f"med {x['med']}%); house Kelly p* {p:.3f} b {b:.2f} f {f:.3f} -> q {q*100:.1f}% -> {alloc*100:.1f}% NAV")
+            f"med {x['med']}%); house Kelly p* {p:.3f} b {b:.2f} f {f:.3f} -> q {q*100:.1f}% -> Blend {_hb['blend_raw']*100:.2f}% -> {_hb['tier']} {alloc*100:.0f}% NAV (house band)")
     if ratio:
         legs.append({"id": f"d24_{names[0].lower()}_{names[1].lower()}", "structure": "ratio_pair", "leg_a": names[0], "leg_b": names[1], "dir": "short",
                      "sym_disp": f"{names[0]}/{names[1]}", "target_risk": round(alloc * NAV * 0.12), "ladder_exempt": True, "basis": note, "feed": "Testing 15"})

@@ -133,16 +133,18 @@ def tef(sym, d, pct):
     return "not at an extreme"
 
 
+from tw_model import house_size as TWM_house_size
 def sizes(full, base):
     if not full or full["med"] <= 0: return 0.0, 0.0, 0.0
     p = (full["win"] / 100 * full["n"] + 12.5) / (full["n"] + 25); b = min(full["med"], 8) / 3
-    fk = p - (1 - p) / b; kq = min(max(fk / 4, .035), .075) if fk > 0 else 0.0
+    fk = p - (1 - p) / b; kq = min(fk / 4, .075) if fk > 0 else 0.0
     e = (full["win"] - base) / 100 * full["n"] / (full["n"] + 25)
-    bq = min(max(1.32 * e * b, .01), .075) if e > 0 else 0.0
-    return round(kq * 100, 2), round(bq * 100, 2), round((kq + bq) / 2 * 100, 2) if kq > 0 and bq > 0 else 0.0
+    bq = min(1.32 * e * b, .075) if e > 0 else 0.0
+    raw = (kq + bq) / 2 if kq > 0 and bq > 0 else 0.0
+    return round(kq * 100, 2), round(bq * 100, 2), round(TWM_house_size(raw) * 100, 2)      # blend = the HOUSE BAND tier (tw_model, 2026-10-17)
 
 
-NAV, LIN_CAP, OPT_RISK = 1_250_000, 0.075, 0.0075
+NAV, LIN_CAP, OPT_RISK = 1_250_000, 0.07, 0.0075
 PROXY = {"GC=F": "GLD or MGC (micro gold)", "SI=F": "SLV or SIL (micro silver)", "CL=F": "USO or MCL (micro crude)", "HG=F": "CPER or MHG (micro copper)",
          "NG=F": "UNG or MNG (micro gas)", "ZN=F": "IEF or ZN", "ZB=F": "TLT or ZB", "ES=F": "SPY or MES", "NQ=F": "QQQ or MNQ"}
 

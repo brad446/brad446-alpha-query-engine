@@ -133,6 +133,7 @@ REM Risk Briefing (Brad 2026-10-17): PM replay + sizing/Grant analytics, read by
 %PY% fut_margin_probe.py >> %LOG% 2>&1
 %PY% pm_backtest.py >> %LOG% 2>&1
 %PY% risk_brief.py >> %LOG% 2>&1
+%PY% risk_report_pdf.py >> %LOG% 2>&1
 :: research cockpit: ledger export + page (cockpit_export.py, cockpit.py; 2026-10-11)
 %PY% cockpit_export.py >> %LOG% 2>&1
 %PY% cockpit.py >> %LOG% 2>&1
