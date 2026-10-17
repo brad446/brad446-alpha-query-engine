@@ -117,6 +117,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-10-16|eszb_d14_zb|reverse", ts="2026-10-16 22:35", kind="reverse", position_id="eszb_d14_zb", sym="ES/ZB", dir="long",
+         source="Testing 15", who="brad", rule_says="exit_guard 1b per-leg margin ladder sold all 4 ZB (+5,406) and left the ES short alone",
+         decided="ZB reinstated as though never sold (4 long @ 104.25); the pair now ladders as ONE unit (exit_guard 1c)", override=1,
+         why="Brad: 'never close the zb portion; either both or none' -> chose Reinstate ZB (both)"),
     dict(dec_id="2026-10-12|d06_nky01_dec10_72000_80000_cs|exit|brad", ts="2026-10-12 07:59", kind="exit", position_id="d06_nky01_dec10_72000_80000_cs",
          sym="N225", dir="long", source="Desk Call", who="brad", rule_says="hold - L1 (-25%) not hit (-19%)", decided="sold 3 @ 1,289.14 = -5,786", override=1,
          why="Brad: 'we should now be stopped out of our Nikkei trade, if not, please price and remove entirely'"),
