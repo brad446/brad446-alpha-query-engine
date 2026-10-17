@@ -23216,22 +23216,6 @@
   "status": "filled"
  },
  {
-  "ts": "2026-10-14 22:00",
-  "date": "2026-10-14",
-  "id": "eszb_d14_zb",
-  "sym": "US T-Bond Dec26 (ZBZ6) long future - ES/ZB",
-  "action": "trim",
-  "side": "Long",
-  "qty": 1,
-  "unit": "ct",
-  "px": 105.1562,
-  "kind": "future",
-  "detail": "FUTURES MARGIN LADDER - reading +20 (P&L $906/ct on $4,500 margin) crossed +20: to 25% of 4 out; 1 ct @ the current mark 105.1562",
-  "usd": 105156,
-  "realized": 906,
-  "status": "filled"
- },
- {
   "ts": "2026-10-14 16:00",
   "date": "2026-10-15",
   "id": "d15_dell_short",
@@ -23298,38 +23282,6 @@
  {
   "ts": "2026-10-15 14:00",
   "date": "2026-10-15",
-  "id": "eszb_d14_zb",
-  "sym": "US T-Bond Dec26 (ZBZ6) long future - ES/ZB",
-  "action": "trim",
-  "side": "Long",
-  "qty": 1,
-  "unit": "ct",
-  "px": 106.05,
-  "kind": "future",
-  "detail": "FUTURES MARGIN LADDER (tape replay since 2026-10-15 08:00) - +40 zone (price 106.0500) reached on the tape at 08:39 - to 45% of 4 out; 1 ct @ 106.05",
-  "usd": 106050,
-  "realized": 1800,
-  "status": "filled"
- },
- {
-  "ts": "2026-10-15 14:00",
-  "date": "2026-10-15",
-  "id": "eszb_d14_zb",
-  "sym": "US T-Bond Dec26 (ZBZ6) long future - ES/ZB",
-  "action": "sell",
-  "side": "Long",
-  "qty": 2,
-  "unit": "ct",
-  "px": 105.6,
-  "kind": "future",
-  "detail": "FUTURES RATCHET STOP (tape replay since 2026-10-15 08:00) - zone 3 (+40) banked, ratchet stop +30 (price 105.6000) hit at 11:06; 2 ct @ 105.6",
-  "usd": 211200,
-  "realized": 2700,
-  "status": "filled"
- },
- {
-  "ts": "2026-10-15 14:00",
-  "date": "2026-10-15",
   "id": "d12_amd_oct30_605_535_ps",
   "sym": "AMD Oct30 605/535 put spread (bear) - Daily Testing",
   "action": "trim",
@@ -23373,6 +23325,22 @@
   "detail": "DESK partial: bought back 1 of 2 DELL Nov6 470 puts @ 28.45 (IBKR 15:59 midpoint); 1 left. Brad 2026-10-15 (~23:15): 'we should have covered 100 shares and 1 contract in DELL at the close' - BACK-DATED to the Oct 15 close at his explicit instruction (booked 2026-10-15 23:18)",
   "usd": 2845,
   "realized": 240,
+  "status": "filled"
+ },
+ {
+  "ts": "2026-10-16 10:21",
+  "date": "2026-10-16",
+  "id": "d12_amd_oct30_605_535_ps",
+  "sym": "AMD Oct30 605/535 put spread (bear) - Daily Testing",
+  "action": "cut",
+  "side": "Long",
+  "qty": 1,
+  "unit": "ct",
+  "px": 46.7,
+  "kind": "spread",
+  "detail": "d12_amd_oct30_605_535_ps debit spread 85% captured >= TP3 (75%): take 30% @ mkt",
+  "usd": 4670,
+  "realized": 2151,
   "status": "filled"
  }
 ]

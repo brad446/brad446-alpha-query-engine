@@ -107,6 +107,7 @@ def fut_margin(p):
 FM_READ = {}
 for p in pos:
     if not live(p) or p.get("asset_class") != "future" or p.get("fm_off"): continue
+    if p.get("pair_ladder"): continue                                           # futures PAIRS ladder as one unit (1c) - never leg by leg
     mg = fut_margin(p); mark = mk.get(p["id"], {}).get("mark")
     if not mg or mark is None: print(f"FUT-LADDER: {p['id']} no margin/mark - skipped"); continue
     e = float(p["entry_prem"]); mult = float(p.get("mult") or 1); short = p.get("side") == "Short"
@@ -193,6 +194,64 @@ for p in pos:
         fl["stop_R"] = stop_R; fl["last_ts"] = TS; p["fm_ladder"] = fl
     print(f"FUT-LADDER: {p['id']} reading {M:+.1f} (${ppc:,.0f}/ct / ${mg:,.0f}) base {base} left {qty(p)}"
           + (f" -> sold {n}" if n > 0 else "") + (f" | ratchet stop +{stop_R:g}" if stop_R is not None else ""))
+
+# ---------- 1c. FUTURES PAIR LADDER - BOTH LEGS OR NONE (Brad 2026-10-16: "never close the zb portion; either both or none") ----------
+# The 1b ladder ran each leg of ES/ZB on its own reading and sold all 4 ZB (Oct 14-15) while the ES short ran on alone. Legs that carry
+# the same `pair_ladder` now ladder as ONE position: the reading = pair P&L per unit / pair margin per unit x 100 (unit = the legs' base
+# quantities over their gcd, e.g. 1 ES : 4 ZB), the same FM_TP / FM_SL zones, ratchet and breakeven stop as 1b, and every exit sells WHOLE
+# UNITS - each leg its ratio share in the same pass, so the hedge ratio never breaks (a 1-unit pair exits whole at the first zone that rounds
+# to 100%; zones that round to 0 units only arm the ratchet). Fills at each leg's CURRENT mark (no per-leg tape replay - a pair has no
+# single price to replay); a leg without a mark skips the whole pair that pass. State lives on the lead (first) leg's `pair_fm`.
+from math import gcd
+_pairs = {}
+for p in pos:
+    if p.get("asset_class") == "future" and p.get("pair_ladder") and not p.get("fm_off") and p.get("status") == "filled" and not p.get("closed"):
+        _pairs.setdefault(p["pair_ladder"], []).append(p)
+for nm, legs in _pairs.items():
+    legs = sorted(legs, key=lambda x: x["id"]); lead = legs[0]
+    st = lead.get("pair_fm") or {"base": {l["id"]: qty(l) for l in legs}, "armed": TS, "tp": [], "sl": []}
+    base = {l["id"]: int(st["base"].get(l["id"], qty(l))) for l in legs}
+    if any(v <= 0 for v in base.values()):
+        print(f"PAIR-LADDER: {nm} a leg has no base quantity - skipped"); continue
+    g = 0
+    for v in base.values(): g = gcd(g, v)
+    ratio = {k: v // g for k, v in base.items()}; units_base = g
+    units = min(qty(l) // ratio[l["id"]] for l in legs)
+    if units <= 0: continue
+    marks = {l["id"]: mk.get(l["id"], {}).get("mark") for l in legs}
+    mgs = {l["id"]: fut_margin(l) for l in legs}
+    if any(v is None for v in marks.values()) or any(not v for v in mgs.values()):
+        print(f"PAIR-LADDER: {nm} missing mark/margin on a leg - skipped (no leg is touched alone)"); continue
+    def _ppc(l):
+        e = float(l["entry_prem"]); m = float(marks[l["id"]]); return ((e - m) if l.get("side") == "Short" else (m - e)) * float(l.get("mult") or 1)
+    pnl_u = sum(_ppc(l) * ratio[l["id"]] for l in legs); mg_u = sum(float(mgs[l["id"]]) * ratio[l["id"]] for l in legs)
+    M = pnl_u / mg_u * 100
+    tp = [i for i, (lv, _) in enumerate(FM_TP) if M >= lv]; sl = [i for i, (lv, _) in enumerate(FM_SL) if M <= lv]
+    cum = max([FM_TP[i][1] for i in tp] + [FM_SL[i][1] for i in sl] + [0])
+    sold_u = units_base - units
+    n_u = min(units, min(units_base, floor(units_base * cum / 100 + .5)) - sold_u)
+    banked = sorted(set(st["tp"]) | set(tp))
+    stop_R = FM_RATCHET(max(banked)) if (banked and not sl) else None
+    peak = max([x for x in (st.get("peak"), M) if x is not None])
+    why = None
+    if n_u > 0:
+        rung = (f"+{FM_TP[max(tp)][0]}" if (tp and not sl) else f"{FM_SL[max(sl)][0]}")
+        why = (f"FUTURES PAIR LADDER {nm} - pair reading {M:+.0f} (${pnl_u:,.0f}/unit on ${mg_u:,.0f} margin) crossed {rung}: to {cum}% of "
+               f"{units_base} unit(s) out; {n_u} unit(s), both legs @ the current marks")
+    elif stop_R is not None and M <= stop_R:
+        n_u = units; why = f"FUTURES PAIR RATCHET STOP {nm} - zone +{FM_TP[max(banked)][0]} banked, pair reading fell to {M:+.0f} <= +{stop_R:g}; whole pair @ the current marks"
+    elif not banked and peak >= FM_BE_ARM and M <= 0:
+        n_u = units; why = f"FUTURES PAIR BREAKEVEN STOP {nm} - pair peaked at {peak:+.1f} (>= +{FM_BE_ARM:g}, zone 1 never banked), back to {M:+.1f}; whole pair @ the current marks"
+    if why:
+        for l in legs:
+            book(l, n_u * ratio[l["id"]], round(float(marks[l["id"]]), 4), ("cover" if l.get("side") == "Short" else ("trim" if n_u < units else "sell")),
+                 why, "future", "ct", float(l.get("mult") or 1))
+    if not a.dry:
+        st.update({"base": base, "tp": sorted(set(st["tp"]) | set(tp)), "sl": sorted(set(st["sl"]) | set(sl)), "last": round(M, 1),
+                   "peak": round(peak, 1), "stop_R": stop_R, "margin_unit": round(mg_u), "ratio": ratio, "last_ts": TS})
+        lead["pair_fm"] = st
+    print(f"PAIR-LADDER: {nm} reading {M:+.1f} (${pnl_u:,.0f}/unit / ${mg_u:,.0f}) units {units}/{units_base} ratio {ratio}"
+          + (f" -> exited {n_u} unit(s)" if why else "") + (f" | ratchet stop +{stop_R:g}" if stop_R is not None else ""))
 
 # ---------- 2. custom levels on exempt singles ----------
 for p in pos:
