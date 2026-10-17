@@ -924,8 +924,8 @@ def _integrity_panel():
 
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
-                       for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html")])
-    _sfx = {"pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
+                       for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html")])
+    _sfx = {"pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "brief": " — Risk Briefing", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
 <meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1539,12 +1539,13 @@ else:
     risk_body = '<div class="empty">Risk model not built yet — run <b>risk_model.py</b>.</div>'
 
 try:                                                                   # PM BACKTEST page (Brad 2026-10-17): the desk book at full IBKR PM size
-    import pm_backtest_view
-    (OUT / "pm_backtest.html").write_text(chrome("risk", pm_backtest_view.body()), encoding="utf-8")
-    risk_body = ('<div class="d" style="margin:10px 0 0;font-size:12.5px"><a href="pm_backtest.html" style="color:#d4a24e;font-weight:800">'
-                 'Portfolio Margin backtest &rarr;</a> <span class="dim">the desk book replayed at 50 / 75 / 100% of IBKR PM capacity (equity curves)</span></div>') + risk_body
+    import risk_brief_view                                            # RISK BRIEFING tab (Brad 2026-10-17) - absorbs the PM backtest page
+    (OUT / "risk_brief.html").write_text(chrome("brief", risk_brief_view.body()), encoding="utf-8")
+    (OUT / "pm_backtest.html").write_text('<!doctype html><meta http-equiv="refresh" content="0; url=risk_brief.html#backtest"><a href="risk_brief.html#backtest">Moved to the Risk Briefing</a>', encoding="utf-8")
+    risk_body = ('<div class="d" style="margin:10px 0 0;font-size:12.5px"><a href="risk_brief.html" style="color:#d4a24e;font-weight:800">'
+                 'Risk Briefing &rarr;</a> <span class="dim">sizing ladder, Portfolio Margin leverage dial and drawdown brake for the Traveler Fund</span></div>') + risk_body
 except Exception as _pbe:
-    print(f"pm_backtest page skipped: {_pbe}")
+    print(f"risk briefing skipped: {_pbe}")
 (OUT / "risk.html").write_text(chrome("risk", risk_body), encoding="utf-8")
 # Protocols tab - registry & scorecard of every testing protocol (protocols.py, Brad 2026-10-06), read-only
 try:

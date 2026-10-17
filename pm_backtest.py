@@ -191,7 +191,13 @@ def debit_rate(bal, rb):                                    # bal > 0 = amount b
     t1 = min(bal, 1e5); t2 = min(max(bal - 1e5, 0), 9e5); t3 = max(bal - 1e6, 0)
     return (t1 * (rb + .015) + t2 * (rb + .01) + t3 * (rb + .0075))
 
-def simulate(k, compound=True, exact=False, financing=True, keep=False):
+LADDER = [(-0.03, 0.75), (-0.05, 0.50), (-0.08, 0.25)]           # Grant-style drawdown brake on NEW risk: drawdown from the equity peak -> size multiplier
+def lad(dd):
+    m = 1.0
+    for lv, x in LADDER:
+        if dd <= lv: m = x
+    return m
+def simulate(k, compound=True, exact=False, financing=True, keep=False, ladder=False):
     E = NAV; Rf = {}; out = []; prev_d = None; cash_prev = NAV; short_prev = 0.0; fin_tot = 0.0; peakE = NAV; mdd = 0.0
     for d in DAYS:
         fin = 0.0
@@ -200,7 +206,7 @@ def simulate(k, compound=True, exact=False, financing=True, keep=False):
             fin = (debit_rate(-cash_prev, rb) if cash_prev < 0 else -cash_prev * max(rb - .005, 0)) * days / 360 + short_prev * .0025 * days / 360
         for i, e in ENTRY.items():                       # size each trade on its entry day off the prior close equity
             if e == d and i not in Rf:
-                f = k * (E / NAV if compound else 1.0)
+                f = k * (E / NAV if compound else 1.0) * (lad(E / peakE - 1) if ladder else 1.0)
                 if exact: Rf[i] = f
                 elif i in GROUP:
                     nm, g = GROUP[i]; Rf[i] = max(1, round(g * f)) / g
@@ -232,6 +238,7 @@ def solve(target):
 desk = simulate(1.0, compound=False, exact=True, financing=False)
 desk_f = simulate(1.0, compound=False, exact=True, financing=True)
 runs = {t: solve(t) for t in (0.50, 0.75, 1.00)}
+lad_runs = {t: simulate(runs[t]["k"], ladder=True) for t in (0.75, 1.00)}
 
 def summ(nm, r):
     ds = r["days"]; worst = min(ds, key=lambda o: o["pnl"]); best = max(ds, key=lambda o: o["pnl"])
@@ -244,14 +251,15 @@ def summ(nm, r):
             "peak_util_pct": round(peak["util"] * 100, 1), "peak_util_day": peak["d"], "avg_util_pct": round(sum(o["util"] for o in ds) / len(ds) * 100, 1),
             "days_util_over_90": sum(o["util"] > .9 for o in ds), "conc_binds_days": sum(o["conc_binds"] for o in ds),
             "lev_avg": round(sum(levs) / len(levs), 2), "lev_max": round(max(levs), 2), "min_cash": min(o["cash"] for o in ds)}
-S = [summ("Desk as booked (no financing)", desk), summ("Desk as booked + IBKR financing", desk_f)] + [summ(f"PM {int(t*100)}% of equity", r) for t, r in runs.items()]
+S = [summ("Desk as booked (no financing)", desk), summ("Desk as booked + IBKR financing", desk_f)] + [summ(f"PM {int(t*100)}% of equity", r) for t, r in runs.items()]     + [summ(f"PM {int(t*100)}% + drawdown brake", r) for t, r in lad_runs.items()]
 # liquidity check: biggest scaled option / futures orders at the 100% run
 R100 = runs[1.00]["R"]
 liq = sorted([{"id": i, "sym": P[i].get("sym", "")[:60], "desk_qty": Q0[i], "scaled_qty": round(Q0[i] * R100[i]),
                "kind": "future" if is_fut(P[i]) else "fop" if is_fop(P[i]) else "option" if P[i].get("structure") in OPT_LEGS else "stock"}
               for i in R100 if P[i].get("structure") in OPT_LEGS or is_fut(P[i]) or is_fop(P[i])], key=lambda x: -x["scaled_qty"])[:15]
 res = {"asof": str(date.today()), "window": [str(DAYS[0]), str(DAYS[-1])], "trades": len(rows), "effr_src": EFFR_SRC, "summary": S,
-       "curves": {"desk": [(o["d"], o["E"]) for o in desk["days"]], **{f"pm{int(t*100)}": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in runs.items()}},
+       "curves": {"desk": [(o["d"], o["E"]) for o in desk["days"]], **{f"pm{int(t*100)}": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in runs.items()},
+                  **{f"pm{int(t*100)}_lad": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in lad_runs.items()}},
        "desk_days": desk["days"], "liquidity": liq, "notes": sorted(notes), "method": __doc__}
 (OUT / "pm_backtest.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
 for s in S: print(json.dumps(s))
