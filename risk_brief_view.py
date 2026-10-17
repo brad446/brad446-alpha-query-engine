@@ -131,7 +131,7 @@ and returned {km["rows"][5]["ret5"]:+.2f}% over 5 days; the 1–5% band did best
 <div class="d">Every desk trade replayed in a $1.25M PM account, one multiplier solved so the worst day's margin = 50 / 75 / 100% of equity, sizes compounding;
 "+ brake" = the same multiplier with the step-4 drawdown brake on new risk. IBKR interest included.</div></div>
 {PBV._chart(x, pnl, "money", 340, "PM replay P&L")}
-<div class="d" style="margin:14px 0 4px"><b>Margin used</b> · PM maintenance / equity. On the current futures numbers Oct 1 binds every run (GLD $77k + SLV $60k: pair legs in different names get no PM offset, plus $151k futures); with futures margin halved the binding day moves to Sep 28 (securities).</div>
+<div class="d" style="margin:14px 0 4px"><b>Margin used</b> · PM maintenance / equity. On the current futures numbers Oct 1 binds every run (the ES/DAX pair $102k and Gilt/Bund $37k with no cross-exchange offset, plus GLD $39k and SLV $30k: pair legs in different names get no PM offset); with futures margin halved the binding day moves to Sep 28 (securities).</div>
 {PBV._chart(x, util, "num1", 240, "Margin used %")}
 {fut_note}
 <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th style="text-align:left">Run</th><th>Size (start)</th><th>Return</th><th>P&amp;L</th><th>Max DD</th><th>Worst day</th>
@@ -150,7 +150,7 @@ to {b100l["max_dd_pct"]:.1f}%, for {b100["ret_pct"]-b100l["ret_pct"]:.0f} points
 <tr><td class="lng">Do we sit in losers?</td><td class="fl">No: losers median <b>{ho["loss_med"]:g}d</b> vs winners <b>{ho["win_med"]:g}d</b>; {ho["loss_over_10d"]} of {ho["n_loss"]} losers lasted &gt;10 days.</td><td class="fl">Keep the hard stops and time rung as they are.</td></tr>
 <tr><td class="lng">Does size carry information?</td><td class="fl">Not yet (section 3).</td><td class="fl">Narrow band; log Kelly/Brier/Blend + tier on every new position so this becomes testable.</td></tr>
 <tr><td class="lng">What happens in a losing streak?</td><td class="fl">Brake tested in section 4.</td><td class="fl">Risk capital shrinks with drawdown and only rebuilds at a new high.</td></tr>
-<tr><td class="lng">How efficiently do we use margin?</td><td class="fl">Pair legs in different names margin as two outright bets: GLD/SLV posted $137k on Oct 1.</td><td class="fl">Express metals pairs as GC/SI futures (CME spread credit, to confirm on IBKR what-if) and index pairs inside the broad-index group (SPY / QQQ / IWF / IWD / RSP / DIA, 90% offset).</td></tr>
+<tr><td class="lng">How efficiently do we use margin?</td><td class="fl">Pair legs in different names margin as two outright bets: GLD and SLV posted $69k between them on Oct 1 (corrected 2026-10-17 from $137k, which wrongly applied the book concentration test to each name).</td><td class="fl">Express metals pairs as GC/SI futures (CME spread credit, to confirm on IBKR what-if) and index pairs inside the broad-index group (SPY / QQQ / IWF / IWD / RSP / DIA, 90% offset).</td></tr>
 </tbody></table></div>
 
 <div class="sec"><h2>6 · Decided October 17, 2026</h2></div>

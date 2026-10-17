@@ -69,7 +69,7 @@ sizes compound with equity. {j["trades"]} trades · built {j["asof"]}.</div></di
 {_chart(x, pnl, "money", 340, "PM backtest P&L")}
 
 <div class="sec"><h2>Margin used · PM maintenance / equity</h2><div class="d">The constraint. Oct 1 binds every run: the desk book alone used 22.5% of equity that day
-(GLD $77k + SLV $60k - pair legs get no cross-name offset under PM - plus $151k of futures, ES/DAX $100k). At 100% that day leaves zero excess liquidity.</div></div>
+(ES/DAX $102k and Gilt/Bund $37k with no cross-exchange offset, GLD $39k + SLV $30k with no cross-name offset). At 100% that day leaves zero excess liquidity.</div></div>
 {_chart(x, util, "num1", 260, "Margin used %")}
 
 <div class="sec"><h2>Gross exposure · x equity</h2><div class="d">Delta-adjusted stock + option exposure plus outright futures face value (futures spreads excluded).
