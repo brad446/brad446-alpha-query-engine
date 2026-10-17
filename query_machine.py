@@ -290,11 +290,11 @@ function makeBrief(){
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
   // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade' - an untested lean gets NO size and NO trade ideas
   const passes = !!pk.edge;
-  const sz = passes ? sizing(win, base, x.n, mv) : {kelly: 0, brier: 0, blend: 0};
+  const sz = passes ? sizing(win, base, x.n, mv) : {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'};
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
   const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
   const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
-  const stop = h === 0 ? null : stop0, stopTxt = stop == null ? 'none (same-day; flat at the close)' : pct(stop, 1), tstop = h === 0 ? 'exit at the close' : `${tstop}`;
+  const stop = h === 0 ? null : stop0, stopTxt = stop == null ? 'none (same-day; flat at the close)' : pct(stop, 1), tstop = h === 0 ? 'exit at the close' : `time stop ${h} sessions`;
   const e = R.cols.episodes[h] || {};
   const recent = R.regimes.filter(g => ['Tariffs Apr 2025', 'Q4 2025', 'Iran War 2026'].includes(g.label)).map(g => ({label: g.label, x: g.h[h]})).filter(r => r.x && r.x.n);
   const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
