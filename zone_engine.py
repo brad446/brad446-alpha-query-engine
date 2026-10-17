@@ -42,6 +42,7 @@ BOOKS = [  # key, name, colour (terminal feed colours where they exist)
     ("board", "Research Board", "#8b98a8"), ("gap", "Gap Study", "#56d4dd"), ("semi5", "Semi Top-5", "#d2a8ff"),
     ("revband", "Reversal Band", "#f0883e"), ("stretch", "Stretch Model", "#7ee787"),
     ("stretchlab", "MA Stretch Lab", "#56d364"),   # ma_stretch_lab.py - group-tested, OOS-confirmed stretch setups (Brad 2026-10-06, shadow first)
+    ("peerrsi", "Peer-RSI Lookbook", "#e3b341"),   # compass_lookbook.py SHADOW/TRADE cards - washed-out funds vs their proxy (Brad 2026-10-17, shadow first)
 ]
 
 # -- BRIER TWINS (Brad 2026-09-26, A/B test of sizing; paper: Gu, Kagan, Sun, Wu, Xu - "When do prophets profit in prediction
@@ -210,6 +211,24 @@ def load_ideas():
         for x in sl.get("trades", []):
             I["stretchlab"].append(idea(x["t"], x["dir"], x["win"], x.get("n_train") or x.get("n"), x["med"], int(x["h"]),
                                         f"MA Stretch Lab {x['verdict'].lower()} after a {x.get('leg')}d-{x['side']} stretch - {x.get('basis', '')}, q {x.get('q')}", {"base": x["base"]}))
+    # PEER-RSI LOOKBOOK (Brad 2026-10-17: "put URA, XLK, SMH, XLI into an Auto Zone shadow book") - every SHADOW / TRADE card of the
+    # lookbook (backtest/compass_lookbook.json): the fund vs its proxy (SPY for sectors, RSP for sub-sectors) as a dollar-neutral ratio, long when
+    # washed out. Odds = the GROUP cell the card was built on (pooled hit / normal / event-weeks / median); stop + target = the card's % moves of
+    # the ratio from the entry print; horizon = the card's. A card only trades while the lookbook that issued it is from the last session.
+    try:
+        _lbp = D / "backtest" / "compass_lookbook.json"
+        LB = json.loads(_lbp.read_text(encoding="utf-8"))
+        if not fresh_asof(datetime.fromtimestamp(_lbp.stat().st_mtime).strftime("%Y-%m-%d")): LB = {}      # stale lookbook -> no NEW entries (open ones keep their exits)
+        for c in LB.get("cards", []):
+            b, k = c.get("best"), c.get("card")
+            if c.get("verdict") not in ("SHADOW", "TRADE") or not b or not k: continue
+            I["peerrsi"].append(idea(f'{c["t"]}/{c["proxy"]}', "long" if c["side"] == "low" else "short", b["hit"], b["weeks"], b["med"], int(k["h"]),
+                                     f'Peer-RSI {c["side"] == "low" and "washed out" or "stretched"} ({b["n"]}-day, {b["wn"]}): group {b["hit"]:.0f}% vs {b["base"]:.0f}% normal at +{k["h"]}d',
+                                     {"base": b["base"], "stop_pct": k.get("stop"), "tgt_pct": k.get("target"), "fixed_q": 0.05}))
+    # FIXED 5% per leg (Brad asked for these four by name; an EVIDENCE book): the group's typical relative edge is small (median +0.4..+1.1%),
+    # so house Kelly is negative and the Blend 0 - it would never enter on Kelly/Brier. The desk rule is unchanged (Blend 0 = no desk trade).
+    except Exception as e:
+        print(f"  peer-RSI lookbook ideas unavailable: {e}")
     return I
 
 # ───────────────────────── sizing ─────────────────────────
@@ -320,7 +339,8 @@ def run(dry=False):
                "stormbook": src_date("storm_book"), "dt": src_date("dt_ideas"), "wk": src_date("dt_ideas_weekly"),
                "wks": src_date("dt_ideas_weekly_spreads"), "rc": src_date("cand_rangeclose"), "outrev": src_date("cand_outrev"),
                "touch": src_date("cand_touch"), "hilo": src_date("cand_hilo"), "board": src_date("board_ranked"),
-               "gap": src_date("gap_regime"), "semi5": src_date("dt_ideas_top5"), "revband": src_date("reversal_band"), "stretch": src_date("stretch_model"), "stretchlab": src_date("stretch_lab")}
+               "gap": src_date("gap_regime"), "semi5": src_date("dt_ideas_top5"), "revband": src_date("reversal_band"), "stretch": src_date("stretch_model"), "stretchlab": src_date("stretch_lab"),
+               "peerrsi": (datetime.fromtimestamp((D / "backtest" / "compass_lookbook.json").stat().st_mtime).strftime("%Y-%m-%d %H:%M") if (D / "backtest" / "compass_lookbook.json").exists() else "")}
     px = Px(); log = []; L["skips"] = {}
     def order(bk, p, action, legtxt, pnl=None):
         L["orders"].append({"ts": NOW, "book": bk, "id": p["id"], "sym": p["sym"], "dir": p["dir"], "action": action, "detail": legtxt,
@@ -441,7 +461,9 @@ def run(dry=False):
                     if not dry: B["positions"].append(p); g += p["risk"] / NAV0; held.add(key)
                     order(bk, p, "enter", f"{s['name']} x{qty}: " + ", ".join(f"{'bought' if l['side'] > 0 else 'sold'} {l['right']}{l['strike']:g} @ {l['entry']:.2f}" for l in legs))
                     log.append(f"  [{bk}] ENTER {x['sym']} {s['name']} x{qty} risk ${qty*per*100:,.0f}"); continue
-                if sizing == "brier":
+                if x.get("fixed_q"):                                    # evidence book at a fixed size (peer-RSI shadow, 2026-10-17)
+                    q = f = float(x["fixed_q"])
+                elif sizing == "brier":
                     q, qbase, bwhy = brier_q(x); f = q
                     if q <= 0: skips.append(f"{x['sym']}: {bwhy}"); continue
                 elif sizing == "blend":
@@ -459,11 +481,13 @@ def run(dry=False):
                 if v is None: skips.append(f"{x['sym']}: {why}"); continue
                 vs = v if isinstance(v, list) else [v]
                 sgn = 1 if x["dir"] == "long" else -1
+                if x.get("stop_pct") is not None and len(vs) == 2:          # % stop / target on the RATIO (peer-RSI cards) -> levels off the entry print
+                    r0 = vs[0] / vs[1]; x = dict(x, stop_px=round(r0 * (1 + sgn * x["stop_pct"] / 100), 6), tgt_px=round(r0 * (1 + sgn * x["tgt_pct"] / 100), 6))
                 legs = [{"sym": s_, "side": sgn * (1 if i == 0 else -1), "qty": round(q * NAV0 / vv, 4), "mark": vv,
                          "entry": vv * (1 + COST * sgn * (1 if i == 0 else -1))} for i, (s_, vv) in enumerate(zip(legs_sym, vs))]
                 p = {"id": f"{bk}_{x['sym']}_{x['dir']}_{TODAY}", "sym": x["sym"], "dir": x["dir"], "kind": "ratio" if len(legs) == 2 else ("future" if x["sym"].endswith("=F") else "equity"),
                      "legs": legs, "notional": round(q * NAV0, 2), "entry_ts": NOW, "h": x["h"], "due": exit_due(TODAY, x["h"]),
-                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": sizing, "why": x["why"],
+                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": "fixed 5%/leg (evidence book)" if x.get("fixed_q") else sizing, "why": x["why"],
                      **({"stop_px": x["stop_px"], "tgt_px": x["tgt_px"]} if x.get("stop_px") else {})}
                 if not dry: B["positions"].append(p); g += add_g; held.add(key)
                 p["px_ts"] = f"{px.last_ts:%Y-%m-%d %H:%M}"
