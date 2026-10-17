@@ -292,6 +292,36 @@ if len(_sub) > 2:
         if res: r["rsi"], r["chart"] = res; r["rsib"] = "eq"; _rn2 += 1
     print(f"  peer-relative RSI (equal-weighted) for {_rn2} sub-sectors")
 
+# ── Query Machine export (Brad 2026-10-17: "IHI is stretched in its peer RSI ... can we add something like this?") ──
+# web/data/peer_rsi/<T>.json = the member's FULL daily peer-RSI history (10 / 21 / 65) for the Query Machine's peer_rsi condition, plus
+# today's Compass read (since-2021 percentile) to show beside the Query Machine's causal one. Same Wilder RSI on the same leave-one-out RS
+# line; the basket is renormalised over the peers that EXISTED each day (a fund that had not launched yet is left out, not counted as 0).
+try:
+    _PE = WEB / "data" / "peer_rsi"; _PE.mkdir(exist_ok=True); _pidx = {}
+    def _pexport(r, rX, rB, kind, peers):
+        rs = ((1.0 + rX.fillna(0)).cumprod() / (1.0 + rB.fillna(0)).cumprod())[rX.first_valid_index():].dropna()
+        if len(rs) < 320: return
+        df = pd.DataFrame({p: _wilder_rsi(rs, p) for p in (10, 21, 65)}).dropna()
+        (_PE / f'{r["t"]}.json').write_text(json.dumps({"t": r["t"], "name": r["name"], "basket": kind, "peers": peers, "built": NOW_ET if "NOW_ET" in globals() else str(pd.Timestamp.now())[:16],
+            "compass": r.get("rsi"), "d": [x.strftime("%Y-%m-%d") for x in df.index],
+            "r10": [round(float(v), 2) for v in df[10]], "r21": [round(float(v), 2) for v in df[21]], "r65": [round(float(v), 2) for v in df[65]]}, separators=(",", ":")), encoding="utf-8")
+        _pidx[r["t"]] = {"name": r["name"], "basket": kind, "from": df.index[0].strftime("%Y-%m-%d"), "n_peers": len(peers)}
+    if _sec_tk:
+        _wv = pd.DataFrame({t: _rets[t].notna() * float(_w[t]) for t in _sec_tk})
+        for r in sectors_only:
+            t = r["t"]
+            if t not in _sec_tk: continue
+            oth = [x for x in _sec_tk if x != t]; den = _wv[oth].sum(axis=1)
+            _pexport(r, _rets[t], (_rets[oth].fillna(0) * _w[oth]).sum(axis=1) / den.where(den > 0), "cap-weighted sectors", oth)
+    if len(_sub) > 2:
+        for r in _sub:
+            oth = [x for x in _stk if x != r["t"]]
+            _pexport(r, _sret[r["t"]], _sret[oth].mean(axis=1, skipna=True), "equal-weighted sub-sectors", oth)
+    (_PE / "_index.json").write_text(json.dumps(_pidx, indent=1), encoding="utf-8")
+    print(f"  peer-RSI export for the Query Machine: {len(_pidx)} members -> web/data/peer_rsi/")
+except Exception as _pe:
+    print(f"  peer-RSI export skipped: {_pe}")
+
 # ── relative-value ratio spreads — the same stretch lens on the A/B synthetic series ──
 RATIOS = [("IWF","IWD","Growth vs Value"), ("XLY","XLP","Cyclicals vs Defensives"),
           ("SPHB","SPLV","High-beta vs Low-vol"), ("IWM","SPY","Small-cap vs Large-cap"),

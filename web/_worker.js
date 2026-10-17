@@ -126,6 +126,31 @@ async function qmIbkr(tk){
   try { const r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/ibkr_hist/" + encodeURIComponent(tk) + ".json")); if(!r.ok) return null; const j = await r.json(); return j && j.d && j.d.length >= 60 ? j : null; }
   catch(e){ return null; }
 }
+// Sector Compass peer-relative RSI (web/data/peer_rsi/<T>.json, written nightly by sector_compass.py): Wilder RSI on the leave-one-out RS line
+async function qmPeer(tk){
+  if(!QM_ENV || !QM_ENV.ASSETS || tk.includes("/") || /=F$|^\^/.test(tk)) return null;
+  try { const r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/peer_rsi/" + encodeURIComponent(tk) + ".json")); if(!r.ok) return null; return await r.json(); }
+  catch(e){ return null; }
+}
+// aligned to the price series' dates, with a CAUSAL percentile: each day ranks against the member's own peer-RSI history up to that day
+// (min 504 sessions), so no signal uses the future. The Compass's own percentile is a fixed since-2021 window (shown beside it as today's read).
+function qmPeerAligned(S, n){
+  // two CAUSAL percentiles (each day ranks against the history up to that day): p21 = since 2021-01-01, the Compass's own window (min 252
+  // sessions, so it matches the Compass today exactly), pf = the full history from 2008 (min 504 sessions).
+  if(!S.peer) return null; S._peerA = S._peerA || {};
+  if(S._peerA[n]) return S._peerA[n];
+  const P = S.peer, col = P["r" + n], mv = new Map(), m21 = new Map(), mf = new Map();
+  const rank = (arr, v) => { let lo = 0, hi = arr.length; while(lo < hi){ const mid = (lo + hi) >> 1; if(arr[mid] <= v) lo = mid + 1; else hi = mid; } arr.splice(lo, 0, v); return lo; };
+  const hf = [], h21 = []; let last = {};
+  for(let i = 0; i < P.d.length; i++){
+    const v = col[i], kf = rank(hf, v); let p21 = null, pf = hf.length >= 504 ? Math.round(kf / hf.length * 1000) / 10 : null;
+    if(P.d[i] >= "2021-01-01"){ const k = rank(h21, v); if(h21.length >= 252) p21 = Math.round(k / h21.length * 1000) / 10; }
+    mv.set(P.d[i], v); m21.set(P.d[i], p21); mf.set(P.d[i], pf); last = { date: P.d[i], v, pct: p21, pct_full: pf };
+  }
+  const g = m => S.d.map(x => m.has(x) ? m.get(x) : null);
+  const out = { v: g(mv), p21: g(m21), pf: g(mf), now: last };
+  S._peerA[n] = out; return out;
+}
 async function fSeries(tk){
   const I = await qmIbkr(tk); let Y = null; try { Y = await yHist(tk); } catch(e){ if(!I) throw e; }
   if(!I) return Object.assign(Y, { srcNote: "Yahoo daily bars (no IBKR export for " + tk + ")" });
@@ -517,7 +542,7 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi"];
 const QC_DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const QC_MON = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -554,6 +579,11 @@ function qcClean(b){
     if(kind === "period"){                         // Query Machine (2026-10-17): a CALENDAR week / month / quarter move, close to close
       o.per = sideOf(c.per, ["week", "month", "quarter"], "Calendar period"); o.side = sideOf(c.side, ["up", "down"], "Calendar period move");
       o.pct = Math.abs(num(c.pct, 0, 1e6, "The period move size")); if(c.unit === "pts") o.unit = "pts";
+    }
+    if(kind === "peer_rsi"){                       // Query Machine (2026-10-17): Sector Compass peer-relative RSI, by percentile or level
+      o.n = int(c.n == null ? 21 : c.n, 10, 65, "The peer-RSI length"); if(![10, 21, 65].includes(o.n)) throw new Error("Peer RSI comes in 10, 21 or 65 days.");
+      o.side = sideOf(c.side, ["above", "below"], "Peer RSI"); o.basis = ["level", "pctile_full"].includes(c.basis) ? c.basis : "pctile";
+      o.pct = num(c.pct, 0, 100, o.basis === "level" ? "The peer-RSI level" : "The peer-RSI percentile");
     }
     if(c.lag && kind !== "weekday" && kind !== "month") o.lag = 1;      // Query Machine: judged on the PREVIOUS session
     return o;
@@ -596,6 +626,9 @@ function qcLabel0(c){
       return `closes ${c.side} ${a} or more for the ${o} time within ${c.n} sessions${c.nonconsec ? " (the counted days not back-to-back)" : ""}`; }
     case "period": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
       return `closes a calendar ${c.per} ${c.side} ${a} or more (vs the prior ${c.per}'s last close)`; }
+    case "peer_rsi": { const o = v => { const k = Math.round(v); return k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"); };
+      return c.basis === "level" ? `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} ${c.pct}`
+      : `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} the ${o(c.pct)} percentile of its ${c.basis === "pctile_full" ? "own full history (2008+)" : "history since 2021 (the Compass window)"}`; }
     case "weekday": return "on a " + c.days.map(d => QC_DAY[d]).join(" or ");
     case "month": return "in " + c.days.map(d => QC_MON[d]).join(" or ");
   }
@@ -664,6 +697,14 @@ function qcMask(S, c){
       const i = endIdx[k], j = endIdx[k - 1], r = c.unit === "pts" ? cl[i] - cl[j] : (cl[i] / cl[j] - 1) * 100;
       m[i] = c.side === "up" ? +(r >= c.pct) : +(r <= -c.pct);
     }
+  } else if(c.kind === "peer_rsi"){
+    const pr = qmPeerAligned(S, c.n);
+    if(!pr) throw new Error(`${S.tk || "This ticker"} is not in the Sector Compass peer-RSI universe (the 11 sector SPDRs and ~50 sub-sector / thematic ETFs).`);
+    for(let i = 0; i < N; i++){
+      const v = c.basis === "level" ? pr.v[i] : c.basis === "pctile_full" ? pr.pf[i] : pr.p21[i]; if(v == null) continue;
+      const tol = c.basis === "level" ? 0 : 0.5;                     // percentiles compare the way the Compass shows them (rounded)
+      m[i] = c.side === "above" ? +(v >= c.pct - tol) : +(v <= c.pct + tol);
+    }
   } else if(c.kind === "weekday"){
     for(let i = 0; i < N; i++) m[i] = +c.days.includes(new Date(d[i] + "T00:00:00Z").getUTCDay());
   } else if(c.kind === "month"){
@@ -694,11 +735,16 @@ const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021",
 
 async function qcRun(spec, S0){
   const S = S0 || await ySeries(spec.ticker);
+  if(spec.conditions.some(x => x.kind === "peer_rsi") && !S.peer){ S.peer = await qmPeer(spec.ticker); S.tk = spec.ticker; }
   const c = S.c, d = S.d, N = c.length;
   if(N < 60) throw new Error(`${spec.ticker}: only ${N} sessions of history.`);
   const masks = spec.conditions.map(x => qcMaskL(S, x));
   const sig = new Uint8Array(N); for(let i = 0; i < N; i++) sig[i] = masks.every(m => m[i]) ? 1 : 0;
-  const first = Math.min(N - 1, Math.max(...spec.conditions.map(qcWarm)));
+  // a peer-RSI condition can only be judged once its percentile exists: start the window (and the base rate) there, not at the price history's start
+  let peerFirst = 0;
+  for(const x of spec.conditions) if(x.kind === "peer_rsi"){ const pa = qmPeerAligned(S, x.n); if(pa){ const arr = x.basis === "level" ? pa.v : x.basis === "pctile_full" ? pa.pf : pa.p21;
+    const k = arr.findIndex(v => v != null); if(k > peerFirst) peerFirst = k; } }
+  const first = Math.min(N - 1, Math.max(...spec.conditions.map(qcWarm), peerFirst));
   let i0 = first; if(spec.start){ while(i0 < N && d[i0] < spec.start) i0++; }
   let i1 = N - 1; if(spec.end){ while(i1 >= 0 && d[i1] > spec.end) i1--; }
   if(i0 > i1) throw new Error("No sessions in that date window (after the warm-up the conditions need).");
@@ -756,6 +802,8 @@ async function qcRun(spec, S0){
     rolling: qmRolling(spec, c, d),
     paths: qmPaths(c, d, epW, i0, i1, H, O),
     entry: spec.entry,
+    peer_now: S.peer ? { basket: S.peer.basket, n_peers: (S.peer.peers || []).length, built: S.peer.built, compass: S.peer.compass,
+                         q: Object.fromEntries([10, 21, 65].map(k => { const a = qmPeerAligned(S, k); return [k, a ? a.now : null]; })) } : null,
     vol: qmVol(c), kind: spec.ticker.includes("/") ? "ratio" : /=F$/.test(spec.ticker) ? "future" : /^\^/.test(spec.ticker) ? "index" : "single",
   };
 }
@@ -875,6 +923,20 @@ function qcParseRules(q){
   if(gap) C({ kind: "gap", side: /up|higher/.test(gap[1]) ? "up" : "down", pct: +gap[2] });
   const rng = lo.match(/clos(?:es|ed|ing)?\s+(?:in|at|near)\s+the\s+(top|bottom|upper|lower|high|low)\s+(\d{1,2})\s*%/);
   if(rng) C({ kind: "day_range", side: /top|upper|high/.test(rng[1]) ? "top" : "bottom", pct: +rng[2] });
+  // PEER RSI (2026-10-17): "IHI peer RSI at the 98th percentile or higher", "URA 21-day peer-relative RSI below the 2nd percentile", "XLP peer RSI above 70"
+  let peerSpec = null;
+  if(/peer[- ]?(?:relative\s+)?rsi|rsi\s+(?:vs|versus|against|relative to)\s+(?:its\s+)?peers/.test(lo)){
+    const nm = lo.match(/\b(10|21|65)[- ]?(?:day|d|session)\b/), pm = lo.match(/(\d{1,3}(?:\.\d+)?)\s*(?:st|nd|rd|th)?\s*(?:percentile|pctile|pct\b|%ile)/);
+    const lv = pm ? null : lo.match(/rsi[^0-9]{0,40}?(above|over|below|under|at least|at or above|at or below|>=?|<=?)\s*(\d{1,2}(?:\.\d+)?)/);
+    const below = /\b(below|under|washed|oversold|bottom|lowest|at or below|<)/.test(lo) && !/\b(above|over|stretched|overbought|top|highest|or higher|at or above)\b/.test(lo);
+    const fullH = /full history|all history|since 2008|whole history|entire history/.test(lo);
+    if(pm) peerSpec = { kind: "peer_rsi", n: nm ? +nm[1] : 21, basis: fullH ? "pctile_full" : "pctile", pct: +pm[1], side: below || +pm[1] < 50 && !/above|over|higher|stretched/.test(lo) ? "below" : "above" };
+    else if(lv) peerSpec = { kind: "peer_rsi", n: nm ? +nm[1] : 21, basis: "level", pct: +lv[2], side: /below|under|<|at or below/.test(lv[1]) ? "below" : "above" };
+    else if(/stretched|overbought|washed|oversold/.test(lo)) peerSpec = { kind: "peer_rsi", n: nm ? +nm[1] : 21, basis: "pctile", pct: /washed|oversold/.test(lo) ? 15 : 85, side: /washed|oversold/.test(lo) ? "below" : "above" };
+    if(peerSpec){ C(peerSpec); out.notes.push(`Read as the Sector Compass peer-relative RSI (${peerSpec.n}-day${nm ? "" : ", the Compass's primary length - say 10-day or 65-day for the others"}): Wilder RSI on the fund's strength vs a leave-one-out basket of its peers. ` +
+      (peerSpec.basis === "level" ? "Raw RSI level." : peerSpec.basis === "pctile_full" ? "Percentile vs the fund's FULL history from 2008, causal (each day ranks only against the days before it)." :
+       "Percentile vs its history since 2021 - the Compass's own window - causal (each day ranks only against the days before it), so today's read equals the Compass's. Say 'full history' to rank against 2008+.")); }
+  }
   // CALENDAR PERIOD (2026-10-17): "rallied 5% or more in a calendar week", "fell 10% in a calendar month", "a quarterly gain of 8%"
   // the period must be DEFINITE ("the week", "this/last week", "the week just ended", "for the month", "this quarter"), say "calendar", or be a
   // quarter; "in a week", "over 2 weeks" and "past week" stay ROLLING 5/21-session moves (Brad 2026-10-17: "down at least 5% in the week just ended")
@@ -939,14 +1001,14 @@ function qcParseRules(q){
     out.notes.push(`Read as: the session ${downFirst ? "low" : "high"} at least ${+(a.pct).toFixed(4)} ${a.unit === "pts" ? "points" : "%"} ${downFirst ? "below" : "above"} the prior close, and the close at least ${+(b.pct).toFixed(4)} ${b.unit === "pts" ? "points" : "%"} ${finUp ? "above" : "below"} it ("of this extreme" = this size or bigger). 32nds converted to points.`);
   }
   // Query Machine (2026-10-14): a bare "% drop" with no window is a one-day move ("SI dropped at least 5%", "down over -5% today")
-  const mv2 = mv || mvw || exm || clu || perSpec || perRoll ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  const mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
   // an MA STATE with no % of its own ("below its 65-day MA"); "already / was / had been" = judged on the session before the event
   const pctMA = /\d+(?:\.\d+)?\s*%\s*(?:or more\s+|or greater\s+)?(?:below|above|under|over)\s+(?:its\s+|the\s+)?\d{1,3}/.test(lo);
   const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
   if(mst) C({ kind: "ma_dist", n: +mst[3], side: /below|under/.test(mst[2]) ? "below" : "above", pct: 0,
               lag: (mst[1] && (mv || mvw || mv2 || gap || perSpec || perRoll)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
-  if(!gap && !mv && !mvw && !mv2 && !exm && !clu && !perSpec && !perRoll && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+  if(!gap && !mv && !mvw && !mv2 && !exm && !clu && !perSpec && !perRoll && !peerSpec && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
     C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(days.length) C({ kind: "weekday", days });
@@ -973,13 +1035,13 @@ const QC_SCHEMA = {
   required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported", "entry"],
   properties: {
     ticker: { type: "string" },
-    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag", "unit", "k", "nonconsec", "per"],
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag", "unit", "k", "nonconsec", "per", "basis"],
       properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] }, lag: { type: "boolean" },
                     pct: { anyOf: [{ type: "number" }, { type: "null" }] },
                     side: { type: "string", enum: ["above", "below", "up", "down", "top", "bottom", "none"] },
                     days: { type: "array", items: { type: "integer" } }, unit: { type: "string", enum: ["pct", "pts"] },
                     k: { anyOf: [{ type: "integer" }, { type: "null" }] }, nonconsec: { type: "boolean" },
-                    per: { type: "string", enum: ["week", "month", "quarter", "none"] } } } },
+                    per: { type: "string", enum: ["week", "month", "quarter", "none"] }, basis: { type: "string", enum: ["pctile", "pctile_full", "level", "none"] } } } },
     start: { anyOf: [{ type: "string" }, { type: "null" }] }, end: { anyOf: [{ type: "string" }, { type: "null" }] },
     horizons: { type: "array", items: { type: "integer" } }, featured: { anyOf: [{ type: "integer" }, { type: "null" }] },
     notes: { type: "array", items: { type: "string" } }, unsupported: { anyOf: [{ type: "string" }, { type: "null" }] },
@@ -1000,6 +1062,7 @@ const QC_SYSTEM = [
   "  gap: side up|down, pct = open versus prior close in %. Single symbols only.",
   "  day_range: side top|bottom, pct = band (closes in the top 25% of the day's range = top, 25). Single symbols only.",
   "  streak: n = consecutive closes, side up|down.",
+  "  peer_rsi: the Sector Compass PEER-RELATIVE RSI (Wilder RSI on the fund's strength vs a leave-one-out basket of its peers; sector SPDRs and sub-sector ETFs only): n = 10, 21 or 65 (default 21), side above|below, basis pctile (pct = percentile of its history since 2021, the Compass window; pctile_full if the user asks for full history) or level (pct = the RSI value, e.g. 70). \"IHI is stretched in its peer RSI at the 98th percentile\" = peer_rsi n 21 above pct 98 basis pctile (use the length the user names). Use basis \"none\" for every other kind.",
   "  period: a CALENDAR week / month / quarter move, close to close vs the previous period's last close: per week|month|quarter, side up|down, pct positive. It fires on the last session of each completed period. \"Rallied 5% or more in a calendar week\" = period per week, side up, pct 5. Use per \"none\" for every other kind. A rolling \"N sessions\" move stays kind move.",
   "  cluster: k = how many big one-day moves, n = the rolling window in sessions, side up|down, pct = the one-day move size in % (positive), nonconsec true when the counted days must not be back-to-back. It fires on the day the k-th such move lands inside the window. \"2 down days of at least 1.5% in a rolling 5-day window, non consecutive\" = cluster k 2, n 5, side down, pct 1.5, nonconsec true. Use k null and nonconsec false for every other kind.",
   "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
@@ -1029,7 +1092,7 @@ async function qcParseClaude(apiKey, q, today){
   if(msg.stop_reason === "max_tokens") throw new Error("The reading was cut off.");
   const j = JSON.parse(msg.content.filter(b => b.type === "text").map(b => b.text).join(""));
   j.conditions = (j.conditions || []).map(c => { const o = { kind: c.kind };
-    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; if(c.unit === "pts" && ["move", "excursion", "cluster"].includes(c.kind)) o.unit = "pts"; if(c.k != null) o.k = c.k; if(c.nonconsec) o.nonconsec = 1; if(c.per && c.per !== "none") o.per = c.per; return o; });
+    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; if(c.unit === "pts" && ["move", "excursion", "cluster"].includes(c.kind)) o.unit = "pts"; if(c.k != null) o.k = c.k; if(c.nonconsec) o.nonconsec = 1; if(c.per && c.per !== "none") o.per = c.per; if(c.basis && c.basis !== "none") o.basis = c.basis; return o; });
   j.notes = (j.notes || []).slice(0, 5); if(j.unsupported) j.notes.push("Left out: " + j.unsupported);
   j.q = q;
   return j;
