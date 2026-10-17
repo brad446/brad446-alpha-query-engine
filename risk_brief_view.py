@@ -56,6 +56,17 @@ def body():
         f'<td class="dn">{s["max_dd_pct"]:.1f}%</td><td class="dn">{_m(s["worst_day"][1])}</td><td>{s["peak_util_pct"]:.0f}%</td><td>{s["avg_util_pct"]:.0f}%</td>'
         f'<td>{s["lev_avg"]:.1f}x</td><td class="{"dn" if s["financing"]>0 else "up"}">{_m(-s["financing"])}</td></tr>'
         for nm in order if nm in S for s in [S[nm]])
+    fm = bt.get("fut_margin") or {}; fs = bt.get("fut_sens") or []
+    def _fs(sc, tg): return next((r for r in fs if r["scale"] == sc and r["target"] == tg), None)
+    base50, base100 = S["PM 50% of equity"], S["PM 100% of equity"]
+    sens_rows = "".join(f'<tr><td class="lng">{lbl}</td><td>{(r50 or {}).get("k", "—")}x</td><td>{(r50 or {}).get("ret_pct", "—")}%</td><td>{(r100 or {}).get("k", "—")}x</td><td>{(r100 or {}).get("ret_pct", "—")}%</td><td class="dim">{(r50 or {}).get("peak_day", "")}</td></tr>'
+                        for lbl, r50, r100 in [("As modelled", {"k": base50["k"], "ret_pct": base50["ret_pct"], "peak_day": base50["peak_util_day"]}, {"k": base100["k"], "ret_pct": base100["ret_pct"]}),
+                                               ("Half", _fs(0.5, 0.5), _fs(0.5, 1.0)), ("Zero", _fs(0.0, 0.5), _fs(0.0, 1.0))])
+    src_line = (f'{fm.get("n_ibkr", 0)} futures positions on IBKR overnight what-if ({fm.get("ibkr_asof")}, {fm.get("ibkr_session")}), {fm.get("n_est", 0)} on desk estimates'
+                if fm.get("n_ibkr") else f'all {fm.get("n_est", "")} futures positions on DESK ESTIMATES - IBKR overnight what-if (fut_margin_probe.py) runs with the next nightly build')
+    fut_note = (f'<div class="d" style="margin:12px 0 4px"><b>Futures margin</b> · overnight maintenance, spread credits counted where IBKR gives them (same-exchange calendars and '
+                f'inter-commodity spreads; none across exchanges: ES/DAX, Gilt/Bund, ES/ZB). Source now: {src_line}. How much the answer leans on it:</div>'
+                f'<div style="overflow-x:auto;max-width:760px"><table><thead><tr><th style="text-align:left">Futures margin</th><th>Size at 50%</th><th>Return</th><th>Size at 100%</th><th>Return</th><th>Binding day (50%)</th></tr></thead><tbody>{sens_rows}</tbody></table></div>')
     b50, b100, b100l = S["PM 50% of equity"], S["PM 100% of equity"], S.get("PM 100% + drawdown brake", S["PM 100% of equity"])
 
     ex = [(0.8, "skip", "—", "Kelly under 1%: no trade (the edge is inside the estimate's noise)"),
@@ -120,8 +131,9 @@ and returned {km["rows"][5]["ret5"]:+.2f}% over 5 days; the 1–5% band did best
 <div class="d">Every desk trade replayed in a $1.25M PM account, one multiplier solved so the worst day's margin = 50 / 75 / 100% of equity, sizes compounding;
 "+ brake" = the same multiplier with the step-4 drawdown brake on new risk. IBKR interest included.</div></div>
 {PBV._chart(x, pnl, "money", 340, "PM replay P&L")}
-<div class="d" style="margin:14px 0 4px"><b>Margin used</b> · PM maintenance / equity. Oct 1 binds every run (GLD $77k + SLV $60k: pair legs in different names get no PM offset, plus $151k futures).</div>
+<div class="d" style="margin:14px 0 4px"><b>Margin used</b> · PM maintenance / equity. On the current futures numbers Oct 1 binds every run (GLD $77k + SLV $60k: pair legs in different names get no PM offset, plus $151k futures); with futures margin halved the binding day moves to Sep 28 (securities).</div>
 {PBV._chart(x, util, "num1", 240, "Margin used %")}
+{fut_note}
 <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th style="text-align:left">Run</th><th>Size (start)</th><th>Return</th><th>P&amp;L</th><th>Max DD</th><th>Worst day</th>
 <th>Peak margin</th><th>Avg margin</th><th>Gross avg</th><th>Interest</th></tr></thead><tbody>{bt_rows}</tbody></table></div>
 <ul style="font-size:12.5px;color:var(--body);line-height:1.6;margin:10px 0 0 18px;max-width:1000px">

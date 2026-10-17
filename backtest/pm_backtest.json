@@ -136,6 +136,58 @@
    "lev_avg": 2.98,
    "lev_max": 18.1,
    "min_cash": -5138546
+  },
+  {
+   "name": "PM 75% + drawdown brake",
+   "k": 2.8,
+   "end_equity": 2336003,
+   "pnl": 1086003,
+   "ret_pct": 86.9,
+   "financing": -755,
+   "max_dd": -133067,
+   "max_dd_pct": -5.8,
+   "worst_day": [
+    "2026-09-23",
+    -71489
+   ],
+   "best_day": [
+    "2026-09-21",
+    155310
+   ],
+   "peak_util_pct": 54.5,
+   "peak_util_day": "2026-09-28",
+   "avg_util_pct": 24.2,
+   "days_util_over_90": 0,
+   "conc_binds_days": 7,
+   "lev_avg": 1.96,
+   "lev_max": 10.37,
+   "min_cash": -2955687
+  },
+  {
+   "name": "PM 100% + drawdown brake",
+   "k": 3.81,
+   "end_equity": 2764991,
+   "pnl": 1514991,
+   "ret_pct": 121.2,
+   "financing": 3426,
+   "max_dd": -196667,
+   "max_dd_pct": -7.3,
+   "worst_day": [
+    "2026-09-23",
+    -107974
+   ],
+   "best_day": [
+    "2026-09-16",
+    229200
+   ],
+   "peak_util_pct": 67.2,
+   "peak_util_day": "2026-09-22",
+   "avg_util_pct": 30.1,
+   "days_util_over_90": 0,
+   "conc_binds_days": 7,
+   "lev_avg": 2.48,
+   "lev_max": 14.04,
+   "min_cash": -4724556
   }
  ],
  "curves": {
@@ -1356,6 +1408,670 @@
     35.1,
     3.92
    ]
+  ],
+  "pm75_lad": [
+   [
+    "2026-08-03",
+    1249778,
+    0.0,
+    0.0
+   ],
+   [
+    "2026-08-04",
+    1216081,
+    6.4,
+    0.33
+   ],
+   [
+    "2026-08-05",
+    1230016,
+    5.5,
+    0.25
+   ],
+   [
+    "2026-08-06",
+    1229545,
+    4.8,
+    0.18
+   ],
+   [
+    "2026-08-07",
+    1234165,
+    4.3,
+    0.16
+   ],
+   [
+    "2026-08-10",
+    1233813,
+    4.3,
+    0.16
+   ],
+   [
+    "2026-08-11",
+    1239334,
+    9.2,
+    0.62
+   ],
+   [
+    "2026-08-12",
+    1278242,
+    8.2,
+    0.55
+   ],
+   [
+    "2026-08-13",
+    1303487,
+    20.7,
+    1.38
+   ],
+   [
+    "2026-08-14",
+    1326232,
+    16.3,
+    1.09
+   ],
+   [
+    "2026-08-17",
+    1313795,
+    24.5,
+    1.63
+   ],
+   [
+    "2026-08-18",
+    1324897,
+    15.0,
+    1.0
+   ],
+   [
+    "2026-08-19",
+    1350067,
+    13.6,
+    0.91
+   ],
+   [
+    "2026-08-20",
+    1348422,
+    10.2,
+    0.68
+   ],
+   [
+    "2026-08-21",
+    1352691,
+    4.0,
+    0.19
+   ],
+   [
+    "2026-08-24",
+    1430089,
+    4.4,
+    0.36
+   ],
+   [
+    "2026-08-25",
+    1551895,
+    4.1,
+    0.33
+   ],
+   [
+    "2026-08-26",
+    1552257,
+    2.9,
+    0.25
+   ],
+   [
+    "2026-08-27",
+    1551216,
+    2.9,
+    0.25
+   ],
+   [
+    "2026-08-28",
+    1559980,
+    2.9,
+    0.25
+   ],
+   [
+    "2026-08-31",
+    1538125,
+    19.6,
+    1.5
+   ],
+   [
+    "2026-09-01",
+    1572379,
+    18.9,
+    1.45
+   ],
+   [
+    "2026-09-02",
+    1586417,
+    39.0,
+    2.95
+   ],
+   [
+    "2026-09-03",
+    1627469,
+    35.8,
+    2.74
+   ],
+   [
+    "2026-09-04",
+    1726611,
+    25.6,
+    1.76
+   ],
+   [
+    "2026-09-07",
+    1726214,
+    25.6,
+    1.76
+   ],
+   [
+    "2026-09-08",
+    1702866,
+    25.9,
+    1.78
+   ],
+   [
+    "2026-09-09",
+    1680820,
+    22.1,
+    1.53
+   ],
+   [
+    "2026-09-10",
+    1790555,
+    23.0,
+    1.48
+   ],
+   [
+    "2026-09-11",
+    1886408,
+    37.0,
+    2.57
+   ],
+   [
+    "2026-09-14",
+    1860687,
+    36.3,
+    2.52
+   ],
+   [
+    "2026-09-15",
+    1861554,
+    37.6,
+    2.5
+   ],
+   [
+    "2026-09-16",
+    2014192,
+    38.1,
+    3.36
+   ],
+   [
+    "2026-09-17",
+    2006060,
+    30.0,
+    2.4
+   ],
+   [
+    "2026-09-18",
+    2082756,
+    26.2,
+    2.77
+   ],
+   [
+    "2026-09-21",
+    2237922,
+    44.3,
+    2.2
+   ],
+   [
+    "2026-09-22",
+    2278269,
+    53.4,
+    2.76
+   ],
+   [
+    "2026-09-23",
+    2206807,
+    18.2,
+    1.47
+   ],
+   [
+    "2026-09-24",
+    2217062,
+    47.9,
+    10.37
+   ],
+   [
+    "2026-09-25",
+    2180782,
+    48.3,
+    2.95
+   ],
+   [
+    "2026-09-28",
+    2167782,
+    54.5,
+    3.54
+   ],
+   [
+    "2026-09-29",
+    2145202,
+    44.3,
+    3.34
+   ],
+   [
+    "2026-09-30",
+    2155061,
+    44.7,
+    3.34
+   ],
+   [
+    "2026-10-01",
+    2207479,
+    46.3,
+    2.12
+   ],
+   [
+    "2026-10-02",
+    2182281,
+    28.9,
+    2.94
+   ],
+   [
+    "2026-10-05",
+    2211051,
+    40.7,
+    2.76
+   ],
+   [
+    "2026-10-06",
+    2220670,
+    47.2,
+    3.18
+   ],
+   [
+    "2026-10-07",
+    2247655,
+    43.3,
+    3.12
+   ],
+   [
+    "2026-10-08",
+    2225668,
+    40.9,
+    3.02
+   ],
+   [
+    "2026-10-09",
+    2218949,
+    15.7,
+    2.62
+   ],
+   [
+    "2026-10-12",
+    2202378,
+    12.5,
+    2.76
+   ],
+   [
+    "2026-10-13",
+    2210723,
+    19.1,
+    2.77
+   ],
+   [
+    "2026-10-14",
+    2274617,
+    28.6,
+    3.45
+   ],
+   [
+    "2026-10-15",
+    2301120,
+    24.5,
+    2.9
+   ],
+   [
+    "2026-10-16",
+    2336003,
+    23.1,
+    2.77
+   ]
+  ],
+  "pm100_lad": [
+   [
+    "2026-08-03",
+    1249704,
+    0.0,
+    0.0
+   ],
+   [
+    "2026-08-04",
+    1204108,
+    8.7,
+    0.45
+   ],
+   [
+    "2026-08-05",
+    1224013,
+    7.5,
+    0.34
+   ],
+   [
+    "2026-08-06",
+    1223300,
+    6.6,
+    0.25
+   ],
+   [
+    "2026-08-07",
+    1229523,
+    5.9,
+    0.21
+   ],
+   [
+    "2026-08-10",
+    1228685,
+    5.9,
+    0.21
+   ],
+   [
+    "2026-08-11",
+    1236034,
+    12.6,
+    0.84
+   ],
+   [
+    "2026-08-12",
+    1288756,
+    11.0,
+    0.73
+   ],
+   [
+    "2026-08-13",
+    1323150,
+    27.9,
+    1.86
+   ],
+   [
+    "2026-08-14",
+    1354622,
+    21.8,
+    1.45
+   ],
+   [
+    "2026-08-17",
+    1337341,
+    33.1,
+    2.2
+   ],
+   [
+    "2026-08-18",
+    1352316,
+    20.2,
+    1.35
+   ],
+   [
+    "2026-08-19",
+    1385984,
+    18.3,
+    1.22
+   ],
+   [
+    "2026-08-20",
+    1383847,
+    13.7,
+    0.91
+   ],
+   [
+    "2026-08-21",
+    1389978,
+    5.2,
+    0.25
+   ],
+   [
+    "2026-08-24",
+    1498263,
+    5.8,
+    0.47
+   ],
+   [
+    "2026-08-25",
+    1671459,
+    5.2,
+    0.42
+   ],
+   [
+    "2026-08-26",
+    1671986,
+    3.7,
+    0.32
+   ],
+   [
+    "2026-08-27",
+    1670542,
+    3.7,
+    0.32
+   ],
+   [
+    "2026-08-28",
+    1682629,
+    3.7,
+    0.32
+   ],
+   [
+    "2026-08-31",
+    1647358,
+    26.6,
+    2.04
+   ],
+   [
+    "2026-09-01",
+    1706644,
+    25.3,
+    1.95
+   ],
+   [
+    "2026-09-02",
+    1728671,
+    52.4,
+    3.97
+   ],
+   [
+    "2026-09-03",
+    1781714,
+    47.9,
+    3.66
+   ],
+   [
+    "2026-09-04",
+    1928072,
+    33.6,
+    2.3
+   ],
+   [
+    "2026-09-07",
+    1927279,
+    33.6,
+    2.31
+   ],
+   [
+    "2026-09-08",
+    1892202,
+    34.1,
+    2.34
+   ],
+   [
+    "2026-09-09",
+    1859114,
+    29.2,
+    2.01
+   ],
+   [
+    "2026-09-10",
+    1974017,
+    26.5,
+    1.77
+   ],
+   [
+    "2026-09-11",
+    2117009,
+    46.9,
+    3.23
+   ],
+   [
+    "2026-09-14",
+    2079960,
+    46.3,
+    3.19
+   ],
+   [
+    "2026-09-15",
+    2079192,
+    50.6,
+    3.38
+   ],
+   [
+    "2026-09-16",
+    2308048,
+    50.2,
+    4.43
+   ],
+   [
+    "2026-09-17",
+    2294164,
+    39.9,
+    3.2
+   ],
+   [
+    "2026-09-18",
+    2413024,
+    34.8,
+    3.68
+   ],
+   [
+    "2026-09-21",
+    2634080,
+    54.8,
+    2.76
+   ],
+   [
+    "2026-09-22",
+    2700721,
+    67.2,
+    3.52
+   ],
+   [
+    "2026-09-23",
+    2592691,
+    24.5,
+    1.98
+   ],
+   [
+    "2026-09-24",
+    2609268,
+    64.8,
+    14.04
+   ],
+   [
+    "2026-09-25",
+    2548753,
+    62.1,
+    3.76
+   ],
+   [
+    "2026-09-28",
+    2543307,
+    62.1,
+    3.93
+   ],
+   [
+    "2026-09-29",
+    2504054,
+    44.0,
+    3.37
+   ],
+   [
+    "2026-09-30",
+    2511900,
+    45.2,
+    3.39
+   ],
+   [
+    "2026-10-01",
+    2578022,
+    54.7,
+    2.31
+   ],
+   [
+    "2026-10-02",
+    2545639,
+    36.3,
+    3.78
+   ],
+   [
+    "2026-10-05",
+    2586022,
+    46.3,
+    3.55
+   ],
+   [
+    "2026-10-06",
+    2601943,
+    53.3,
+    3.97
+   ],
+   [
+    "2026-10-07",
+    2641913,
+    49.8,
+    3.9
+   ],
+   [
+    "2026-10-08",
+    2613539,
+    47.2,
+    3.79
+   ],
+   [
+    "2026-10-09",
+    2605051,
+    16.7,
+    3.37
+   ],
+   [
+    "2026-10-12",
+    2583210,
+    14.7,
+    3.56
+   ],
+   [
+    "2026-10-13",
+    2596575,
+    23.6,
+    3.56
+   ],
+   [
+    "2026-10-14",
+    2680230,
+    33.3,
+    3.89
+   ],
+   [
+    "2026-10-15",
+    2719696,
+    28.0,
+    3.17
+   ],
+   [
+    "2026-10-16",
+    2764991,
+    26.4,
+    3.04
+   ]
   ]
  },
  "desk_days": [
@@ -2242,5 +2958,58 @@
   "d06_nky01_dec10_72000_80000_cs: no spot/mark on 2026-10-08 - left out of that day's stress",
   "d06_nky01_dec10_72000_80000_cs: no spot/mark on 2026-10-09 - left out of that day's stress"
  ],
- "method": "pm_backtest.py - the desk book replayed in a $1.25M IBKR PORTFOLIO MARGIN account at full scale (Brad 2026-10-17).\n\n  \"run a backtest on all of our trades ... as though it had $1.25m in cash and we utilized full Portfolio Margin capability per the ibkr\n   rules. Therefore, each trade should have been significantly larger\"  -> choices: run 50% / 75% / 100% of equity, ONE multiplier, COMPOUNDING.\n\nMethod\n  - Every desk trade (option_positions + pnl_history: one row per trade per day, qty + mark + cumulative P&L at that day's last mark) is\n    replayed from the ledger's first fill (2026-08-03; nothing earlier exists) to 2026-10-16. Weekend rows map to the session they belong to\n    (Sat -> Fri, Sun -> Mon).\n  - SIZE: trade i is scaled at its ENTRY by f_i = k x equity(prior close) / $1.25M (compounding), rounded to whole shares / contracts\n    (futures pairs in whole UNITS so the hedge ratio holds). Every later fill and exit of that trade scales by the same factor, so its P&L\n    is the desk P&L x (rounded size / desk size). k is ONE multiplier for the whole book, solved so the WORST day's PM maintenance / equity\n    equals the target (50 / 75 / 100%).\n  - MARGIN each day at the close = the pm_margin.py rules on that day's scaled book: securities TIMS by class (+/-15% stocks & sector ETFs,\n    +6/-8 broad index, +/-10 small cap; options Black-Scholes-repriced with IV implied from that day's mark, IV shocks +/-150% / +/-75%;\n    option minimum $0.375 x mult; 90% broad-index group offset), the IBKR house concentration test (2 riskiest +/-30%, rest +/-5%), plus\n    futures at the desk's per-contract margin (margin_per / ladder margin / risk_model.FUT_MARGIN; calendars at the spread margin). Futures\n    options: debit = premium paid; credit spreads = width x mult; covered = 0.\n  - FINANCING (IBKR Pro, 360-day): debit cash at EFFR + 1.5% (first $100k) / + 1.0% (to $1M) / + 0.75% (above); credit cash at EFFR - 0.5%;\n    short stock pays a 0.25% general-collateral borrow fee. Cash = equity - long stock value + short stock value - option value held.\n    Futures post margin but borrow no cash. EFFR = FRED daily.\n  - NOT modelled: intraday margin (only closes), slippage / market impact of the larger orders (listed as a liquidity check),\n    hard-to-borrow fees, IBKR discretionary house add-ons beyond the concentration test.\n   python pm_backtest.py  -> backtest/pm_backtest.json + printed summary\n"
+ "method": "pm_backtest.py - the desk book replayed in a $1.25M IBKR PORTFOLIO MARGIN account at full scale (Brad 2026-10-17).\n\n  \"run a backtest on all of our trades ... as though it had $1.25m in cash and we utilized full Portfolio Margin capability per the ibkr\n   rules. Therefore, each trade should have been significantly larger\"  -> choices: run 50% / 75% / 100% of equity, ONE multiplier, COMPOUNDING.\n\nMethod\n  - Every desk trade (option_positions + pnl_history: one row per trade per day, qty + mark + cumulative P&L at that day's last mark) is\n    replayed from the ledger's first fill (2026-08-03; nothing earlier exists) to 2026-10-16. Weekend rows map to the session they belong to\n    (Sat -> Fri, Sun -> Mon).\n  - SIZE: trade i is scaled at its ENTRY by f_i = k x equity(prior close) / $1.25M (compounding), rounded to whole shares / contracts\n    (futures pairs in whole UNITS so the hedge ratio holds). Every later fill and exit of that trade scales by the same factor, so its P&L\n    is the desk P&L x (rounded size / desk size). k is ONE multiplier for the whole book, solved so the WORST day's PM maintenance / equity\n    equals the target (50 / 75 / 100%).\n  - MARGIN each day at the close = the pm_margin.py rules on that day's scaled book: securities TIMS by class (+/-15% stocks & sector ETFs,\n    +6/-8 broad index, +/-10 small cap; options Black-Scholes-repriced with IV implied from that day's mark, IV shocks +/-150% / +/-75%;\n    option minimum $0.375 x mult; 90% broad-index group offset), the IBKR house concentration test (2 riskiest +/-30%, rest +/-5%), plus\n    futures at the desk's per-contract margin (margin_per / ladder margin / risk_model.FUT_MARGIN; calendars at the spread margin). Futures\n    options: debit = premium paid; credit spreads = width x mult; covered = 0.\n  - FINANCING (IBKR Pro, 360-day): debit cash at EFFR + 1.5% (first $100k) / + 1.0% (to $1M) / + 0.75% (above); credit cash at EFFR - 0.5%;\n    short stock pays a 0.25% general-collateral borrow fee. Cash = equity - long stock value + short stock value - option value held.\n    Futures post margin but borrow no cash. EFFR = FRED daily.\n  - NOT modelled: intraday margin (only closes), slippage / market impact of the larger orders (listed as a liquidity check),\n    hard-to-borrow fees, IBKR discretionary house add-ons beyond the concentration test.\n   python pm_backtest.py  -> backtest/pm_backtest.json + printed summary\n",
+ "fut_sens": [
+  {
+   "scale": 0.5,
+   "target": 0.5,
+   "k": 2.37,
+   "ret_pct": 74.7,
+   "peak_day": "2026-09-28"
+  },
+  {
+   "scale": 0.5,
+   "target": 1.0,
+   "k": 4.68,
+   "ret_pct": 186.4,
+   "peak_day": "2026-09-28"
+  },
+  {
+   "scale": 0.0,
+   "target": 0.5,
+   "k": 2.77,
+   "ret_pct": 89.5,
+   "peak_day": "2026-09-28"
+  },
+  {
+   "scale": 0.0,
+   "target": 1.0,
+   "k": 5.45,
+   "ret_pct": 236.0,
+   "peak_day": "2026-09-28"
+  }
+ ],
+ "fut_margin": {
+  "ibkr_asof": null,
+  "ibkr_session": null,
+  "src": {
+   "clz26_z27_cal_long": "desk estimate",
+   "clz26_h27_cal_short": "desk estimate",
+   "zsx26_short": "desk estimate",
+   "btc_cme_long": "desk estimate",
+   "d24_zt_short": "desk estimate",
+   "d24_btp_bund": "desk estimate",
+   "d24_gilt_bund": "desk estimate",
+   "d28_de_10s30s_steep": "desk estimate",
+   "d01_es_dax_long": "desk estimate",
+   "d01_gilt_bund": "desk estimate",
+   "d05_gilt_bund": "desk estimate",
+   "d05_us_10s30s_steep": "desk estimate",
+   "d13_rbz6_long": "desk estimate",
+   "eszb_d14_es": "desk estimate",
+   "eszb_d14_zb": "desk estimate"
+  },
+  "n_ibkr": 0,
+  "n_est": 15
+ }
 }

@@ -78,7 +78,15 @@ def is_fop(p): return p.get("asset_class") == "future_option" or bool(p.get("fop
 def root(p):
     c = (p.get("contract") or p.get("ticker") or "").split(".")[0].replace("=F", "")
     return re.sub(r"[FGHJKMNQUVXZ]\d{2}$", "", c)
+try:                                                     # IBKR overnight what-if per structure, spread credits counted (fut_margin_probe.py, Brad 2026-10-17)
+    FMI = json.loads((OUT / "fut_margin_ibkr.json").read_text(encoding="utf-8"))
+except Exception:
+    FMI = {"rows": {}, "asof": None}
+FUT_SRC = {}
 def fut_margin_per(p):
+    r = FMI["rows"].get(p["id"]) or {}
+    if r.get("maint_unit") is not None: FUT_SRC[p["id"]] = "IBKR overnight what-if: " + r.get("how", ""); return float(r["maint_unit"])
+    FUT_SRC[p["id"]] = "desk estimate"
     if p.get("margin_per"): return float(p["margin_per"])
     if (p.get("fm_ladder") or {}).get("margin") and not p.get("contract2"): return float(p["fm_ladder"]["margin"])
     r = root(p)
@@ -239,6 +247,14 @@ desk = simulate(1.0, compound=False, exact=True, financing=False)
 desk_f = simulate(1.0, compound=False, exact=True, financing=True)
 runs = {t: solve(t) for t in (0.50, 0.75, 1.00)}
 lad_runs = {t: simulate(runs[t]["k"], ladder=True) for t in (0.75, 1.00)}
+# futures-margin sensitivity (Brad 2026-10-17: overnight margin + spread credits) - how much the answer leans on the futures numbers
+_PRE0 = {d: list(v) for d, v in PRE.items()}; fut_sens = []
+for sc in (0.5, 0.0):
+    for d, its in _PRE0.items(): PRE[d] = [dict(it, margin=it["margin"] * sc) if it["kind"] == "fut" else it for it in its]
+    for t in (0.50, 1.00):
+        r = solve(t); pk = max(r["days"], key=lambda o: o["util"])
+        fut_sens.append({"scale": sc, "target": t, "k": round(r["k"], 2), "ret_pct": round(r["ret"] * 100, 1), "peak_day": pk["d"]})
+PRE.update(_PRE0)
 
 def summ(nm, r):
     ds = r["days"]; worst = min(ds, key=lambda o: o["pnl"]); best = max(ds, key=lambda o: o["pnl"])
@@ -260,7 +276,9 @@ liq = sorted([{"id": i, "sym": P[i].get("sym", "")[:60], "desk_qty": Q0[i], "sca
 res = {"asof": str(date.today()), "window": [str(DAYS[0]), str(DAYS[-1])], "trades": len(rows), "effr_src": EFFR_SRC, "summary": S,
        "curves": {"desk": [(o["d"], o["E"]) for o in desk["days"]], **{f"pm{int(t*100)}": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in runs.items()},
                   **{f"pm{int(t*100)}_lad": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in lad_runs.items()}},
-       "desk_days": desk["days"], "liquidity": liq, "notes": sorted(notes), "method": __doc__}
+       "desk_days": desk["days"], "liquidity": liq, "notes": sorted(notes), "method": __doc__,
+       "fut_sens": fut_sens, "fut_margin": {"ibkr_asof": FMI.get("asof"), "ibkr_session": FMI.get("session"), "src": FUT_SRC,
+                      "n_ibkr": sum(v.startswith("IBKR") for v in FUT_SRC.values()), "n_est": sum(v == "desk estimate" for v in FUT_SRC.values())}}
 (OUT / "pm_backtest.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
 for s in S: print(json.dumps(s))
 print("liquidity (100% run):"); [print("  ", x) for x in liq[:10]]
