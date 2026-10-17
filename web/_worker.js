@@ -876,13 +876,27 @@ function qcParseRules(q){
   const rng = lo.match(/clos(?:es|ed|ing)?\s+(?:in|at|near)\s+the\s+(top|bottom|upper|lower|high|low)\s+(\d{1,2})\s*%/);
   if(rng) C({ kind: "day_range", side: /top|upper|high/.test(rng[1]) ? "top" : "bottom", pct: +rng[2] });
   // CALENDAR PERIOD (2026-10-17): "rallied 5% or more in a calendar week", "fell 10% in a calendar month", "a quarterly gain of 8%"
-  let per = lo.match(/\b(rall(?:ied|ies|y)|rose|rises?|risen|gained?|gains|up|jumped|climbed|advanced|fell|falls?|fallen|dropped|drops?|down|lost|loses?|declined?|sold off|slid|sank)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|another\s+)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|worse|better|greater)\s+)?(?:in|during|over|for|on|across)\s+(?:a|the|one|any|its)?\s*(?:single\s+)?(?:calendar\s+(week|month|quarter)|(quarter))\b/);
-  let perSpec = null;
-  if(per) perSpec = { per: per[3] || per[4], pct: +per[2], side: /rall|rose|rise|risen|gain|up|jump|climb|advanc/.test(per[1]) ? "up" : "down" };
+  // the period must be DEFINITE ("the week", "this/last week", "the week just ended", "for the month", "this quarter"), say "calendar", or be a
+  // quarter; "in a week", "over 2 weeks" and "past week" stay ROLLING 5/21-session moves (Brad 2026-10-17: "down at least 5% in the week just ended")
+  const PV = "rall(?:ied|ies|y)|rose|rises?|risen|gained?|gains|up|jumped|climbed|advanced|fell|falls?|fallen|dropped|drops?|down|lost|loses?|declined?|sold off|slid|sank|tumbled?|plunged?|surged?|soared";
+  const per = lo.match(new RegExp("\\b(?<verb>" + PV + ")\\s+(?:by\\s+)?(?:at\\s+least\\s+|more\\s+than\\s+|over\\s+|another\\s+|nearly\\s+|about\\s+)?[-+]?(?<pct>\\d+(?:\\.\\d+)?)\\s*%\\s*" +
+    "(?:or\\s+(?:more|worse|better|greater)\\s+)?(?:(?:in|during|over|for|on|across|through|throughout|within)\\s+)?(?<art>a|an|one|any|the|this|last|its|that)?\\s*" +
+    "(?<mod>single|full|whole|entire|prior|previous|past|last)?\\s*(?<cal>calendar\\s+)?(?<per>week|month|quarter)\\b(?<ended>\\s+(?:just\\s+)?(?:ended|ending|that\\s+(?:just\\s+)?ended|to\\s+date))?"));
+  let perSpec = null, perRoll = null;
+  if(per){
+    const g = per.groups, art = g.art || "", mod = g.mod || "", up = /^(rall|rose|rise|risen|gain|up|jump|climb|advanc|surg|soar)/.test(g.verb);
+    const rolling = /^(past|last)$/.test(mod) && !g.cal && !g.ended;                       // "the past week", "the last month" = trailing sessions
+    const calendar = !rolling && (!!g.cal || !!g.ended || g.per === "quarter" || /^(the|this|last|that|its)$/.test(art));
+    if(calendar) perSpec = { per: g.per, pct: +g.pct, side: up ? "up" : "down" };
+    else perRoll = { kind: "move", n: { week: 5, month: 21, quarter: 63 }[g.per], pct: +g.pct, side: up ? "up" : "down" };   // "in a week" = rolling 5 sessions
+  }
+  if(!perSpec){ const b = lo.match(/\b(week|month|quarter)[- ]over[- ](?:week|month|quarter)\s+(?:gain|rise|move|loss|drop|decline|fall)?\s*(?:of\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+    if(b) perSpec = { per: b[1], pct: +b[2], side: /loss|drop|decline|fall|-\s*\d/.test(b[0]) ? "down" : "up" }; }
   if(!perSpec){ const b = lo.match(/\b(weekly|monthly|quarterly)\s+(gain|rise|rally|return|move|loss|drop|decline|fall)\s+(?:of\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
     if(b) perSpec = { per: { weekly: "week", monthly: "month", quarterly: "quarter" }[b[1]], pct: +b[3], side: /loss|drop|decline|fall/.test(b[2]) ? "down" : "up" }; }
   if(!perSpec){ const b = lo.match(/\b(up|down)\s+[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:on|for)\s+the\s+(week|month|quarter)\b/);
     if(b) perSpec = { per: b[3], pct: +b[2], side: b[1] }; }
+  if(perRoll && !perSpec){ C(perRoll); out.notes.push(`Read as a ROLLING ${perRoll.n}-session move (add "calendar" or say "the week" for a calendar ${perRoll.n === 5 ? "week" : perRoll.n === 21 ? "month" : "quarter"}).`); }
   if(perSpec){
     C({ kind: "period", ...perSpec });
     out.notes.push(`Read as a CALENDAR ${perSpec.per}: fires on the last session of each completed ${perSpec.per} whose close is ${perSpec.side === "up" ? "up" : "down"} ${perSpec.pct}% or more on the previous ${perSpec.per}'s last close; forward returns run from that close. The ${perSpec.per} in progress counts only once it is over.`);
@@ -902,11 +916,11 @@ function qcParseRules(q){
   let stk = clu ? null : lo.match(/(\d{1,2})\s+(?:straight\s+|consecutive\s+)?(up|down|green|red|higher|lower)\s+(?:days|closes|sessions)/), sn, sw;
   if(stk){ sn = +stk[1]; sw = stk[2]; } else if(!clu){ stk = lo.match(/(up|down)\s+(\d{1,2})\s+days?\s+in\s+a\s+row/); if(stk){ sn = +stk[2]; sw = stk[1]; } }
   if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
-  const mv = clu || perSpec ? null : lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
+  const mv = clu || perSpec || perRoll ? null : lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
   if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
   // Query Machine v4: "has fallen at least 5% over 10 sessions", "rallied more than 8% in 3 weeks", "10-session (rolling) return below -5%"
   let mvw = null;
-  if(!mv && !clu && !perSpec){
+  if(!mv && !clu && !perSpec && !perRoll){
     const a = lo.match(/\b(fallen|fell|falls?|dropped|drops?|declined?|lost|loses?|sold off|down|gained?|rallied|rall(?:y|ies)|risen|rose|rises?|up|jumped|climbed)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|over\s+-?)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|worse|better)\s+)?(?:in|over|within|during)\s+(?:the\s+(?:last|past)\s+)?(\d{1,3})\s*(day|session|week|month|trading day)s?/);
     if(a) mvw = { n: +a[3] * unit(a[4]), pct: +a[2], side: /gain|rall|risen|rose|rise|up|jump|climb/.test(a[1]) ? "up" : "down" };
     const b = mvw ? null : lo.match(/(\d{1,3})[- ]?(day|session|week|month|trading[- ]day)s?\s+(?:rolling\s+)?(?:return|change|move|performance|gain|loss)\s+(?:is\s+|of\s+|was\s+)?(below|under|less than|worse than|<=?|above|over|more than|better than|greater than|>=?|of|at least)?\s*([-+]?\d+(?:\.\d+)?)\s*%/);
@@ -925,14 +939,14 @@ function qcParseRules(q){
     out.notes.push(`Read as: the session ${downFirst ? "low" : "high"} at least ${+(a.pct).toFixed(4)} ${a.unit === "pts" ? "points" : "%"} ${downFirst ? "below" : "above"} the prior close, and the close at least ${+(b.pct).toFixed(4)} ${b.unit === "pts" ? "points" : "%"} ${finUp ? "above" : "below"} it ("of this extreme" = this size or bigger). 32nds converted to points.`);
   }
   // Query Machine (2026-10-14): a bare "% drop" with no window is a one-day move ("SI dropped at least 5%", "down over -5% today")
-  const mv2 = mv || mvw || exm || clu || perSpec ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  const mv2 = mv || mvw || exm || clu || perSpec || perRoll ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
   // an MA STATE with no % of its own ("below its 65-day MA"); "already / was / had been" = judged on the session before the event
   const pctMA = /\d+(?:\.\d+)?\s*%\s*(?:or more\s+|or greater\s+)?(?:below|above|under|over)\s+(?:its\s+|the\s+)?\d{1,3}/.test(lo);
   const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
   if(mst) C({ kind: "ma_dist", n: +mst[3], side: /below|under/.test(mst[2]) ? "below" : "above", pct: 0,
-              lag: (mst[1] && (mv || mvw || mv2 || gap)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
-  if(!gap && !mv && !mvw && !mv2 && !exm && !clu && !perSpec && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+              lag: (mst[1] && (mv || mvw || mv2 || gap || perSpec || perRoll)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
+  if(!gap && !mv && !mvw && !mv2 && !exm && !clu && !perSpec && !perRoll && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
     C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(days.length) C({ kind: "weekday", days });
