@@ -235,52 +235,58 @@ def simulate(k, compound=True, exact=False, financing=True, keep=False, ladder=F
     res = {"k": k, "E": E, "ret": E / NAV - 1, "fin": fin_tot, "mdd": mdd, "maxutil": max(o["util"] for o in out), "days": out, "R": Rf}
     return res
 
-def solve(target):
+def solve(target, compound=True):
     lo, hi = 0.2, 40.0
     for _ in range(40):
-        mid = (lo + hi) / 2; u = simulate(mid)["maxutil"]
+        mid = (lo + hi) / 2; u = simulate(mid, compound=compound)["maxutil"]
         if u > target: hi = mid
         else: lo = mid
-    return simulate(lo)
+    return simulate(lo, compound=compound)
 
-desk = simulate(1.0, compound=False, exact=True, financing=False)
-desk_f = simulate(1.0, compound=False, exact=True, financing=True)
-runs = {t: solve(t) for t in (0.50, 0.75, 1.00)}
-lad_runs = {t: simulate(runs[t]["k"], ladder=True) for t in (0.75, 1.00)}
-# futures-margin sensitivity (Brad 2026-10-17: overnight margin + spread credits) - how much the answer leans on the futures numbers
-_PRE0 = {d: list(v) for d, v in PRE.items()}; fut_sens = []
-for sc in (0.5, 0.0):
-    for d, its in _PRE0.items(): PRE[d] = [dict(it, margin=it["margin"] * sc) if it["kind"] == "fut" else it for it in its]
-    for t in (0.50, 1.00):
-        r = solve(t); pk = max(r["days"], key=lambda o: o["util"])
-        fut_sens.append({"scale": sc, "target": t, "k": round(r["k"], 2), "ret_pct": round(r["ret"] * 100, 1), "peak_day": pk["d"]})
-PRE.update(_PRE0)
+def main():
+    global PRE
+    desk = simulate(1.0, compound=False, exact=True, financing=False)
+    desk_f = simulate(1.0, compound=False, exact=True, financing=True)
+    runs = {t: solve(t) for t in (0.50, 0.75, 1.00)}
+    lad_runs = {t: simulate(runs[t]["k"], ladder=True) for t in (0.75, 1.00)}
+    # futures-margin sensitivity (Brad 2026-10-17: overnight margin + spread credits) - how much the answer leans on the futures numbers
+    _PRE0 = {d: list(v) for d, v in PRE.items()}; fut_sens = []
+    for sc in (0.5, 0.0):
+        for d, its in _PRE0.items(): PRE[d] = [dict(it, margin=it["margin"] * sc) if it["kind"] == "fut" else it for it in its]
+        for t in (0.50, 1.00):
+            r = solve(t); pk = max(r["days"], key=lambda o: o["util"])
+            fut_sens.append({"scale": sc, "target": t, "k": round(r["k"], 2), "ret_pct": round(r["ret"] * 100, 1), "peak_day": pk["d"]})
+    PRE.update(_PRE0)
 
-def summ(nm, r):
-    ds = r["days"]; worst = min(ds, key=lambda o: o["pnl"]); best = max(ds, key=lambda o: o["pnl"])
-    peak = max(ds, key=lambda o: o["util"]); levs = [o["lev"] for o in ds if o["lev"] is not None]
-    pk = NAV; mddp = 0.0
-    for o in ds: pk = max(pk, o["E"]); mddp = min(mddp, o["E"] / pk - 1)
-    return {"name": nm, "k": round(r["k"], 2), "end_equity": round(r["E"]), "pnl": round(r["E"] - NAV), "ret_pct": round(r["ret"] * 100, 1),
-            "financing": round(r["fin"]), "max_dd": round(r["mdd"]), "max_dd_pct": round(mddp * 100, 1),
-            "worst_day": [worst["d"], worst["pnl"]], "best_day": [best["d"], best["pnl"]],
-            "peak_util_pct": round(peak["util"] * 100, 1), "peak_util_day": peak["d"], "avg_util_pct": round(sum(o["util"] for o in ds) / len(ds) * 100, 1),
-            "days_util_over_90": sum(o["util"] > .9 for o in ds), "conc_binds_days": sum(o["conc_binds"] for o in ds),
-            "lev_avg": round(sum(levs) / len(levs), 2), "lev_max": round(max(levs), 2), "min_cash": min(o["cash"] for o in ds)}
-S = [summ("Desk as booked (no financing)", desk), summ("Desk as booked + IBKR financing", desk_f)] + [summ(f"PM {int(t*100)}% of equity", r) for t, r in runs.items()]     + [summ(f"PM {int(t*100)}% + drawdown brake", r) for t, r in lad_runs.items()]
-# liquidity check: biggest scaled option / futures orders at the 100% run
-R100 = runs[1.00]["R"]
-liq = sorted([{"id": i, "sym": P[i].get("sym", "")[:60], "desk_qty": Q0[i], "scaled_qty": round(Q0[i] * R100[i]),
-               "kind": "future" if is_fut(P[i]) else "fop" if is_fop(P[i]) else "option" if P[i].get("structure") in OPT_LEGS else "stock"}
-              for i in R100 if P[i].get("structure") in OPT_LEGS or is_fut(P[i]) or is_fop(P[i])], key=lambda x: -x["scaled_qty"])[:15]
-res = {"asof": str(date.today()), "window": [str(DAYS[0]), str(DAYS[-1])], "trades": len(rows), "effr_src": EFFR_SRC, "summary": S,
-       "curves": {"desk": [(o["d"], o["E"]) for o in desk["days"]], **{f"pm{int(t*100)}": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in runs.items()},
-                  **{f"pm{int(t*100)}_lad": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in lad_runs.items()}},
-       "desk_days": desk["days"], "liquidity": liq, "notes": sorted(notes), "method": __doc__,
-       "fut_sens": fut_sens, "fut_margin": {"ibkr_asof": FMI.get("asof"), "ibkr_session": FMI.get("session"), "src": FUT_SRC,
-                      "n_ibkr": sum(v.startswith("IBKR") for v in FUT_SRC.values()), "n_est": sum(v == "desk estimate" for v in FUT_SRC.values())}}
-(OUT / "pm_backtest.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
-for s in S: print(json.dumps(s))
-print("liquidity (100% run):"); [print("  ", x) for x in liq[:10]]
-print("notes:", len(notes)); [print("  ", n) for n in sorted(notes)[:15]]
-last = desk["days"][-1]; print("desk 1x on", last["d"], "maint", last["maint"], "sec", last["sec"], "fut", last["fut"], "gross", last["gross"])
+    def summ(nm, r):
+        ds = r["days"]; worst = min(ds, key=lambda o: o["pnl"]); best = max(ds, key=lambda o: o["pnl"])
+        peak = max(ds, key=lambda o: o["util"]); levs = [o["lev"] for o in ds if o["lev"] is not None]
+        pk = NAV; mddp = 0.0
+        for o in ds: pk = max(pk, o["E"]); mddp = min(mddp, o["E"] / pk - 1)
+        return {"name": nm, "k": round(r["k"], 2), "end_equity": round(r["E"]), "pnl": round(r["E"] - NAV), "ret_pct": round(r["ret"] * 100, 1),
+                "financing": round(r["fin"]), "max_dd": round(r["mdd"]), "max_dd_pct": round(mddp * 100, 1),
+                "worst_day": [worst["d"], worst["pnl"]], "best_day": [best["d"], best["pnl"]],
+                "peak_util_pct": round(peak["util"] * 100, 1), "peak_util_day": peak["d"], "avg_util_pct": round(sum(o["util"] for o in ds) / len(ds) * 100, 1),
+                "days_util_over_90": sum(o["util"] > .9 for o in ds), "conc_binds_days": sum(o["conc_binds"] for o in ds),
+                "lev_avg": round(sum(levs) / len(levs), 2), "lev_max": round(max(levs), 2), "min_cash": min(o["cash"] for o in ds)}
+    S = [summ("Desk as booked (no financing)", desk), summ("Desk as booked + IBKR financing", desk_f)] + [summ(f"PM {int(t*100)}% of equity", r) for t, r in runs.items()]     + [summ(f"PM {int(t*100)}% + drawdown brake", r) for t, r in lad_runs.items()]
+    # liquidity check: biggest scaled option / futures orders at the 100% run
+    R100 = runs[1.00]["R"]
+    liq = sorted([{"id": i, "sym": P[i].get("sym", "")[:60], "desk_qty": Q0[i], "scaled_qty": round(Q0[i] * R100[i]),
+                   "kind": "future" if is_fut(P[i]) else "fop" if is_fop(P[i]) else "option" if P[i].get("structure") in OPT_LEGS else "stock"}
+                  for i in R100 if P[i].get("structure") in OPT_LEGS or is_fut(P[i]) or is_fop(P[i])], key=lambda x: -x["scaled_qty"])[:15]
+    res = {"asof": str(date.today()), "window": [str(DAYS[0]), str(DAYS[-1])], "trades": len(rows), "effr_src": EFFR_SRC, "summary": S,
+           "curves": {"desk": [(o["d"], o["E"]) for o in desk["days"]], **{f"pm{int(t*100)}": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in runs.items()},
+                      **{f"pm{int(t*100)}_lad": [(o["d"], o["E"], round(o["util"] * 100, 1), o["lev"] and round(o["lev"], 2)) for o in r["days"]] for t, r in lad_runs.items()}},
+           "desk_days": desk["days"], "liquidity": liq, "notes": sorted(notes), "method": __doc__,
+           "fut_sens": fut_sens, "fut_margin": {"ibkr_asof": FMI.get("asof"), "ibkr_session": FMI.get("session"), "src": FUT_SRC,
+                          "n_ibkr": sum(v.startswith("IBKR") for v in FUT_SRC.values()), "n_est": sum(v == "desk estimate" for v in FUT_SRC.values())}}
+    (OUT / "pm_backtest.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+    for s in S: print(json.dumps(s))
+    print("liquidity (100% run):"); [print("  ", x) for x in liq[:10]]
+    print("notes:", len(notes)); [print("  ", n) for n in sorted(notes)[:15]]
+    last = desk["days"][-1]; print("desk 1x on", last["d"], "maint", last["maint"], "sec", last["sec"], "fut", last["fut"], "gross", last["gross"])
+
+
+if __name__ == "__main__":
+    main()
