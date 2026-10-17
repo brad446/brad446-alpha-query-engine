@@ -1,0 +1,380 @@
+{
+ "asof": "2026-10-17 09:12",
+ "session": "overnight (Saturday - markets closed)",
+ "source": "IBKR what-if, never transmitted",
+ "rows": {
+  "zcz26_corn": {
+   "maint_unit": 1608.74,
+   "init_unit": 1850.05,
+   "how": "outright 1 lot",
+   "contracts": [
+    "ZCZ6"
+   ],
+   "note": ""
+  },
+  "kez26_wheat": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "outright 1 lot",
+   "contracts": [
+    null
+   ],
+   "note": "contract not found"
+  },
+  "cl_deploy": {
+   "maint_unit": 15455.58,
+   "init_unit": 19319.469999999998,
+   "how": "outright 1 lot",
+   "contracts": [
+    "CLX6"
+   ],
+   "note": ""
+  },
+  "ho_deploy": {
+   "maint_unit": 31858.77,
+   "init_unit": 39823.46,
+   "how": "outright 1 lot",
+   "contracts": [
+    "HOX6"
+   ],
+   "note": ""
+  },
+  "pa_deploy": {
+   "maint_unit": 24013.289999999997,
+   "init_unit": 27755.62,
+   "how": "outright 1 lot",
+   "contracts": [
+    "PAV6"
+   ],
+   "note": ""
+  },
+  "si_deploy": {
+   "maint_unit": 51122.350000000006,
+   "init_unit": 58790.7,
+   "how": "outright 1 lot",
+   "contracts": [
+    "SIZ6"
+   ],
+   "note": ""
+  },
+  "pl_deploy": {
+   "maint_unit": 11841.53,
+   "init_unit": 13628.779999999999,
+   "how": "outright 1 lot",
+   "contracts": [
+    "PLV6"
+   ],
+   "note": ""
+  },
+  "cc_deploy": {
+   "maint_unit": 11743.65,
+   "init_unit": 13505.199999999999,
+   "how": "outright 1 lot",
+   "contracts": [
+    "CCZ6"
+   ],
+   "note": ""
+  },
+  "he_deploy": {
+   "maint_unit": 2418.93,
+   "init_unit": 2781.76,
+   "how": "outright 1 lot",
+   "contracts": [
+    "HEZ6"
+   ],
+   "note": ""
+  },
+  "ct_deploy": {
+   "maint_unit": 2887.78,
+   "init_unit": 3321.61,
+   "how": "outright 1 lot",
+   "contracts": [
+    "CTZ6"
+   ],
+   "note": ""
+  },
+  "hg_deploy": {
+   "maint_unit": 16559.03,
+   "init_unit": 24523.53,
+   "how": "outright 1 lot",
+   "contracts": [
+    "HGV6"
+   ],
+   "note": ""
+  },
+  "zl_deploy": {
+   "maint_unit": 4036.18,
+   "init_unit": 4641.6,
+   "how": "outright 1 lot",
+   "contracts": [
+    "ZLZ6"
+   ],
+   "note": ""
+  },
+  "hg_long_0904": {
+   "maint_unit": 16673.46,
+   "init_unit": 24613.12,
+   "how": "outright 1 lot",
+   "contracts": [
+    "HGZ6"
+   ],
+   "note": ""
+  },
+  "sigc_si_long": {
+   "maint_unit": 43286.955714285716,
+   "init_unit": 49779.998571428565,
+   "how": "legs 4:3 (combo refused: credit NOT counted)",
+   "pair": [
+    "sigc_si_long",
+    "sigc_gc_short"
+   ],
+   "contracts": [
+    "SIZ6",
+    "GCZ6"
+   ],
+   "note": ""
+  },
+  "sigc_gc_short": {
+   "maint_unit": 43286.955714285716,
+   "init_unit": 49779.998571428565,
+   "how": "legs 4:3 (combo refused: credit NOT counted)",
+   "pair": [
+    "sigc_si_long",
+    "sigc_gc_short"
+   ],
+   "contracts": [
+    "SIZ6",
+    "GCZ6"
+   ],
+   "note": ""
+  },
+  "kczw_ke_long": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "-",
+   "pair": [
+    "kczw_ke_long",
+    "kczw_zw_short"
+   ],
+   "contracts": [
+    null,
+    "ZWZ6"
+   ],
+   "note": "contract not found"
+  },
+  "kczw_zw_short": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "-",
+   "pair": [
+    "kczw_ke_long",
+    "kczw_zw_short"
+   ],
+   "contracts": [
+    null,
+    "ZWZ6"
+   ],
+   "note": "contract not found"
+  },
+  "zsx_long_nov": {
+   "maint_unit": 3850.7200000000003,
+   "init_unit": 4456.47,
+   "how": "outright 1 lot",
+   "contracts": [
+    "ZSX6"
+   ],
+   "note": ""
+  },
+  "clz26_z27_cal_long": {
+   "maint_unit": 7874.4525,
+   "init_unit": 9843.065,
+   "how": "combo 8:8 (NYMEX) - spread credit counted",
+   "contracts": [
+    "CLZ6",
+    "CLZ7"
+   ],
+   "note": ""
+  },
+  "clz26_h27_cal_short": {
+   "maint_unit": 4578.428888888889,
+   "init_unit": 6021.8805555555555,
+   "how": "combo 18:18 (NYMEX) - spread credit counted",
+   "contracts": [
+    "CLZ6",
+    "CLH7"
+   ],
+   "note": ""
+  },
+  "zsx26_short": {
+   "maint_unit": 3850.7200000000003,
+   "init_unit": 4428.32,
+   "how": "outright 1 lot",
+   "contracts": [
+    "ZSX6"
+   ],
+   "note": ""
+  },
+  "btc_cme_long": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "outright 1 lot",
+   "contracts": [
+    "BTCX6"
+   ],
+   "note": "No trading permissions."
+  },
+  "gap_rbx26_long": {
+   "maint_unit": 21449.44,
+   "init_unit": 26811.8,
+   "how": "outright 1 lot",
+   "contracts": [
+    "RBX6"
+   ],
+   "note": ""
+  },
+  "gap_hox26_long": {
+   "maint_unit": 31858.77,
+   "init_unit": 39823.46,
+   "how": "outright 1 lot",
+   "contracts": [
+    "HOX6"
+   ],
+   "note": ""
+  },
+  "d24_zt_short": {
+   "maint_unit": 1200.55,
+   "init_unit": 1380.63,
+   "how": "outright 1 lot",
+   "contracts": [
+    "ZTZ6"
+   ],
+   "note": ""
+  },
+  "d24_btp_bund": {
+   "maint_unit": 5506.157000000001,
+   "init_unit": 6332.061,
+   "how": "legs 10:8 (combo refused: credit NOT counted)",
+   "contracts": [
+    "FBTP 20261208 M",
+    "FGBL 20261208 M"
+   ],
+   "note": ""
+  },
+  "d24_gilt_bund": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "legs",
+   "contracts": [
+    "",
+    "FGBL 20261208 M"
+   ],
+   "note": "No trading permissions."
+  },
+  "d28_de_10s30s_steep": {
+   "maint_unit": 4941.192857142857,
+   "init_unit": 5682.354285714285,
+   "how": "legs 7:4 (combo refused: credit NOT counted)",
+   "contracts": [
+    "FGBL 20261208 M",
+    "FGBX 20261208 M"
+   ],
+   "note": ""
+  },
+  "d30_rb_gap": {
+   "maint_unit": 21449.44,
+   "init_unit": 26811.8,
+   "how": "outright 1 lot",
+   "contracts": [
+    "RBX6"
+   ],
+   "note": ""
+  },
+  "d01_es_dax_long": {
+   "maint_unit": 50932.57,
+   "init_unit": 63250.905,
+   "how": "legs 2:1 (cross-exchange: no offset)",
+   "contracts": [
+    "ESZ6",
+    "FDAX 20261218 M"
+   ],
+   "note": ""
+  },
+  "d01_cac_short": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "outright 1 lot",
+   "contracts": [
+    "FCEX6"
+   ],
+   "note": "No trading permissions."
+  },
+  "d01_gilt_bund": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "legs",
+   "contracts": [
+    "",
+    "FGBL 20261208 M"
+   ],
+   "note": "No trading permissions."
+  },
+  "d05_gilt_bund": {
+   "maint_unit": null,
+   "init_unit": null,
+   "how": "legs",
+   "contracts": [
+    "",
+    "FGBL 20261208 M"
+   ],
+   "note": "No trading permissions."
+  },
+  "d05_us_10s30s_steep": {
+   "maint_unit": 3997.3571428571427,
+   "init_unit": 4596.96,
+   "how": "legs 14:8 (combo refused: credit NOT counted)",
+   "contracts": [
+    "ZNZ6",
+    "ZBZ6"
+   ],
+   "note": ""
+  },
+  "d13_rbz6_long": {
+   "maint_unit": 20160.0,
+   "init_unit": 25200.0,
+   "how": "outright 1 lot",
+   "contracts": [
+    "RBZ6"
+   ],
+   "note": ""
+  },
+  "eszb_d14_es": {
+   "maint_unit": 8181.714,
+   "init_unit": 9148.235999999999,
+   "how": "legs 1:4 (cross-exchange: no offset)",
+   "pair": [
+    "eszb_d14_es",
+    "eszb_d14_zb"
+   ],
+   "contracts": [
+    "ESZ6",
+    "ZBZ6"
+   ],
+   "note": ""
+  },
+  "eszb_d14_zb": {
+   "maint_unit": 8181.714,
+   "init_unit": 9148.235999999999,
+   "how": "legs 1:4 (cross-exchange: no offset)",
+   "pair": [
+    "eszb_d14_es",
+    "eszb_d14_zb"
+   ],
+   "contracts": [
+    "ESZ6",
+    "ZBZ6"
+   ],
+   "note": ""
+  }
+ },
+ "limits": "IBKR's API has no combo definition for inter-commodity futures spreads (ZN/ZB, GC/SI, BTP/Bund, Bund/Buxl): those are legs summed, NO credit (upper bound); CME blocks automated SPAN-file access"
+}

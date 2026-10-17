@@ -133,6 +133,7 @@ for p in P:
     done.add(p["id"])
     r = res[p["id"]]; print(f"  {p['id'][:28]:28} {r['how'][:44]:44} maint/unit {r['maint_unit'] and round(r['maint_unit'])}  {r['note']}")
 ib.disconnect()
-OUT.write_text(json.dumps({"asof": datetime.now().strftime("%Y-%m-%d %H:%M"), "session": "overnight" if not (9 <= datetime.now().hour < 16) else "INTRADAY (re-run after 18:00 ET)",
+OUT.write_text(json.dumps({"asof": datetime.now().strftime("%Y-%m-%d %H:%M"), "session": "overnight" if (datetime.now().weekday() >= 5 or not (8 <= datetime.now().hour < 17)) else "INTRADAY (re-run after 18:00 ET)",
+                           "limits": "IBKR's API has no combo definition for inter-commodity futures spreads (ZN/ZB, GC/SI, BTP/Bund, Bund/Buxl): those are legs summed, NO credit (upper bound); CME blocks automated SPAN-file access",
                            "source": "IBKR what-if, never transmitted", "rows": res}, indent=1), encoding="utf-8")
 print(f"fut_margin_probe: {sum(1 for r in res.values() if r['maint_unit'] is not None)}/{len(res)} priced -> {OUT}")
