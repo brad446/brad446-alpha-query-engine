@@ -311,7 +311,8 @@ for p in pos:
         why = f"TAKE PROFIT - spread marks {mark:.2f} {'<=' if credit else '>='} {tp}"
     if why is None and (be.get("und_close_above") is not None or be.get("und_close_below") is not None) and be.get("checked", "") < _last_sess \
             and _last_sess >= str(p.get("open_dt", ""))[:10]:
-        c = m.get("spot") if _last_sess == _today else _session_close(p["ticker"], _last_sess)
+        _fo = p.get("asset_class") == "future_option"                  # futures options: yfinance has no 'ZC' / 'RB' - the root's continuous =F (front month; can differ from fut_month by the calendar spread)
+        c = m.get("spot") if _last_sess == _today else _session_close(p["ticker"] + "=F" if _fo else p["ticker"], _last_sess)
         if c is not None:
             if be.get("und_close_above") is not None and c > be["und_close_above"]: why = f"STOP - {p['ticker']} closed {c:.2f} > {be['und_close_above']} on {_last_sess}"
             if be.get("und_close_below") is not None and c < be["und_close_below"]: why = f"STOP - {p['ticker']} closed {c:.2f} < {be['und_close_below']} on {_last_sess}"
@@ -325,7 +326,7 @@ for p in pos:
         if not keep: why = f"EVENT TIME STOP {cts['date']} - spread {mark:.2f} not {'<=' if credit else '>='} {cts['unless_mark_le']}"
         elif not a.dry: be["cond_time_stop"] = None                    # condition met: hold through, rule retired
     if why:
-        book(p, qty(p), round(float(mark), 2), "cover" if credit else "sell", f"{why} ({be.get('src', 'brief')}) - closed all at the mark", "spread", "spread", float(p.get("mult") or 100))
+        book(p, qty(p), round(float(mark), 4 if p.get("asset_class") == "future_option" else 2), "cover" if credit else "sell", f"{why} ({be.get('src', 'brief')}) - closed all at the mark", "spread", "spread", float(p.get("mult") or 100))
 
 # ---------- 2c. OPTION RATCHET (Brad 2026-10-02, after ZB: peaked +50% at 06:45, faded to +3.7% at the close) ----------
 #   Any option position (stock options or futures options, debit or credit, exempt or not): once its BEST gain reached +ARM% of the

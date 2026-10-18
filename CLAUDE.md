@@ -69,6 +69,11 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
   after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
   `mult` = USD per quoted point; `fop_mult` = IBKR's multiplier when different (corn OZC: mult 50 = $/cent, fop_mult 5000 bu).
+- **Booking futures options** (2026-10-18, RB Nov24 3.00/2.70 bull put): a deploy_kelly_tranche option leg with `fop_class` / `fop_exch` / `fut_month`
+  (+ `fop_mult` if it differs) and `px_src: ibkr` prices off IBKR FuturesOption two-sided mids (ib_price) and stamps asset_class future_option so
+  mark_fop_ibkr marks it. Prices keep 4 decimals for FOPs (RB quotes $/gal - a cent of rounding = $420/lot): deploy, exit_guard 2b, tripwires
+  exhaustion-out and ladder_exec profit-lock are FOP-aware. Credit legs take `min_credit` AND `max_credit` (gap guards). exit_guard 2b's
+  und_close_* reads the root's continuous `=F` for futures options (front month - may differ from fut_month by the calendar spread).
 - **brief_exits** (exit_guard 2b) keys: tp_mark, stop_mark, und_close_above/below (16:00 pass), cond_time_stop {date, unless_mark_le}, time_stop.
 - **Energy-futures gaps** (gap_regime, 2026-10-05): measured on IBKR's DATED front-month contract (nearest expiry > 2 days out) - prior RTH
   1-min close vs today's first RTH print on the SAME contract, so a Yahoo =F roll can't fake a gap (RBOB 'printed' +5.98% vs a real -1.69%).

@@ -338,7 +338,8 @@ for _sp in pos:
         _lv0 = _tp_lv[_nb - 1]                                       # last banked take-profit level (%)
         _cur_lv = ((_ent - _mark) / _ent * 100) if _cr else ((_mark - _ent) / _ent * 100)   # current favorable %
         if _peak > _lv0 + 0.5 and _cur_lv < _lv0:                    # rallied past P_n toward the next TP, then failed back below it
-            _px0 = round(_ent * (1 - _lv0 / 100), 2) if _cr else round(_ent * (1 + _lv0 / 100), 2)
+            _dp = 4 if _sp.get("asset_class") == "future_option" else 2   # RB-style FOPs quote in fractions of a cent
+            _px0 = round(_ent * (1 - _lv0 / 100), _dp) if _cr else round(_ent * (1 + _lv0 / 100), _dp)
             trim_spread(_sp, int(_sp.get("contracts") or 0), _px0,
                         f"{_sid} EXHAUSTION-OUT: peaked +{_peak:.0f}% past P{_nb} ({_lv0}%) then failed back to {_cur_lv:+.0f}% - flatten balance @ P{_nb} {_px0}")
             _did = True

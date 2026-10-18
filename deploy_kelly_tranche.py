@@ -36,23 +36,29 @@ def ib_price(spec):
     """IBKR two-sided mids for an equity-option vertical / single (Brad 2026-10-12: 'use IBKR'). Same shape as remark_options.price:
     {'mark', 'spot', 'detail'}; None unless every leg has a live two-sided quote. Client id 58."""
     import ib_fetch as I
-    from ib_async import Option, Stock
+    from ib_async import Option, Stock, Future, FuturesOption
     ok = lambda x: x is not None and not (isinstance(x, float) and math.isnan(x)) and x > 0
     right = "C" if spec["structure"] in ("call_spread", "bear_call_spread", "long_call") else "P"
     exp = spec["expiry"].replace("-", "")
     keys = [("strike", 1)] if spec["structure"] in ("long_call", "long_put") else [("long_strike", 1), ("short_strike", -1)]
+    fop = bool(spec.get("fop_class"))                 # FUTURES OPTIONS (Brad 2026-10-18, RB Nov24 bull put): IBKR class + exchange + the dated underlying
     ib = I.connect(client_id=58)[0]
     try:
         ib.reqMarketDataType(3)
-        st = ib.reqMktData(ib.qualifyContracts(Stock(spec["ticker"], "SMART", "USD"))[0], "", False, False)
+        und = Future(spec["ticker"], spec["fut_month"], spec.get("fop_exch", "CBOT")) if fop else Stock(spec["ticker"], "SMART", "USD")
+        st = ib.reqMktData(ib.qualifyContracts(und)[0], "", False, False)
         tk = []
         for k, sg in keys:
-            c = ib.qualifyContracts(Option(spec["ticker"], exp, float(spec[k]), right, "SMART", currency="USD"))
+            if fop:
+                c = ib.qualifyContracts(FuturesOption(spec["ticker"], exp, float(spec[k]), right, spec.get("fop_exch", "CBOT"), tradingClass=spec["fop_class"],
+                                                      multiplier=str(spec.get("fop_mult") or spec.get("mult", 100))))
+            else:
+                c = ib.qualifyContracts(Option(spec["ticker"], exp, float(spec[k]), right, "SMART", currency="USD"))
             if not c: return None
             tk.append((sg, float(spec[k]), ib.reqMktData(c[0], "", False, False)))
         ib.sleep(6)
         if not all(ok(t.bid) and ok(t.ask) for _, _, t in tk): return None
-        mark = round(sum(sg * (t.bid + t.ask) / 2 for sg, _, t in tk), 2)
+        mark = round(sum(sg * (t.bid + t.ask) / 2 for sg, _, t in tk), 4 if fop else 2)
         spot = st.last if ok(st.last) else ((st.bid + st.ask) / 2 if ok(st.bid) and ok(st.ask) else None)
         det = " / ".join(f"{'L' if sg > 0 else 'S'} {k:g}{right} {t.bid:g}/{t.ask:g}" for sg, k, t in tk) + f" | IBKR mid (mdtype {tk[0][2].marketDataType})"
         return {"mark": abs(mark), "spot": spot, "detail": det}
@@ -186,7 +192,9 @@ def main():
         single_ = leg["structure"] in ("long_call", "long_put")
         spec = {"id": pid, "ticker": leg["ticker"], "structure": leg["structure"], "strike": leg.get("strike"),
                 "short_strike": leg.get("short_strike"), "long_strike": leg.get("long_strike"),
-                "expiry": leg["expiry"], "mult": leg.get("mult", 100)}
+                "expiry": leg["expiry"], "mult": leg.get("mult", 100),
+                **{k: leg[k] for k in ("fop_class", "fop_exch", "fut_month", "fop_mult") if leg.get(k)}}
+        fop = bool(leg.get("fop_class")); dp = 4 if fop else 2          # futures options quote in fractions of a cent (RB $/gal) - never round to cents
         pr = ib_price(spec) if leg.get("px_src") == "ibkr" else price(spec)
         if pr and leg.get("px_src") == "ibkr": print(f"  {pid}: {pr['detail']}")
         if not pr or pr.get("mark") is None:
@@ -201,10 +209,12 @@ def main():
                 print(f"  {pid}: no two-sided quote on both legs - skip tranche {N}, will catch up"); return
             px, fill_note = nat, "natural (bid/ask)"
         if leg.get("min_credit") is not None and leg["structure"] in CREDIT and px < float(leg["min_credit"]):
-            print(f"  {pid}: {N}/{TR} credit {px:.2f} is BELOW the {float(leg['min_credit']):.2f} floor - NOT sold; the next tranche catches up if it prices at or above the floor"); return
+            print(f"  {pid}: {N}/{TR} credit {px:.{dp}f} is BELOW the {float(leg['min_credit'])} floor - NOT sold; the next tranche catches up if it prices at or above the floor"); return
+        if leg.get("max_credit") is not None and leg["structure"] in CREDIT and px > float(leg["max_credit"]):   # 2026-10-18 (RB bull put): a gap that puts the short
+            print(f"  {pid}: {N}/{TR} credit {px:.{dp}f} is ABOVE the {float(leg['max_credit'])} ceiling - the short strike is near/in the money, not the trade planned; NOT sold"); return   # strike in the money is a different trade
         if leg.get("max_debit") is not None and leg["structure"] not in CREDIT and px > float(leg["max_debit"]):   # 2026-09-28 (LQD brief): the debit twin of min_credit
             print(f"  {pid}: {N}/{TR} debit {px:.2f} is ABOVE the {float(leg['max_debit']):.2f} cap - NOT bought; the next tranche catches up if it prices at or below the cap"); return
-        if px <= 0.02:                                    # strikes not listed / unpriceable — never book a $0 spread
+        if px <= (0.002 if fop else 0.02):                # strikes not listed / unpriceable — never book a $0 spread
             print(f"  {pid}: priced {px:.2f} at {leg.get('short_strike')}/{leg.get('long_strike')} — strikes off-chain, SKIP (fix strikes)"); return
         width = 0 if single_ else abs(leg["short_strike"] - leg["long_strike"])
         ml = ((width - px) if leg["structure"] in CREDIT else px) * mult
@@ -221,18 +231,19 @@ def main():
                  "contracts": 0, "entry_prem": 0.0, "status": "filled", "realized": 0, "open_dt": today,
                  "dyn_target": target, "ladder_exempt": leg.get("ladder_exempt", True), **({"feed": leg["feed"]} if leg.get("feed") else {}),
                  "cl_fired": [], "tp_fired": [], "note": leg.get("note", leg.get("structure_label", "")),
-                 **({"brief_exits": leg["brief_exits"]} if leg.get("brief_exits") else {}), **({"horizon_d": leg["horizon_d"], "horizon_src": "manual"} if leg.get("horizon_d") else {})}
+                 **({"brief_exits": leg["brief_exits"]} if leg.get("brief_exits") else {}), **({"horizon_d": leg["horizon_d"], "horizon_src": "manual"} if leg.get("horizon_d") else {}),
+                 **({"asset_class": "future_option", **{k: leg[k] for k in ("fop_class", "fop_exch", "fut_month", "fop_mult") if leg.get(k)}} if fop else {})}
             positions.append(p); by_id[pid] = p
         old = float(p.get("entry_prem", 0.0))
-        p["contracts"] = want; p["entry_prem"] = round((cur * old + add * px) / want, 2)
+        p["contracts"] = want; p["entry_prem"] = round((cur * old + add * px) / want, dp)
         marks[pid] = {"entry": p["entry_prem"], "entry_dt": p.get("open_dt", today), "mark": px, "asof": now,
                       "spot": pr.get("spot"), "structure": leg["structure"], "premium_kind": leg["premium_kind"],
                       "detail": pr.get("detail", ""), "contracts": want, "mult": mult}
         _a, _s, _l = ("buy", "Long", "dr") if is_debit else ("sell", "Short", "cr")
         log(pid, p["sym"], _a, _s, add, "spread", px, "spread",
-            f"TWAP {N}/{TR} - {'bought' if is_debit else 'sold'} {add} @ {px:.2f} {_l} ({fill_note}) -> {want}/{target}",
+            f"TWAP {N}/{TR} - {'bought' if is_debit else 'sold'} {add} @ {px:.{dp}f} {_l} ({fill_note}) -> {want}/{target}",
             round(add * px * mult))
-        print(f"  {pid}: {N}/{TR} +{add} @ {px:.2f} {_l} = {want}/{target} (blended {p['entry_prem']})")
+        print(f"  {pid}: {N}/{TR} +{add} @ {px:.{dp}f} {_l} = {want}/{target} (blended {p['entry_prem']})")
 
     # ---- dollar-neutral ratio pair ----
     def handle_ratio(leg):

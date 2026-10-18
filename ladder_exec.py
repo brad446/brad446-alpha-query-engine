@@ -204,11 +204,12 @@ for p in pos:
     cur_pnl = pnl_at(now, q) if now is not None else None
     if q > 0 and profit_lock(peak_pnl, cur_pnl):
         per = (mult if is_val else 1) * q                    # $ per 1.00 of price move on the whole lot
-        stop_px = round(entry + STOP_PNL / per * (1 if fav == "hi" else -1), 2)   # mark that yields exactly STOP_PNL
+        _dp = 4 if p.get("asset_class") == "future_option" else 2  # futures options (RB $/gal) - never round a fill to cents
+        stop_px = round(entry + STOP_PNL / per * (1 if fav == "hi" else -1), _dp)   # mark that yields exactly STOP_PNL
         if fav == "hi":                                       # long: a gap OPEN below the stop fills worse (at the open)
-            fp = round(min(stop_px, sopen), 2) if (sopen is not None and sopen < stop_px) else stop_px
+            fp = round(min(stop_px, sopen), _dp) if (sopen is not None and sopen < stop_px) else stop_px
         else:                                                 # short: a gap OPEN above the stop fills worse
-            fp = round(max(stop_px, sopen), 2) if (sopen is not None and sopen > stop_px) else stop_px
+            fp = round(max(stop_px, sopen), _dp) if (sopen is not None and sopen > stop_px) else stop_px
         rl = round(pnl_at(fp, q)); stop_kind = "profit-lock"
         line = f"{pid}: PROFIT-LOCK STOP — peaked +${peak_pnl:,} (armed >${ARM_PROFIT}); stop @ {fp} · close {q}{unit} = {rl:+}"
         fired.append(line); print(("DRY " if a.dry else "") + line)
