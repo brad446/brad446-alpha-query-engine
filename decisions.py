@@ -117,6 +117,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-10-18|policy|t15_bt_pause_lifted", ts="2026-10-18 17:30", kind="override", position_id="", sym="BOOK", dir="",
+         source="Testing 15", who="brad", rule_says="bt_rules.PAUSED_FEEDS = Testing 15, Best Trades, STORM 50 (desk pause 2026-10-06; Testing 15 live 29% win n14, Best Trades 25% n12)",
+         decided="pause LIFTED for Testing 15 + Best Trades (STORM 50 stays retired); Monday 2026-10-19 adds SNOW/ORCL/INTC bear call spreads, MPC bull put, IDXX long - each <= 0.75% NAV option risk / house band", override=1,
+         why="Brad: 'lets lift the pause and put them into production' - same session that kept the pause hours earlier; structures from the fixed (defined-risk only) trade_types board"),
     dict(dec_id="2026-10-18|primary|trv|skip", ts="2026-10-18 16:00", kind="skip", position_id="", sym="TRV", dir="long",
          source="Daily Testing", who="brad", rule_says="Flash primary TRADE (asof 2026-10-16): TRV long, standard 4% NAV (Blend 3.75%)",
          decided="not traded Monday 2026-10-19 - left on the watch list", override=1,

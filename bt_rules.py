@@ -19,7 +19,8 @@ Rules (Brad 2026-09-22/23):
 G_MIN = 3.0
 # DESK PAUSE (Brad 2026-10-06, from the Protocols scorecard): these feeds place NO new desk trades. Their open positions keep their exits,
 # and they keep running as Auto Zone paper books (zone_engine is untouched) so they can earn their way back. Lift a pause by removing it here.
-PAUSED_FEEDS = {"Testing 15", "Best Trades", "STORM 50"}
+# LIFTED 2026-10-18 (Brad: "lets lift the pause and put them into production") for Testing 15 + Best Trades; STORM 50 stays (retired 2026-10-10).
+PAUSED_FEEDS = {"STORM 50"}
 def paused(feed): return feed in PAUSED_FEEDS
 LONGB = {"Long stock", "Long call (ATM)", "Short put", "Bull put spread (credit)", "Covered call (long stock + short call)"}
 SHORTB = {"Short stock", "Long put (ATM)", "Short call (naked)", "Bear call spread (credit)", "Covered put (short stock + short put)"}

@@ -321,6 +321,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **DESK PAUSE** (Brad 2026-10-06): `bt_rules.PAUSED_FEEDS` = Testing 15, Best Trades, STORM 50 -> no NEW desk trades. Enforced in
   deploy_kelly_tranche (every plan leg, feed via feeds.feed_of), build_day_plan (sections skipped), build_bt_plan (refuses). Open positions keep
   their exits; Auto Zone keeps paper-trading them. Lift a pause by removing the feed from the set.
+  **LIFTED 2026-10-18 for Testing 15 + Best Trades** (Brad: "lets lift the pause and put them into production"); PAUSED_FEEDS = {STORM 50} only.
+  First legs: day_plan_2026-10-19 (SNOW/ORCL/INTC bear calls, MPC bull put, IDXX stock) - the live records were 29% / 25% win when lifted: watch them.
 - Day one: Desk-eligible = Desk Call, Event Studies, Gap Study (t >= 2); Move to shadow = Testing 15 (9% win), Best Trades (t -2.2), STORM 50;
   6 one-off event studies = archive candidates; Ensemble 25 overlaps the Research Board 42%.
 
