@@ -39,6 +39,10 @@ echo [%date% %time%] Building research analytics pages + landing >> %LOG%
 %PY% studies.py >> %LOG% 2>&1
 %PY% thesis.py >> %LOG% 2>&1
 %PY% sector_compass.py >> %LOG% 2>&1
+:: Peer-RSI Lookbook (Brad 2026-10-17): cards -> straddle/vol page -> PDF with the fresh vol page; feeds the Auto Zone 'peerrsi' book
+%PY% compass_lookbook.py >> %LOG% 2>&1
+%PY% lookbook_vol.py >> %LOG% 2>&1
+%PY% compass_lookbook.py >> %LOG% 2>&1
 %PY% factor_weekly.py >> %LOG% 2>&1
 %PY% hyperscaler_credit.py >> %LOG% 2>&1
 %PY% analog_regime.py >> %LOG% 2>&1

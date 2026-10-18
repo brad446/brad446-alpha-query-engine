@@ -298,6 +298,16 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - RULE (Brad 2026-10-15, DELL): 'if it doesnt pass the test, then no trade'. A brief that fails the truth test (edge < 5 pts or p >= 0.10)
   shows Kelly/Brier/Blend 0, a single 'No trade - fails the house test' line, and the send-to-desk button disabled. Same rule for chat requests.
 
+## Peer-RSI Lookbook (Brad 2026-10-17) - nightly, PDF only (Oct 11 page freeze)
+- sector_compass.py writes web/data/peer_rsi/<T>.json (daily 10/21/65 peer RSI from 2008, 61 funds) -> Query Machine `peer_rsi` condition + the lookbook.
+- run_daily.bat, right after sector_compass.py: compass_lookbook.py -> lookbook_vol.py -> compass_lookbook.py (cards, then fresh straddle quotes, then the PDF
+  with the fresh volatility page) -> reports/Compass_Lookbook_<date>.pdf + backtest/compass_lookbook.json + backtest/lookbook_vol.json.
+- GROUP TEST FIRST: pre-registered TEF fade thesis vs proxy (SPY sectors / RSP sub-sectors), causal pcts, one obs per calendar week, BH across cells,
+  a family counts only if its edge averages >= +3 pts across the 5 horizons. Day one: stretched = no edge; washed out = modest bounce since 2021; 0 BH survivors.
+  Verdicts TRADE / SHADOW / WATCH. Never pick a fund's best single test (my first draft did: ~40 tests per fund -> 10 noise 'trades').
+- Auto Zone book `peerrsi` (zone_engine) trades the SHADOW/TRADE cards as ratio pairs, FIXED 5%/leg evidence sizing (Blend is 0 at these medians),
+  live prints only, no new entries when the lookbook is older than the last session.
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record
