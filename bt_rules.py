@@ -50,7 +50,7 @@ def deployable(board, held=()):
         if not b or b["g"] < G_MIN:
             row["reason"] = f"growth {b['g'] if b else 0:.1f} < {G_MIN:g}"
         elif bias(b["name"]) == "neutral":
-            row["reason"] = f"{b['name']} - neutral, naked short vol (not a directional trade)"
+            row["reason"] = f"{b['name']} - neutral short vol (not a directional trade)"
         elif bias(b["name"]) != it["dir"]:
             row["reason"] = f"best structure ({b['name']}) points the other way - the edge is gone"
         elif b["name"].startswith("Covered"):

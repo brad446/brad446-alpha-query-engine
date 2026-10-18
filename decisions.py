@@ -117,6 +117,14 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-10-18|primary|trv|skip", ts="2026-10-18 16:00", kind="skip", position_id="", sym="TRV", dir="long",
+         source="Daily Testing", who="brad", rule_says="Flash primary TRADE (asof 2026-10-16): TRV long, standard 4% NAV (Blend 3.75%)",
+         decided="not traded Monday 2026-10-19 - left on the watch list", override=1,
+         why="Brad chose 'Drop TRV' after the weekly-extremes screen: TRV's top-5% weeks were followed by an up week only 37% vs 57% normal (n41, p 0.007); last week's +5.6% likely its earnings reaction"),
+    dict(dec_id="2026-10-18|policy|t15_pause_kept", ts="2026-10-18 16:00", kind="skip", position_id="", sym="BOOK", dir="",
+         source="Testing 15", who="brad", rule_says="bt_rules.PAUSED_FEEDS = Testing 15, Best Trades, STORM 50 (desk pause 2026-10-06)",
+         decided="pause KEPT: IDXX long, INTC short, HO=F long, XLF long (the clean one-per-cluster Testing 15 ideas) not planned; Monday = Flash primaries only (RB=F)", override=0,
+         why="Brad chose 'Keep pause, Flash only' - Testing 15 live record 29% win on 14 booked trades, Best Trades 25% on 12"),
     dict(dec_id="2026-10-17|policy|house_band_tef", ts="2026-10-17 10:30", kind="override", position_id="", sym="BOOK", dir="",
          source="Risk Briefing", who="brad", rule_says="house band 3.5-7.5% NAV (Kelly clamp); TEF gross 3.0x, single asset 10% NAV, layer NAV bands",
          decided="house band skip <1% / 2 / 4 / 6%, cap 7%; gross margin-blended, 10% for single stocks levered, pairs/spreads/futures by margin, layer bands = risk sub-caps", override=1,

@@ -1,0 +1,33 @@
+{
+ "tranches": 1,
+ "date": "2026-10-19",
+ "times": [
+  "09:58"
+ ],
+ "built": "2026-10-18",
+ "legs": [
+  {
+   "id": "d19_rbz6_long",
+   "ticker": "RB=F",
+   "contract": "RBZ26",
+   "structure": "futures_long",
+   "dir": "long",
+   "target_ct": 1,
+   "target_risk": 0,
+   "px_src": "ibkr",
+   "horizon_d": 21,
+   "horizon_src": "idea",
+   "ladder_exempt": false,
+   "margin_per": 21449,
+   "fm_margin": 21449,
+   "feed": "Daily Testing",
+   "sym_disp": "RBOB Gasoline Dec26 (RBZ6)",
+   "note": "Day plan 2026-10-19 - Flash Report primary TRADE (Daily Testing commodities, time-weighted, Oct 16 close): RB=F long, Hammer + Reversal Day, 75% vs 63% weighted base (+12 pts, p 0.04, n53 / eff n 52.5), median +7.08% over 21 sessions (p25 -0.9%, p75 +14.7%); ALL analogs inside the 2026 energy regime (short history, one regime). House band: Kelly 7.50% / Brier 7.50% -> Blend 7.50% -> full 6% NAV. SIZE: 1 ct = 42,000 gal ~ $130,620 notional = 10.4% NAV, above the 6% tier / 7% cap (no micro RB) - same choice Brad made knowingly Oct 13; by margin (TEF 2026-10-17: futures by margin) $21,449 = 1.7% NAV. Margin = IBKR what-if overnight maint (fut_margin_ibkr, RBX6 1 lot) replaces the old $6,500 placeholder that put the ladder stop ~1% away (Oct 14 RBZ6 breakeven-stopped next day, -$88): ladder TP +20/30/40/50/70/90 ~ +3.3/4.9/6.6/8.2/11.5/14.8%, stop -20 -> 50% (~-3.3%), -40 -> all (~-6.6%) + time rung 21 sessions. Contract Dec RBZ26 (Nov expires Oct 30, inside the horizon). Adds to held energy: CRAK long (refiners, 5% NAV) - same products-crack theme. HO=F / CL=F = same bet, not bought. Brad 2026-10-18: keep the Testing 15 pause (Flash only), drop TRV."
+  }
+ ],
+ "log": [
+  "Brad 2026-10-18: build Monday's plan; KEEP the Testing 15 / Best Trades desk pause -> Flash primary TRADES only; TRV (Flash TRADE) DROPPED (weekly-extremes fade 37% vs 57%, p 0.007; likely post-earnings week)",
+  "Flash primary TRADES (asof 2026-10-16): RB=F long, TRV long (dropped). Watch: HO=F, CL=F (same bet as RB), PSX, APD, APO, DELL, PLTR, ICE, WM, SI=F, F",
+  "RB=F: 1 RBZ26 at the 09:58 tranche, IBKR live mid (fills at a real print)"
+ ]
+}

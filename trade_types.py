@@ -142,13 +142,16 @@ def evaluate(tk, idea):
     if cs and cw and cw[0] > cs[0]:
         cr = cs[1] - cw[1]; wd = cw[0] - cs[0]
         if 0 < cr < wd: add("Bear call spread (credit)", [("C", cs[0], cs[1], "sell"), ("C", cw[0], cw[1], "buy")], cr - cT(cs[0]) + cT(cw[0]), max(wd - cr, 0.01), True, "credit")
-    if ps: add("Short put", [("P", ps[0], ps[1], "sell")], ps[1] - pT(ps[0]), 0.20 * S0, False, "short vol")
-    if cs: add("Short call (naked)", [("C", cs[0], cs[1], "sell")], cs[1] - cT(cs[0]), 0.20 * S0, False, "short vol")
+    # NO NAKED SHORT OPTIONS (house rule; Brad 2026-10-18 "fix trade_types"): the naked short put / short call / short straddle the engine used to rank
+    # (and the board showed as 'best' - BSX, APO, IDXX ... on Oct 17) are not built at all; their defined-risk versions above/below are.
     if c0 and p0:
         add("Long straddle (ATM)", [("C", c0[0], c0[1], "buy"), ("P", p0[0], p0[1], "buy")], cT(c0[0]) + pT(p0[0]) - c0[1] - p0[1], c0[1] + p0[1], True, "long vol")
     cs0 = opt(calls, S0, "sell"); ps0 = opt(puts, S0, "sell")
-    if cs0 and ps0:
-        cr = cs0[1] + ps0[1]; add("Short straddle (ATM)", [("C", cs0[0], cs0[1], "sell"), ("P", ps0[0], ps0[1], "sell")], cr - cT(cs0[0]) - pT(ps0[0]), 0.20 * S0, False, "short vol")
+    fcw = opt(calls, S0 * (1 + W), "buy"); fpw = opt(puts, S0 * (1 - W), "buy")       # iron fly = the short straddle with bought wings W away
+    if cs0 and ps0 and fcw and fpw and fpw[0] < ps0[0] and fcw[0] > cs0[0]:
+        cr = cs0[1] + ps0[1] - fcw[1] - fpw[1]; wd = max(fcw[0] - cs0[0], ps0[0] - fpw[0])
+        if 0 < cr < wd: add(f"Iron fly ({W*100:.0f}% wings)", [("P", fpw[0], fpw[1], "buy"), ("P", ps0[0], ps0[1], "sell"), ("C", cs0[0], cs0[1], "sell"), ("C", fcw[0], fcw[1], "buy")],
+            cr - cT(cs0[0]) - pT(ps0[0]) + cT(fcw[0]) + pT(fpw[0]), max(wd - cr, 0.01), True, "short vol")
     ips = opt(puts, min(q(20), S0 * 0.98), "sell"); ipw = opt(puts, min(q(20), S0 * 0.98) * (1 - WING), "buy")
     ics = opt(calls, max(q(80), S0 * 1.02), "sell"); icw = opt(calls, max(q(80), S0 * 1.02) * (1 + WING), "buy")
     if ips and ipw and ics and icw and ipw[0] < ips[0] < ics[0] < icw[0]:
@@ -160,6 +163,7 @@ def evaluate(tk, idea):
     # DIRECTION (Brad 2026-09-25): a structure may express the idea or be direction-neutral, never bet against it
     against = BEARISH if sgn > 0 else BULLISH
     S = [s_ for s_ in S if s_["name"].split(" (")[0] not in against]
+    S = [s_ for s_ in S if s_["defined"] or s_["kind"] in ("stock", "income")]   # belt and braces: no undefined-risk OPTION structure is ever ranked
     out = []
     for s_ in S:
         pnl = np.asarray(s_["pnl"], dtype=float); risk = float(s_["risk"])
@@ -254,7 +258,7 @@ html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name
 <div class="wrap">
  <div class="intro"><h1>Best Trades &mdash; the highest-expectancy trade type for every idea</h1>
   <p>Every idea that clears the Testing-15 bar ({len(CANDS)} in the funnel, from all ten testing buckets) comes in. For each single stock or ETF, the engine builds a distribution of prices at the nearest option expiry &mdash; the stock's own return distribution over that many sessions (its shape only - the trailing trend is removed, because past drift is not an edge), centred on the signal's measured excess over its base (shrunk for sample size) &mdash; then prices every structure off <b>today's live option chain</b> and scores it across every scenario.</p>
-  <p>Ranked by <b>Kelly growth</b> &mdash; risk-adjusted expectancy &mdash; not by probability of profit alone: selling far out-of-the-money options always "wins" most of the time until the tail arrives. Probability of profit (POP), expected value on risk capital and the 5th-percentile outcome sit beside it. Undefined-risk structures are flagged. Sizes are a quarter of Kelly, capped at 0.75% of NAV at risk for options and 7.5% notional for stock. <b>Staged for review &mdash; nothing is placed.</b> Click a row for every structure the engine tried.</p></div>
+  <p>Ranked by <b>Kelly growth</b> &mdash; risk-adjusted expectancy &mdash; not by probability of profit alone: selling far out-of-the-money options always "wins" most of the time until the tail arrives. Probability of profit (POP), expected value on risk capital and the 5th-percentile outcome sit beside it. Naked short options are never built (house rule) - short premium is always a defined-risk spread, iron condor or iron fly. Sizes are a quarter of Kelly, capped at 0.75% of NAV at risk for options and 7.5% notional for stock. <b>Staged for review &mdash; nothing is placed.</b> Click a row for every structure the engine tried.</p></div>
  <div class="tw"><table><thead><tr><th>#</th><th class="l">Idea</th><th class="l">Best structure</th><th>POP</th><th>EV / risk</th><th>5th pct</th><th>Kelly growth</th><th>Suggested size</th></tr></thead><tbody>{rows_html or EMPTY}</tbody></table></div>
  {detail}
  <div class="note"><b>Not evaluated ({len(skipped)}):</b><ul>{skip_html}</ul>
