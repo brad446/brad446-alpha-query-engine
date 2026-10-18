@@ -43,6 +43,7 @@ echo [%date% %time%] Building research analytics pages + landing >> %LOG%
 %PY% compass_lookbook.py >> %LOG% 2>&1
 %PY% lookbook_vol.py >> %LOG% 2>&1
 %PY% compass_lookbook.py >> %LOG% 2>&1
+%PY% weekly_extremes.py >> %LOG% 2>&1
 %PY% factor_weekly.py >> %LOG% 2>&1
 %PY% hyperscaler_credit.py >> %LOG% 2>&1
 %PY% analog_regime.py >> %LOG% 2>&1
