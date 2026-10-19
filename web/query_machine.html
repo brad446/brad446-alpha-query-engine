@@ -1,0 +1,361 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Query Machine</title><style>body{margin:0;background:#F6F8F9;color:#14212B;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 30px}h1{font-size:22px;margin:6px 0}
+.intro{color:#2B3A44;max-width:900px;margin:4px 0 14px}
+</style><style>
+.qm{--acc:#1B7A6E;--line:#E2E8EC;--mut:#5F6E78;--ink:#14212B;--up:#0F6B5F;--dn:#9C2F23;--gold:#B7791F}
+.qm .askbar{display:flex;gap:8px;align-items:stretch;margin:6px 0 8px}
+.qm .askbar textarea{flex:1;font:inherit;font-size:15px;line-height:1.45;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:54px;resize:vertical;background:#fff}
+.qm .askbar button{font-size:15px;padding:0 22px}
+.qm button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:7px 14px;background:var(--acc);color:#fff;cursor:pointer}
+.qm button.sec{background:#EEF3F5;color:var(--ink)} .qm button:disabled{opacity:.5;cursor:default}
+.qm button:focus-visible,.qm textarea:focus-visible,.qm input:focus-visible,.qm select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.qm .ex{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.qm .ex span{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;color:#33454D}
+.qm .ex span:hover{border-color:var(--acc);color:var(--acc)}
+.qm .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.qm .panel h2{font-size:15px;margin:0 0 8px;letter-spacing:-.01em}
+.qm .lbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.qm .cond{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.qm .cond select,.qm .cond input,.qm .row input{font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.qm .cond input[type=number]{width:74px!important;flex:0 0 auto} .qm .cond select{width:auto!important;flex:0 0 auto} .qm .cond button{flex:0 0 auto} .qm .cond label{font-size:12.5px;color:#33454D;display:flex;gap:4px;align-items:center}
+.qm .cond button{padding:3px 9px;background:#EEF3F5;color:var(--ink)}
+.qm .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
+.qm .row label{font-size:12.5px;color:#33454D;display:flex;gap:6px;align-items:center}
+.qm .desc{font-size:16px;font-weight:700;margin:2px 0 6px;text-wrap:balance}
+.qm .meta{font-size:12px;color:var(--mut);line-height:1.6}
+.qm .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap}
+.qm .chip.up{background:#DDF1EE;color:var(--up)} .qm .chip.dn{background:#F8E4E1;color:var(--dn)} .qm .chip.no{background:#EEF1F3;color:var(--mut)}
+.qm .chip.few{background:#FFF4E0;color:#8A6400} .qm .chip.live{background:#FFF1D6;color:#8A5A00}
+.qm .chip.lean{background:#fff;border:1.5px dashed currentColor}
+.qm .tw{overflow-x:auto}
+.qm table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.qm th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:right;padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.qm th:first-child,.qm td:first-child{text-align:left}
+.qm td{padding:6px 9px;border-bottom:1px solid #F1F4F6;text-align:right;vertical-align:top}
+.qm td .s{display:block;font-size:11px;color:var(--mut);font-weight:500}
+.qm .pos{color:var(--up)} .qm .neg{color:var(--dn)}
+.qm tr.rw{cursor:pointer} .qm tr.rw:hover td{background:#F2F8F7} .qm tr.rw.on td{background:#E6F3F1}
+.qm .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.qm .ctl button{padding:4px 11px;font-size:12px;background:#fff;color:var(--mut);border:1px solid var(--line)}
+.qm .ctl button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.qm .chart{width:100%;height:min(560px,62vh)}
+.qm .note{font-size:11.5px;color:var(--mut);margin-top:6px;line-height:1.5}
+.qm .err{background:#F8E4E1;color:var(--dn);border-radius:10px;padding:10px 14px;margin:10px 0}
+.qm .warn{background:#FFF4E0;color:#7A5200;border-radius:10px;padding:9px 13px;margin:8px 0;font-size:13px}
+.qm .busy{color:var(--mut);font-size:13px;padding:10px 2px}
+/* brief */
+.qm .brief{border:2px solid var(--ink);border-radius:14px;padding:18px 20px;background:#fff;margin:16px 0}
+.qm .brief .bh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.qm .brief .bh h2{font-size:22px;margin:0;letter-spacing:-.02em}
+.qm .brief .bh .dir{font-size:13px;font-weight:800;padding:3px 10px;border-radius:6px}
+.qm .brief .dir.long{background:#DDF1EE;color:var(--up)} .qm .brief .dir.short{background:#F8E4E1;color:var(--dn)} .qm .brief .dir.none{background:#EEF1F3;color:var(--mut)}
+.qm .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.qm .kp div{background:#F7FAFA;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.qm .kp b{display:block;font-size:19px;letter-spacing:-.01em} .qm .kp span{font-size:11px;color:var(--mut)}
+.qm .ideas li{margin:6px 0;font-size:13.5px;line-height:1.5}
+.qm .bact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.qm .sent{font-size:13px;margin-top:8px}
+@media print{ body>*:not(.wrap), .wrap>*:not(.qm), .qm>*:not(#briefWrap), .bact{display:none!important} .qm .brief{border:0;margin:0;padding:0} }
+@media (max-width:640px){ .qm .askbar{flex-direction:column} .qm .askbar button{padding:10px} }
+</style></head><body><nav class="aq-nav"><style>nav.aq-nav{position:sticky;top:0;z-index:999;display:flex;align-items:stretch;flex-wrap:wrap;background:#F0E8D0;border-bottom:1px solid #D4B896;padding:0 14px;gap:0;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 1px 4px rgba(44,26,10,.08)}nav.aq-nav .aqn-group{position:relative;outline:none}nav.aq-nav .aqn-top{display:flex;align-items:center;gap:5px;padding:10px 13px;font-size:12px;font-weight:800;color:#7A5F45;letter-spacing:.5px;cursor:pointer;user-select:none;white-space:nowrap}nav.aq-nav .aqn-caret{font-size:8px;opacity:.5}nav.aq-nav .aqn-group:hover>.aqn-top,nav.aq-nav .aqn-group:focus-within>.aqn-top{background:#1B7A6E;color:#fff}nav.aq-nav .aqn-here>.aqn-top{color:#1B7A6E;box-shadow:inset 0 -3px 0 #1B7A6E}nav.aq-nav .aqn-menu{display:none;position:absolute;left:0;top:100%;min-width:178px;background:#FFFDF8;border:1px solid #D4B896;border-top:3px solid #1B7A6E;border-radius:0 0 7px 7px;box-shadow:0 8px 22px rgba(44,26,10,.20);padding:5px 0;z-index:1000}nav.aq-nav .aqn-group:hover>.aqn-menu,nav.aq-nav .aqn-group:focus-within>.aqn-menu{display:block}nav.aq-nav .aqn-item{display:block;padding:7px 15px;font-size:12px;font-weight:600;color:#2C1A0A;text-decoration:none;white-space:nowrap}nav.aq-nav .aqn-item:hover{background:#F0E8D0;color:#1B7A6E}nav.aq-nav .aqn-item.aqn-on{color:#1B7A6E;background:#EAF4F1;box-shadow:inset 3px 0 0 #1B7A6E}nav.aq-nav .aqn-item.aqn-live{color:#1E7B3F}nav.aq-nav .aqn-crumb{margin-left:auto;align-self:center;font-size:11px;font-weight:600;color:#9C7B52;white-space:nowrap;padding-right:4px}@media(max-width:680px){nav.aq-nav .aqn-crumb{display:none}nav.aq-nav .aqn-top{padding:9px 10px;font-size:11px}}</style><div class="aqn-group" tabindex="0"><a href="flash.html" class="aqn-top" style="text-decoration:none">FLASH REPORT</a></div><div class="aqn-group" tabindex="0"><span class="aqn-top">DAILY IDEAS <span class="aqn-caret">▼</span></span><div class="aqn-menu"><a class="aqn-item" href="daily_testing.html">🧪 Daily Testing</a><a class="aqn-item" href="range_close.html">🕯 Range-Close Reversals</a><a class="aqn-item" href="daily_testing_commodities.html">🛢 Daily Testing · Commodities</a></div></div><div class="aqn-group aqn-here" tabindex="0"><a href="query_machine.html" class="aqn-top" style="text-decoration:none">QUERY MACHINE</a></div><div class="aqn-group" tabindex="0"><a href="research.html" class="aqn-top" style="text-decoration:none">OVERVIEW</a></div><div class="aqn-group" tabindex="0"><span class="aqn-top">WORKSHOP <span class="aqn-caret">▼</span></span><div class="aqn-menu"><a class="aqn-item" href="testing.html">🧪 Testing Hub</a><a class="aqn-item" href="name_report.html">📑 Name Report</a><a class="aqn-item" href="cockpit.html">🧭 Research Cockpit</a><a class="aqn-item" href="regime_protocol.html">🧭 Regime Protocol</a><a class="aqn-item" href="weekly_testing.html">🗓 Weekly Ideas</a><a class="aqn-item" href="weekly_spreads.html">🧩 Weekly Spreads</a><a class="aqn-item" href="ratio_regime.html">🔀 Fade vs Momentum</a><a class="aqn-item" href="stretch_lab.html">📏 MA Stretch Lab</a><a class="aqn-item" href="gap_regime.html">🕳 Gap-Open Regime</a><a class="aqn-item" href="reversal_band.html">🔻 Reversal Band</a><a class="aqn-item" href="semi_top5.html">🚀 Top-5 Days · Semis & Memory</a><a class="aqn-item" href="best_trades.html">🎛 Best Trades</a><a class="aqn-item" href="advisor_stretch.html">📈 Stretch History</a><a class="aqn-item" href="advisor_query.html">❓ Ask the Data</a></div></div><div class="aqn-group" tabindex="0"><span class="aqn-top">TRADING IDEAS <span class="aqn-caret">▼</span></span><div class="aqn-menu"><a class="aqn-item" href="sector_compass.html">🧭 Sector Compass</a><a class="aqn-item" href="trigger_portal.html">⚡ Trigger Portal</a><a class="aqn-item" href="large_movers.html">📊 Large Movers</a><a class="aqn-item" href="smh_ew.html">🔬 SMH Equal-Weight</a><a class="aqn-item" href="high_low_breaks.html">🚀 High/Low Breaks</a><a class="aqn-item" href="touch_go.html">🎯 65d Touch & Go</a><a class="aqn-item" href="outside_reversal.html">🔀 Outside Reversals</a><a class="aqn-item" href="dip_buy.html">🪤 Dip Buy</a><a class="aqn-item" href="pairs.html">Pairs / Spread Lab</a><a class="aqn-item" href="ai_infra_brief.html">⚡ AI Infra Washout</a></div></div><div class="aqn-group" tabindex="0"><span class="aqn-top">COMMODITIES <span class="aqn-caret">▼</span></span><div class="aqn-menu"><a class="aqn-item" href="commodities.html">🛢 Commodity Board</a><a class="aqn-item" href="commodities.html#spdsec">🗓 Calendar Spreads</a></div></div><div class="aqn-group" tabindex="0"><span class="aqn-top">RESEARCH NOTES <span class="aqn-caret">▼</span></span><div class="aqn-menu"><a class="aqn-item" href="methodology_long_bias.html">Why the Book Leans Long</a><a class="aqn-item" href="methodology_edge_filter.html">Before & After the Edge Filter</a><a class="aqn-item" href="note_momentum_fusion.html">📝 Momentum Fusion · STORM</a></div></div><div class="aqn-group" tabindex="0"><a href="ma_stretch.html" class="aqn-top" style="text-decoration:none">MA STRETCH</a></div><div class="aqn-group" tabindex="0"><a href="studies.html" class="aqn-top" style="text-decoration:none">STUDIES</a></div><div class="aqn-group" tabindex="0"><a href="updates.html" class="aqn-top" style="text-decoration:none">UPDATES</a></div><div class="aqn-group" tabindex="0"><span class="aqn-top">THEMATIC <span class="aqn-caret">▼</span></span><div class="aqn-menu"><a class="aqn-item" href="space.html">SpaceX Ecosystem</a><a class="aqn-item" href="dispersion.html">DSPX Dispersion</a></div></div><div class="aqn-group" tabindex="0"><span class="aqn-top">ANALYTICS <span class="aqn-caret">▼</span></span><div class="aqn-menu"><a class="aqn-item" href="advisor_rrg.html">🔄 RRG · Sector Rotation</a><a class="aqn-item" href="advisor_factors.html">📐 Factors · Cross-Asset Weekly</a><a class="aqn-item" href="advisor_credit.html">🏦 Credit Lens</a></div></div><span class="aqn-crumb">Query Machine</span></nav><header class="aq-chrome"><style>@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap');header.aq-chrome{background:#1B7A6E;position:relative;overflow:hidden}header.aq-chrome::before,header.aq-chrome::after{content:'';position:absolute;top:50%;transform:translateY(-50%);width:160px;height:160px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 12px rgba(255,255,255,.06),0 0 0 24px rgba(255,255,255,.04),0 0 0 36px rgba(255,255,255,.03)}header.aq-chrome::before{left:-50px}header.aq-chrome::after{right:-50px}.aqh-inner{padding:16px 28px 13px;position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.aqh-logo{font-family:'Oswald',sans-serif;font-size:30px;color:#fff;line-height:1;font-weight:700;text-transform:uppercase;letter-spacing:2px}.aqh-right{text-align:right}.aqh-title{font-size:15px;font-weight:600;color:rgba(255,255,255,.92)}.aqh-sub{font-size:11.5px;color:rgba(255,255,255,.65);margin-top:3px}.aqh-s1{height:4px;background:#D4580A}.aqh-s2{height:3px;background:#E8A838}@media(max-width:640px){.aqh-logo{font-size:24px}.aqh-right{text-align:left}}</style><div class="aqh-inner"><span class="aqh-logo">Alpha Query</span><div class="aqh-right"><div class="aqh-title">Query Machine</div><div class="aqh-sub">Ask any price-condition question - graded by the truth test, in every regime window - and turn it into a trading brief</div></div></div></header><div class="aqh-s1"></div><div class="aqh-s2"></div><div class="wrap"><h1>Query Machine</h1><p class="intro">Ask in plain English: a ticker, a future (SI=F), an index or a ratio (A/B), and the conditions. The machine reads it into conditions you can edit, runs the full daily history, grades every horizon against normal, repeats the test in each regime window, draws every episode's path - and builds a trading brief you can send straight to the desk.</p>
+<div class="qm">
+<div class="askbar">
+  <textarea id="q" aria-label="Your question" placeholder="Silver futures were down over 5% today - show me the forward returns for any session in which SI dropped at least that much and was already below its 65-day MA"></textarea>
+  <button id="go">Ask</button>
+</div>
+<div class="ex" id="ex"></div>
+<div id="err" class="err" hidden></div>
+
+<div class="panel" id="edPanel" hidden>
+  <h2>The question, as conditions <span class="meta" id="reader"></span></h2>
+  <div class="meta" id="notes"></div>
+  <div class="row"><label>Ticker <input id="tk" style="width:130px;text-transform:uppercase" aria-label="Ticker"></label></div>
+  <div id="conds"></div>
+  <div class="row">
+    <button class="sec" id="addc" type="button">+ Add a condition</button>
+    <label>Horizons (sessions) <input id="hz" style="width:150px" aria-label="Horizons"></label>
+    <label>Episode gap <input id="gp" type="number" min="1" max="252" style="width:64px" aria-label="Episode gap"></label>
+    <label>Entry <select id="en" aria-label="Entry"><option value="close">at the signal day's close</option><option value="open">at the signal day's open</option></select></label>
+    <button id="rerun" type="button">Run</button>
+  </div>
+  <div class="note">All conditions must hold on the same session. Tick <b>prior session</b> to judge a condition on the day before the event (e.g. "was already below its 65-day MA" before the drop). Episodes = signal days more than the gap apart.</div>
+</div>
+
+<div id="res"></div>
+<div id="briefWrap"></div>
+</div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = (v, d = 2) => v == null || !isFinite(v) ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%';
+const cl = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const NAV = 1250000;
+const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd';
+const KINDS = {ath:'New all-time high', atl:'New all-time low', new_high:'New N-day high', new_low:'New N-day low', ma_dist:'Distance from MA',
+  ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', cluster:'Big days within a window', period:'Calendar week / month / quarter move', peer_rsi:'Peer-relative RSI (Sector Compass)', ret_rank:'N-day return in its own top / bottom %', weekday:'Weekday', month:'Month'};
+const FIELDS = {ath:[], atl:[], new_high:['n'], new_low:['n'], ma_dist:['n','side','pct'], ma_cross:['n','side'], move:['n','side','pct','unit'], excursion:['side','pct','unit'],
+  gap:['side','pct'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], period:['per','side','pct','unit'], peer_rsi:['n','side','pct','basis'], ret_rank:['n','side','pct'], weekday:['days'], month:['days']};
+const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down'], cluster:['down','up'], period:['up','down'], peer_rsi:['above','below'], ret_rank:['bottom','top']};
+const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count'};
+const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
+  'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'NVDA 3 down closes in a row while above its 50-day MA'];
+let R = null, CHW = 0, CHH = 21, busy = false;
+
+async function post(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'content-type':'application/json'}, credentials:'same-origin', body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error:'The server sent back something unreadable.'}));
+  j._status = r.status; return j;
+}
+function showErr(m){ const e = $('err'); e.hidden = !m; e.textContent = m || ''; }
+
+// ---- condition editor ----
+function condRow(c){
+  const w = document.createElement('div'); w.className = 'cond';
+  const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Condition');
+  Object.entries(KINDS).forEach(([k, l]) => sel.append(new Option(l, k))); sel.value = c.kind || 'move';
+  const box = document.createElement('span'); box.style.display = 'contents';
+  const draw = () => {
+    box.innerHTML = ''; const k = sel.value;
+    for(const f of FIELDS[k]){
+      if(f === 'basis'){ const s = document.createElement('select'); s.dataset.f = 'basis'; [['pctile','percentile (since 2021, Compass)'],['pctile_full','percentile (full history)'],['level','RSI level']].forEach(([v, l]) => s.append(new Option(l, v))); s.value = c.basis || 'pctile'; box.append(s); }
+      else if(f === 'per'){ const s = document.createElement('select'); s.dataset.f = 'per'; ['week','month','quarter'].forEach(x => s.append(new Option('calendar ' + x, x))); s.value = c.per || 'week'; box.append(s); }
+      else if(f === 'nonconsec'){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'nonconsec'; cb.checked = !!c.nonconsec; lb.append(cb, document.createTextNode(' not back-to-back')); box.append(lb); }
+      else if(f === 'unit'){ const s = document.createElement('select'); s.dataset.f = 'unit'; [['pct','%'],['pts','points']].forEach(([v, l]) => s.append(new Option(l, v))); s.value = c.unit === 'pts' ? 'pts' : 'pct'; box.append(s); }
+      else if(f === 'side'){ const s = document.createElement('select'); s.dataset.f = 'side'; SIDES[k].forEach(x => s.append(new Option(x, x))); if(c.side && SIDES[k].includes(c.side)) s.value = c.side; box.append(s); }
+      else if(f === 'days'){ const i = document.createElement('input'); i.dataset.f = 'days'; i.placeholder = k === 'weekday' ? '1-5, e.g. 5' : '1-12, e.g. 10'; i.value = (c.days || []).join(','); i.style.width = '110px'; box.append(i); }
+      else { const lb = document.createElement('label'); lb.textContent = (k === 'ret_rank' && f === 'n' ? 'return days' : k === 'ret_rank' && f === 'pct' ? 'tail %' : k === 'peer_rsi' && f === 'n' ? 'RSI days (10/21/65)' : k === 'peer_rsi' && f === 'pct' ? 'threshold' : k === 'cluster' && f === 'n' ? 'within sessions' : k === 'cluster' && f === 'pct' ? 'day move' : FLBL[f]) + ' '; const i = document.createElement('input'); i.type = 'number'; i.dataset.f = f; i.step = f === 'pct' ? '0.5' : '1';
+             i.value = c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : k === 'cluster' ? 5 : k === 'peer_rsi' ? 21 : k === 'ret_rank' ? 4 : 50) : k === 'peer_rsi' && f === 'pct' ? 95 : k === 'ret_rank' && f === 'pct' ? 3 : k === 'cluster' && f === 'pct' ? 1.5 : 2); lb.append(i); box.append(lb); }
+    }
+    if(!['weekday','month'].includes(k)){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'lag'; cb.checked = !!c.lag; lb.append(cb, document.createTextNode(' prior session')); box.append(lb); }
+  };
+  sel.onchange = () => { c = {kind: sel.value}; draw(); };
+  const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove'; rm.onclick = () => w.remove();
+  draw(); w.append(sel, box, rm); return w;
+}
+function fillEditor(spec, reader, notes){
+  $('en').value = spec.entry === 'open' ? 'open' : 'close';
+  $('edPanel').hidden = false; $('tk').value = spec.ticker || '';
+  $('conds').innerHTML = ''; (spec.conditions || []).forEach(c => $('conds').append(condRow(c)));
+  $('hz').value = (spec.horizons || [5,10,21,42,63]).join(', '); $('gp').value = spec.gap || 10;
+  $('reader').textContent = reader === 'claude' ? '· read by Claude' : reader === 'rules' ? '· read by the built-in rules (sign in for the Claude reader)' : '';
+  $('notes').innerHTML = (notes || []).map(n => '&bull; ' + esc(n)).join('<br>');
+}
+function readEditor(){
+  const conds = [...$('conds').children].map(w => {
+    const o = {kind: w.querySelector('select').value};
+    w.querySelectorAll('[data-f]').forEach(i => {
+      const f = i.dataset.f;
+      if(f === 'lag') o.lag = i.checked ? 1 : 0;
+      else if(f === 'nonconsec'){ if(i.checked) o.nonconsec = 1; }
+      else if(f === 'per') o.per = i.value;
+      else if(f === 'basis') o.basis = i.value;
+      else if(f === 'side') o.side = i.value;
+      else if(f === 'unit'){ if(i.value === 'pts') o.unit = 'pts'; }
+      else if(f === 'days') o.days = i.value.split(/[ ,]+/).map(Number).filter(Boolean);
+      else o[f] = Number(i.value);
+    });
+    return o;
+  });
+  return {ticker: $('tk').value.trim().toUpperCase(), conditions: conds,
+          horizons: $('hz').value.split(/[ ,]+/).filter(x => x !== '').map(Number).filter(x => x >= ($('en').value === 'open' ? 0 : 1) && x <= 252), gap: Number($('gp').value) || 10, entry: $('en').value};
+}
+
+// ---- run ----
+async function run(body){
+  if(busy) return; busy = true; showErr(''); $('briefWrap').innerHTML = '';
+  $('res').innerHTML = '<div class="busy">Running the full history…</div>'; $('go').disabled = $('rerun').disabled = true;
+  try {
+    const j = await post('/api/ask', body);
+    if(j.parsed && j.parsed.ticker) fillEditor(j.parsed, j.reader, j.parsed.notes);
+    if(j.error){ $('res').innerHTML = ''; showErr(j.error); return; }
+    R = j; fillEditor(j.spec, j.reader, j.spec.notes);
+    CHH = j.spec.featured || (j.spec.horizons.includes(21) ? 21 : j.spec.horizons[Math.floor(j.spec.horizons.length / 2)]); CHW = 0;
+    render();
+  } catch(e){ $('res').innerHTML = ''; showErr('Could not run: ' + e.message); }
+  finally { busy = false; $('go').disabled = $('rerun').disabled = false; }
+}
+const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${x.tested ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
+const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');
+
+function render(){
+  const H = R.spec.horizons, t = R.truth;
+  const live = R.now.on ? `<span class="chip live">Live today &middot; ${esc(R.now.date)}${R.now.run_days > 1 ? ' (' + R.now.run_days + ' sessions running)' : ''}</span>` : `<span class="chip no">Not on today (${esc(R.now.date)})</span>`;
+  let h = `<div class="panel"><div class="desc">${esc(R.desc)}</div>
+    <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
+      &middot; ${R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; <b>entry at the ${R.entry === 'open' ? "signal day's OPEN" : "signal close"}</b> &middot; ${esc(R.source)}</div>
+    ${R.peer_now ? `<div class="note"><b>Peer-relative RSI today</b> (Sector Compass, ${esc(R.peer_now.basket)}, ${R.peer_now.n_peers} peers): ` + [10, 21, 65].map(k => { const x = R.peer_now.q[k], cp = (R.peer_now.compass || {})[k]; return x ? `${k}-day <b>${(+x.v).toFixed(0)}</b> &middot; ${x.pct == null ? 'n/a' : x.pct} pct since 2021 (Compass ${cp ? cp.pct : '?'}) &middot; ${x.pct_full == null ? 'n/a' : x.pct_full} pct full history` : ''; }).join(' &middot; ') + `</div>` : ''}
+    ${R.kind === 'future' ? '<div class="note">Futures use IBKR&#39;s full-session daily bars where IBKR has them (about 1.5-3 years); older sessions are Yahoo closes only. IBKR&#39;s daily bar closes at the end of the evening session, not at the 2pm settlement. Deeper IBKR-quality history needs a futures data vendor.</div>' : ''}
+    ${R.thin ? `<div class="note"><b>Rare event:</b> ${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'}. Every one is shown and counts; reads below are leans unless marked tested - check the episode list.</div>` : ''}
+    <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Read</th></tr></thead><tbody>`;
+  for(const k of H){
+    const e = R.cols.episodes[k] || {}, x = t[k] || {};
+    h += `<tr><td><b>${HL(k)}</b>${k === 0 ? '<span class="s">open &rarr; close</span>' : ''}</td><td><b>${x.up == null ? '&mdash;' : x.up.toFixed(0) + '%'}</b></td><td>${x.bup == null ? '&mdash;' : x.bup.toFixed(0) + '%'}</td>
+      <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x)}</td></tr>`;
+  }
+  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window. Every horizon gets a read: <b>tested</b> (solid) = p &lt; 0.10 and a gap of 5+ points at any sample size; <b>lean</b> (dashed) = the direction the episodes point, untested. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>`;
+  // regimes
+  h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>`;
+  R.regimes.forEach((g, gi) => {
+    h += `<tr class="rw ${gi === CHW ? 'on' : ''}" data-w="${gi}"><td><b>${esc(g.label)}</b><span class="s">${esc(g.from || g.start || '')}</span></td><td>${g.episodes}</td>` +
+      H.map(k => { const x = g.h[k]; if(!x || !x.n) return '<td>&mdash;</td>';
+        return `<td><b>${x.up.toFixed(0)}%</b> <span style="color:var(--mut)">vs ${x.bup == null ? '?' : x.bup.toFixed(0)}%</span> <span class="${cl(x.diff)}">${x.diff > 0 ? '+' : ''}${x.diff.toFixed(0)}</span><span class="s"><span class="${cl(x.med)}">med ${pct(x.med, 1)}</span> &middot; n${x.n} ${arrow(x)}</span></td>`; }).join('') + '</tr>';
+  });
+  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes. Recent windows share episodes with the longer ones. &#9650;/&#9660; = tested edge; with ? = untested lean.</div></div>`;
+  // spaghetti
+  if(R.rolling){ const rr = R.rolling, u = rr.unit === 'pts' ? ' pts' : '%';
+    h += `<div class="panel"><h2>${rr.label ? esc(rr.label) + ' history' : 'Rolling ' + rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return')}</h2>
+      <div class="meta">${rr.per ? 'Last completed ' + rr.per + ' (' + esc(rr.now_date) + ')' : 'Today'} <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b>${rr.per && rr.to_date != null ? ' &middot; ' + rr.per + ' in progress so far ' + (rr.to_date > 0 ? '+' : '') + rr.to_date + u : ''} &middot; <b>${rr.pctile}th</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
+        (${rr.side === 'down' ? 'at or below' : 'at or above'}) on ${rr.hit_share}% of ${rr.per ? rr.per + 's (' + rr.count + ')' : 'days'} &middot; 5th / 95th pct ${rr.p5}${u} / ${rr.p95}${u} &middot; range ${rr.min}${u} to ${rr.max}${u}</div>
+      <div id="rchart" class="chart" style="height:340px" role="img" aria-label="Rolling return history"></div></div>`; }
+  h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">${HL(k)}</button>`).join('')}</div>
+    <div id="chart" class="chart" role="img" aria-label="Forward paths after each episode"></div>
+    <div class="note">Thin lines = each episode in the selected window (green ended up, red ended down); gold = an episode still running; teal = median episode path; dashed = the instrument's normal (any-day) median path.</div></div>`;
+  // episodes
+  const eps = R.episodes.slice(-15).reverse();
+  h += `<div class="panel"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
+    eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
+  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button></div>`;
+  $('res').innerHTML = h;
+  $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
+  $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
+  $('mk').onclick = makeBrief;
+  drawChart('chart', CHH, CHW); drawRolling();
+}
+function drawRolling(){
+  const rr = R && R.rolling; if(!rr || !$('rchart') || !window.Plotly) return;
+  const u = rr.unit === 'pts' ? ' pts' : '%';
+  Plotly.react('rchart', [
+    {x: rr.d, y: rr.v, mode:'lines', line:{width:1.2, color:'#5F6E78'}, name: rr.label || (rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return')), hovertemplate:'%{x}<br>%{y:.2f}' + u + '<extra></extra>'},
+    {x: [rr.d[0], rr.d[rr.d.length - 1]], y: [rr.thr, rr.thr], mode:'lines', line:{width:1.5, dash:'dash', color: rr.side === 'down' ? '#9C2F23' : '#0F6B5F'}, name:'threshold ' + rr.thr + u, hoverinfo:'skip'},
+    {x: [rr.d[rr.d.length - 1]], y: [rr.now], mode:'markers', marker:{size:10, color:'#B7791F', line:{width:1.5, color:'#fff'}}, name:(rr.per ? 'last ' + rr.per + ' ' : 'today ') + rr.now + u}],
+    {margin:{l:52, r:14, t:10, b:36}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'x',
+     xaxis:{gridcolor:'#EEF1F3', rangeslider:{visible:false}}, yaxis:{gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix: rr.unit === 'pts' ? '' : '%'},
+     legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
+}
+function epsIn(w){ const st = (R.regimes[w] || {}).start || ''; return R.paths.eps.filter(e => !st || e.d >= st); }
+function med(a){ const b = a.filter(x => x != null).sort((x, y) => x - y); if(!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+function q(a, f){ const b = a.filter(x => x != null).sort((x, y) => x - y); if(!b.length) return null; return b[Math.min(b.length - 1, Math.max(0, Math.round(f * (b.length - 1))))]; }
+function drawChart(id, H, w){
+  if(!window.Plotly){ $(id).innerHTML = '<div class="busy">Loading the chart library…</div>'; return; }
+  const eps = epsIn(w), x = [...Array(H + 1).keys()], tr = [];
+  eps.forEach(e => { const y = e.p.slice(0, H + 1), last = [...y].reverse().find(v => v != null), done = y[H] != null;
+    tr.push({x, y, mode:'lines', hoverinfo:'text', text: x.map(k => e.d + ' · +' + k + 'd ' + (y[k] == null ? '' : y[k].toFixed(2) + '%')),
+      line:{width: done ? 1 : 2.6, color: done ? (last >= 0 ? 'rgba(15,107,95,.35)' : 'rgba(156,47,35,.35)') : '#B7791F'}, showlegend:false}); });
+  tr.push({x, y: R.paths.base.slice(0, H + 1), mode:'lines', name:'normal (any-day median)', line:{width:2, dash:'dash', color:'#5F6E78'}});
+  tr.push({x, y: x.map(k => med(eps.map(e => e.p[k]))), mode:'lines', name:'median episode (n' + eps.length + ')', line:{width:3.4, color:'#1B7A6E'}});
+  Plotly.react(id, tr, {margin:{l:52, r:14, t:30, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'closest',
+    title:{text: R.spec.ticker + ' · ' + (R.regimes[w] || {}).label + ' · ' + eps.length + ' episodes', x:0.01, xanchor:'left', font:{size:13}},
+    xaxis:{title: R.entry === 'open' ? 'sessions after the signal (0 = the signal day close; entry at its open)' : 'sessions after the signal', gridcolor:'#EEF1F3', zeroline:false},
+    yaxis:{title: R.entry === 'open' ? '% from the signal-day open' : '% from the signal close', gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix:'%'},
+    legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
+}
+
+// ---- trading brief ----
+function sizing(win, base, n, medv){
+  const p = (win / 100 * n + 12.5) / (n + 25), b = Math.min(medv, 8) / 3;
+  // HOUSE BAND (2026-10-17): Blend (each estimate capped 7.5%, no floor) -> tier: < 1% skip | 1-3 -> 2% | 3-5 -> 4% | >= 5 -> 6%; cap 7%
+  let k = 0; if(b > 0){ const f = p - (1 - p) / b; if(f > 0) k = Math.min(f / 4, 0.075); }
+  const e = (win - base) / 100 * n / (n + 25), br = (e <= 0 || b <= 0) ? 0 : Math.min(1.32 * e * b, 0.075);
+  const raw = k > 0 && br > 0 ? (k + br) / 2 : 0, tier = raw < 0.01 ? 0 : raw < 0.03 ? 0.02 : raw < 0.05 ? 0.04 : 0.06;
+  return {kelly: +(k * 100).toFixed(2), brier: +(br * 100).toFixed(2), blend_raw: +(raw * 100).toFixed(2), blend: +(Math.min(tier, 0.07) * 100).toFixed(2),
+          tier: tier === 0 ? 'skip' : tier === 0.02 ? 'probe' : tier === 0.04 ? 'standard' : 'full'};
+}
+function pickHorizon(){
+  let best = null;
+  for(const h of R.spec.horizons){ const x = R.truth[h]; if(!x || !x.n || x.diff == null) continue;
+    const edge = !!x.tested, sc = (edge ? 1e6 : 0) + Math.abs(x.diff || 0) * Math.sqrt(x.n) - (edge ? x.p * 100 : 0);
+    if(!best || sc > best.sc) best = {h, sc, edge, x}; }
+  return best;
+}
+function makeBrief(){
+  const pk = pickHorizon(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
+  const h = pk.h, x = pk.x, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none';
+  const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
+  // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade' - an untested lean gets NO size and NO trade ideas
+  const passes = !!pk.edge;
+  const sz = passes ? sizing(win, base, x.n, mv) : {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'};
+  const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
+  const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
+  const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
+  const stop = h === 0 ? null : stop0, stopTxt = stop == null ? 'none (same-day; flat at the close)' : pct(stop, 1), tstop = h === 0 ? 'exit at the close' : `time stop ${h} sessions`;
+  const e = R.cols.episodes[h] || {};
+  const recent = R.regimes.filter(g => ['Tariffs Apr 2025', 'Q4 2025', 'Iran War 2026'].includes(g.label)).map(g => ({label: g.label, x: g.h[h]})).filter(r => r.x && r.x.n);
+  const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
+  const usd = Math.round(sz.blend / 100 * NAV);
+  const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
+  const ideas = [];
+  if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs a gap of 5+ points AND p &lt; 0.10. Keep it as research.`);
+  else if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
+  else {
+    if(h === 0) ideas.push(`<b>Same-day trade:</b> ${long ? 'buy' : 'sell short'} at the open, flatten at the close (market-on-close). Options are not used for a one-session hold.`);
+    if(false) ideas.push(`<b>Untested lean</b> - ${x.n} episode${x.n === 1 ? '' : 's'} point ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}). Rare-event read: size and risk accordingly.`);
+    const side = long ? 'long' : 'short';
+    if(kind === 'future'){
+      ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Blend ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), ${tstop}.`);
+      ideas.push(`<b>Options on futures</b>: a ${long ? 'call' : 'put'} debit spread about 8-16% wide expiring just past ${h} sessions, risk capped at 0.75% NAV ($${Math.round(0.0075 * NAV).toLocaleString()}). Priced on the live chain at the desk.`);
+    } else if(kind === 'ratio'){
+      const [a, b] = tk.split('/');
+      ideas.push(`<b>Pair trade, dollar-neutral</b>: ${long ? 'long ' + esc(a) + ' / short ' + esc(b) : 'short ' + esc(a) + ' / long ' + esc(b)}, $${usd.toLocaleString()} per leg (Blend ${sz.blend}% NAV). Ratio stop ${stopTxt}, target ${pct(target, 1)}, ${tstop}.`);
+    } else {
+      const und = kind === 'index' ? ({'^GSPC':'SPY', '^NDX':'QQQ', '^RUT':'IWM', '^DJI':'DIA'}[tk] || tk) : tk;
+      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - $${usd.toLocaleString()} (house band ${sz.tier} ${sz.blend}% NAV from Blend ${sz.blend_raw}%). House ladder; stop ${stopTxt}, ${tstop}.`);
+      if(h === 0){} else if(vol >= 30) ideas.push(`<b>${esc(und)} ${long ? 'call' : 'put'} debit spread</b>, 8-16% wide, expiring just past ${h} sessions (realized vol ${vol}% favors buying a spread). Risk up to 0.75% NAV.`);
+      else ideas.push(`<b>${esc(und)} ${long ? 'bull put' : 'bear call'} credit spread</b>, short strike near the ${long ? '25th' : '75th'} percentile path, 8-16% wide (realized vol ${vol}% favors selling premium). Risk up to 0.75% NAV; no naked short options.`);
+    }
+    if(sz.blend === 0) ideas.unshift(`<b>Blend 0 - placing this would OVERRIDE the sizing policy.</b> Kelly ${sz.kelly}% / Brier ${sz.brier}%. Only on your deliberate call, with the reason recorded.`);
+  }
+  const B = {v:1, created: new Date().toISOString(), question: $('q').value.trim() || R.spec.q || R.desc, ticker: tk, kind, desc: R.desc, spec: R.spec,
+    horizon: h, direction: dir, verdict: x.read, tested: !!x.tested, now: R.now, vol,
+    stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes},
+    sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h},
+    regimes: R.regimes.map(g => ({label: g.label, start: g.start, episodes: g.episodes, h: g.h[h] || null})),
+    regime_flag: against.map(r => r.label), ideas: ideas.map(s => s.replace(/<[^>]+>/g, '')),
+    path: {median: R.paths.med.slice(0, h + 1), normal: R.paths.base.slice(0, h + 1),
+           p25: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .25)), p75: [...Array(h + 1).keys()].map(k => q(eps.map(z => z.p[k]), .75))}};
+  window.QM_BRIEF = B;
+  const dl = dir === 'long' ? 'Long' : dir === 'short' ? 'Short' : 'No trade';
+  let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h === 0 ? 'same-day (open to close)' : h + '-session'} brief</h2><span class="dir ${dir}">${dl}${dir !== 'none' && !pk.edge ? ' (lean)' : ''}</span>${vchip(x)}
+      <span class="meta" style="margin-left:auto">AlphaQuery Query Machine &middot; ${new Date().toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}</span></div>
+    <div class="meta"><b>Question:</b> ${esc(B.question)}<br><b>Tested as:</b> ${esc(R.desc)} &middot; ${R.now.on ? '<b>live today</b>' : 'not on today'}</div>
+    <div class="kp">
+      <div><span>Odds after ${h} sessions</span><b>${win.toFixed(0)}% vs ${base.toFixed(0)}%</b><span>${dir === 'short' ? 'down' : 'up'} vs normal &middot; n${x.n} &middot; p ${x.p}</span></div>
+      <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>normal ${pct(x.bmed, 1)} &middot; mean ${pct(e.mean, 1)}</span></div>
+      <div><span>Range (25th / 75th)</span><b>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</b><span>across ${R.n.episodes} episodes</span></div>
+      <div><span>Stop / target</span><b>${stop == null ? 'none' : pct(stop, 1)} / ${pct(target, 1)}</b><span>10th-pct adverse path / ${long ? '75th' : '25th'}-pct outcome</span></div>
+      <div><span>Kelly / Brier / Blend</span><b>${sz.kelly}% / ${sz.brier}% / ${sz.blend}%</b><span>of NAV &middot; ${sz.blend ? '$' + usd.toLocaleString() : 'Blend 0'}</span></div>
+      <div><span>Time stop</span><b>${h === 0 ? 'the close' : h + ' sessions'}</b><span>${R.entry === 'open' ? 'entry at the open' : 'entry at the close'} &middot; house exits apply</span></div>
+    </div>
+    ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(r => `${esc(r.label)} ${r.x.up.toFixed(0)}% vs ${r.x.bup.toFixed(0)}% (n${r.x.n})`).join(' &middot; ')}. The full-history edge has not held lately.</div>` : ''}
+    <div id="bchart" class="chart" style="height:380px"></div>
+    <h3 style="font-size:14px;margin:14px 0 4px">Best trade ideas</h3><ul class="ideas">${ideas.map(s => `<li>${s}</li>`).join('')}</ul>
+    <h3 style="font-size:14px;margin:14px 0 4px">By regime window (${HL(h)})</h3><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th><th>Up %</th><th>Normal</th><th>Median</th><th>Read</th></tr></thead><tbody>` +
+    R.regimes.map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
+    `</tbody></table></div>
+    <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the independent-episode odds; the desk prices structures on the live chain and books only on your instruction.</div>
+    <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Print / save PDF</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
+    <div class="sent" id="sent"></div></div>`;
+  $('briefWrap').innerHTML = hh; drawChart('bchart', h, 0);
+  if(!passes){ $('send').disabled = true; $('send').title = 'Fails the house test - no trade'; }
+  $('prn').onclick = () => window.print();
+  $('dlj').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], {type:'application/json'})); a.download = `qm_brief_${tk.replace(/[^A-Z0-9]/g, '')}_${h}d.json`; a.click(); };
+  $('send').onclick = async () => {
+    $('send').disabled = true; $('sent').textContent = 'Sending…';
+    const j = await post('/api/brief', {brief: B}).catch(e => ({error: e.message}));
+    if(j.ok){ $('sent').innerHTML = `<b>Sent.</b> Brief <code>${esc(j.id)}</code> is queued for the desk; it appears on the trading terminal at the next pass. Nothing is placed until you say so.`; }
+    else { $('send').disabled = false; $('sent').innerHTML = `<span class="neg">${esc(j.error || 'Not sent.')}</span>`; }
+  };
+  $('brief').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---- start ----
+EXAMPLES.forEach(t => { const s = document.createElement('span'); s.textContent = t; s.tabIndex = 0; s.onclick = () => { $('q').value = t; run({q: t}); }; s.onkeydown = e => { if(e.key === 'Enter') s.click(); }; $('ex').append(s); });
+$('go').onclick = () => { const v = $('q').value.trim(); if(v.length < 3) return showErr('Ask a question.'); run({q: v}); };
+$('q').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('go').click(); });
+$('rerun').onclick = () => run({spec: readEditor()});
+$('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'down', pct:2}));
+const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } }; document.head.append(s);
+const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
+})();
+</script></div><footer class="aqf"><style>footer.aqf{background:#D4580A;color:#fff;text-align:center;padding:11px 20px;font-size:11px;line-height:1.6}</style>Alpha Query &nbsp;·&nbsp; For Professional Distribution &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; Built Oct 19, 2026 &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice</footer></body></html>

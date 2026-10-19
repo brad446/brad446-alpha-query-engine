@@ -542,7 +542,7 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi", "ret_rank"];
 const QC_DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const QC_MON = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -584,6 +584,10 @@ function qcClean(b){
       o.n = int(c.n == null ? 21 : c.n, 10, 65, "The peer-RSI length"); if(![10, 21, 65].includes(o.n)) throw new Error("Peer RSI comes in 10, 21 or 65 days.");
       o.side = sideOf(c.side, ["above", "below"], "Peer RSI"); o.basis = ["level", "pctile_full"].includes(c.basis) ? c.basis : "pctile";
       o.pct = num(c.pct, 0, 100, o.basis === "level" ? "The peer-RSI level" : "The peer-RSI percentile");
+    }
+    if(kind === "ret_rank"){                       // Query Machine (2026-10-19): the Four-Day Lookbook signal - an N-day return ranked against its OWN history to that day
+      o.n = int(c.n == null ? 4 : c.n, 1, 63, "The return length"); o.side = sideOf(c.side, ["bottom", "top"], "Return rank");
+      o.pct = num(c.pct == null ? 3 : c.pct, 0.1, 50, "The tail size (e.g. 3 = the top or bottom 3%)");
     }
     if(c.lag && kind !== "weekday" && kind !== "month") o.lag = 1;      // Query Machine: judged on the PREVIOUS session
     return o;
@@ -629,6 +633,7 @@ function qcLabel0(c){
     case "peer_rsi": { const o = v => { const k = Math.round(v); return k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"); };
       return c.basis === "level" ? `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} ${c.pct}`
       : `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} the ${o(c.pct)} percentile of its ${c.basis === "pctile_full" ? "own full history (2008+)" : "history since 2021 (the Compass window)"}`; }
+    case "ret_rank": return `closes with its ${c.n}-day return in the ${c.side} ${c.pct}% of its own history (ranked only against the days before it)`;
     case "weekday": return "on a " + c.days.map(d => QC_DAY[d]).join(" or ");
     case "month": return "in " + c.days.map(d => QC_MON[d]).join(" or ");
   }
@@ -705,6 +710,18 @@ function qcMask(S, c){
       const tol = c.basis === "level" ? 0 : 0.5;                     // percentiles compare the way the Compass shows them (rounded)
       m[i] = c.side === "above" ? +(v >= c.pct - tol) : +(v <= c.pct + tol);
     }
+  } else if(c.kind === "ret_rank"){
+    // CAUSAL expanding percentile (fourday_lookbook.py): each day's N-day return ranked against itself and every earlier one; judged once >= 504 exist
+    const hist = []; let lo_, hi_, mid;
+    for(let i = c.n; i < N; i++){
+      if(!(cl[i] > 0) || !(cl[i - c.n] > 0)) continue;
+      const r = c.unit === "pts" ? cl[i] - cl[i - c.n] : cl[i] / cl[i - c.n] - 1;
+      lo_ = 0; hi_ = hist.length; while(lo_ < hi_){ mid = (lo_ + hi_) >> 1; if(hist[mid] <= r) lo_ = mid + 1; else hi_ = mid; }   // bisect_right
+      hist.splice(lo_, 0, r);
+      if(hist.length < 504) continue;
+      const pc = lo_ / hist.length * 100;                                              // = fourday_lookbook.py: earlier returns <= today / (count incl. today)
+      m[i] = c.side === "bottom" ? +(pc <= c.pct) : +(pc >= 100 - c.pct);
+    }
   } else if(c.kind === "weekday"){
     for(let i = 0; i < N; i++) m[i] = +c.days.includes(new Date(d[i] + "T00:00:00Z").getUTCDay());
   } else if(c.kind === "month"){
@@ -728,7 +745,7 @@ function qmPeriodEnds(d, per){                    // indexes of the last session
   }
   return out;
 }
-function qcWarm(c){ if(c.kind === "period") return { week: 6, month: 23, quarter: 66 }[c.per] || 6; return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : c.kind === "cluster" ? c.n + 1 : 1); }   // excursion: 1
+function qcWarm(c){ if(c.kind === "period") return { week: 6, month: 23, quarter: 66 }[c.per] || 6; if(c.kind === "ret_rank") return (c.lag ? 1 : 0) + c.n + 503; return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : c.kind === "cluster" ? c.n + 1 : 1); }   // excursion: 1
 function qcMaskL(S, c){ const m = qcMask(S, c); if(!c.lag) return m; const o = new Uint8Array(m.length); for(let i = 1; i < m.length; i++) o[i] = m[i - 1]; return o; }
 const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021", "2021-11-01"], ["Apr 2023", "2023-04-01"], ["Oct 30 2023", "2023-10-30"],
                 ["Election 2024", "2024-11-05"], ["Tariffs Apr 2025", "2025-04-02"], ["Q4 2025", "2025-10-01"], ["Iran War 2026", "2026-03-01"]];
@@ -937,6 +954,18 @@ function qcParseRules(q){
       (peerSpec.basis === "level" ? "Raw RSI level." : peerSpec.basis === "pctile_full" ? "Percentile vs the fund's FULL history from 2008, causal (each day ranks only against the days before it)." :
        "Percentile vs its history since 2021 - the Compass's own window - causal (each day ranks only against the days before it), so today's read equals the Compass's. Say 'full history' to rank against 2008+.")); }
   }
+  // RETURN RANK (2026-10-19, the Four-Day Lookbook signal): "SMH 4-day return in its bottom 3%", "QQQ 4 day rolling return touches the 97th percentile",
+  // "XLP 5-day return in the top 2% of its history", "4-day return at or below the 3rd percentile"
+  let retSpec = null;
+  { const rr = lo.match(/\b(\d{1,2})[- ]?(?:day|session|d)\s+(?:rolling\s+)?(?:return|move|change|performance|gain|loss)\b[^.;]{0,70}?(?:(top|bottom|highest|lowest|best|worst|upper|lower)\s+(\d+(?:\.\d+)?)\s*%|(\d{1,2}(?:\.\d+)?)\s*(?:st|nd|rd|th)?\s*(?:percentile|pctile|%ile))/);
+    if(rr){
+      let side, pct;
+      if(rr[2]){ side = /top|highest|best|upper/.test(rr[2]) ? "top" : "bottom"; pct = +rr[3]; }
+      else { const v = +rr[4]; side = v >= 50 ? "top" : "bottom"; pct = v >= 50 ? Math.round((100 - v) * 10) / 10 : v; }
+      if(pct > 0 && pct <= 50){ retSpec = { kind: "ret_rank", n: +rr[1], side, pct }; C(retSpec);
+        out.notes.push(`Read as the Four-Day Lookbook signal: the ${rr[1]}-day return ranked against the instrument's OWN history up to that day (causal; ranks start after 504 sessions), in its ${side} ${pct}%.`); }
+    }
+  }
   // CALENDAR PERIOD (2026-10-17): "rallied 5% or more in a calendar week", "fell 10% in a calendar month", "a quarterly gain of 8%"
   // the period must be DEFINITE ("the week", "this/last week", "the week just ended", "for the month", "this quarter"), say "calendar", or be a
   // quarter; "in a week", "over 2 weeks" and "past week" stay ROLLING 5/21-session moves (Brad 2026-10-17: "down at least 5% in the week just ended")
@@ -978,11 +1007,11 @@ function qcParseRules(q){
   let stk = clu ? null : lo.match(/(\d{1,2})\s+(?:straight\s+|consecutive\s+)?(up|down|green|red|higher|lower)\s+(?:days|closes|sessions)/), sn, sw;
   if(stk){ sn = +stk[1]; sw = stk[2]; } else if(!clu){ stk = lo.match(/(up|down)\s+(\d{1,2})\s+days?\s+in\s+a\s+row/); if(stk){ sn = +stk[2]; sw = stk[1]; } }
   if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
-  const mv = clu || perSpec || perRoll ? null : lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
+  const mv = clu || perSpec || perRoll || retSpec ? null : lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
   if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
   // Query Machine v4: "has fallen at least 5% over 10 sessions", "rallied more than 8% in 3 weeks", "10-session (rolling) return below -5%"
   let mvw = null;
-  if(!mv && !clu && !perSpec && !perRoll){
+  if(!mv && !clu && !perSpec && !perRoll && !retSpec){
     const a = lo.match(/\b(fallen|fell|falls?|dropped|drops?|declined?|lost|loses?|sold off|down|gained?|rallied|rall(?:y|ies)|risen|rose|rises?|up|jumped|climbed)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|over\s+-?)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|worse|better)\s+)?(?:in|over|within|during)\s+(?:the\s+(?:last|past)\s+)?(\d{1,3})\s*(day|session|week|month|trading day)s?/);
     if(a) mvw = { n: +a[3] * unit(a[4]), pct: +a[2], side: /gain|rall|risen|rose|rise|up|jump|climb/.test(a[1]) ? "up" : "down" };
     const b = mvw ? null : lo.match(/(\d{1,3})[- ]?(day|session|week|month|trading[- ]day)s?\s+(?:rolling\s+)?(?:return|change|move|performance|gain|loss)\s+(?:is\s+|of\s+|was\s+)?(below|under|less than|worse than|<=?|above|over|more than|better than|greater than|>=?|of|at least)?\s*([-+]?\d+(?:\.\d+)?)\s*%/);
@@ -1005,9 +1034,9 @@ function qcParseRules(q){
   // on the day the session before" came back as "closed UP 1%"; even "QQQ gaps down 2%" grew a phantom "closes down 2%") - read the one-day move on
   // the text with the gap phrase taken out
   const loM = gap ? lo.replace(gap[0], " ") : lo;
-  let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
-  else if(!(mv || mvw || exm || clu || perSpec || perRoll || peerSpec)){                 // number-first: "after a 2% drop", "a 3% rally the day before"
+  else if(!(mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec)){                 // number-first: "after a 2% drop", "a 3% rally the day before"
     const nf = loM.match(/[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or (?:more|worse|bigger|greater)\s+)?(drop|decline|fall|loss|sell[- ]?off|down day|plunge|slide|rally|gain|rise|jump|surge|up day|pop)\b/);
     if(nf){ mv2 = nf; C({ kind: "move", n: 1, pct: +nf[1], side: /rally|gain|rise|jump|surge|up day|pop/.test(nf[2]) ? "up" : "down" }); }
   }
@@ -1016,7 +1045,7 @@ function qcParseRules(q){
   const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
   if(mst) C({ kind: "ma_dist", n: +mst[3], side: /below|under/.test(mst[2]) ? "below" : "above", pct: 0,
               lag: (mst[1] && (mv || mvw || mv2 || gap || perSpec || perRoll)) || /before the (drop|fall|decline|move|selloff|sell-off|rally)/.test(lo) ? 1 : 0 });
-  if(!gap && !mv && !mvw && !mv2 && !exm && !clu && !perSpec && !perRoll && !peerSpec && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
+  if(!gap && !mv && !mvw && !mv2 && !exm && !clu && !perSpec && !perRoll && !peerSpec && !retSpec && !mst && !cross && base.thr != null && /\b(ma|sma|dma|ema|moving average)\b|\d+\s*-?\s*day\b/.test(lo))
     C({ kind: "ma_dist", n: base.ma, side: base.side, pct: Math.abs(base.thr) });
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday"].map((w, i) => new RegExp("\\b" + w + "s?\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(days.length) C({ kind: "weekday", days });
@@ -1071,6 +1100,7 @@ const QC_SYSTEM = [
   "  day_range: side top|bottom, pct = band (closes in the top 25% of the day's range = top, 25). Single symbols only.",
   "  streak: n = consecutive closes, side up|down.",
   "  peer_rsi: the Sector Compass PEER-RELATIVE RSI (Wilder RSI on the fund's strength vs a leave-one-out basket of its peers; sector SPDRs and sub-sector ETFs only): n = 10, 21 or 65 (default 21), side above|below, basis pctile (pct = percentile of its history since 2021, the Compass window; pctile_full if the user asks for full history) or level (pct = the RSI value, e.g. 70). \"IHI is stretched in its peer RSI at the 98th percentile\" = peer_rsi n 21 above pct 98 basis pctile (use the length the user names). Use basis \"none\" for every other kind.",
+  "  ret_rank: an N-day close-to-close return ranked against the instrument's OWN history up to that day (the Four-Day Lookbook signal): n = return length in sessions (default 4), side bottom|top, pct = the tail in % (3 = bottom/top 3%). \"SMH 4-day return in its bottom 3%\" = ret_rank n 4 bottom pct 3; \"4-day return touches the 97th percentile\" = ret_rank n 4 top pct 3.",
   "  period: a CALENDAR week / month / quarter move, close to close vs the previous period's last close: per week|month|quarter, side up|down, pct positive. It fires on the last session of each completed period. \"Rallied 5% or more in a calendar week\" = period per week, side up, pct 5. Use per \"none\" for every other kind. A rolling \"N sessions\" move stays kind move.",
   "  cluster: k = how many big one-day moves, n = the rolling window in sessions, side up|down, pct = the one-day move size in % (positive), nonconsec true when the counted days must not be back-to-back. It fires on the day the k-th such move lands inside the window. \"2 down days of at least 1.5% in a rolling 5-day window, non consecutive\" = cluster k 2, n 5, side down, pct 1.5, nonconsec true. Use k null and nonconsec false for every other kind.",
   "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
