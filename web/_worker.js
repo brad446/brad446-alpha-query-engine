@@ -542,7 +542,7 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi", "ret_rank", "ytd_giveback"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi", "ret_rank", "ytd_giveback", "close_open"];
 const QC_DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const QC_MON = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -587,6 +587,9 @@ function qcClean(b){
       o.n = int(c.n == null ? 21 : c.n, 10, 65, "The peer-RSI length"); if(![10, 21, 65].includes(o.n)) throw new Error("Peer RSI comes in 10, 21 or 65 days.");
       o.side = sideOf(c.side, ["above", "below"], "Peer RSI"); o.basis = ["level", "pctile_full"].includes(c.basis) ? c.basis : "pctile";
       o.pct = num(c.pct, 0, 100, o.basis === "level" ? "The peer-RSI level" : "The peer-RSI percentile");
+    }
+    if(kind === "close_open"){                     // Query Machine (2026-10-19 Brad: "gapped higher ... but closed below the gap, still positive on the day")
+      o.side = sideOf(c.side, ["below", "above"], "Close vs the open"); o.pct = Math.abs(num(c.pct == null ? 0 : c.pct, 0, 100, "The close-vs-open distance"));
     }
     if(kind === "ytd_giveback"){                   // Query Machine (2026-10-19 Brad): a period that TAKES BACK >= pct% of the year-to-date gain it started with
       o.per = ["day", "week", "month"].includes(c.per) ? c.per : "week"; o.pct = num(c.pct == null ? 20 : c.pct, 1, 1000, "The share of the YTD gain given back");
@@ -635,6 +638,7 @@ function qcLabel0(c){
     case "move": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
       const a2 = c.max == null ? null : c.unit === "pts" ? (Math.round(c.max * 1e4) / 1e4) + " pts" : p(c.max);
       if(a2) return c.n === 1 ? `${c.side === "up" ? "closes up" : "closes down"} between ${a} and ${a2} on the day` : `${c.side === "up" ? "rises" : "falls"} between ${a} and ${a2} over ${c.n} sessions`;
+      if(c.n === 1 && !(c.pct > 0)) return c.side === "up" ? "closes positive on the day (above the prior close)" : "closes negative on the day (below the prior close)";
       return c.n === 1 ? `${c.side === "up" ? "closes up" : "closes down"} ${a} or more on the day` : `${c.side === "up" ? "rises" : "falls"} ${a} or more over ${c.n} sessions`; }
     case "excursion": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
       return `trades ${c.side} ${a} or more intraday (session ${c.side === "down" ? "low" : "high"} vs the prior close)`; }
@@ -648,6 +652,7 @@ function qcLabel0(c){
     case "peer_rsi": { const o = v => { const k = Math.round(v); return k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"); };
       return c.basis === "level" ? `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} ${c.pct}`
       : `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} the ${o(c.pct)} percentile of its ${c.basis === "pctile_full" ? "own full history (2008+)" : "history since 2021 (the Compass window)"}`; }
+    case "close_open": return c.pct > 0 ? `closes at least ${p(c.pct)} ${c.side} its open` : `closes ${c.side} its open`;
     case "ytd_giveback": return `${c.per === "day" ? "closes a session" : "closes a calendar " + c.per} that gives back ${c.max != null ? "between " + c.pct + "% and " + c.max + "%" : c.pct + "% or more"} of its year-to-date gain (up at least ${c.gain}% YTD going in)`;
     case "ret_rank": return `closes with its ${c.n}-day return in the ${c.side} ${c.pct}% of its own history (ranked only against the days before it)`;
     case "weekday": return "on a " + c.days.map(d => QC_DAY[d]).join(" or ");
@@ -680,7 +685,7 @@ function qcMask(S, c){
       else if(i > 0 && st[i - 1] != null) m[i] = c.side === "above" ? +(st[i] > 0 && st[i - 1] <= 0) : +(st[i] < 0 && st[i - 1] >= 0);
     }
   } else if(c.kind === "move"){
-    for(let i = c.n; i < N; i++){ const r = c.unit === "pts" ? cl[i] - cl[i - c.n] : (cl[i] / cl[i - c.n] - 1) * 100; m[i] = c.side === "up" ? +(r >= c.pct && (c.max == null || r <= c.max)) : +(r <= -c.pct && (c.max == null || r >= -c.max)); }
+    for(let i = c.n; i < N; i++){ const r = c.unit === "pts" ? cl[i] - cl[i - c.n] : (cl[i] / cl[i - c.n] - 1) * 100; m[i] = c.side === "up" ? +((c.pct > 0 ? r >= c.pct : r > 0) && (c.max == null || r <= c.max)) : +((c.pct > 0 ? r <= -c.pct : r < 0) && (c.max == null || r >= -c.max)); }
   } else if(c.kind === "excursion"){
     if(!h || !l) need("a high and low");
     for(let i = 1; i < N; i++){
@@ -726,6 +731,9 @@ function qcMask(S, c){
       const tol = c.basis === "level" ? 0 : 0.5;                     // percentiles compare the way the Compass shows them (rounded)
       m[i] = c.side === "above" ? +(v >= c.pct - tol) : +(v <= c.pct + tol);
     }
+  } else if(c.kind === "close_open"){
+    if(!o) need("an open price");
+    for(let i = 0; i < N; i++){ if(!(o[i] > 0)) continue; const r = (cl[i] / o[i] - 1) * 100; m[i] = c.side === "below" ? +(c.pct > 0 ? r <= -c.pct : r < 0) : +(c.pct > 0 ? r >= c.pct : r > 0); }
   } else if(c.kind === "ytd_giveback"){
     // the period's close vs the previous period's close, measured against the gain since the PREVIOUS YEAR'S last close: give = (prev - cur) / (prev - y0)
     const yEnd = new Map(); for(let i = 0; i < N; i++) yEnd.set(+d[i].slice(0, 4), cl[i]);          // last close of each calendar year
@@ -1014,6 +1022,20 @@ function qcParseRules(q){
     else C({ kind: "gap", side: gside, pct: glo }); }
   const rng = lo.match(/clos(?:es|ed|ing)?\s+(?:in|at|near)\s+the\s+(top|bottom|upper|lower|high|low)\s+(\d{1,2})\s*%/);
   if(rng) C({ kind: "day_range", side: /top|upper|high/.test(rng[1]) ? "top" : "bottom", pct: +rng[2] });
+  // CLOSE vs OPEN + a no-number day direction (2026-10-19 Brad: "AMAT gapped higher at least X%, but closed below the gap, still positive on the day")
+  let coSpec = null, dirSpec = null;
+  { const co = lo.match(/\b(?:clos(?:e|ed|es|ing)|finish(?:ed|es|ing)?|end(?:ed|s|ing)?|settled?)\s+(?:the\s+(?:day|session)\s+)?(?:at\s+least\s+([-+]?\d+(?:\.\d+)?)\s*%\s+)?(below|under|beneath|above|over)\s+(?:the\s+|its\s+|that\s+)?(gap|open(?:ing)?(?:\s+(?:print|price|level|bell))?)\b/)
+             || (/\bfad(?:ed|es|ing)\s+the\s+(?:gap|open)\b|\bsold\s+off\s+from\s+the\s+open\b/.test(lo) ? [null, null, "below", "open"] : null);
+    if(co){ coSpec = { kind: "close_open", side: /below|under|beneath/.test(co[2]) ? "below" : "above", pct: co[1] ? Math.abs(+co[1]) : 0 }; C(coSpec);
+      if(co[3] === "gap") out.notes.push(`Read "${coSpec.side} the gap" as a close ${coSpec.side} the OPEN print (the top of the gap). Say "filled the gap" for a close back ${gap && /down|lower/.test(gap[1]) ? "above" : "below"} the prior close.`); }
+    const fill = /\b(?:filled|fills|filling|closed|closes)\s+the\s+gap\b/.test(lo) && !/\bfilled\s+half\b/.test(lo);
+    if(fill && gap){ dirSpec = { kind: "move", n: 1, pct: 0, side: /down|lower/.test(gap[1]) ? "up" : "down" }; C(dirSpec);
+      out.notes.push(`Read "filled the gap" as a close back ${dirSpec.side === "down" ? "below" : "above"} the prior close.`); }
+    const nn = "(?!\\s+(?:by\\s+)?[-+]?\\d)";
+    const pos = new RegExp("\\b(?:still\\s+)?(?:(?:clos(?:e|ed|es|ing)|finish(?:ed|es|ing)?|end(?:ed|s|ing)?|settled?)\\s+(?:the\\s+day\\s+)?(?:still\\s+)?)?(positive|green|in\\s+the\\s+green|negative|red|in\\s+the\\s+red)\\s+(?:on\\s+the\\s+(?:day|session))" + nn).exec(lo)
+             || new RegExp("\\b(?:clos(?:e|ed|es|ing)|finish(?:ed|es|ing)?|end(?:ed|s|ing)?|settled?)\\s+(?:the\\s+day\\s+)?(?:still\\s+)?(up|higher|positive|green|down|lower|negative|red)\\s+(?:on\\s+the\\s+(?:day|session)|for\\s+the\\s+day)" + nn).exec(lo);
+    if(pos && !dirSpec){ dirSpec = { kind: "move", n: 1, pct: 0, side: /positive|green|up|higher/.test(pos[1]) ? "up" : "down" }; C(dirSpec); }
+  }
   // PEER RSI (2026-10-17): "IHI peer RSI at the 98th percentile or higher", "URA 21-day peer-relative RSI below the 2nd percentile", "XLP peer RSI above 70"
   let peerSpec = null;
   if(/peer[- ]?(?:relative\s+)?rsi|rsi\s+(?:vs|versus|against|relative to)\s+(?:its\s+)?peers/.test(lo)){
@@ -1118,9 +1140,9 @@ function qcParseRules(q){
   // on the day the session before" came back as "closed UP 1%"; even "QQQ gaps down 2%" grew a phantom "closes down 2%") - read the one-day move on
   // the text with the gap phrase taken out
   const loM = gap ? lo.replace(gap[0], " ").replace(gapCap || "\u0000", " ") : lo;
-  let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec || ytdSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec || ytdSpec || dirSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
-  else if(!(mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec || ytdSpec)){                 // number-first: "after a 2% drop", "a 3% rally the day before"
+  else if(!(mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec || ytdSpec || dirSpec)){                 // number-first: "after a 2% drop", "a 3% rally the day before"
     const nf = loM.match(/[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or (?:more|worse|bigger|greater)\s+)?(drop|decline|fall|loss|sell[- ]?off|down day|plunge|slide|rally|gain|rise|jump|surge|up day|pop)\b/);
     if(nf){ mv2 = nf; C({ kind: "move", n: 1, pct: +nf[1], side: /rally|gain|rise|jump|surge|up day|pop/.test(nf[2]) ? "up" : "down" }); }
   }
@@ -1191,6 +1213,7 @@ const QC_SYSTEM = [
   "  day_range: side top|bottom, pct = band (closes in the top 25% of the day's range = top, 25). Single symbols only.",
   "  streak: n = consecutive closes, side up|down.",
   "  peer_rsi: the Sector Compass PEER-RELATIVE RSI (Wilder RSI on the fund's strength vs a leave-one-out basket of its peers; sector SPDRs and sub-sector ETFs only): n = 10, 21 or 65 (default 21), side above|below, basis pctile (pct = percentile of its history since 2021, the Compass window; pctile_full if the user asks for full history) or level (pct = the RSI value, e.g. 70). \"IHI is stretched in its peer RSI at the 98th percentile\" = peer_rsi n 21 above pct 98 basis pctile (use the length the user names). Use basis \"none\" for every other kind.",
+  "  close_open: the session's close vs its OWN open print: side below|above, pct = minimum distance in % (0 = simply below / above). \"gapped up 3% but closed below the gap, still positive on the day\" = gap up pct 3 AND close_open below pct 0 AND move n 1 up pct 0 (pct 0 = strictly positive). \"Closed below the gap\" means below the OPEN; \"filled the gap\" means back below the prior close (move n 1 down pct 0 after a gap up).",
   "  ytd_giveback: a calendar week (per week, the default), month (per month) or single session (per day) whose close gives back pct% or more of the year-to-date gain it started with (gain = previous period close vs the previous year's last close); gain = the minimum YTD gain going in, in % (default 10). \"weeks in Q3 or Q4 that take back at least 20% of YTD gains\" = ytd_giveback per week pct 20 gain 10 AND month days [7..12]. Use gain null and per none for every other kind (per stays as given for period).",
   "  ret_rank: an N-day close-to-close return ranked against the instrument's OWN history up to that day (the Four-Day Lookbook signal): n = return length in sessions (default 4), side bottom|top, pct = the tail in % (3 = bottom/top 3%). \"SMH 4-day return in its bottom 3%\" = ret_rank n 4 bottom pct 3; \"4-day return touches the 97th percentile\" = ret_rank n 4 top pct 3.",
   "  period: a CALENDAR week / month / quarter move, close to close vs the previous period's last close: per week|month|quarter, side up|down, pct positive. It fires on the last session of each completed period. \"Rallied 5% or more in a calendar week\" = period per week, side up, pct 5. Use per \"none\" for every other kind. A rolling \"N sessions\" move stays kind move.",
