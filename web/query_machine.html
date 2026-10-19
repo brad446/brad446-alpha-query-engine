@@ -95,12 +95,12 @@ const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd';
 const KINDS = {ath:'New all-time high', atl:'New all-time low', new_high:'New N-day high', new_low:'New N-day low', ma_dist:'Distance from MA',
   ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', cluster:'Big days within a window', period:'Calendar week / month / quarter move', peer_rsi:'Peer-relative RSI (Sector Compass)', ret_rank:'N-day return in its own top / bottom %', weekday:'Weekday', month:'Month'};
 const FIELDS = {ath:[], atl:[], new_high:['n'], new_low:['n'], ma_dist:['n','side','pct'], ma_cross:['n','side'], move:['n','side','pct','unit'], excursion:['side','pct','unit'],
-  gap:['side','pct'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], period:['per','side','pct','unit'], peer_rsi:['n','side','pct','basis'], ret_rank:['n','side','pct'], weekday:['days'], month:['days']};
+  gap:['side','pct','max'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], period:['per','side','pct','unit'], peer_rsi:['n','side','pct','basis'], ret_rank:['n','side','pct'], weekday:['days'], month:['days']};
 const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down'], cluster:['down','up'], period:['up','down'], peer_rsi:['above','below'], ret_rank:['bottom','top']};
-const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count'};
+const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count', max:'max (optional)'};
 const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
   'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
-  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'NVDA 3 down closes in a row while above its 50-day MA'];
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'NVDA 3 down closes in a row while above its 50-day MA'];
 let R = null, CHW = 0, CHH = 21, busy = false;
 
 async function post(path, body){
@@ -126,7 +126,7 @@ function condRow(c){
       else if(f === 'side'){ const s = document.createElement('select'); s.dataset.f = 'side'; SIDES[k].forEach(x => s.append(new Option(x, x))); if(c.side && SIDES[k].includes(c.side)) s.value = c.side; box.append(s); }
       else if(f === 'days'){ const i = document.createElement('input'); i.dataset.f = 'days'; i.placeholder = k === 'weekday' ? '1-5, e.g. 5' : '1-12, e.g. 10'; i.value = (c.days || []).join(','); i.style.width = '110px'; box.append(i); }
       else { const lb = document.createElement('label'); lb.textContent = (k === 'ret_rank' && f === 'n' ? 'return days' : k === 'ret_rank' && f === 'pct' ? 'tail %' : k === 'peer_rsi' && f === 'n' ? 'RSI days (10/21/65)' : k === 'peer_rsi' && f === 'pct' ? 'threshold' : k === 'cluster' && f === 'n' ? 'within sessions' : k === 'cluster' && f === 'pct' ? 'day move' : FLBL[f]) + ' '; const i = document.createElement('input'); i.type = 'number'; i.dataset.f = f; i.step = f === 'pct' ? '0.5' : '1';
-             i.value = c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : k === 'cluster' ? 5 : k === 'peer_rsi' ? 21 : k === 'ret_rank' ? 4 : 50) : k === 'peer_rsi' && f === 'pct' ? 95 : k === 'ret_rank' && f === 'pct' ? 3 : k === 'cluster' && f === 'pct' ? 1.5 : 2); lb.append(i); box.append(lb); }
+             i.value = f === 'max' ? (c.max != null ? c.max : '') : c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : k === 'cluster' ? 5 : k === 'peer_rsi' ? 21 : k === 'ret_rank' ? 4 : 50) : k === 'peer_rsi' && f === 'pct' ? 95 : k === 'ret_rank' && f === 'pct' ? 3 : k === 'cluster' && f === 'pct' ? 1.5 : 2); lb.append(i); box.append(lb); }
     }
     if(!['weekday','month'].includes(k)){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'lag'; cb.checked = !!c.lag; lb.append(cb, document.createTextNode(' prior session')); box.append(lb); }
   };
@@ -154,6 +154,7 @@ function readEditor(){
       else if(f === 'side') o.side = i.value;
       else if(f === 'unit'){ if(i.value === 'pts') o.unit = 'pts'; }
       else if(f === 'days') o.days = i.value.split(/[ ,]+/).map(Number).filter(Boolean);
+      else if(f === 'max'){ if(i.value !== '' && Number(i.value) > 0) o.max = Number(i.value); }
       else o[f] = Number(i.value);
     });
     return o;
@@ -187,6 +188,7 @@ function render(){
       &middot; ${R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; <b>entry at the ${R.entry === 'open' ? "signal day's OPEN" : "signal close"}</b> &middot; ${esc(R.source)}</div>
     ${R.peer_now ? `<div class="note"><b>Peer-relative RSI today</b> (Sector Compass, ${esc(R.peer_now.basket)}, ${R.peer_now.n_peers} peers): ` + [10, 21, 65].map(k => { const x = R.peer_now.q[k], cp = (R.peer_now.compass || {})[k]; return x ? `${k}-day <b>${(+x.v).toFixed(0)}</b> &middot; ${x.pct == null ? 'n/a' : x.pct} pct since 2021 (Compass ${cp ? cp.pct : '?'}) &middot; ${x.pct_full == null ? 'n/a' : x.pct_full} pct full history` : ''; }).join(' &middot; ') + `</div>` : ''}
     ${R.kind === 'future' ? '<div class="note">Futures use IBKR&#39;s full-session daily bars where IBKR has them (about 1.5-3 years); older sessions are Yahoo closes only. IBKR&#39;s daily bar closes at the end of the evening session, not at the 2pm settlement. Deeper IBKR-quality history needs a futures data vendor.</div>' : ''}
+    ${R.entry_note ? `<div class="note"><b>Entry timing:</b> ${esc(R.entry_note)}</div>` : ''}
     ${R.thin ? `<div class="note"><b>Rare event:</b> ${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'}. Every one is shown and counts; reads below are leans unless marked tested - check the episode list.</div>` : ''}
     <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Read</th></tr></thead><tbody>`;
   for(const k of H){
@@ -195,6 +197,25 @@ function render(){
       <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x)}</td></tr>`;
   }
   h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window. Every horizon gets a read: <b>tested</b> (solid) = p &lt; 0.10 and a gap of 5+ points at any sample size; <b>lean</b> (dashed) = the direction the episodes point, untested. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>`;
+  // DAY RETURN (2026-10-19): open -> close of every signal day, with the run-up and drawdown on the way
+  if(R.day && R.day.sig.n){ const D = R.day, s = D.sig, b = D.base, f = (v, d) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d == null ? 2 : d) + '%';
+    const tr = (lbl, a, bb, sub) => `<tr><td><b>${lbl}</b>${sub ? '<span class="s">' + sub + '</span>' : ''}</td><td class="${cl(a)}"><b>${typeof a === 'string' ? a : f(a)}</b></td><td>${typeof bb === 'string' ? bb : f(bb)}</td></tr>`;
+    h += `<div class="panel"><h2>Day return &middot; open &rarr; close</h2>
+      <div class="meta"><b>${s.n}</b> signal days traded from the open print to the close, against <b>${b.n.toLocaleString()}</b> days in the same window &middot; close above the open on <b>${s.up.toFixed(0)}%</b> vs ${b.up.toFixed(0)}% normally (${D.diff > 0 ? '+' : ''}${D.diff} pts, p ${D.p}) &middot; <b>${esc(D.verdict)}</b></div>
+      <div class="tw" style="margin-top:8px"><table><thead><tr><th></th><th>Signal days</th><th>Every day</th></tr></thead><tbody>
+      ${tr('Close above the open', s.up.toFixed(0) + '%', b.up.toFixed(0) + '%')}
+      ${tr('Average open &rarr; close', s.avg, b.avg)}${tr('Median open &rarr; close', s.med, b.med)}
+      ${tr('25th / 75th percentile', f(s.p25) + ' / ' + f(s.p75), f(b.p25) + ' / ' + f(b.p75))}${tr('10th / 90th percentile', f(s.p10) + ' / ' + f(s.p90), f(b.p10) + ' / ' + f(b.p90))}
+      ${tr('Run-up: open &rarr; high', s.oh_med, b.oh_med, 'median; average ' + f(s.oh_avg) + ' vs ' + f(b.oh_avg))}
+      ${tr('Drawdown: open &rarr; low', s.ol_med, b.ol_med, 'median; 1 day in 4 dips below ' + f(s.ol_p25) + ', 1 in 10 below ' + f(s.ol_p10))}
+      ${tr('Close in the top / bottom 20% of the range', s.top20.toFixed(0) + '% / ' + s.bot20.toFixed(0) + '%', b.top20.toFixed(0) + '% / ' + b.bot20.toFixed(0) + '%')}
+      </tbody></table></div>
+      <div id="dchart" class="chart" style="height:280px" role="img" aria-label="Distribution of open-to-close returns"></div>
+      <h2 style="margin-top:14px">Every signal day (most recent first)</h2>
+      <div class="tw" style="max-height:340px;overflow:auto"><table><thead><tr><th>Date</th><th>Gap</th><th>Open &rarr; close</th><th>Open &rarr; high</th><th>Open &rarr; low</th><th>Close in range</th></tr></thead><tbody>` +
+      D.rows.slice().reverse().map(r => `<tr><td>${esc(r.d)}</td><td class="${cl(r.gap)}">${f(r.gap)}</td><td class="${cl(r.oc)}"><b>${f(r.oc)}</b></td><td>${f(r.oh)}</td><td>${f(r.ol)}</td><td>${r.pos}%</td></tr>`).join('') +
+      `</tbody></table></div>` + (D.live ? `<div class="note"><b>Today (${esc(D.live.d)}) is a signal day, still in progress:</b> gap ${f(D.live.gap)}, so far open &rarr; last ${f(D.live.oc)} (high ${f(D.live.oh)}, low ${f(D.live.ol)}). Not counted until the session closes.</div>` : '') +
+      `<div class="note">One trade per signal day: buy (or sell) at the open print, out at that day's close - no overlap, so every signal day counts. Run-up and drawdown are the day's high and low against the open (how far it went for you and against you before the close). Every day = all sessions in the same window, the normal day. Yahoo daily bars; the open is the official opening print.${D.note ? ' ' + esc(D.note) : ''}</div></div>`; }
   // regimes
   h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>`;
   R.regimes.forEach((g, gi) => {
@@ -221,7 +242,18 @@ function render(){
   $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
   $('mk').onclick = makeBrief;
-  drawChart('chart', CHH, CHW); drawRolling();
+  drawChart('chart', CHH, CHW); drawRolling(); drawDay();
+}
+function drawDay(){
+  const D = R && R.day; if(!D || !D.sig.n || !$('dchart') || !window.Plotly) return;
+  const e = D.edges, lab = ['< ' + e[0] + '%'].concat(e.slice(0, -1).map((v, k) => v + ' to ' + e[k + 1] + '%'), ['>= ' + e[e.length - 1] + '%']);
+  const x = [e[0] - 0.125].concat(e.slice(0, -1).map((v, k) => (v + e[k + 1]) / 2), [e[e.length - 1] + 0.125]);
+  Plotly.react('dchart', [
+    {x, y: D.hist_base, type:'bar', name:'every day', marker:{color:'rgba(95,110,120,.35)'}, text: lab, hovertemplate:'%{text}<br>every day %{y:.1f}%<extra></extra>'},
+    {x, y: D.hist_sig, type:'bar', name:'signal days (n' + D.sig.n + ')', marker:{color:'#1B7A6E'}, text: lab, hovertemplate:'%{text}<br>signal days %{y:.1f}%<extra></extra>'}],
+    {barmode:'group', bargap:0.05, margin:{l:46, r:14, t:10, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff',
+     xaxis:{title:'open → close return (%)', gridcolor:'#EEF1F3', zeroline:true, zerolinecolor:'#9AA7B0', ticksuffix:'%'}, yaxis:{title:'share of days', gridcolor:'#EEF1F3', ticksuffix:'%'},
+     legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
 }
 function drawRolling(){
   const rr = R && R.rolling; if(!rr || !$('rchart') || !window.Plotly) return;

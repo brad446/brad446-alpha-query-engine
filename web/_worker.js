@@ -564,8 +564,11 @@ function qcClean(b){
     if(kind === "ma_dist"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA distance"); o.pct = Math.abs(num(c.pct, 0, 300, "The MA distance")); }
     if(kind === "ma_cross"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA cross"); }
     if(kind === "move"){ o.n = int(c.n == null ? 1 : c.n, 1, 252, "The move window"); o.side = sideOf(c.side, ["up", "down"], "Move"); o.pct = Math.abs(num(c.pct, 0, 1e6, "The move size")); if(c.unit === "pts") o.unit = "pts"; }
+    if(kind === "move" && c.max != null && c.max !== "" && +c.max !== 0){   // RANGE (2026-10-19): "gaps up at least 1% but not above 1.5%"
+      o.max = Math.abs(num(c.max, 0, 1e6, "The upper bound")); if(!(o.max > o.pct)) throw new Error(`The upper bound (${o.max}) must be above the lower one (${o.pct}).`); }
     if(kind === "excursion"){ o.side = sideOf(c.side, ["up", "down"], "Intraday excursion"); o.pct = Math.abs(num(c.pct, 0, 1e6, "The intraday excursion")); if(c.unit === "pts") o.unit = "pts"; }
-    if(kind === "gap"){ o.side = sideOf(c.side, ["up", "down"], "Gap"); o.pct = Math.abs(num(c.pct, 0, 100, "The gap size")); }
+    if(kind === "gap"){ o.side = sideOf(c.side, ["up", "down"], "Gap"); o.pct = Math.abs(num(c.pct, 0, 100, "The gap size"));
+      if(c.max != null && c.max !== "" && +c.max !== 0){ o.max = Math.abs(num(c.max, 0, 100, "The gap's upper bound")); if(!(o.max > o.pct)) throw new Error(`The gap's upper bound (${o.max}%) must be above its lower one (${o.pct}%).`); } }
     if(kind === "day_range"){ o.side = sideOf(c.side, ["top", "bottom"], "Close in range"); o.pct = num(c.pct, 1, 50, "The range band"); }
     if(kind === "streak"){ o.n = int(c.n, 2, 20, "The streak length"); o.side = sideOf(c.side, ["up", "down"], "Streak"); }
     if(kind === "cluster"){                        // Query Machine (2026-10-16): k big one-day moves inside a rolling n-session window
@@ -597,6 +600,11 @@ function qcClean(b){
   if(b.end){ if(!okd(b.end)) throw new Error("The end date must look like 2025-12-31."); spec.end = b.end; }
   if(spec.start && spec.end && spec.start > spec.end) throw new Error("The start date is after the end date.");
   spec.entry = b.entry === "open" ? "open" : "close";            // Query Machine v5: enter at the signal day's OPEN (gap trades)
+  // NO LOOKAHEAD (2026-10-19): entering at the open is only honest when the signal is KNOWN at the open - a gap, weekday / month, or conditions judged on
+  // the PRIOR session. Anything decided by the signal day's own close (a 1-day move, the close in its range, a 4-day return rank...) would put the answer
+  // inside the trade (SMH 4-day washout 'open -> close' read 15% up vs 51% - the drop that made the signal). Such a question enters at the close instead.
+  if(spec.entry === "open"){ const late = spec.conditions.filter(x => !x.lag && !["gap", "weekday", "month"].includes(x.kind));
+    if(late.length){ spec.entry = "close"; spec.entry_note = `Entry moved to the signal day's CLOSE: "${qcLabel(late[0])}" is only known at the close, so an open entry would trade on information the open did not have. Tick "prior session" on it to enter at the next open instead.`; } }
   if(spec.entry === "open" && spec.ticker.includes("/")) throw new Error("Entry at the open needs a single symbol (a ratio has only closes).");
   const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : (spec.entry === "open" ? [0].concat(QL.HORIZONS) : QL.HORIZONS)).map(Number)
     .filter(h => Number.isInteger(h) && h >= (spec.entry === "open" ? 0 : 1) && h <= 252);
@@ -620,10 +628,12 @@ function qcLabel0(c){
     case "ma_dist": return c.pct > 0 ? `closes ${p(c.pct)} or more ${c.side} its ${c.n}-day MA` : `closes ${c.side} its ${c.n}-day MA`;
     case "ma_cross": return `crosses ${c.side} its ${c.n}-day MA`;
     case "move": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
+      const a2 = c.max == null ? null : c.unit === "pts" ? (Math.round(c.max * 1e4) / 1e4) + " pts" : p(c.max);
+      if(a2) return c.n === 1 ? `${c.side === "up" ? "closes up" : "closes down"} between ${a} and ${a2} on the day` : `${c.side === "up" ? "rises" : "falls"} between ${a} and ${a2} over ${c.n} sessions`;
       return c.n === 1 ? `${c.side === "up" ? "closes up" : "closes down"} ${a} or more on the day` : `${c.side === "up" ? "rises" : "falls"} ${a} or more over ${c.n} sessions`; }
     case "excursion": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
       return `trades ${c.side} ${a} or more intraday (session ${c.side === "down" ? "low" : "high"} vs the prior close)`; }
-    case "gap": return `gaps ${c.side} ${p(c.pct)} or more at the open`;
+    case "gap": return c.max != null ? `gaps ${c.side} between ${p(c.pct)} and ${p(c.max)} at the open` : `gaps ${c.side} ${p(c.pct)} or more at the open`;
     case "day_range": return `closes in the ${c.side} ${c.pct}% of the day's range`;
     case "streak": return `${c.n}+ ${c.side} closes in a row`;
     case "cluster": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct), o = c.k === 2 ? "2nd" : c.k === 3 ? "3rd" : c.k + "th";
@@ -664,7 +674,7 @@ function qcMask(S, c){
       else if(i > 0 && st[i - 1] != null) m[i] = c.side === "above" ? +(st[i] > 0 && st[i - 1] <= 0) : +(st[i] < 0 && st[i - 1] >= 0);
     }
   } else if(c.kind === "move"){
-    for(let i = c.n; i < N; i++){ const r = c.unit === "pts" ? cl[i] - cl[i - c.n] : (cl[i] / cl[i - c.n] - 1) * 100; m[i] = c.side === "up" ? +(r >= c.pct) : +(r <= -c.pct); }
+    for(let i = c.n; i < N; i++){ const r = c.unit === "pts" ? cl[i] - cl[i - c.n] : (cl[i] / cl[i - c.n] - 1) * 100; m[i] = c.side === "up" ? +(r >= c.pct && (c.max == null || r <= c.max)) : +(r <= -c.pct && (c.max == null || r >= -c.max)); }
   } else if(c.kind === "excursion"){
     if(!h || !l) need("a high and low");
     for(let i = 1; i < N; i++){
@@ -676,7 +686,7 @@ function qcMask(S, c){
     }
   } else if(c.kind === "gap"){
     if(!o) need("an open price");
-    for(let i = 1; i < N; i++){ const g = (o[i] / cl[i - 1] - 1) * 100; m[i] = c.side === "up" ? +(g >= c.pct) : +(g <= -c.pct); }
+    for(let i = 1; i < N; i++){ const g = (o[i] / cl[i - 1] - 1) * 100; m[i] = c.side === "up" ? +(g >= c.pct && (c.max == null || g <= c.max)) : +(g <= -c.pct && (c.max == null || g >= -c.max)); }
   } else if(c.kind === "day_range"){
     if(!h || !l) need("a high and low");
     for(let i = 0; i < N; i++){ const rg = h[i] - l[i]; if(!(rg > 0)) continue; const pos = (cl[i] - l[i]) / rg * 100; m[i] = c.side === "top" ? +(pos >= 100 - c.pct) : +(pos <= c.pct); }
@@ -764,6 +774,10 @@ async function qcRun(spec, S0){
   const first = Math.min(N - 1, Math.max(...spec.conditions.map(qcWarm), peerFirst));
   let i0 = first; if(spec.start){ while(i0 < N && d[i0] < spec.start) i0++; }
   let i1 = N - 1; if(spec.end){ while(i1 >= 0 && d[i1] > spec.end) i1--; }
+  // TODAY'S UNFINISHED SESSION (2026-10-19): while the US market is open the last Yahoo bar is a partial day - it can say whether the signal is on
+  // today (now.on), but it is never counted in any statistic (its 'close' is just the last trade)
+  { const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), td = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
+    if(et.getDay() >= 1 && et.getDay() <= 5 && et.getHours() < 16 && d[N - 1] === td && i1 === N - 1) i1 = N - 2; }
   if(i0 > i1) throw new Error("No sessions in that date window (after the warm-up the conditions need).");
   const O = spec.entry === "open" ? S.o : null;
   if(spec.entry === "open" && !O) throw new Error("Entry at the open needs open prices.");
@@ -803,8 +817,36 @@ async function qcRun(spec, S0){
   for(let k = 0; k < win.length; k += step){ chart.d.push(d[win[k]]); chart.v.push(+c[win[k]].toPrecision(6)); }
   if(chart.d[chart.d.length - 1] !== d[i1]){ chart.d.push(d[i1]); chart.v.push(+c[i1].toPrecision(6)); }
   const desc = `${spec.ticker} ${spec.conditions.map(qcLabel).join(", and ")}`;
+  // DAY RETURN (2026-10-19 Brad: "show the returns from the open print to the daily close"): every signal day traded open -> close, with the run-up
+  // (open -> high) and drawdown (open -> low) on the way, vs EVERY day in the window. Each day is its own trade (no overlap), so all signal days count.
+  let day = null;
+  if(spec.entry === "open" && S.o && S.h && S.l){
+    const Op = S.o, Hh = S.h, Ll = S.l, R2 = v => Math.round(v * 100) / 100;
+    const ok = i => i > 0 && Op[i] > 0 && Hh[i] > 0 && Ll[i] > 0 && c[i - 1] > 0 && Ll[i] <= Math.min(Op[i], c[i]) * (1 + 1e-9) && Hh[i] >= Math.max(Op[i], c[i]) * (1 - 1e-9) && Hh[i] > Ll[i];
+    const row = i => ({ d: d[i], gap: R2((Op[i] / c[i - 1] - 1) * 100), oc: R2((c[i] / Op[i] - 1) * 100), oh: R2((Hh[i] / Op[i] - 1) * 100), ol: R2((Ll[i] / Op[i] - 1) * 100),
+                        pos: Math.round((c[i] - Ll[i]) / (Hh[i] - Ll[i]) * 100) });
+    const qq = (a, f) => { if(!a.length) return null; const b = Float64Array.from(a).sort(); return R2(b[Math.min(b.length - 1, Math.max(0, Math.round(f * (b.length - 1))))]); };
+    const mean = a => a.length ? R2(a.reduce((s, v) => s + v, 0) / a.length) : null;
+    const summ = rows => { const oc = rows.map(r => r.oc), oh = rows.map(r => r.oh), ol = rows.map(r => r.ol), ps = rows.map(r => r.pos);
+      return { n: rows.length, up: rows.length ? R2(oc.filter(v => v > 0).length / rows.length * 100) : null, avg: mean(oc), med: qq(oc, .5), p10: qq(oc, .1), p25: qq(oc, .25), p75: qq(oc, .75), p90: qq(oc, .9),
+               oh_med: qq(oh, .5), oh_avg: mean(oh), ol_med: qq(ol, .5), ol_avg: mean(ol), ol_p25: qq(ol, .25), ol_p10: qq(ol, .1),
+               top20: rows.length ? R2(ps.filter(v => v >= 80).length / rows.length * 100) : null, bot20: rows.length ? R2(ps.filter(v => v <= 20).length / rows.length * 100) : null }; };
+    // the CURRENT session while the US market is still open is an unfinished bar: shown as 'in progress', never counted
+    const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), todayET = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
+    const openNow = et.getDay() >= 1 && et.getDay() <= 5 && (et.getHours() < 16), liveI = openNow && d[N - 1] === todayET ? N - 1 : -1;
+    const sd = sigDays.filter(i => ok(i) && i !== liveI), bd = win.filter(i => ok(i) && i !== liveI), sr = sd.map(row), br = bd.map(row), sg = summ(sr), bs = summ(br);
+    const live = liveI >= 0 && sig[liveI] && ok(liveI) ? row(liveI) : null;
+    const ups = sr.filter(r => r.oc > 0).length, p = sg.n && bs.up != null ? binomP(ups, sg.n, bs.up / 100) : 1, diff = sg.up == null ? null : R2(sg.up - bs.up);
+    const verdict = sg.n < ENG.MIN_EP ? "Too few days" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Upside edge (close above the open)" : "Downside edge (close below the open)";
+    const edges = []; for(let x = -4; x <= 4.0001; x += 0.25) edges.push(R2(x));
+    const bin = rows => { const cnt = new Array(edges.length + 1).fill(0); for(const r of rows){ let k = 0; while(k < edges.length && r.oc >= edges[k]) k++; cnt[k]++; }
+      return cnt.map(v => rows.length ? R2(v / rows.length * 100) : 0); };
+    const dropped = sigDays.filter(i => i !== liveI).length - sd.length;
+    day = { sig: sg, base: bs, diff, p: Math.round(p * 1e4) / 1e4, verdict, edges, live, hist_sig: bin(sr), hist_base: bin(br), rows: sr.slice(-500),
+            dropped, note: dropped ? `${dropped} signal day${dropped === 1 ? "" : "s"} left out: the bar's open / high / low were inconsistent (old Yahoo bars sometimes carry open = close).` : null };
+  }
   return {
-    spec, desc, engine: "conditions",
+    spec, desc, engine: "conditions", day, entry_note: spec.entry_note || null,
     source: S.srcNote || ("Yahoo Finance adjusted daily prices" + (spec.ticker.includes("/") ? " (ratio of the two legs' closes; forward returns are the ratio's, i.e. A relative to B)" : "")),
     ibkr_from: S.ibkrFrom || null,
     history: { first: d[0], last: d[N - 1], window_first: d[i0], window_last: d[i1], sessions: win.length },
@@ -936,8 +978,18 @@ function qcParseRules(q){
   }
   const cross = lo.match(/cross(?:es|ed|ing)?\s+(above|below|over|under)\s+(?:its\s+|the\s+)?(\d{1,3})/);
   if(cross) C({ kind: "ma_cross", n: +cross[2], side: /above|over/.test(cross[1]) ? "above" : "below" });
-  const gap = lo.match(/(?:gap(?:s|ped|ping)?|opens?|opened|opening)\s+(up|down|higher|lower)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|another\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
-  if(gap) C({ kind: "gap", side: /up|higher/.test(gap[1]) ? "up" : "down", pct: +gap[2] });
+  // GAP RANGE (2026-10-19 Brad: "QQQ gaps up at least 1%, but not above 1.5%"): "between 1% and 1.5%", "1% to 1.5%", "1-1.5%", or a cap phrase after the gap
+  const gapR = lo.match(/(?:gap(?:s|ped|ping)?|opens?|opened|opening)\s+(up|down|higher|lower)\s+(?:by\s+)?(?:between\s+)?[-+]?(\d+(?:\.\d+)?)\s*%?\s*(?:and|to|-|–)\s*[-+]?(\d+(?:\.\d+)?)\s*%/);
+  const gap = gapR || lo.match(/(?:gap(?:s|ped|ping)?|opens?|opened|opening)\s+(up|down|higher|lower)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|another\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  let gapMax = gapR ? +gapR[3] : null, gapCap = "";
+  if(gap && !gapR){
+    const after = lo.slice(lo.indexOf(gap[0]) + gap[0].length);
+    const cap = after.match(/^[^.;]{0,25}?\b(?:but\s+)?(?:not\s+(?:above|over|more\s+than|greater\s+than|bigger\s+than|exceeding)|no\s+(?:more|greater|bigger)\s+than|less\s+than|under|below|up\s+to|at\s+most|max(?:imum)?(?:\s+of)?)\s+[-+]?(\d+(?:\.\d+)?)\s*%/);
+    if(cap){ gapMax = +cap[1]; gapCap = cap[0]; }
+  }
+  if(gap){ const gside = /up|higher/.test(gap[1]) ? "up" : "down", glo = +gap[2];
+    if(gapMax != null && gapMax > glo){ C({ kind: "gap", side: gside, pct: glo, max: gapMax }); out.notes.push(`Read as a gap ${gside} of at least ${glo}% and at most ${gapMax}% (open vs the prior close).`); }
+    else C({ kind: "gap", side: gside, pct: glo }); }
   const rng = lo.match(/clos(?:es|ed|ing)?\s+(?:in|at|near)\s+the\s+(top|bottom|upper|lower|high|low)\s+(\d{1,2})\s*%/);
   if(rng) C({ kind: "day_range", side: /top|upper|high/.test(rng[1]) ? "top" : "bottom", pct: +rng[2] });
   // PEER RSI (2026-10-17): "IHI peer RSI at the 98th percentile or higher", "URA 21-day peer-relative RSI below the 2nd percentile", "XLP peer RSI above 70"
@@ -1033,7 +1085,7 @@ function qcParseRules(q){
   // the GAP's own words ("gaps up over 1%") must not be read again as the day's move (2026-10-19 Brad: "QQQ gaps up over 1% and closed down -2% or more
   // on the day the session before" came back as "closed UP 1%"; even "QQQ gaps down 2%" grew a phantom "closes down 2%") - read the one-day move on
   // the text with the gap phrase taken out
-  const loM = gap ? lo.replace(gap[0], " ") : lo;
+  const loM = gap ? lo.replace(gap[0], " ").replace(gapCap || "\u0000", " ") : lo;
   let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
   else if(!(mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec)){                 // number-first: "after a 2% drop", "a 3% rally the day before"
@@ -1059,7 +1111,8 @@ function qcParseRules(q){
     for(const c of out.conditions) if(c.kind === "move" && c.n === 1 && !c.lag){ c.lag = 1; tagged++; }
     if(tagged) out.notes.push("Read as a sequence: the one-day move happened the session BEFORE the gap; the event day is the gap day.");
   }
-  if(gap){ out.entry = "open"; out.notes.push("Entry at the gap day's OPEN (you can act at the open): +0d = that day's open-to-close; later horizons run from the same open."); }
+  const dayAsk = /\bopen(?:ing)?\s+(?:print\s+|price\s+|bell\s+)?(?:to|until|till|through)\s+(?:the\s+)?(?:daily\s+|day'?s?\s+|session'?s?\s+)?close|open[- ]to[- ]close|(?<![\d-])\bday(?:'s)?\s+return|from the open/.test(lo);
+  if(gap || dayAsk){ out.entry = "open"; out.notes.push("Entry at the signal day's OPEN: +0d = that day's open-to-close (the Day return panel breaks it down: open-to-high, open-to-low, the spread of outcomes, every day); later horizons run from the same open."); }
   if(/volume|earnings|options?\b|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo))
     out.notes.push("Only daily prices are available here, so anything about volume, earnings, options or intraday moves was left out.");
   return out;
@@ -1072,9 +1125,9 @@ const QC_SCHEMA = {
   required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported", "entry"],
   properties: {
     ticker: { type: "string" },
-    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "side", "days", "lag", "unit", "k", "nonconsec", "per", "basis"],
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "max", "side", "days", "lag", "unit", "k", "nonconsec", "per", "basis"],
       properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] }, lag: { type: "boolean" },
-                    pct: { anyOf: [{ type: "number" }, { type: "null" }] },
+                    pct: { anyOf: [{ type: "number" }, { type: "null" }] }, max: { anyOf: [{ type: "number" }, { type: "null" }] },
                     side: { type: "string", enum: ["above", "below", "up", "down", "top", "bottom", "none"] },
                     days: { type: "array", items: { type: "integer" } }, unit: { type: "string", enum: ["pct", "pts"] },
                     k: { anyOf: [{ type: "integer" }, { type: "null" }] }, nonconsec: { type: "boolean" },
@@ -1096,7 +1149,7 @@ const QC_SYSTEM = [
   "  ma_dist: n = MA length, side above|below, pct = distance from the MA in % as a positive number. \"-5% from its 200-day\" = side below, pct 5. \"or more\" / \"or greater\" means at least that far.",
   "  ma_cross: n = MA length, side above|below (the close crosses that day).",
   "  move: n = sessions (1 = one day), side up|down, pct = size in % as a positive number. An \"up day\" is move n 1, side up, pct 0.",
-  "  gap: side up|down, pct = open versus prior close in %. Single symbols only.",
+  "  gap: side up|down, pct = open versus prior close in % (the minimum); max = an optional upper bound in % (\"gaps up at least 1% but not above 1.5%\" = pct 1, max 1.5). Single symbols only. Use max null unless the user gives a range (move takes the same optional max).",
   "  day_range: side top|bottom, pct = band (closes in the top 25% of the day's range = top, 25). Single symbols only.",
   "  streak: n = consecutive closes, side up|down.",
   "  peer_rsi: the Sector Compass PEER-RELATIVE RSI (Wilder RSI on the fund's strength vs a leave-one-out basket of its peers; sector SPDRs and sub-sector ETFs only): n = 10, 21 or 65 (default 21), side above|below, basis pctile (pct = percentile of its history since 2021, the Compass window; pctile_full if the user asks for full history) or level (pct = the RSI value, e.g. 70). \"IHI is stretched in its peer RSI at the 98th percentile\" = peer_rsi n 21 above pct 98 basis pctile (use the length the user names). Use basis \"none\" for every other kind.",
@@ -1130,7 +1183,7 @@ async function qcParseClaude(apiKey, q, today){
   if(msg.stop_reason === "max_tokens") throw new Error("The reading was cut off.");
   const j = JSON.parse(msg.content.filter(b => b.type === "text").map(b => b.text).join(""));
   j.conditions = (j.conditions || []).map(c => { const o = { kind: c.kind };
-    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; if(c.unit === "pts" && ["move", "excursion", "cluster"].includes(c.kind)) o.unit = "pts"; if(c.k != null) o.k = c.k; if(c.nonconsec) o.nonconsec = 1; if(c.per && c.per !== "none") o.per = c.per; if(c.basis && c.basis !== "none") o.basis = c.basis; return o; });
+    if(c.n != null) o.n = c.n; if(c.pct != null) o.pct = c.pct; if(c.side && c.side !== "none") o.side = c.side; if(c.days && c.days.length) o.days = c.days; if(c.lag) o.lag = 1; if(c.unit === "pts" && ["move", "excursion", "cluster"].includes(c.kind)) o.unit = "pts"; if(c.k != null) o.k = c.k; if(c.nonconsec) o.nonconsec = 1; if(c.per && c.per !== "none") o.per = c.per; if(c.basis && c.basis !== "none") o.basis = c.basis; if(c.max != null && c.max > 0) o.max = c.max; return o; });
   j.notes = (j.notes || []).slice(0, 5); if(j.unsupported) j.notes.push("Left out: " + j.unsupported);
   j.q = q;
   return j;
