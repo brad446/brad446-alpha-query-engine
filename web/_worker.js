@@ -1001,8 +1001,16 @@ function qcParseRules(q){
     out.notes.push(`Read as: the session ${downFirst ? "low" : "high"} at least ${+(a.pct).toFixed(4)} ${a.unit === "pts" ? "points" : "%"} ${downFirst ? "below" : "above"} the prior close, and the close at least ${+(b.pct).toFixed(4)} ${b.unit === "pts" ? "points" : "%"} ${finUp ? "above" : "below"} it ("of this extreme" = this size or bigger). 32nds converted to points.`);
   }
   // Query Machine (2026-10-14): a bare "% drop" with no window is a one-day move ("SI dropped at least 5%", "down over -5% today")
-  const mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec ? null : lo.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  // the GAP's own words ("gaps up over 1%") must not be read again as the day's move (2026-10-19 Brad: "QQQ gaps up over 1% and closed down -2% or more
+  // on the day the session before" came back as "closed UP 1%"; even "QQQ gaps down 2%" grew a phantom "closes down 2%") - read the one-day move on
+  // the text with the gap phrase taken out
+  const loM = gap ? lo.replace(gap[0], " ") : lo;
+  let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
   if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
+  else if(!(mv || mvw || exm || clu || perSpec || perRoll || peerSpec)){                 // number-first: "after a 2% drop", "a 3% rally the day before"
+    const nf = loM.match(/[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or (?:more|worse|bigger|greater)\s+)?(drop|decline|fall|loss|sell[- ]?off|down day|plunge|slide|rally|gain|rise|jump|surge|up day|pop)\b/);
+    if(nf){ mv2 = nf; C({ kind: "move", n: 1, pct: +nf[1], side: /rally|gain|rise|jump|surge|up day|pop/.test(nf[2]) ? "up" : "down" }); }
+  }
   // an MA STATE with no % of its own ("below its 65-day MA"); "already / was / had been" = judged on the session before the event
   const pctMA = /\d+(?:\.\d+)?\s*%\s*(?:or more\s+|or greater\s+)?(?:below|above|under|over)\s+(?:its\s+|the\s+)?\d{1,3}/.test(lo);
   const mst = pctMA || cross ? null : lo.match(/(?:\b(already|was|were|had\s+been|still)\s+(?:\w+\s+){0,2}?)?(below|above|under|over)\s+(?:its\s+|the\s+)?(\d{1,3})[- ]?(?:day|d)\b/);
@@ -1015,7 +1023,7 @@ function qcParseRules(q){
   const mons = QC_MON.slice(1).map((m, i) => new RegExp("\\b(in|during)\\s+" + m.toLowerCase() + "\\b").test(lo) ? i + 1 : 0).filter(Boolean);
   if(mons.length) C({ kind: "month", days: mons });
   // SEQUENCE (v5): "fell 2% yesterday and gaps lower 1% the next session" - the earlier event is judged on the PREVIOUS session
-  const seqPrev = /\byesterday\b|\bthe (?:day|session) before\b|\bprior (?:day|session)\b|\bprevious (?:day|session)\b/.test(lo);
+  const seqPrev = /\byesterday\b|\bthe (?:day|session) before\b|\bprior (?:day|session)\b|\bprevious (?:day|session)\b|\b(?:the\s+)?(?:day|session|morning) after\b|\b(?:after|following)\s+(?:a|an|closing|falling|dropping|rallying|rising)\b/.test(lo);
   const seqNext = /\b(?:the\s+)?(?:next|following)\s+(?:day|session|morning|open)\b|\bthen\b/.test(lo);
   if(gap && (seqPrev || seqNext)){
     let tagged = 0;
