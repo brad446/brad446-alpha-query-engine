@@ -40,35 +40,6 @@
    "note": "Day plan 2026-10-19 - Flash Report primary TRADE (Daily Testing commodities, time-weighted, Oct 16 close): RB=F long, Hammer + Reversal Day, 75% vs 63% weighted base (+12 pts, p 0.04, n53 / eff n 52.5), median +7.08% / 21 sessions (p25 -0.9%, p75 +14.7%); all analogs in the 2026 energy regime. STRUCTURE (Brad 2026-10-18 'best possible trade structure'): bull put spread 3.00/2.70 on RBZ26, OB Nov24 - ranked by empirical Kelly growth on RB's own 21-session returns + the shrunk signal excess, priced Black-76 at IBKR model IV (ATM ~55% vs realized 1y 45% / 3m 42% - options RICH, so short premium in the idea's direction beats buying it). With the edge: POP 91.7%, EV +$2,539, g 22.94; with NO edge (signal = noise) still the best structure (POP 73.6%, EV +$1,227) - call spreads/long call turn negative, the outright future (10.4% NAV notional, over the 7% cap) a coin flip with a -$15.6k p5. Model credit ~0.090/gal = $3,793; max loss (0.30 - credit) x 42,000 ~ $8,805 = 0.70% NAV (options risk cap 0.75%). Fill guards: credit >= 0.08 (keeps max loss <= $9,240) and <= 0.15 (a gap that puts 3.00 near the money is a different trade). Exits: house spread ladder + ratchet; thesis-fail = RB front month (=F) closes < 3.00 (the short strike; Nov trades ~3c under Dec); spread-mark stop 0.18 (2x credit, ~-$3.8k); time rung 21 sessions (Nov 17) - 5 sessions before expiry. Adds to held energy: CRAK long (refiners, 5% NAV), same products theme. Brad 2026-10-18: keep the Testing 15 pause (Flash only), drop TRV. Replaces the outright 1 RBZ26 leg planned earlier the same day."
   },
   {
-   "id": "d19_snow_1030_315_337p5_t15",
-   "ticker": "SNOW",
-   "structure": "bear_call_spread",
-   "premium_kind": "credit",
-   "short_strike": 315.0,
-   "long_strike": 337.5,
-   "expiry": "2026-10-30",
-   "mult": 100,
-   "side": "Short",
-   "target_ct": 5,
-   "px_src": "ibkr",
-   "min_credit": 4.95,
-   "max_credit": 8.65,
-   "ladder_exempt": false,
-   "horizon_d": 10,
-   "feed": "Testing 15",
-   "brief_exits": {
-    "tp_mark": null,
-    "stop_mark": null,
-    "und_close_above": 315.0,
-    "und_close_below": null,
-    "cond_time_stop": null,
-    "time_stop": null,
-    "src": "Day plan 2026-10-19 SNOW"
-   },
-   "sym": "SNOW 2026-10-30 315/337.5 bear call spread - Testing 15",
-   "note": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: 4%/10% Reversal) SNOW short: 63% vs 46% base (+17 pts, n44), median +2.24%, ~2 weeks; Kelly 0.61% / Brier 7.50% -> Blend 4.05% -> standard. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCTURE = the best DIRECTION-agreeing defined-risk structure on the fixed trade_types board (Friday-close chain): Bear call spread (credit) 315/337.5 2026-10-30, POP 79.2%, EV +14.9% of risk, Kelly growth 4.082 (the engine's overall top was a neutral iron condor - the vol premium, not this idea). Staged credit 6.18 -> max loss $1,632/lot x 5 = $8,160 (0.65% NAV, options risk cap 0.75%). Fills at the IBKR two-sided mid; credit floor 4.95 (keeps max loss <= $8,775) / ceiling 8.65. Exits: house spread ladder + ratchet; thesis-fail = SNOW closes above 315 (the short strike); time rung 10 sessions."
-  },
-  {
    "id": "d19_orcl_1106_132_143_t15",
    "ticker": "ORCL",
    "structure": "bear_call_spread",
@@ -96,35 +67,6 @@
    },
    "sym": "ORCL 2026-11-06 132/143 bear call spread - Testing 15",
    "note": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: 4%/10% Reversal) ORCL short: 65% vs 47% base (+18 pts, n27), median +4.08%, ~3 weeks; Kelly 6.69% / Brier 7.50% -> Blend 7.09% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCTURE = the best DIRECTION-agreeing defined-risk structure on the fixed trade_types board (Friday-close chain): Bear call spread (credit) 132/143 2026-11-06, POP 74.7%, EV +11.6% of risk, Kelly growth 2.161 (the engine's overall top was a neutral iron condor - the vol premium, not this idea). Staged credit 3.18 -> max loss $782/lot x 11 = $8,602 (0.69% NAV, options risk cap 0.75%). Fills at the IBKR two-sided mid; credit floor 2.55 (keeps max loss <= $9,295) / ceiling 4.45. Exits: house spread ladder + ratchet; thesis-fail = ORCL closes above 132 (the short strike); time rung 15 sessions."
-  },
-  {
-   "id": "d19_intc_1030_93_101_t15",
-   "ticker": "INTC",
-   "structure": "bear_call_spread",
-   "premium_kind": "credit",
-   "short_strike": 93.0,
-   "long_strike": 101.0,
-   "expiry": "2026-10-30",
-   "mult": 100,
-   "side": "Short",
-   "target_ct": 15,
-   "px_src": "ibkr",
-   "min_credit": 1.8,
-   "max_credit": 3.0,
-   "ladder_exempt": false,
-   "horizon_d": 5,
-   "feed": "Testing 15",
-   "brief_exits": {
-    "tp_mark": null,
-    "stop_mark": null,
-    "und_close_above": 93.0,
-    "und_close_below": null,
-    "cond_time_stop": null,
-    "time_stop": "2026-10-28",
-    "src": "Day plan 2026-10-19 INTC"
-   },
-   "sym": "INTC 2026-10-30 93/101 bear call spread - Testing 15",
-   "note": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: 4%/10% Reversal) INTC short: 66% vs 47% base (+19 pts, n34), median +2.41%, ~1 week; Kelly 2.11% / Brier 7.50% -> Blend 4.81% -> standard. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCTURE = the best DIRECTION-agreeing defined-risk structure on the fixed trade_types board (Friday-close chain): Bear call spread (credit) 93/101 2026-10-30, POP 75.2%, EV +7.2% of risk, Kelly growth 0.89 (the engine's overall top was a neutral iron condor - the vol premium, not this idea). Staged credit 2.15 -> max loss $585/lot x 15 = $8,775 (0.70% NAV, options risk cap 0.75%). Fills at the IBKR two-sided mid; credit floor 1.8 (keeps max loss <= $9,300) / ceiling 3.0. Exits: house spread ladder + ratchet; thesis-fail = INTC closes above 93 (the short strike); time rung 5 sessions; hard time stop 2026-10-28 (INTC reports Oct 29)."
   },
   {
    "id": "d19_mpc_1120_460_420_t15",
@@ -166,6 +108,28 @@
    "ladder_exempt": false,
    "sym": "IDXX long (6% NAV) - Testing 15",
    "note": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: Weekly Open & Go) IDXX long: 86% vs 51% base (+35 pts, n18), median +2.96%, ~2 weeks; Kelly 7.42% / Brier 7.50% -> Blend 7.46% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCTURE = long stock (best direction-agreeing structure with positive Kelly growth 2.73, POP 61%; the buy-write ranked higher but is not wired). Size = house band full 6% NAV = $75,000 (~133 sh; single-stock TEF limit 10%). n18 is a SMALL sample. Weekly extremes: IDXX had its best week in 101, its own record after past tops 4w up 67% vs 57% (supports). Exits: house stock ladder + L1/L2; horizon 9 sessions (Oct 30) - IDXX reports Nov 2, out before."
+  },
+  {
+   "id": "d19_etn_4d",
+   "ticker": "ETN",
+   "structure": "long_equity",
+   "target_usd": 75000,
+   "px_src": "ibkr",
+   "feed": "Four-Day Lookbook",
+   "horizon_d": 3,
+   "ladder_exempt": true,
+   "exit_levels_pct": {
+    "stop": -4.11,
+    "targets": [
+     [
+      5.02,
+      100
+     ]
+    ],
+    "src": "Four-Day Lookbook ETN card 2026-10-16"
+   },
+   "sym": "ETN long (6% NAV) - Four-Day Lookbook washout",
+   "note": "Day plan 2026-10-19 - Four-Day Lookbook DESK-READY (Oct 16 close): ETN 4-day -8.3% (2th pct of its own history) = washed out. Group: single stocks washed out, since 2021, +9.0 pts avg across horizons, best +3d 62% of event-weeks vs 50% (BH q 0.00; placebo on random dates 50.1%). Own record +3d: 75% vs 57% base (n24, p 0.052, median +3.08%). Kelly 6.4% / Brier 7.5% -> Blend 6.93% -> full 6% NAV. Exits: stop -4.11% (10th-pct adverse path) / target +5.02% (75th-pct outcome) off the first fill; time stop 3 sessions. Earnings 2026-11-03 (after the hold). PWR = same bet (corr >= 0.7), not taken. Sell-the-bounce flip level 408.97 (50% retrace of the 4-day drop). Brad 2026-10-19: 'Add to today's plan'."
   }
  ],
  "log": [
@@ -173,6 +137,7 @@
   "Flash primary TRADES (asof 2026-10-16): RB=F long, TRV long (dropped). Watch: HO=F, CL=F (same bet as RB), PSX, APD, APO, DELL, PLTR, ICE, WM, SI=F, F",
   "RB=F: 1 RBZ26 at the 09:58 tranche, IBKR live mid (fills at a real print)",
   "2026-10-18: structure changed - outright 1 RBZ26 -> RB Nov24 3.00/2.70 bull put spread x1 (best Kelly growth with and without the edge; inside the 0.75% options risk cap). Tranche 2 (10:28) catches up if 09:58 skips on the credit guards.",
-  "2026-10-18 Brad: 'lets lift the pause and put them into production' - bt_rules.PAUSED_FEEDS no longer holds Testing 15 / Best Trades; added SNOW / ORCL / INTC bear call spreads, MPC bull put spread, IDXX long stock (XLF, BLK: no direction-agreeing structure with an edge - not traded). No pair >= 0.7 60-session corr (DELL/ORCL 0.58, DELL/INTC 0.54, MPC/CRAK 0.62)."
+  "2026-10-18 Brad: 'lets lift the pause and put them into production' - bt_rules.PAUSED_FEEDS no longer holds Testing 15 / Best Trades; added SNOW / ORCL / INTC bear call spreads, MPC bull put spread, IDXX long stock (XLF, BLK: no direction-agreeing structure with an edge - not traded). No pair >= 0.7 60-session corr (DELL/ORCL 0.58, DELL/INTC 0.54, MPC/CRAK 0.62).",
+  "2026-10-19 08:40 Brad: SNOW + INTC bear calls PULLED (shorting at a 4-day washout = the losing timing: stocks beat drift only 41-43% when shorted at the washout close); re-armed as sell-the-bounce (SNOW >= 333.60, INTC >= 95.60 close by Oct 30). ETN long ADDED ($75k, 3 sessions, Four-Day Lookbook desk-ready)."
  ]
 }

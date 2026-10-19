@@ -17,6 +17,8 @@ FEED_RULES = [
     ("Best Trades",         lambda i, t: i.startswith("bt_") or "best trades" in t),
     ("Kelly Radar",         lambda i, t: i.startswith("kd_") or "kelly radar" in t),
     ("Testing 15",          lambda i, t: "_t15" in i or "testing 15" in t),
+    ("Four-Day Lookbook",   lambda i, t: i.endswith("_4d") or "four-day lookbook" in t),                      # fourday_lookbook.py (Brad 2026-10-18)
+    ("Sell the Bounce",     lambda i, t: i.endswith("_stb") or "sell-the-bounce" in t),                       # bounce rule on 4-day washouts (Brad 2026-10-19)
     ("Gap Study",           lambda i, t: i.startswith("gap_") or i.endswith("_gap") or "gap standout" in t or "gap-open" in t or "gap continuation" in t),
     ("Completed Reversals", lambda i, t: i.endswith("_rc") or "completed reversal" in t or "completed-reversal" in t),
     ("Ensemble 25",         lambda i, t: "ensemble" in t),
@@ -40,7 +42,7 @@ FEED_COLOR = {
     "Completed Reversals": "#9ece6a", "Ensemble 25": "#2fd4c4", "Weekly Ideas": "#a371f7", "Daily Radar": "#58a6ff",
     "Daily Testing": "#79c0ff", "STORM 50": "#ff9e64", "Research Board": "#8b98a8", "Event Studies": "#e0af68",
     "Radar Deploy": "#6cb6ff", "Commodity Deploy": "#d29922", "AI Buy-Writes": "#bb9af7", "Spread Lab": "#ff8fb1",
-    "Desk Call": "#c9d3df", "Macro Studies": "#e0af68",
+    "Desk Call": "#c9d3df", "Macro Studies": "#e0af68", "Four-Day Lookbook": "#56d4bc", "Sell the Bounce": "#f47067",
 }
 
 def feed_of(p):

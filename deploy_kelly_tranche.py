@@ -58,6 +58,10 @@ def ib_price(spec):
             tk.append((sg, float(spec[k]), ib.reqMktData(c[0], "", False, False)))
         ib.sleep(6)
         if not all(ok(t.bid) and ok(t.ask) for _, _, t in tk): return None
+        # ONE-SIDED / GARBAGE QUOTE GUARD (2026-10-19 08:11 dry run: RB OB Nov24 2.70P 0.0001/0.3774 + 3.00P 0.0001/0.662 on Globex = a
+        # meaningless 0.1423 'mid' that sat inside the credit guards). A leg whose bid is under a quarter of its ask has no real market.
+        if any(t.bid < 0.25 * t.ask for _, _, t in tk):
+            print("  ib_price: one-sided quote on a leg (" + " / ".join(f"{k:g} {t.bid:g}/{t.ask:g}" for _, k, t in tk) + ") - no price"); return None
         mark = round(sum(sg * (t.bid + t.ask) / 2 for sg, _, t in tk), 4 if fop else 2)
         spot = st.last if ok(st.last) else ((st.bid + st.ask) / 2 if ok(st.bid) and ok(st.ask) else None)
         det = " / ".join(f"{'L' if sg > 0 else 'S'} {k:g}{right} {t.bid:g}/{t.ask:g}" for sg, k, t in tk) + f" | IBKR mid (mdtype {tk[0][2].marketDataType})"

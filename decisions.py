@@ -117,6 +117,19 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-10-19|plan|snow_bcs|skip", ts="2026-10-19 08:40", kind="skip", position_id="d19_snow_1030_315_337p5_t15", sym="SNOW", dir="short",
+         source="Testing 15", who="brad", rule_says="day plan 2026-10-19: 5 SNOW Oct30 315/337.5 bear calls at 09:58", decided="pulled; re-armed as sell-the-bounce (SNOW close >= 333.60 by Oct 30)", override=1,
+         why="Four-Day Lookbook: SNOW washed out (-14.8%, 2nd pct); shorting single stocks at the washout close beat drift only 41-43% (bounce test 2026-10-19); Brad: 'Pull it, wait for bounce'"),
+    dict(dec_id="2026-10-19|plan|intc_bcs|skip", ts="2026-10-19 08:40", kind="skip", position_id="d19_intc_1030_93_101_t15", sym="INTC", dir="short",
+         source="Testing 15", who="brad", rule_says="day plan 2026-10-19: 15 INTC Oct30 93/101 bear calls at 09:58", decided="pulled; re-armed as sell-the-bounce (INTC close >= 95.60 within 10 sessions)", override=1,
+         why="same washout-timing evidence (INTC own record leans the other way - kept falling after washouts); Brad: 'Pull it, wait for bounce'"),
+    dict(dec_id="2026-10-19|plan|etn_4d|enter", ts="2026-10-19 08:40", kind="enter", position_id="d19_etn_4d", sym="ETN", dir="long",
+         source="Four-Day Lookbook", who="brad", rule_says="new protocol (house practice: shadow first)", decided="ETN long $75k (full 6%), 3 sessions, stop -4.1% / target +5.0%, today's tranches", override=1,
+         why="Four-Day Lookbook desk-ready (group BH-surviving + own record 75% vs 54% n24 + Blend 6.9%); Brad: 'Add to today's plan'"),
+    dict(dec_id="2026-10-19|policy|sell_the_bounce", ts="2026-10-19 08:40", kind="override", position_id="", sym="BOOK", dir="short",
+         source="Sell the Bounce", who="brad", rule_says="new protocol -> shadow first; house band sizes it 0 (median move 0.4-0.7% -> Kelly negative)",
+         decided="desk now (sizing pending Brad's explicit Blend-0 override)", override=1,
+         why="bounce test 2026-10-19: single stocks, short at a 50% retrace within 10 sessions of a 4-day washout: 57.7-58.7% of class-weeks beat drift at 5-10d (p<=0.0001) vs placebo 52-54%; Brad: 'Desk now'"),
     dict(dec_id="2026-10-18|policy|t15_bt_pause_lifted", ts="2026-10-18 17:30", kind="override", position_id="", sym="BOOK", dir="",
          source="Testing 15", who="brad", rule_says="bt_rules.PAUSED_FEEDS = Testing 15, Best Trades, STORM 50 (desk pause 2026-10-06; Testing 15 live 29% win n14, Best Trades 25% n12)",
          decided="pause LIFTED for Testing 15 + Best Trades (STORM 50 stays retired); Monday 2026-10-19 adds SNOW/ORCL/INTC bear call spreads, MPC bull put, IDXX long - each <= 0.75% NAV option risk / house band", override=1,
