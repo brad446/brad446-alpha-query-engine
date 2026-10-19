@@ -210,6 +210,9 @@ function render(){
       ${tr('Drawdown: open &rarr; low', s.ol_med, b.ol_med, 'median; 1 day in 4 dips below ' + f(s.ol_p25) + ', 1 in 10 below ' + f(s.ol_p10))}
       ${tr('Close in the top / bottom 20% of the range', s.top20.toFixed(0) + '% / ' + s.bot20.toFixed(0) + '%', b.top20.toFixed(0) + '% / ' + b.bot20.toFixed(0) + '%')}
       </tbody></table></div>
+      <h2 style="margin-top:14px">Open &rarr; close, every event day</h2>
+      <div id="dbars" class="chart" style="height:300px" role="img" aria-label="Open-to-close net change of each event day"></div>
+      <h2 style="margin-top:14px">How the outcomes spread</h2>
       <div id="dchart" class="chart" style="height:280px" role="img" aria-label="Distribution of open-to-close returns"></div>
       <h2 style="margin-top:14px">Every signal day (most recent first)</h2>
       <div class="tw" style="max-height:340px;overflow:auto"><table><thead><tr><th>Date</th><th>Gap</th><th>Open &rarr; close</th><th>Open &rarr; high</th><th>Open &rarr; low</th><th>Close in range</th></tr></thead><tbody>` +
@@ -246,6 +249,18 @@ function render(){
 }
 function drawDay(){
   const D = R && R.day; if(!D || !D.sig.n || !$('dchart') || !window.Plotly) return;
+  // one bar per event day: the open-print -> close net change (Brad 2026-10-19: "the open to close net change for each event")
+  const rw = D.rows, f2 = v => (v > 0 ? '+' : '') + (+v).toFixed(2) + '%';
+  const xs = rw.map(r => r.d).concat(D.live ? [D.live.d] : []), ys = rw.map(r => r.oc).concat(D.live ? [D.live.oc] : []);
+  const cols = rw.map(r => r.oc >= 0 ? '#1B7A6E' : '#9C2F23').concat(D.live ? ['#B7791F'] : []);
+  const txt = rw.map(r => `${r.d}<br>gap ${f2(r.gap)}<br>open → close <b>${f2(r.oc)}</b><br>high ${f2(r.oh)} · low ${f2(r.ol)}`).concat(D.live ? [`${D.live.d} (in progress)<br>gap ${f2(D.live.gap)}<br>so far ${f2(D.live.oc)}`] : []);
+  Plotly.react('dbars', [
+    {x: xs, y: ys, type:'bar', marker:{color: cols}, text: txt, hovertemplate:'%{text}<extra></extra>', name:'open → close'},
+    {x: [xs[0], xs[xs.length - 1]], y: [D.sig.avg, D.sig.avg], mode:'lines', line:{width:1.6, dash:'dash', color:'#B7791F'}, name:'event-day average ' + f2(D.sig.avg), hoverinfo:'skip'},
+    {x: [xs[0], xs[xs.length - 1]], y: [D.base.avg, D.base.avg], mode:'lines', line:{width:1.2, dash:'dot', color:'#5F6E78'}, name:'every-day average ' + f2(D.base.avg), hoverinfo:'skip'}],
+    {margin:{l:50, r:14, t:10, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', bargap:0.15, hovermode:'closest',
+     xaxis:{type:'date', gridcolor:'#EEF1F3'}, yaxis:{title:'open → close (%)', gridcolor:'#EEF1F3', zeroline:true, zerolinecolor:'#9AA7B0', ticksuffix:'%'},
+     legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
   const e = D.edges, lab = ['< ' + e[0] + '%'].concat(e.slice(0, -1).map((v, k) => v + ' to ' + e[k + 1] + '%'), ['>= ' + e[e.length - 1] + '%']);
   const x = [e[0] - 0.125].concat(e.slice(0, -1).map((v, k) => (v + e[k + 1]) / 2), [e[e.length - 1] + 0.125]);
   Plotly.react('dchart', [
