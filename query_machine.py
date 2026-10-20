@@ -228,13 +228,30 @@ function renderHedge(){
     j.structures.map(s => `<tr><td><b>${esc(s.name)}</b></td>${s.scen.map((v, i) => { const d = v - j.unhedged.scen[i]; return `<td class="${cl(v)}">${f$(v)}<span class="s ${cl(d)}">${d >= 0 ? '+' : '−'}$${Math.abs(d).toLocaleString()} vs unhedged</span></td>`; }).join('')}</tr>`).join('') +
     `</tbody></table></div><h2 style="margin-top:14px">P&amp;L curve &middot; click structures above to compare</h2>
     <div id="hchart" class="chart" style="height:380px" role="img" aria-label="Position P&L at expiry against the stock price"></div></div>`;
-  if(j.past.length) h += `<div class="panel"><h2>Past report reactions</h2><div class="tw"><table><thead><tr><th>Report</th><th>Reaction session</th><th>Gap at the open</th><th>Close vs before</th><th>EPS vs estimate</th></tr></thead><tbody>` +
+  if(j.past.length) h += `<div class="panel"><h2>Past report reactions</h2>
+    <div id="hpast" class="chart" style="height:300px" role="img" aria-label="Opening gap and close-to-close move after each past report, against today's implied move"></div>
+    <div class="note">Each report: the gap at the first reaction session's open and its close, both against the close before the news. Dashed = today's implied move (±${j.implied_move.toFixed(1)}%), so you can see how often the stock moved more than the market is pricing now.${j.past.length < 4 ? ' Only ' + j.past.length + ' report' + (j.past.length === 1 ? '' : 's') + ' on file - a thin record.' : ''}</div>
+    <div class="tw"><table><thead><tr><th>Report</th><th>Reaction session</th><th>Gap at the open</th><th>Close vs before</th><th>EPS vs estimate</th></tr></thead><tbody>` +
     j.past.map(p => `<tr><td>${esc(p.date)} <span class="s">${p.when === 'amc' ? 'after close' : p.when === 'bmo' ? 'before open' : esc(p.when)}</span></td><td>${esc(p.session)}</td><td class="${cl(p.gap)}">${fp(p.gap, 2)}</td><td class="${cl(p.day)}"><b>${fp(p.day, 2)}</b></td><td>${p.eps == null ? '&mdash;' : p.eps + ' vs ' + (p.est == null ? '?' : p.est)}</td></tr>`).join('') + `</tbody></table></div></div>`;
   h += `<div class="note">${esc(j.caveat)} P(called) = the short call's delta, the market's rough odds it finishes in the money. Short puts appear only inside put spreads (no naked short options).</div>`;
   $('res').innerHTML = h;
   $('hrun').onclick = () => runHedge({ticker: j.ticker, shares: +$('hsh').value || j.shares, expiry: $('hex').value});
   $('res').querySelectorAll('tr.rw[data-s]').forEach(r => r.onclick = () => { const id = r.dataset.s; HON.has(id) ? HON.delete(id) : HON.add(id); r.classList.toggle('on', HON.has(id)); drawHedge(); });
-  drawHedge();
+  drawHedge(); drawPast();
+}
+function drawPast(){
+  const j = HG; if(!j || !j.past.length || !$('hpast') || !window.Plotly) return;
+  const P = j.past.slice().reverse(), x = P.map(p => p.session), im = j.implied_move, f2 = v => (v > 0 ? '+' : '') + (+v).toFixed(2) + '%';
+  const lbl = P.map(p => `report ${p.date} (${p.when === 'amc' ? 'after close' : p.when === 'bmo' ? 'before open' : p.when})<br>EPS ${p.eps == null ? '?' : p.eps} vs ${p.est == null ? '?' : p.est}`);
+  Plotly.react('hpast', [
+    {x, y: P.map(p => p.gap), type:'bar', name:'gap at the open', marker:{color:'rgba(95,110,120,.45)'}, text: lbl, textposition:'none', hovertemplate:'%{x}<br>gap <b>%{y:+.2f}%</b><br>%{text}<extra></extra>'},
+    {x, y: P.map(p => p.day), type:'bar', name:'close vs before', marker:{color: P.map(p => p.day >= 0 ? '#1B7A6E' : '#9C2F23')}, text: P.map(p => f2(p.day)), textposition:'outside', hovertemplate:'%{x}<br>close <b>%{y:+.2f}%</b><extra></extra>'}],
+    {barmode:'group', bargap:0.35, margin:{l:50, r:14, t:14, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'closest',
+     xaxis:{type:'category', title:'reaction session', gridcolor:'#EEF1F3'}, yaxis:{title:'move (%)', ticksuffix:'%', gridcolor:'#EEF1F3', zeroline:true, zerolinecolor:'#9AA7B0',
+       range:[-1.25 * Math.max(im, ...P.map(p => Math.abs(p.day)), ...P.map(p => Math.abs(p.gap))), 1.25 * Math.max(im, ...P.map(p => Math.abs(p.day)), ...P.map(p => Math.abs(p.gap)))]},
+     shapes:[im, -im].map(v => ({type:'line', xref:'paper', x0:0, x1:1, y0:v, y1:v, line:{width:1.5, dash:'dash', color:'#B7791F'}})),
+     annotations:[{xref:'paper', x:1, y:im, yanchor:'bottom', xanchor:'right', showarrow:false, text:'implied now ±' + im.toFixed(1) + '%', font:{size:11, color:'#8A5A00'}}],
+     legend:{orientation:'h', y:1.02, yanchor:'bottom', x:0, xanchor:'left'}}, {displaylogo:false, responsive:true});
 }
 function drawHedge(){
   const j = HG; if(!j || !$('hchart') || !window.Plotly) return;
