@@ -100,7 +100,7 @@ const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up'
 const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count', max:'max (optional)', gain:'min YTD gain %'};
 const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
   'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
-  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'QQQ has a week in Q3 or Q4 that takes back at least 20% of its YTD gains', 'AMAT gapped higher at least 3% but closed below the gap, still positive on the day', 'NVDA 3 down closes in a row while above its 50-day MA'];
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'QQQ has a week in Q3 or Q4 that takes back at least 20% of its YTD gains', 'AMAT gapped higher at least 3% but closed below the gap, still positive on the day', 'NVDA 3 down closes in a row while above its 50-day MA', 'Hedge 3,000 shares of SPCX into earnings - which upside calls or call structures to sell?'];
 let R = null, CHW = 0, CHH = 21, busy = false;
 
 async function post(path, body){
@@ -171,11 +171,72 @@ async function run(body){
     const j = await post('/api/ask', body);
     if(j.parsed && j.parsed.ticker) fillEditor(j.parsed, j.reader, j.parsed.notes);
     if(j.error){ $('res').innerHTML = ''; showErr(j.error); return; }
+    if(j.mode === 'hedge'){ showHedge(j); return; }
     R = j; fillEditor(j.spec, j.reader, j.spec.notes);
     CHH = j.spec.featured || (j.spec.horizons.includes(21) ? 21 : j.spec.horizons[Math.floor(j.spec.horizons.length / 2)]); CHW = 0;
     render();
   } catch(e){ $('res').innerHTML = ''; showErr('Could not run: ' + e.message); }
   finally { busy = false; $('go').disabled = $('rerun').disabled = false; }
+}
+// ---- EARNINGS HEDGE (2026-10-20): covered overlays on a long stock position into its report - income vs protect, expiry P&L by scenario ----
+let HG = null, HON = new Set();
+function renderHedge(){
+  const j = HG, f$ = v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(), fp = (v, d = 1) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%';
+  const ev = j.event, evs = ev ? `earnings ${esc(ev.date)} ${ev.when === 'amc' ? 'after the close' : ev.when === 'bmo' ? 'before the open' : ev.when === 'during' ? 'during the session' : '(time not on file)'} &rarr; first reaction session ${esc(ev.react)}${ev.eps_est != null ? ' &middot; EPS estimate ' + ev.eps_est : ''}` : 'no earnings date on file';
+  let h = `<div class="panel"><div class="desc">${esc(j.ticker)} &middot; hedging ${j.shares.toLocaleString()} shares (${j.contracts} contract${j.contracts === 1 ? '' : 's'} per leg) into its report</div>
+    <div class="meta">${evs} &middot; chain as of ${esc(j.asof.replace('T', ' '))} ET (CBOE delayed)</div>
+    <div class="row"><label>Shares <input id="hsh" type="number" min="100" step="100" value="${j.shares}" style="width:100px" aria-label="Shares held"></label>
+      <label>Expiry <select id="hex" aria-label="Expiry">${j.expiries.map(e => `<option value="${e}" ${e === j.expiry ? 'selected' : ''}>${e}${ev && e === j.expiries[0] ? ' (first after the report)' : ''}</option>`).join('')}</select></label>
+      <button type="button" id="hrun">Re-price</button></div>
+    <div class="kp"><div><b>$${j.spot.toFixed(2)}</b><span>stock</span></div><div><b>±${j.implied_move.toFixed(1)}%</b><span>implied move (straddle $${j.straddle.toFixed(2)} at ${j.atm_k})</span></div>
+      <div><b>${j.avg_abs_move == null ? '&mdash;' : '±' + j.avg_abs_move.toFixed(1) + '%'}</b><span>average past report move (${j.past.length})</span></div><div><b>${f$(Math.round(j.shares * j.spot))}</b><span>position value</span></div>
+      <div><b>${f$(Math.round(j.shares * j.spot * j.implied_move / 100))}</b><span>one implied move on the position</span></div></div>
+    <div class="warn">${esc(j.read)}</div>${(j.notes || []).map(n => `<div class="note">&bull; ${esc(n)}</div>`).join('')}</div>`;
+  const grp = (g, title, sub) => { const rows = j.structures.filter(s => s.group === g); if(!rows.length) return '';
+    return `<div class="panel"><h2>${title}</h2><div class="meta">${sub}</div><div class="tw" style="margin-top:6px"><table><thead><tr><th>Structure</th><th>Legs (${j.contracts}× each)</th><th>Credit / share</th><th>Total</th><th>Capped at</th><th>Upside back above</th><th>Floor</th><th>P(called)</th></tr></thead><tbody>` +
+      rows.map(s => `<tr class="rw ${HON.has(s.id) ? 'on' : ''}" data-s="${s.id}"><td><b>${esc(s.name)}</b>${s.thin ? ' <span class="chip few" title="Open interest under 50 or a bid/ask wider than 30% of mid on a leg - expect a worse fill">thin</span>' : ''}<span class="s">${esc(s.why)}</span></td>
+        <td>${s.legs.map(l => `<span style="white-space:nowrap">${l.side} ${l.k} ${l.type} <span style="color:var(--mut)">${l.bid.toFixed(2)}/${l.ask.toFixed(2)} &middot; &Delta;${Math.abs(l.delta).toFixed(2)} &middot; OI ${l.oi.toLocaleString()}</span></span>`).join('<br>')}</td>
+        <td class="${cl(s.credit)}"><b>${s.credit >= 0 ? '' : '−'}$${Math.abs(s.credit).toFixed(2)}</b><span class="s">natural ${s.natural >= 0 ? '' : '−'}$${Math.abs(s.natural).toFixed(2)} &middot; ${fp(s.credit_pct, 2)}</span></td>
+        <td class="${cl(s.credit_total)}"><b>${f$(s.credit_total)}</b><span class="s">natural ${f$(s.natural_total)}</span></td>
+        <td>${s.cap ? s.cap + '<span class="s">' + fp(s.cap_pct) + '</span>' : '&mdash;'}</td><td>${s.reopen ? s.reopen + '<span class="s">' + fp(s.reopen_pct) + '</span>' : '&mdash;'}</td>
+        <td>${s.floor ? s.floor + '<span class="s">' + fp(s.floor_pct) + (s.gap_put ? ' to ' + s.gap_put + ' (' + fp(s.gap_put_pct) + ')' : '') + '</span>' : 'premium only'}</td><td>${s.p_called == null ? '&mdash;' : s.p_called + '%'}</td></tr>`).join('') + `</tbody></table></div></div>`; };
+  h += grp('income', 'Income &middot; sell upside calls', 'Covered by the shares. The premium is kept whatever happens; the cost is the upside above the strike. Ranked from most premium (closest strike) to least.');
+  h += grp('protect', 'Protect &middot; collars', 'The call pays for a put. A floor under the report for little or no cost; the put spread version is cheaper but protection stops at its lower strike.');
+  // scenario matrix: the whole position (shares + options) at expiry
+  h += `<div class="panel"><h2>The whole position at expiry (${esc(j.expiry)})</h2><div class="tw"><table><thead><tr><th>Stock at expiry</th>${j.scen.map(s => `<th>${esc(s.l)}<span class="s" style="text-transform:none">${s.x.toFixed(2)} &middot; ${fp(s.pct)}</span></th>`).join('')}</tr></thead><tbody>
+    <tr><td><b>Unhedged</b></td>${j.unhedged.scen.map(v => `<td class="${cl(v)}">${f$(v)}</td>`).join('')}</tr>` +
+    j.structures.map(s => `<tr><td><b>${esc(s.name)}</b></td>${s.scen.map((v, i) => { const d = v - j.unhedged.scen[i]; return `<td class="${cl(v)}">${f$(v)}<span class="s ${cl(d)}">${d >= 0 ? '+' : '−'}$${Math.abs(d).toLocaleString()} vs unhedged</span></td>`; }).join('')}</tr>`).join('') +
+    `</tbody></table></div><h2 style="margin-top:14px">P&amp;L curve &middot; click structures above to compare</h2>
+    <div id="hchart" class="chart" style="height:380px" role="img" aria-label="Position P&L at expiry against the stock price"></div></div>`;
+  if(j.past.length) h += `<div class="panel"><h2>Past report reactions</h2><div class="tw"><table><thead><tr><th>Report</th><th>Reaction session</th><th>Gap at the open</th><th>Close vs before</th><th>EPS vs estimate</th></tr></thead><tbody>` +
+    j.past.map(p => `<tr><td>${esc(p.date)} <span class="s">${p.when === 'amc' ? 'after close' : p.when === 'bmo' ? 'before open' : esc(p.when)}</span></td><td>${esc(p.session)}</td><td class="${cl(p.gap)}">${fp(p.gap, 2)}</td><td class="${cl(p.day)}"><b>${fp(p.day, 2)}</b></td><td>${p.eps == null ? '&mdash;' : p.eps + ' vs ' + (p.est == null ? '?' : p.est)}</td></tr>`).join('') + `</tbody></table></div></div>`;
+  h += `<div class="note">${esc(j.caveat)} P(called) = the short call's delta, the market's rough odds it finishes in the money. Short puts appear only inside put spreads (no naked short options).</div>`;
+  $('res').innerHTML = h;
+  $('hrun').onclick = () => runHedge({ticker: j.ticker, shares: +$('hsh').value || j.shares, expiry: $('hex').value});
+  $('res').querySelectorAll('tr.rw[data-s]').forEach(r => r.onclick = () => { const id = r.dataset.s; HON.has(id) ? HON.delete(id) : HON.add(id); r.classList.toggle('on', HON.has(id)); drawHedge(); });
+  drawHedge();
+}
+function drawHedge(){
+  const j = HG; if(!j || !$('hchart') || !window.Plotly) return;
+  const PAL = ['#1B7A6E', '#B7791F', '#2F5D9C', '#9C2F23', '#6B4C9A', '#3D8B37', '#C25E00', '#00838F', '#7A5200'];
+  const tr = [{x: j.grid, y: j.unhedged.curve, mode:'lines', name:'unhedged', line:{width:2, dash:'dash', color:'#5F6E78'}, hovertemplate:'$%{x:.2f}: %{y:$,.0f}<extra>unhedged</extra>'}];
+  j.structures.forEach((s, i) => { if(HON.has(s.id)) tr.push({x: j.grid, y: s.curve, mode:'lines', name: s.name, line:{width:2.6, color: PAL[i % PAL.length]}, hovertemplate:'$%{x:.2f}: %{y:$,.0f}<extra>' + s.name + '</extra>'}); });
+  const im = j.implied_move / 100, sh = [-1, 1].map(m => ({type:'rect', xref:'x', yref:'paper', x0: j.spot, x1: j.spot * (1 + m * im), y0:0, y1:1, fillcolor:'rgba(183,121,31,.07)', line:{width:0}}));
+  Plotly.react('hchart', tr, {margin:{l:70, r:14, t:10, b:44}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'x unified', shapes: sh.concat([{type:'line', xref:'x', yref:'paper', x0: j.spot, x1: j.spot, y0:0, y1:1, line:{width:1, color:'#9AA7B0'}}]),
+    xaxis:{title: j.ticker + ' at expiry ($) - shaded = ±1 implied move', gridcolor:'#EEF1F3'}, yaxis:{title:'position P&L', gridcolor:'#EEF1F3', zeroline:true, zerolinecolor:'#9AA7B0', tickprefix:'$'},
+    legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
+}
+async function runHedge(hb){
+  if(busy) return; busy = true; showErr('');
+  $('res').innerHTML = '<div class="busy">Pricing the chain…</div>';
+  try { const j = await post('/api/ask', {hedge: hb}); if(j.error){ $('res').innerHTML = ''; showErr(j.error); return; } showHedge(j); }
+  catch(e){ $('res').innerHTML = ''; showErr('Could not price: ' + e.message); }
+  finally { busy = false; }
+}
+function showHedge(j){
+  HG = j; R = null; $('edPanel').hidden = true;
+  const first = j.structures.find(s => s.group === 'income' && s.id === 'cc1') || j.structures[0], col = j.structures.find(s => s.id === 'zc');
+  HON = new Set([first && first.id, col && col.id].filter(Boolean)); renderHedge();
 }
 const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${x.tested ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
 const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');
@@ -405,4 +466,4 @@ $('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'dow
 const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } }; document.head.append(s);
 const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
 })();
-</script></div><footer class="aqf"><style>footer.aqf{background:#D4580A;color:#fff;text-align:center;padding:11px 20px;font-size:11px;line-height:1.6}</style>Alpha Query &nbsp;·&nbsp; For Professional Distribution &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; Built Oct 19, 2026 &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice</footer></body></html>
+</script></div><footer class="aqf"><style>footer.aqf{background:#D4580A;color:#fff;text-align:center;padding:11px 20px;font-size:11px;line-height:1.6}</style>Alpha Query &nbsp;·&nbsp; For Professional Distribution &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; Built Oct 20, 2026 &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice</footer></body></html>

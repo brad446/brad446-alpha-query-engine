@@ -49,6 +49,8 @@ echo [%date% %time%] Building research analytics pages + landing >> %LOG%
 %PY% research_referee.py run >> %LOG% 2>&1
 %PY% research_referee.py board >> %LOG% 2>&1
 %PY% research_referee.py live >> %LOG% 2>&1
+:: Earnings calendar (Brad 2026-10-20): next report + past reactions -> web/data/earnings_calendar.json for the Query Machine hedge mode
+%PY% earnings_export.py >> %LOG% 2>&1
 %PY% factor_weekly.py >> %LOG% 2>&1
 %PY% hyperscaler_credit.py >> %LOG% 2>&1
 %PY% analog_regime.py >> %LOG% 2>&1

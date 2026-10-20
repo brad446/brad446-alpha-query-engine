@@ -785,6 +785,118 @@ function qcMaskL(S, c){ const m = qcMask(S, c); if(!c.lag) return m; const o = n
 const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021", "2021-11-01"], ["Apr 2023", "2023-04-01"], ["Oct 30 2023", "2023-10-30"],
                 ["Election 2024", "2024-11-05"], ["Tariffs Apr 2025", "2025-04-02"], ["Q4 2025", "2025-10-01"], ["Iran War 2026", "2026-03-01"]];
 
+// ---- EARNINGS HEDGE MODE (Brad 2026-10-20: "hedge my long 3000 shares of SPCX heading into today's earnings by selling some upside calls
+// or call structures"). Overlays on LONG STOCK only: every short call is covered by the shares, every short put sits inside a put spread
+// (no naked short options). Chain = CBOE's public delayed quotes (~15 min late, not a licensed feed); the event = web/data/earnings_calendar.json
+// (earnings_export.py, nightly). Legs priced at MID, with the natural (sell the bid / buy the ask) beside it. Expiry P&L, intrinsic only.
+// An analysis of structures for the person who knows the account - not advice; suitability and compliance stay with them.
+async function qhChain(tk){
+  const r = await fetch("https://cdn.cboe.com/api/global/delayed_quotes/options/" + encodeURIComponent(tk) + ".json", { headers:{ "user-agent":"Mozilla/5.0", "accept":"application/json" } });
+  if(!r.ok) throw new Error("No listed options found for " + tk + " (CBOE " + r.status + ").");
+  const j = await r.json(), D = j.data || {}, X = {};
+  for(const o of D.options || []){
+    const m = /^([A-Z.]+?)(\d{6})([CP])(\d{8})$/.exec(o.option || ""); if(!m) continue;
+    const e = "20" + m[2].slice(0, 2) + "-" + m[2].slice(2, 4) + "-" + m[2].slice(4, 6), bid = +o.bid || 0, ask = +o.ask || 0;
+    (X[e] = X[e] || { C:[], P:[] })[m[3]].push({ k:+m[4] / 1000, bid, ask, mid: ask > 0 ? (bid + ask) / 2 : 0, iv:+o.iv || null, delta:+o.delta || 0, oi:+o.open_interest || 0, vol:+o.volume || 0 });
+  }
+  for(const e in X){ X[e].C.sort((a, b) => a.k - b.k); X[e].P.sort((a, b) => a.k - b.k); }
+  return { spot:+D.current_price || +D.close || 0, iv30:+D.iv30 || null, asof:String(D.last_trade_time || j.timestamp || ""), exps:X };
+}
+async function qhEarnings(tk){
+  try { const r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/earnings_calendar.json")); if(!r.ok) return null; const j = await r.json(); return (j.names || {})[tk] || null; }
+  catch(e){ return null; }
+}
+function qhNextSession(iso){ const d = new Date(iso + "T12:00:00Z"); do d.setUTCDate(d.getUTCDate() + 1); while(d.getUTCDay() === 0 || d.getUTCDay() === 6); return d.toISOString().slice(0, 10); }
+async function qhHedge(h){
+  const tk = String(h.ticker || "").toUpperCase().replace(/[^A-Z.]/g, "").slice(0, 10);
+  if(!tk) throw new Error("Name the stock to hedge.");
+  const sh = Math.max(100, Math.min(10000000, Math.round(+h.shares || 100))), n = Math.floor(sh / 100), notes = [];
+  if(sh % 100) notes.push((sh % 100) + " shares are below a round lot and stay unhedged.");
+  const [C, E] = await Promise.all([qhChain(tk), qhEarnings(tk)]), S = C.spot;
+  if(!(S > 0)) throw new Error("No stock price in the chain for " + tk + ".");
+  const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), today = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
+  const open = et.getDay() > 0 && et.getDay() < 6 && et.getHours() * 60 + et.getMinutes() < 16 * 60;
+  let ev = null;
+  if(E && E.next){
+    const w = E.next.when, react = w === "bmo" || w === "during" ? E.next.date : qhNextSession(E.next.date);
+    ev = { date:E.next.date, when:w, react, eps_est:E.next.eps_est };
+    if(w === "unknown") notes.push("The report time is not on file; treated as after the close (the reaction is the next session).");
+  } else notes.push("No earnings date on file for " + tk + " - add it to earnings_watch.txt (read nightly). The nearest expiry is used.");
+  const all = Object.keys(C.exps).sort().filter(e => e > today || (e === today && open));
+  const exps = all.filter(e => !ev || e >= ev.react);
+  if(!exps.length) throw new Error("No listed expiry after the event for " + tk + ".");
+  const ex = h.expiry && exps.includes(h.expiry) ? h.expiry : exps[0], ch = C.exps[ex];
+  // implied move = the ATM straddle at mid (a strike listed on both sides), as a fraction of the stock
+  let atm = null;
+  for(const c of ch.C){ const p = ch.P.find(x => x.k === c.k); if(p && c.mid > 0 && p.mid > 0 && (!atm || Math.abs(c.k - S) < Math.abs(atm.c.k - S))) atm = { c, p }; }
+  if(!atm) throw new Error("No usable at-the-money quotes for " + tk + " " + ex + ".");
+  const strad = atm.c.mid + atm.p.mid, IM = strad / S;
+  const past = (E && E.past) || [], absd = past.map(x => Math.abs(x.day)), avgAbs = absd.length ? absd.reduce((a, b) => a + b, 0) / absd.length : null;
+  // strike pickers: the listed strike nearest a target, short legs need a real bid
+  const near = (arr, tgt, f) => { let b = null; for(const o of arr) if(f(o) && (!b || Math.abs(o.k - tgt) < Math.abs(b.k - tgt))) b = o; return b; };
+  const sc = m => near(ch.C, S * (1 + m * IM), o => o.k > S && o.bid > 0);
+  const leg = (t, q, o) => ({ t, q, k:o.k, o });
+  const thin = o => o.oi < 50 || (o.mid > 0 && (o.ask - o.bid) / o.mid > 0.3);
+  const lo = S * Math.max(0.05, 1 - 3 * IM), hi = S * (1 + 3 * IM), grid = Array.from({ length:61 }, (_, i) => lo + (hi - lo) * i / 60);
+  const scen = [[-2, "−2× implied"], [-1, "−1× implied"], [-0.5, "−½×"], [0, "unchanged"], [0.5, "+½×"], [1, "+1× implied"], [2, "+2× implied"]].map(([m, l]) => ({ l, x:S * (1 + m * IM) }));
+  if(past.length){
+    const dn = past.reduce((a, b) => b.day < a.day ? b : a), up = past.reduce((a, b) => b.day > a.day ? b : a);
+    if(dn.day < 0) scen.push({ l:"worst past (" + dn.session + ")", x:S * (1 + dn.day / 100) });
+    if(up.day > 0) scen.push({ l:"best past (" + up.session + ")", x:S * (1 + up.day / 100) });
+  }
+  scen.sort((a, b) => a.x - b.x);
+  const rem = sh - n * 100, out = [], seen = new Set();
+  const mk = (id, group, name, legs, why) => {
+    if(legs.some(l => !l.o)) return;
+    const key = legs.map(l => l.t + l.q + l.k).join("|"); if(seen.has(key)) return; seen.add(key);
+    const cr = legs.reduce((a, l) => a - l.q * l.o.mid, 0), nat = legs.reduce((a, l) => a + (l.q < 0 ? l.o.bid : -l.o.ask), 0);
+    const ps = x => (x - S) + legs.reduce((a, l) => a + l.q * Math.max(0, l.t === "C" ? x - l.k : l.k - x), 0) + cr;
+    const tot = x => Math.round(n * 100 * ps(x) + rem * (x - S));
+    const shc = legs.filter(l => l.t === "C" && l.q < 0), lgc = legs.filter(l => l.t === "C" && l.q > 0), lgp = legs.filter(l => l.t === "P" && l.q > 0), shp = legs.filter(l => l.t === "P" && l.q < 0);
+    const cap = shc.length ? shc[0].k : null, reopen = lgc.length ? lgc[0].k : null, floor = lgp.length ? lgp[0].k : null, gapP = shp.length ? shp[0].k : null;
+    out.push({ id, group, name, why, legs:legs.map(l => ({ side:l.q < 0 ? "sell" : "buy", type:l.t === "C" ? "call" : "put", k:l.k, contracts:n, bid:l.o.bid, ask:l.o.ask, mid:+l.o.mid.toFixed(2),
+                 delta:l.o.delta, iv:l.o.iv, oi:l.o.oi, thin:thin(l.o) })),
+      credit:+cr.toFixed(2), natural:+nat.toFixed(2), credit_total:Math.round(cr * n * 100), natural_total:Math.round(nat * n * 100), credit_pct:+(cr / S * 100).toFixed(2),
+      cap, cap_pct:cap ? +((cap / S - 1) * 100).toFixed(1) : null, reopen, reopen_pct:reopen ? +((reopen / S - 1) * 100).toFixed(1) : null,
+      floor, floor_pct:floor ? +((floor / S - 1) * 100).toFixed(1) : null, gap_put:gapP, gap_put_pct:gapP ? +((gapP / S - 1) * 100).toFixed(1) : null,
+      p_called:shc.length ? Math.round(Math.abs(shc[0].o.delta) * 100) : null, thin:legs.some(l => thin(l.o)),
+      scen:scen.map(s => tot(s.x)), curve:grid.map(tot) });
+  };
+  // INCOME: covered calls at 0.75 / 1 / 1.5 / 2x the implied move (cap = the strike; downside cushion = the premium only)
+  for(const m of [0.75, 1, 1.5, 2]){ const c = sc(m); if(c) mk("cc" + m, "income", "Covered call " + c.k, [leg("C", -1, c)], "Sell the " + c.k + " call (~" + m + "× the implied move). Keeps the stock to " + c.k + "; the premium is the only downside cushion."); }
+  // SQUEEZE-SAFE: sell K1, buy K2 one implied move higher - the upside comes back above K2 if the report rips
+  for(const m of [1, 1.5]){ const c1 = sc(m), c2 = c1 && near(ch.C, c1.k + S * IM, o => o.k > c1.k && o.ask > 0);
+    if(c1 && c2) mk("cs" + m, "income", "Call-spread overwrite " + c1.k + "/" + c2.k, [leg("C", -1, c1), leg("C", 1, c2)], "Sell the " + c1.k + " call, buy the " + c2.k + " back: less premium than the covered call, but the shares participate again above " + c2.k + " if the report squeezes higher."); }
+  // PROTECT: zero-cost collar (the put the call pays for), and a put-spread collar (protection from -1x to -2x, paid by the call)
+  { const c = sc(1); if(c){ let p = null; for(const o of ch.P) if(o.k < S && o.ask > 0 && (!p || Math.abs(o.mid - c.mid) < Math.abs(p.mid - c.mid))) p = o;
+      if(p) mk("zc", "protect", "Zero-cost collar " + p.k + "/" + c.k, [leg("C", -1, c), leg("P", 1, p)], "The " + c.k + " call pays for the " + p.k + " put: a floor at " + p.k + " for roughly nothing, the stock capped at " + c.k + ".");
+      const p1 = near(ch.P, S * (1 - IM), o => o.k < S && o.ask > 0), p2 = p1 && near(ch.P, S * (1 - 2 * IM), o => o.k < p1.k && o.bid > 0);
+      if(p1 && p2) mk("psc", "protect", "Put-spread collar " + p2.k + "/" + p1.k + "/" + c.k, [leg("C", -1, c), leg("P", 1, p1), leg("P", -1, p2)], "Sell the " + c.k + " call, buy the " + p1.k + "/" + p2.k + " put spread: protected from " + p1.k + " down to " + p2.k + " (a covered spread, no naked put), losses resume below " + p2.k + "."); } }
+  { const c = sc(1.5); if(c){ const p = near(ch.P, S * (1 - IM), o => o.k < S && o.ask > 0);
+      if(p) mk("wc", "protect", "Wide collar " + p.k + "/" + c.k, [leg("C", -1, c), leg("P", 1, p)], "A put one implied move down paid (partly) by a call 1.5× the move up - more upside room, a net debit if the put costs more."); } }
+  if(!out.length) throw new Error("The " + ex + " chain has no out-of-the-money calls with a bid - nothing to sell.");
+  const unh = { scen:scen.map(s => Math.round(sh * (s.x - S))), curve:grid.map(x => Math.round(sh * (x - S))) };
+  let read = "Options price a move of ±" + (IM * 100).toFixed(1) + "% ($" + strad.toFixed(2) + " straddle at " + atm.c.k + ") through " + ex + ".";
+  if(avgAbs != null) read += " " + tk + "'s last " + absd.length + " report" + (absd.length > 1 ? "s" : "") + " moved " + avgAbs.toFixed(1) + "% on average (biggest " + Math.max(...absd).toFixed(1) + "%)" +
+    (absd.length < 4 ? " - too few to lean on." : IM * 100 > avgAbs * 1.15 ? " - the market prices MORE than it has delivered, which favors selling premium." : IM * 100 < avgAbs * 0.85 ? " - the market prices LESS than it has delivered; sold calls are cheap insurance against a squeeze, not rich income." : " - priced about in line with history.");
+  if(ev && ex > qhNextSession(ev.react)) notes.push("The " + ex + " expiry runs past the reaction session, so its straddle includes non-event days - the event move is a bit less than shown.");
+  return { mode:"hedge", ticker:tk, shares:sh, contracts:n, spot:S, asof:C.asof, iv30:C.iv30, event:ev, past, expiry:ex, expiries:exps.slice(0, 6), implied_move:+(IM * 100).toFixed(2), straddle:+strad.toFixed(2), atm_k:atm.c.k,
+           avg_abs_move:avgAbs != null ? +avgAbs.toFixed(2) : null, read, scen:scen.map(s => ({ l:s.l, x:+s.x.toFixed(2), pct:+((s.x / S - 1) * 100).toFixed(1) })), grid:grid.map(x => +x.toFixed(2)),
+           unhedged:unh, structures:out, notes,
+           caveat:"CBOE delayed quotes (~15 min), not a licensed feed. Mid prices; fills are usually worse - the natural column is sell-the-bid / buy-the-ask. Expiry P&L only (no early assignment, dividends or taxes). An analysis of structures, not advice: suitability, the client's tax lots and compliance review stay with the advisor." };
+}
+// hedge intent in a plain-English question: a hedge word and a long position (shares) or an earnings mention
+function qhIntent(q){
+  const lo = q.toLowerCase();
+  if(!/\b(hedge|hedging|collar|covered calls?|overwrite|over-write|protect|sell(?:ing)? (?:some |a few )?(?:upside |otm |out[- ]of[- ]the[- ]money )?(?:calls?|call (?:spreads?|structures?)))\b/.test(lo)) return null;
+  const s = /(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:shares|shs|sh\b)/i.exec(q);
+  if(!s && !/earnings|report/.test(lo)) return null;
+  const shares = s ? Math.round(parseFloat(s[1].replace(/,/g, "")) * (s[2] ? 1000 : 1)) : 100;
+  const STOP = new Set(["I","A","OTM","ATM","ITM","IV","ETF","EPS","USD","THE","AND","OR","MY","SPX"]);
+  const t = (q.match(/\b[A-Z][A-Z.]{0,5}\b/g) || []).find(w => !STOP.has(w));
+  return { ticker:t || "", shares, defaulted_shares:!s };
+}
+
 async function qcRun(spec, S0){
   const S = S0 || await ySeries(spec.ticker);
   if(spec.conditions.some(x => x.kind === "peer_rsi") && !S.peer){ S.peer = await qmPeer(spec.ticker); S.tk = spec.ticker; }
@@ -1696,6 +1808,15 @@ export default {
         const tk = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
         if(!tk) return J({ error:"Name a ticker." }, 400);
         try { return J(await qcReport(tk)); } catch(e){ return J({ error:String(e.message || e) }, 502); }
+      }
+      // EARNINGS HEDGE MODE (2026-10-20): {hedge:{ticker, shares, expiry}} re-runs the panel; a hedge question is routed here before the condition reader
+      if(b.hedge || (!b.spec && b.q)){
+        const hi = b.hedge || qhIntent(String(b.q || "").slice(0, 400));
+        if(hi){
+          if(!hi.ticker) return J({ error:"Name the stock to hedge in capitals (e.g. hedge 3,000 shares of SPCX into earnings)." }, 400);
+          try { const R = await qhHedge(hi); if(hi.defaulted_shares) R.notes.unshift("No share count in the question - 100 shares assumed; change it above."); R.reader = b.hedge ? "edited" : "rules"; return J(R); }
+          catch(e){ return J({ error:String(e.message || e) }, 502); }
+        }
       }
       let spec, parsed = null, reader = "edited";
       try {

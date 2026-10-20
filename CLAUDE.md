@@ -325,6 +325,15 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Day one (2026-10-20): 4 fresh -> 4 REJECT (sector 21d washout 75% IS -> 54% OOS = overfit caught; large-cap intraday collapse p 0.037 but placebo
   equal = drift); seen fund-protocol re-run 65.3% OOS (the study said 64.8%) = harness parity.
 
+## QUERY MACHINE EARNINGS HEDGE MODE (Brad 2026-10-20: hedging 3,000 client shares of SPCX into its report)
+- A hedge question (hedge / collar / covered call / overwrite / sell ... calls + a share count or 'earnings') in /api/ask is routed to `qhHedge`
+  (web/_worker.js) before the condition reader; `{hedge:{ticker, shares, expiry}}` re-prices from the panel. Chain = CBOE public delayed JSON
+  (cdn.cboe.com/api/global/delayed_quotes/options/T.json, ~15 min, NOT licensed). Event = web/data/earnings_calendar.json (`earnings_export.py`,
+  nightly after the referee; names = Range-Close 250 + held singles + earnings_watch.txt for client holdings). amc -> reaction = next session.
+- Structures on LONG stock only: covered calls at 0.75/1/1.5/2x the implied move (ATM straddle at mid), call-spread overwrites (upside back above
+  K2), zero-cost / put-spread / wide collars. NO naked short options (short puts only inside put spreads). Mid + natural pricing, expiry P&L by
+  scenario (+-0.5/1/2x implied, best/worst past reaction) and a P&L curve. It is analysis for the advisor, not advice; never desk/AQI data (firewall).
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record

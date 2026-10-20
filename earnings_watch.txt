@@ -1,0 +1,2 @@
+# client holdings / names to hedge into earnings (one per line) - read by earnings_export.py
+SPCX
