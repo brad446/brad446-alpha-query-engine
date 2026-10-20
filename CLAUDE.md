@@ -313,6 +313,18 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Auto Zone book `peerrsi` (zone_engine) trades the SHADOW/TRADE cards as ratio pairs, FIXED 5%/leg evidence sizing (Blend is 0 at these medians),
   live prints only, no new entries when the lookbook is older than the last session.
 
+## RESEARCH REFEREE (Brad 2026-10-19 "lets go" - step 1 of the agentic plan: a referee before more researchers)
+- `research_referee.py` + ledger/research.db (git -f). EVERY new hypothesis (Brad, chat, later a research agent) is a JSON spec in referee/hypotheses/,
+  `register`ed (SHA-256, immutable) BEFORE any result. ONE harness (`run`): causal conditions (Query Machine meanings: move, ret_rank, ma_dist, new_high/low,
+  gap, close_open, ytd_giveback, weekday, month, lag), episode starts (10-session gap), thesis-direction return minus the instrument's CAUSAL median,
+  one obs per calendar week, IS < 2015 / OOS >= 2015, random-date placebo. Decision = ONE number: OOS week-hit at the pre-registered primary horizon.
+- GLOBAL BUDGET: LORD++ online FDR at 0.10 across every FRESH test ever run (thresholds start ~0.006 and shrink until discoveries replenish them).
+  PROMOTE = p <= LORD threshold + OOS edge >= +5 + IS edge > 0 + placebo >= 3 pts lower -> SHADOW feed only (web/data/referee_live.json), never the desk.
+  `seen: true` ideas (already looked at) spend no budget and can only be SEEN-PASS / SEEN-FAIL - they must earn on data after registration.
+- Universes: funds15, sectors, etfs75, stocks250 (today's largest = SURVIVORSHIP-BIASED, flagged). Nightly: run -> board (backtest/referee_board.json) -> live.
+- Day one (2026-10-20): 4 fresh -> 4 REJECT (sector 21d washout 75% IS -> 54% OOS = overfit caught; large-cap intraday collapse p 0.037 but placebo
+  equal = drift); seen fund-protocol re-run 65.3% OOS (the study said 64.8%) = harness parity.
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record

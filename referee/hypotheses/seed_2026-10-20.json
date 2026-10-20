@@ -1,0 +1,22 @@
+[
+ {"name": "Large caps: gap up >= 3% that fades below the open but holds green -> short", "universe": "stocks250", "thesis": "short", "horizon": 5, "horizons": [1, 10, 21],
+  "conditions": [{"kind": "gap", "side": "up", "pct": 3}, {"kind": "close_open", "side": "below", "pct": 0}, {"kind": "move", "n": 1, "side": "up", "pct": 0}],
+  "rationale": "Exhaustion: buyers paid up at the open and could not hold it; the green close hides the intraday rejection. Generalises Brad's AMAT question (Oct 19) to the large-cap group - the AMAT single-name result was seen, the group never tested.",
+  "author": "claude (chat), approved plan 2026-10-19", "seen": false},
+ {"name": "Sectors: 21-day return in its bottom 5% while above the 200-day -> long", "universe": "sectors", "thesis": "long", "horizon": 10, "horizons": [5, 21],
+  "conditions": [{"kind": "ret_rank", "n": 21, "side": "bottom", "pct": 5}, {"kind": "ma_dist", "n": 200, "side": "above", "pct": 0}],
+  "rationale": "TEF: a month-long washout inside a long uptrend is stress, not a broken trend. The 4-day fund protocol was seen; the 21-day sector version was not.",
+  "author": "claude (chat), approved plan 2026-10-19", "seen": false},
+ {"name": "Funds: 10-day return in its top 3% -> short", "universe": "funds15", "thesis": "short", "horizon": 5, "horizons": [1, 10, 21],
+  "conditions": [{"kind": "ret_rank", "n": 10, "side": "top", "pct": 3}],
+  "rationale": "Exhaustion of a two-week surge. The 4-day stretch short failed out-of-sample (seen); the 10-day length was never tested - a fair test of whether stretch-fading works at a longer length.",
+  "author": "claude (chat), approved plan 2026-10-19", "seen": false},
+ {"name": "Large caps: close >= 3% below the open while above the 50-day -> long", "universe": "stocks250", "thesis": "long", "horizon": 5, "horizons": [1, 10, 21],
+  "conditions": [{"kind": "close_open", "side": "below", "pct": 3}, {"kind": "ma_dist", "n": 50, "side": "above", "pct": 0}],
+  "rationale": "A one-session intraday collapse inside an intermediate uptrend = forced selling into strength; TEF expects the stress to reverse.",
+  "author": "claude (chat), approved plan 2026-10-19", "seen": false},
+ {"name": "SEEN - Funds: 4-day washout (bottom 3%) while above the 200-day -> long (fund protocol, approximated)", "universe": "funds15", "thesis": "long", "horizon": 5, "horizons": [1, 10],
+  "conditions": [{"kind": "ret_rank", "n": 4, "side": "bottom", "pct": 3}, {"kind": "ma_dist", "n": 200, "side": "above", "pct": 0}],
+  "rationale": "fourday_protocols.py found this on 2026-10-19 (64.8% OOS). Already seen, so it can only earn on data after registration. Approximation: the protocol checked the 200-day 5 sessions BEFORE the drop; here it is judged at the event close.",
+  "author": "brad + claude (chat) 2026-10-19", "seen": true}
+]

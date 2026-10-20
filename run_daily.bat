@@ -46,6 +46,9 @@ echo [%date% %time%] Building research analytics pages + landing >> %LOG%
 %PY% weekly_extremes.py >> %LOG% 2>&1
 %PY% fourday_lookbook.py >> %LOG% 2>&1
 %PY% bounce_watch.py --arm >> %LOG% 2>&1
+%PY% research_referee.py run >> %LOG% 2>&1
+%PY% research_referee.py board >> %LOG% 2>&1
+%PY% research_referee.py live >> %LOG% 2>&1
 %PY% factor_weekly.py >> %LOG% 2>&1
 %PY% hyperscaler_credit.py >> %LOG% 2>&1
 %PY% analog_regime.py >> %LOG% 2>&1
