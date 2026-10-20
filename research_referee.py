@@ -203,16 +203,20 @@ def board():
     print(f"referee: {summ['hypotheses']} hypotheses, {summ['fresh_tested']} fresh tested, {summ['discoveries']} promoted; next test's threshold {summ['next_alpha']:.5f}")
     for r in out: print(f"  {r['id']} {r['status']:10} {r['name'][:70]}")
 def live():
-    con = db(); rows = con.execute("SELECT id, spec, status, created FROM hypotheses WHERE status IN ('PROMOTE','SEEN-PASS')").fetchall(); feed = []
+    con = db(); rows = con.execute("SELECT id, spec, status, created FROM hypotheses WHERE status IN ('PROMOTE','SEEN-PASS')").fetchall(); feed = []; asof = None
     for hid, sj, st, cr in rows:
         s = json.loads(sj); tick, surv = universe(s["universe"]); PX = load_px(tick)
+        mj = con.execute("SELECT metrics FROM tests WHERE id=? ORDER BY t DESC LIMIT 1", (hid,)).fetchone()
+        oos = ((json.loads(mj[0]).get("by_h") or {}).get(str(s["horizon"])) or {}).get("oos", {}) if mj else {}
         for t, df in PX.items():
             sig = np.ones(len(df), bool)
             for c in s["conditions"]: sig &= cond_mask(df, c)
+            asof = max(asof or "", str(df.index[-1].date()))
             if sig[-1] and not (len(sig) > 1 and sig[-GAP - 1:-1].any()):
                 feed.append({"id": hid, "name": s["name"], "status": st, "ticker": t, "date": str(df.index[-1].date()), "thesis": s["thesis"], "horizon": s["horizon"],
-                             "shadow_only": True, "needs_live_record": st == "SEEN-PASS", "registered": cr})
-    (BASE / "web" / "data" / "referee_live.json").write_text(json.dumps({"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "signals": feed}, indent=1), encoding="utf-8")
+                             "shadow_only": True, "needs_live_record": st == "SEEN-PASS", "registered": cr, "survivorship": surv,
+                             "oos_hit": oos.get("hit"), "oos_weeks": oos.get("weeks"), "oos_med": oos.get("med"), "oos_p": oos.get("p")})
+    (BASE / "web" / "data" / "referee_live.json").write_text(json.dumps({"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "asof": asof, "signals": feed}, indent=1, default=float), encoding="utf-8")
     print(f"referee live: {len(feed)} signal(s) firing on the last session: " + ", ".join(f"{x['ticker']} ({x['id']} {x['thesis']})" for x in feed))
 
 if __name__ == "__main__":

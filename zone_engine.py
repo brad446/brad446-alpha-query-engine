@@ -43,6 +43,7 @@ BOOKS = [  # key, name, colour (terminal feed colours where they exist)
     ("revband", "Reversal Band", "#f0883e"), ("stretch", "Stretch Model", "#7ee787"),
     ("stretchlab", "MA Stretch Lab", "#56d364"),   # ma_stretch_lab.py - group-tested, OOS-confirmed stretch setups (Brad 2026-10-06, shadow first)
     ("peerrsi", "Peer-RSI Lookbook", "#e3b341"),   # compass_lookbook.py SHADOW/TRADE cards - washed-out funds vs their proxy (Brad 2026-10-17, shadow first)
+    ("referee", "Referee (pre-registered)", "#c9a227"),   # research_referee.py PROMOTE + SEEN-PASS signals (Brad 2026-10-20, shadow first - the live record)
 ]
 
 # -- BRIER TWINS (Brad 2026-09-26, A/B test of sizing; paper: Gu, Kagan, Sun, Wu, Xu - "When do prophets profit in prediction
@@ -229,6 +230,20 @@ def load_ideas():
     # so house Kelly is negative and the Blend 0 - it would never enter on Kelly/Brier. The desk rule is unchanged (Blend 0 = no desk trade).
     except Exception as e:
         print(f"  peer-RSI lookbook ideas unavailable: {e}")
+    # REFEREE (Brad 2026-10-20: "build the shadow book") - every signal in web/data/referee_live.json: hypotheses the referee PROMOTED (they passed the
+    # global LORD++ budget out-of-sample) and SEEN-PASS ones (already looked at, so they can ONLY earn here, on data after their registration).
+    # The trade = the pre-registered spec: the instrument, the thesis direction, the primary horizon as a pure time exit (exactly what was tested -
+    # no stop or target the harness never saw). FIXED 5% evidence size: these edges are small per trade, house Kelly sizes them 0; this book exists
+    # to build the live record that decides whether any of them ever reaches the desk. No entries off a feed older than the last session.
+    try:
+        RL = jl("referee_live", {}) or {}
+        if fresh_asof(RL.get("asof")):
+            for x in RL.get("signals", []):
+                I["referee"].append(idea(x["ticker"], x["thesis"], x.get("oos_hit") or 50, x.get("oos_weeks") or 0, x.get("oos_med") or 0, int(x["horizon"]),
+                                         f'Referee {x["id"]} ({x["status"]}{", survivorship-biased universe" if x.get("survivorship") else ""}): {x["name"][:90]} '
+                                         f'- OOS {x.get("oos_hit")}% of weeks vs 50% (n{x.get("oos_weeks")})', {"base": 50, "fixed_q": 0.05, "ref_id": x["id"]}))
+    except Exception as e:
+        print(f"  referee ideas unavailable: {e}")
     return I
 
 # ───────────────────────── sizing ─────────────────────────
@@ -340,7 +355,8 @@ def run(dry=False):
                "wks": src_date("dt_ideas_weekly_spreads"), "rc": src_date("cand_rangeclose"), "outrev": src_date("cand_outrev"),
                "touch": src_date("cand_touch"), "hilo": src_date("cand_hilo"), "board": src_date("board_ranked"),
                "gap": src_date("gap_regime"), "semi5": src_date("dt_ideas_top5"), "revband": src_date("reversal_band"), "stretch": src_date("stretch_model"), "stretchlab": src_date("stretch_lab"),
-               "peerrsi": (datetime.fromtimestamp((D / "backtest" / "compass_lookbook.json").stat().st_mtime).strftime("%Y-%m-%d %H:%M") if (D / "backtest" / "compass_lookbook.json").exists() else "")}
+               "peerrsi": (datetime.fromtimestamp((D / "backtest" / "compass_lookbook.json").stat().st_mtime).strftime("%Y-%m-%d %H:%M") if (D / "backtest" / "compass_lookbook.json").exists() else ""),
+               "referee": src_date("referee_live")}
     px = Px(); log = []; L["skips"] = {}
     def order(bk, p, action, legtxt, pnl=None):
         L["orders"].append({"ts": NOW, "book": bk, "id": p["id"], "sym": p["sym"], "dir": p["dir"], "action": action, "detail": legtxt,
@@ -487,7 +503,7 @@ def run(dry=False):
                          "entry": vv * (1 + COST * sgn * (1 if i == 0 else -1))} for i, (s_, vv) in enumerate(zip(legs_sym, vs))]
                 p = {"id": f"{bk}_{x['sym']}_{x['dir']}_{TODAY}", "sym": x["sym"], "dir": x["dir"], "kind": "ratio" if len(legs) == 2 else ("future" if x["sym"].endswith("=F") else "equity"),
                      "legs": legs, "notional": round(q * NAV0, 2), "entry_ts": NOW, "h": x["h"], "due": exit_due(TODAY, x["h"]),
-                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": "fixed 5%/leg (evidence book)" if x.get("fixed_q") else sizing, "why": x["why"],
+                     "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": "fixed 5%/leg (evidence book)" if x.get("fixed_q") else sizing, "why": x["why"], **({"ref_id": x["ref_id"]} if x.get("ref_id") else {}),
                      **({"stop_px": x["stop_px"], "tgt_px": x["tgt_px"]} if x.get("stop_px") else {})}
                 if not dry: B["positions"].append(p); g += add_g; held.add(key)
                 p["px_ts"] = f"{px.last_ts:%Y-%m-%d %H:%M}"
