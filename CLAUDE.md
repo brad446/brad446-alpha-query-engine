@@ -329,7 +329,17 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - A hedge question (hedge / collar / covered call / overwrite / sell ... calls + a share count or 'earnings') in /api/ask is routed to `qhHedge`
   (web/_worker.js) before the condition reader; `{hedge:{ticker, shares, expiry}}` re-prices from the panel. Chain = CBOE public delayed JSON
   (cdn.cboe.com/api/global/delayed_quotes/options/T.json, ~15 min, NOT licensed). Event = web/data/earnings_calendar.json (`earnings_export.py`,
-  nightly after the referee; names = Range-Close 250 + held singles + earnings_watch.txt for client holdings). amc -> reaction = next session.
+  nightly after the referee; names = TOP 400 US-listed stocks by market cap + Range-Close 250 + held singles + earnings_watch.txt for client
+  holdings). amc -> reaction = next session; a non-trading-day report (Berkshire's Saturdays) -> the next session vs the prior close.
+- TOP 400 (Brad 2026-10-21, earnings season): `build_earnings_universe.py` (run_daily, rebuilds when > 6 days old) -> web/data/earnings_universe.json
+  from Nasdaq's public screener (all NYSE/Nasdaq/American common stocks + ADRs; ~107 non-US), one company once (share classes -> most traded,
+  others as `siblings`), preferreds / warrants / units / notes / ZONES excluded, Yahoo liveness check. Day one: floor ~$36B; all 400 caps
+  within 1.6x of Yahoo's. earnings_export runs 6 names at a time with retries (Yahoo's KeyError 'Earnings Date' is a transient rate limit);
+  an ambiguous next-report time (Yahoo's mid-session placeholders) takes the company's habit from its past reports; Yahoo's calendar is the
+  fallback date. Day one: 400/400 on file, 390 with a next date (the other 10 reported that morning), 381 with 4+ past reactions (thin ones =
+  new listings and foreign semiannual reporters). Hedge mode maps BRK-B (Yahoo) <-> BRK.B (CBOE).
+- KNOWN GAP (flagged 2026-10-21): web/data/rangeclose_universe.json is from 2026-08-27 - build_rangeclose_universe.py is NOT scheduled anywhere
+  and its pool is hand-curated (~360 names); 163 of the top 400 are not in it.
 - Structures on LONG stock only: covered calls at 0.75/1/1.5/2x the implied move (ATM straddle at mid), call-spread overwrites (upside back above
   K2), zero-cost / put-spread / wide collars. NO naked short options (short puts only inside put spreads). Mid + natural pricing, expiry P&L by
   scenario (+-0.5/1/2x implied, best/worst past reaction) and a P&L curve. It is analysis for the advisor, not advice; never desk/AQI data (firewall).

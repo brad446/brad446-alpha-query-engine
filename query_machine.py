@@ -203,7 +203,7 @@ async function run(body){
 let HG = null, HON = new Set();
 function renderHedge(){
   const j = HG, f$ = v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(), fp = (v, d = 1) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%';
-  const ev = j.event, evs = ev ? `earnings ${esc(ev.date)} ${ev.when === 'amc' ? 'after the close' : ev.when === 'bmo' ? 'before the open' : ev.when === 'during' ? 'during the session' : '(time not on file)'} &rarr; first reaction session ${esc(ev.react)}${ev.eps_est != null ? ' &middot; EPS estimate ' + ev.eps_est : ''}` : 'no earnings date on file';
+  const ev = j.event, evs = ev ? `earnings ${esc(ev.date)} ${ev.when === 'amc' ? 'after the close' : ev.when === 'bmo' ? 'before the open' : ev.when === 'during' ? 'during the session' : ev.when === 'non-session' ? 'on a non-trading day (the next session reacts)' : '(time not on file)'} &rarr; first reaction session ${esc(ev.react)}${ev.eps_est != null ? ' &middot; EPS estimate ' + ev.eps_est : ''}` : 'no earnings date on file';
   let h = `<div class="panel"><div class="desc">${esc(j.ticker)} &middot; hedging ${j.shares.toLocaleString()} shares (${j.contracts} contract${j.contracts === 1 ? '' : 's'} per leg) into its report</div>
     <div class="meta">${evs} &middot; chain as of ${esc(j.asof.replace('T', ' '))} ET (CBOE delayed)</div>
     <div class="row"><label>Shares <input id="hsh" type="number" min="100" step="100" value="${j.shares}" style="width:100px" aria-label="Shares held"></label>

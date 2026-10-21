@@ -859,11 +859,12 @@ async function qhEarnings(tk){
 }
 function qhNextSession(iso){ const d = new Date(iso + "T12:00:00Z"); do d.setUTCDate(d.getUTCDate() + 1); while(d.getUTCDay() === 0 || d.getUTCDay() === 6); return d.toISOString().slice(0, 10); }
 async function qhHedge(h){
-  const tk = String(h.ticker || "").toUpperCase().replace(/[^A-Z.]/g, "").slice(0, 10);
+  // share classes: Yahoo / the earnings calendar say BRK-B, CBOE says BRK.B
+  const tk = String(h.ticker || "").toUpperCase().replace(/[^A-Z.\-]/g, "").replace(".", "-").slice(0, 10);
   if(!tk) throw new Error("Name the stock to hedge.");
   const sh = Math.max(100, Math.min(10000000, Math.round(+h.shares || 100))), n = Math.floor(sh / 100), notes = [];
   if(sh % 100) notes.push((sh % 100) + " shares are below a round lot and stay unhedged.");
-  const [C, E] = await Promise.all([qhChain(tk), qhEarnings(tk)]), S = C.spot;
+  const [C, E] = await Promise.all([qhChain(tk.replace("-", ".")), qhEarnings(tk)]), S = C.spot;
   if(!(S > 0)) throw new Error("No stock price in the chain for " + tk + ".");
   const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), today = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
   const open = et.getDay() > 0 && et.getDay() < 6 && et.getHours() * 60 + et.getMinutes() < 16 * 60;
@@ -944,7 +945,7 @@ function qhIntent(q){
   if(!s && !/earnings|report/.test(lo)) return null;
   const shares = s ? Math.round(parseFloat(s[1].replace(/,/g, "")) * (s[2] ? 1000 : 1)) : 100;
   const STOP = new Set(["I","A","OTM","ATM","ITM","IV","ETF","EPS","USD","THE","AND","OR","MY","SPX"]);
-  const t = (q.match(/\b[A-Z][A-Z.]{0,5}\b/g) || []).find(w => !STOP.has(w));
+  const t = (q.match(/\b[A-Z][A-Z.]{0,5}(?:-[A-Z]\b)?/g) || []).find(w => !STOP.has(w));
   return { ticker:t || "", shares, defaulted_shares:!s };
 }
 
