@@ -5680,31 +5680,33 @@
   "expiry": "2026-10-23",
   "mult": 100,
   "side": "Long",
-  "contracts": 3,
+  "contracts": 0,
   "entry_prem": 12.67,
   "status": "filled",
-  "realized": 2786,
+  "realized": 5316,
   "open_dt": "2026-09-22",
   "dyn_target": 7,
   "ladder_exempt": false,
   "cl_fired": [],
   "tp_fired": [
    0,
-   1
+   1,
+   2
   ],
-  "note": "Best Trades 2026-09-22 09:58: Ensemble 25 edge +6, POP 52.4%, EV +26.5% of risk, g 3.41",
+  "note": "Best Trades 2026-09-22 09:58: Ensemble 25 edge +6, POP 52.4%, EV +26.5% of risk, g 3.41 | breakeven stop 2026-10-19 11:15.",
   "horizon_d": 24,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 21,
-  "peak_pnl": 5915,
+  "days_on": 24,
+  "peak_pnl": 4224,
   "feed": "Best Trades",
   "ratchet": {
    "armed": true,
    "peak_gain_pct": 36.9
   },
   "l1_price": 20.25,
-  "orig_qty": 6
+  "orig_qty": 6,
+  "closed": true
  },
  {
   "id": "bt_mu_bull_put_spread",
@@ -6289,7 +6291,7 @@
    "10/10"
   ],
   "note": "Testing 15 #5: SPY/TLT SHORT ~21d (Ensemble 25), win 56% vs base 35% (n=45), median +0.41%. DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Blend sized it 0 (Kelly f -2.84); Brad chose Brier's size 2.11% NAV per leg (26,375 USD), 10 tranches today. Long TLT / short SPY. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 21 sessions. | T1/10 2026-09-28 10:08: bought 33 @ 78.72 (print) -> 33 sh, avg 78.72 | T2/10 2026-09-28 10:38: bought 33 @ 78.54 (print) -> 66 sh, avg 78.63 | T3/10 2026-09-28 11:08: bought 33 @ 78.39 (print) -> 99 sh, avg 78.55 | T4/10 2026-09-28 11:38: bought 33 @ 78.38 (print) -> 132 sh, avg 78.51 | T5/10 2026-09-28 12:08: bought 33 @ 78.41 (print) -> 165 sh, avg 78.49 | T6/10 2026-09-28 12:38: bought 33 @ 78.48 (print) -> 198 sh, avg 78.49 | T7/10 2026-09-28 13:08: bought 33 @ 78.39 (print) -> 231 sh, avg 78.47 | T8/10 2026-09-28 13:38: bought 33 @ 78.50 (print) -> 264 sh, avg 78.47 | T9/10 2026-09-28 14:08: bought 33 @ 78.62 (print) -> 297 sh, avg 78.49 | T10/10 2026-09-28 14:38: bought 33 @ 78.48 (print) -> 330 sh, avg 78.49 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 15,
+  "days_on": 20,
   "pair_tp_fired": [],
   "pair_cl_fired": [
    0
@@ -6329,7 +6331,7 @@
    "10/10"
   ],
   "note": "Testing 15 #5: SPY/TLT SHORT ~21d (Ensemble 25), win 56% vs base 35% (n=45), median +0.41%. DISCRETIONARY OVERRIDE (Brad 2026-09-28): the Blend sized it 0 (Kelly f -2.84); Brad chose Brier's size 2.11% NAV per leg (26,375 USD), 10 tranches today. Long TLT / short SPY. Ratio ladder (tripwires): TP +4/8/12/16, cut -3/-6/-9/-12, 20/30/30/20; horizon 21 sessions. | T1/10 2026-09-28 10:08: shorted 3 @ 767.84 (print) -> 3 sh, avg 767.84 | T2/10 2026-09-28 10:38: shorted 3 @ 766.64 (print) -> 6 sh, avg 767.24 | T3/10 2026-09-28 11:08: shorted 3 @ 765.39 (print) -> 9 sh, avg 766.62 | T4/10 2026-09-28 11:38: shorted 3 @ 765.67 (print) -> 12 sh, avg 766.38 | T5/10 2026-09-28 12:08: shorted 3 @ 765.69 (print) -> 15 sh, avg 766.25 | T6/10 2026-09-28 12:38: shorted 3 @ 767.66 (print) -> 18 sh, avg 766.48 | T7/10 2026-09-28 13:08: shorted 3 @ 766.53 (print) -> 21 sh, avg 766.49 | T8/10 2026-09-28 13:38: shorted 3 @ 767.00 (print) -> 24 sh, avg 766.55 | T9/10 2026-09-28 14:08: shorted 3 @ 767.21 (print) -> 27 sh, avg 766.63 | T10/10 2026-09-28 14:38: shorted 3 @ 766.71 (print) -> 30 sh, avg 766.63 | OVERRIDE CONFIRMED (Brad 2026-09-29): kept knowingly for the potential asymmetry of returns.",
-  "days_on": 15
+  "days_on": 20
  },
  {
   "id": "xlyxlp_d28_xly",
@@ -6816,27 +6818,28 @@
   "sym": "CRAK long (5% NAV) - refiners on the products gap",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 785,
+  "shares": 0,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 63.708,
   "open_dt": "2026-09-30",
   "status": "filled",
-  "realized": 500,
+  "realized": 3335,
   "orig_qty": 981,
   "tp_fired": [
    0
   ],
   "cl_fired": [],
   "ladder_exempt": false,
-  "note": "Brad 2026-09-30: CRAK at a 5% weight on the energy-futures gap trigger (products +4-6%). Below the trigger's 7.5% Blend. CRAK after the 4 regime trigger dates (all March 2026): 10d +1.5 / +6.3 / +1.1 / -1.6% (3/4 up, median ~+1.3%) vs gasoline (UGA) +8.5 / +11.0 / +4.3 / -4.8% - refiners captured far less of the move. House ladder; 10-session horizon. | TIME RUNG 2026-10-13 08:30: D10 reached horizon 10, working → extended +5.",
+  "note": "Brad 2026-09-30: CRAK at a 5% weight on the energy-futures gap trigger (products +4-6%). Below the trigger's 7.5% Blend. CRAK after the 4 regime trigger dates (all March 2026): 10d +1.5 / +6.3 / +1.1 / -1.6% (3/4 up, median ~+1.3%) vs gasoline (UGA) +8.5 / +11.0 / +4.3 / -4.8% - refiners captured far less of the move. House ladder; 10-session horizon. | TIME RUNG 2026-10-13 08:30: D10 reached horizon 10, working → extended +5. | TIME RUNG exit 2026-10-19 08:05: D15/15, extended horizon expired.",
   "feed": "Gap Study",
   "horizon_d": 10,
   "horizon_src": "manual",
-  "days_on": 13,
+  "days_on": 15,
   "peak_pnl": 3658,
   "l1_price": 66.26,
-  "horizon_ext": 5
+  "horizon_ext": 5,
+  "closed": true
  },
  {
   "id": "d30_cop_bps",
@@ -7053,7 +7056,7 @@
   ],
   "cl_fired": [],
   "horizon_ext": 0,
-  "days_on": 12
+  "days_on": 17
  },
  {
   "id": "d01_xlu_bw_cc",
@@ -7080,7 +7083,7 @@
   "fill_cost": 966,
   "note": "Covered call vs XLU long (d01_xlu_bw_stk): sold 23 Oct30 41c @ 0.42 mid (spot 39.19), credit $966. OVERRIDE CONFIRMED (Brad 08:59): house MA-stretch test (21/65/200d, >=2 of 3 at the 95th pct of a 3y window) - XLU is only 1 of 3 today (92/95/76 pct); after the 20 prior low-stretch episodes (2002-2023) XLU was up 65% vs 60% base over 20 sessions, median +2.15% vs +1.07% -> Kelly 0, Brier 1.97%, Blend 0. Brad knowingly overrode at the house 7.5% stock cap (chose 'Override at cap $93.75k' over the $200k asked); 2,300 sh + 23 calls (whole 100-sh lots so the buy-write unit ladder stays covered).",
   "horizon_ext": 0,
-  "days_on": 12
+  "days_on": 17
  },
  {
   "id": "d01_gilt_bund",
@@ -7161,12 +7164,12 @@
    "cond_time_stop": null,
    "time_stop": null,
    "src": "AQI-ES-2026-ZC-01 trade ticket",
-   "checked": "2026-10-16",
+   "checked": "2026-10-20",
    "note": "Brad 2026-10-12: rides to the Nov 20 expiry - TP 1.60, the Nov 9 pre-WASDE exit and the Nov 19 flat are OFF; loss stops (6.50 / Dec close > 529) kept"
   },
   "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch. | RESTATED 2026-10-12 (Brad: 'it should have bought back 4 spreads and kept 10'): the 2026-10-09 12:16 take-profit is a PARTIAL - bought back 4 @ 0.81 = +463; 10 spreads stay open at the 3.125 credit and RIDE TO EXPIRY (hold_to_expiry: TP, ratchet, Nov 9 + Nov 19 time exits off; loss stops 6.50 / Dec close > 529 kept). | d01_zc_nov20_520_540_bcs credit spread 84% captured >= TP3 (75%): take 30% @ mkt 2026-10-12 08:30. | REVERSED 2026-10-12 (Brad approved): the 08:30 tripwires spread TP ladder (3+4+3 @ 84% captured) ignored hold_to_expiry - removed as never transacted (system error); tripwires now skips hold_to_expiry.",
   "horizon_ext": 0,
-  "days_on": 12,
+  "days_on": 17,
   "closed": false,
   "hold_to_expiry": true,
   "tp_fired": [],
@@ -7617,7 +7620,7 @@
   "horizon_src": "manual",
   "sym": "MUB long (5% NAV, Blend-0 OVERRIDE) - MA-stretch 21d-low bounce - Desk Call",
   "note": "Brad 2026-10-07 ('get long MUB per our indicator trade'): MA-stretch screen 21d MA at the 4.7th pct ('Bounce'), 21d 74.3% up vs 62.5% base, med +1.2%, n35. House sizing Kelly 0 / Brier 3.63% -> BLEND 0. OVERRIDE CONFIRMED (Brad 2026-10-07, chose 5% NAV knowing Blend 0). FLAG: MA Stretch Lab's own 21d-low record for MUB reads momentum SHORT (5d 35% up, n20; Oct 1 data). Best structure = the ETF (no usable chain). Bought 622 @ 100.46 (IBKR realtime last, bid/ask 100.46/100.47). House equity ladder; 21-session horizon.",
-  "days_on": 8,
+  "days_on": 13,
   "peak_pnl": 1344
  },
  {
@@ -7744,23 +7747,24 @@
   "sym": "ITW long (4.95% NAV) - Daily Testing",
   "side": "Long",
   "structure": "long_equity",
-  "shares": 231,
+  "shares": 0,
   "mult": 1,
   "premium_kind": "debit",
   "entry_prem": 266.6373,
   "open_dt": "2026-10-12",
   "status": "filled",
-  "realized": 0,
+  "realized": 1303,
   "orig_qty": 231,
   "tp_fired": [],
   "cl_fired": [],
   "ladder_exempt": false,
-  "note": "Day plan 2026-10-12 - Daily Testing (time-weighted): long, 64% vs 57% weighted base (+7 pts, p 0.04, n302 / eff n 129), median +2.33% over 21 sessions. Desk Blend 4.95% NAV (Kelly 3.5% / Brier 6.4%) = $61,875 stock. Converted from the Nov20 260/290 call spread at 10:22 (Brad: stock for liquidity). HORIZON 8 sessions = out at the Oct 22 close, before ITW earnings Oct 23 (Brad). House stock ladder. IBKR mids. Tranches catch up 2/3 at 10:23, last 1/3 at 11:14.",
+  "note": "Day plan 2026-10-12 - Daily Testing (time-weighted): long, 64% vs 57% weighted base (+7 pts, p 0.04, n302 / eff n 129), median +2.33% over 21 sessions. Desk Blend 4.95% NAV (Kelly 3.5% / Brier 6.4%) = $61,875 stock. Converted from the Nov20 260/290 call spread at 10:22 (Brad: stock for liquidity). HORIZON 8 sessions = out at the Oct 22 close, before ITW earnings Oct 23 (Brad). House stock ladder. IBKR mids. Tranches catch up 2/3 at 10:23, last 1/3 at 11:14. | TIME RUNG exit 2026-10-19 08:30: D8/8, no take-profit banked.",
   "feed": "Daily Testing",
   "horizon_d": 8,
   "horizon_src": "manual",
-  "days_on": 5,
-  "peak_pnl": 2040
+  "days_on": 8,
+  "peak_pnl": 2040,
+  "closed": true
  },
  {
   "id": "d13_xle_nov20_67_72_cs",
@@ -7894,7 +7898,7 @@
   "realized": 0,
   "feed": "Spread Lab",
   "backdated": "2026-10-13 16:00 close, booked 2026-10-14 at Brad's explicit instruction",
-  "days_on": 4
+  "days_on": 9
  },
  {
   "id": "gldslv_d13_slv",
@@ -7919,7 +7923,7 @@
   "realized": 0,
   "feed": "Spread Lab",
   "backdated": "2026-10-13 16:00 close, booked 2026-10-14 at Brad's explicit instruction",
-  "days_on": 4
+  "days_on": 9
  },
  {
   "id": "eszb_d14_es",
@@ -7928,7 +7932,7 @@
   "sym": "E-mini S&P Dec26 (ESZ6) short future - ES/ZB",
   "side": "Short",
   "structure": "short_index",
-  "contracts": 1,
+  "contracts": 0,
   "orig_qty": 1,
   "mult": 50,
   "premium_kind": "credit",
@@ -7940,14 +7944,14 @@
   "cl_fired": [],
   "ladder_exempt": false,
   "open_dt": "2026-10-14",
-  "realized": 0,
+  "realized": 1012,
   "horizon_d": 21,
   "horizon_src": "manual",
   "feed": "Testing 15",
-  "note": "Short ES / long ZB (Brad 2026-10-14 ~21:40: 'lets add short es/long zb at market close as well' - 'a; its an extension of the TLT/spy buy signal'). BACK-DATED to the Oct 14 16:00 close at Brad's explicit instruction (booked ~21:40): ESZ6 7770.75 / ZBZ6 104.25 (IBKR 16:00 1-min). At booking ES 7744.75 / ZB 105.00 - the back-dated entry books ~+$1,300 (ES) and ~+$3,000 (4 ZB). Size option A: short 1 ES (~$388.5k) vs long 4 ZB (~$417k), ~dollar-neutral, 64% NAV gross. OVERRIDE: no ES/ZB signal in the desk feeds -> no Kelly/Brier/Blend; Brad's knowing call as an extension of the TLT/SPY pair (tltspy_d28, ~$39k gross) - same view, ~20x the size. Exits: futures margin ladder per leg (exit_guard 1b). ES margin_per 25,000 is an ESTIMATE (risk_model has no ES entry) until margin_whatif reports the IBKR figure. | 2026-10-16: pair ladders as ONE unit with the ZB leg (exit_guard 1c, both legs or none).",
+  "note": "Short ES / long ZB (Brad 2026-10-14 ~21:40: 'lets add short es/long zb at market close as well' - 'a; its an extension of the TLT/spy buy signal'). BACK-DATED to the Oct 14 16:00 close at Brad's explicit instruction (booked ~21:40): ESZ6 7770.75 / ZBZ6 104.25 (IBKR 16:00 1-min). At booking ES 7744.75 / ZB 105.00 - the back-dated entry books ~+$1,300 (ES) and ~+$3,000 (4 ZB). Size option A: short 1 ES (~$388.5k) vs long 4 ZB (~$417k), ~dollar-neutral, 64% NAV gross. OVERRIDE: no ES/ZB signal in the desk feeds -> no Kelly/Brier/Blend; Brad's knowing call as an extension of the TLT/SPY pair (tltspy_d28, ~$39k gross) - same view, ~20x the size. Exits: futures margin ladder per leg (exit_guard 1b). ES margin_per 25,000 is an ESTIMATE (risk_model has no ES entry) until margin_whatif reports the IBKR figure. | 2026-10-16: pair ladders as ONE unit with the ZB leg (exit_guard 1c, both legs or none). | EXIT-GUARD fully exited 2026-10-19 11:00.",
   "backdated": "2026-10-14 16:00 close, booked ~21:40 at Brad's explicit instruction",
   "pair_ladder": "ES/ZB",
-  "days_on": 3,
+  "days_on": 6,
   "pair_fm": {
    "base": {
     "eszb_d14_es": 1,
@@ -7958,7 +7962,7 @@
     0
    ],
    "sl": [],
-   "last": 20.8,
+   "last": 9.0,
    "peak": 20.8,
    "stop_R": 10.0,
    "margin_unit": 43000,
@@ -7966,8 +7970,9 @@
     "eszb_d14_es": 1,
     "eszb_d14_zb": 4
    },
-   "last_ts": "2026-10-16 22:42"
-  }
+   "last_ts": "2026-10-19 11:00"
+  },
+  "closed": true
  },
  {
   "id": "eszb_d14_zb",
@@ -7976,7 +7981,7 @@
   "sym": "US T-Bond Dec26 (ZBZ6) long future - ES/ZB",
   "side": "Long",
   "structure": "long_equity",
-  "contracts": 4,
+  "contracts": 0,
   "orig_qty": 4,
   "mult": 1000,
   "premium_kind": "debit",
@@ -7987,14 +7992,15 @@
   "cl_fired": [],
   "ladder_exempt": false,
   "open_dt": "2026-10-14",
-  "realized": 0,
+  "realized": 2875,
   "horizon_d": 21,
   "horizon_src": "manual",
   "feed": "Testing 15",
-  "note": "Short ES / long ZB (Brad 2026-10-14 ~21:40: 'lets add short es/long zb at market close as well' - 'a; its an extension of the TLT/spy buy signal'). BACK-DATED to the Oct 14 16:00 close at Brad's explicit instruction (booked ~21:40): ESZ6 7770.75 / ZBZ6 104.25 (IBKR 16:00 1-min). At booking ES 7744.75 / ZB 105.00 - the back-dated entry books ~+$1,300 (ES) and ~+$3,000 (4 ZB). Size option A: short 1 ES (~$388.5k) vs long 4 ZB (~$417k), ~dollar-neutral, 64% NAV gross. OVERRIDE: no ES/ZB signal in the desk feeds -> no Kelly/Brier/Blend; Brad's knowing call as an extension of the TLT/SPY pair (tltspy_d28, ~$39k gross) - same view, ~20x the size. Exits: futures margin ladder per leg (exit_guard 1b). ES margin_per 25,000 is an ESTIMATE (risk_model has no ES entry) until margin_whatif reports the IBKR figure. | EXIT-GUARD fully exited 2026-10-15 14:00. | REINSTATED 2026-10-16 (Brad: 'never close the zb portion; either both or none'): the 1b per-leg exits of Oct 14 22:00 / Oct 15 14:00 (+$5,406) reversed as though never transacted; 4 long @ 104.25 again. ES/ZB now ladders as ONE unit (exit_guard 1c).",
+  "note": "Short ES / long ZB (Brad 2026-10-14 ~21:40: 'lets add short es/long zb at market close as well' - 'a; its an extension of the TLT/spy buy signal'). BACK-DATED to the Oct 14 16:00 close at Brad's explicit instruction (booked ~21:40): ESZ6 7770.75 / ZBZ6 104.25 (IBKR 16:00 1-min). At booking ES 7744.75 / ZB 105.00 - the back-dated entry books ~+$1,300 (ES) and ~+$3,000 (4 ZB). Size option A: short 1 ES (~$388.5k) vs long 4 ZB (~$417k), ~dollar-neutral, 64% NAV gross. OVERRIDE: no ES/ZB signal in the desk feeds -> no Kelly/Brier/Blend; Brad's knowing call as an extension of the TLT/SPY pair (tltspy_d28, ~$39k gross) - same view, ~20x the size. Exits: futures margin ladder per leg (exit_guard 1b). ES margin_per 25,000 is an ESTIMATE (risk_model has no ES entry) until margin_whatif reports the IBKR figure. | EXIT-GUARD fully exited 2026-10-15 14:00. | REINSTATED 2026-10-16 (Brad: 'never close the zb portion; either both or none'): the 1b per-leg exits of Oct 14 22:00 / Oct 15 14:00 (+$5,406) reversed as though never transacted; 4 long @ 104.25 again. ES/ZB now ladders as ONE unit (exit_guard 1c). | EXIT-GUARD fully exited 2026-10-19 11:00.",
   "backdated": "2026-10-14 16:00 close, booked ~21:40 at Brad's explicit instruction",
   "pair_ladder": "ES/ZB",
-  "days_on": 2
+  "days_on": 6,
+  "closed": true
  },
  {
   "id": "d15_dell_short",
@@ -8022,7 +8028,7 @@
   "horizon_src": "manual",
   "feed": "Query Machine",
   "note": "DELL short-write (Brad 2026-10-15): short 200 @ 464.76 + short 2 Nov 6 470 puts @ 32.33 at the open (IBKR mids; L 470P 31.4/33.25 | IBKR mid (mdtype 1)). Query Machine: DELL -11.27% on Oct 14 (507.93); 42d lean down 57% vs 34% normal, n7, p 0.24 = FAILS the house test. KNOWING OVERRIDE of Brad's own same-day rule 'if it doesnt pass the test, then no trade' (flagged before booking). Size 200 sh ~ $97k = ~7.8% NAV (just above the 7.5% stock cap). Puts covered by the short stock (no naked short options). Payoff: assignment at 470 closes the short; max gain ~ (entry - 470 + put premium) x 200. Exits: close above 560 -> buy back both legs; time exit Nov 6 (put expiry). Earnings Nov 27 are outside the window. | RESTATED 2026-10-15 ~14:00 (Brad: 'restate DELL to the 9:32 open'): the PC slept 07:57-13:48 so the 09:32 task fired at 13:48 and booked 464.76; entry restated to the IBKR 09:32 1-min MIDPOINT 469.52 - the open Brad specified (back-dated at his explicit instruction). | RESTATED AGAIN 2026-10-15 ~14:05 (Brad: 'dell stock should have been short from yesterdays closing print'): stock leg entry 469.52 -> 507.93 = the Oct 14 close, BACK-DATED at his explicit instruction. Flagged: DELL was already -4.5% pre-market when the trade was decided, so this entry books ~+$7,682 of move that happened before the decision (hindsight, not edge). The put leg stays at the 09:32 open (30.85). | PARTIAL 2026-10-15 16:00: covered 100 @ 473.39 (official close) -> +3,454; 100 left. Brad 2026-10-15 (~23:15): 'we should have covered 100 shares and 1 contract in DELL at the close' - BACK-DATED to the Oct 15 close at his explicit instruction (booked 2026-10-15 23:18).",
-  "days_on": 2
+  "days_on": 7
  },
  {
   "id": "d15_dell_p470",
@@ -8052,12 +8058,169 @@
    "und_close_below": null,
    "time_stop": null,
    "src": "DELL short-write: buy back with the stock on a close above 560",
-   "checked": "2026-10-16"
+   "checked": "2026-10-20"
   },
   "note": "DELL short-write (Brad 2026-10-15): short 200 @ 464.76 + short 2 Nov 6 470 puts @ 32.33 at the open (IBKR mids; L 470P 31.4/33.25 | IBKR mid (mdtype 1)). Query Machine: DELL -11.27% on Oct 14 (507.93); 42d lean down 57% vs 34% normal, n7, p 0.24 = FAILS the house test. KNOWING OVERRIDE of Brad's own same-day rule 'if it doesnt pass the test, then no trade' (flagged before booking). Size 200 sh ~ $97k = ~7.8% NAV (just above the 7.5% stock cap). Puts covered by the short stock (no naked short options). Payoff: assignment at 470 closes the short; max gain ~ (entry - 470 + put premium) x 200. Exits: close above 560 -> buy back both legs; time exit Nov 6 (put expiry). Earnings Nov 27 are outside the window. | RESTATED 2026-10-15 ~14:00 (Brad: 'restate DELL to the 9:32 open'): the PC slept 07:57-13:48 so the 09:32 task fired at 13:48 and booked 32.33; entry restated to the IBKR 09:32 1-min MIDPOINT 30.85 - the open Brad specified (back-dated at his explicit instruction). | PARTIAL 2026-10-15 16:00: bought back 1 @ 28.45 (IBKR 15:59 1-min midpoint) -> +240; 1 left (covered by the 100 shares still short). Brad 2026-10-15 (~23:15): 'we should have covered 100 shares and 1 contract in DELL at the close' - BACK-DATED to the Oct 15 close at his explicit instruction (booked 2026-10-15 23:18).",
   "horizon_d": 17,
   "horizon_src": "expiry",
   "horizon_ext": 0,
-  "days_on": 2
+  "days_on": 7
+ },
+ {
+  "id": "d19_orcl_1106_132_143_t15",
+  "ticker": "ORCL",
+  "structure": "bear_call_spread",
+  "premium_kind": "credit",
+  "sym": "ORCL 2026-11-06 132/143 bear call spread - Testing 15",
+  "short_strike": 132.0,
+  "long_strike": 143.0,
+  "strike": null,
+  "expiry": "2026-11-06",
+  "mult": 100,
+  "side": "Short",
+  "contracts": 11,
+  "entry_prem": 3.55,
+  "status": "filled",
+  "realized": 0,
+  "open_dt": "2026-10-19",
+  "dyn_target": 11,
+  "ladder_exempt": false,
+  "feed": "Testing 15",
+  "cl_fired": [],
+  "tp_fired": [],
+  "note": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: 4%/10% Reversal) ORCL short: 65% vs 47% base (+18 pts, n27), median +4.08%, ~3 weeks; Kelly 6.69% / Brier 7.50% -> Blend 7.09% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCTURE = the best DIRECTION-agreeing defined-risk structure on the fixed trade_types board (Friday-close chain): Bear call spread (credit) 132/143 2026-11-06, POP 74.7%, EV +11.6% of risk, Kelly growth 2.161 (the engine's overall top was a neutral iron condor - the vol premium, not this idea). Staged credit 3.18 -> max loss $782/lot x 11 = $8,602 (0.69% NAV, options risk cap 0.75%). Fills at the IBKR two-sided mid; credit floor 2.55 (keeps max loss <= $9,295) / ceiling 4.45. Exits: house spread ladder + ratchet; thesis-fail = ORCL closes above 132 (the short strike); time rung 15 sessions.",
+  "brief_exits": {
+   "tp_mark": null,
+   "stop_mark": null,
+   "und_close_above": 132.0,
+   "und_close_below": null,
+   "cond_time_stop": null,
+   "time_stop": null,
+   "src": "Day plan 2026-10-19 ORCL",
+   "checked": "2026-10-20"
+  },
+  "horizon_d": 15,
+  "horizon_src": "manual",
+  "days_on": 3,
+  "peak_pnl": 22
+ },
+ {
+  "id": "d19_mpc_1120_460_420_t15",
+  "ticker": "MPC",
+  "structure": "bull_put_spread",
+  "premium_kind": "credit",
+  "sym": "MPC 2026-11-20 460/420 bull put spread - Testing 15",
+  "short_strike": 460.0,
+  "long_strike": 420.0,
+  "strike": null,
+  "expiry": "2026-11-20",
+  "mult": 100,
+  "side": "Short",
+  "contracts": 3,
+  "entry_prem": 10.95,
+  "status": "filled",
+  "realized": 0,
+  "open_dt": "2026-10-19",
+  "dyn_target": 3,
+  "ladder_exempt": false,
+  "feed": "Testing 15",
+  "cl_fired": [],
+  "tp_fired": [],
+  "note": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: Weekly Hammer) MPC long: 66% vs 59% base (+7 pts, n335), median +2.83%, ~2 weeks; Kelly 6.92% / Brier 7.50% -> Blend 7.21% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCTURE = the best DIRECTION-agreeing defined-risk structure on the fixed trade_types board (Friday-close chain): Bull put spread (credit) 460/420 2026-11-20, POP 79.2%, EV +19.7% of risk, Kelly growth 6.259 (the engine's overall top was a neutral iron condor - the vol premium, not this idea). Staged credit 12.19 -> max loss $2,781/lot x 3 = $8,343 (0.67% NAV, options risk cap 0.75%). Fills at the IBKR two-sided mid; credit floor 9.75 (keeps max loss <= $9,075) / ceiling 17.0. Exits: house spread ladder + ratchet; thesis-fail = MPC closes below 460 (the short strike); time rung 10 sessions; hard time stop 2026-11-02 (MPC reports Nov 3).",
+  "brief_exits": {
+   "tp_mark": null,
+   "stop_mark": null,
+   "und_close_above": null,
+   "und_close_below": 460.0,
+   "cond_time_stop": null,
+   "time_stop": "2026-11-02",
+   "src": "Day plan 2026-10-19 MPC",
+   "checked": "2026-10-20"
+  },
+  "horizon_d": 10,
+  "horizon_src": "manual",
+  "days_on": 3,
+  "peak_pnl": -195
+ },
+ {
+  "id": "d19_idxx_t15",
+  "ticker": "IDXX",
+  "sym": "IDXX long (6% NAV) - Testing 15",
+  "side": "Long",
+  "structure": "long_equity",
+  "shares": 134,
+  "mult": 1,
+  "premium_kind": "debit",
+  "entry_prem": 558.2025,
+  "open_dt": "2026-10-19",
+  "status": "filled",
+  "realized": 0,
+  "orig_qty": 134,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": false,
+  "note": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: Weekly Open & Go) IDXX long: 86% vs 51% base (+35 pts, n18), median +2.96%, ~2 weeks; Kelly 7.42% / Brier 7.50% -> Blend 7.46% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCTURE = long stock (best direction-agreeing structure with positive Kelly growth 2.73, POP 61%; the buy-write ranked higher but is not wired). Size = house band full 6% NAV = $75,000 (~133 sh; single-stock TEF limit 10%). n18 is a SMALL sample. Weekly extremes: IDXX had its best week in 101, its own record after past tops 4w up 67% vs 57% (supports). Exits: house stock ladder + L1/L2; horizon 9 sessions (Oct 30) - IDXX reports Nov 2, out before.",
+  "feed": "Testing 15",
+  "horizon_d": 9,
+  "horizon_src": "manual",
+  "days_on": 3,
+  "peak_pnl": 161
+ },
+ {
+  "id": "d19_etn_4d",
+  "ticker": "ETN",
+  "sym": "ETN long (6% NAV) - Four-Day Lookbook washout",
+  "side": "Long",
+  "structure": "long_equity",
+  "shares": 0,
+  "mult": 1,
+  "premium_kind": "debit",
+  "entry_prem": 392.4775,
+  "open_dt": "2026-10-19",
+  "status": "filled",
+  "realized": -3080,
+  "orig_qty": 191,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": true,
+  "note": "Day plan 2026-10-19 - Four-Day Lookbook DESK-READY (Oct 16 close): ETN 4-day -8.3% (2th pct of its own history) = washed out. Group: single stocks washed out, since 2021, +9.0 pts avg across horizons, best +3d 62% of event-weeks vs 50% (BH q 0.00; placebo on random dates 50.1%). Own record +3d: 75% vs 57% base (n24, p 0.052, median +3.08%). Kelly 6.4% / Brier 7.5% -> Blend 6.93% -> full 6% NAV. Exits: stop -4.11% (10th-pct adverse path) / target +5.02% (75th-pct outcome) off the first fill; time stop 3 sessions. Earnings 2026-11-03 (after the hold). PWR = same bet (corr >= 0.7), not taken. Sell-the-bounce flip level 408.97 (50% retrace of the 4-day drop). Brad 2026-10-19: 'Add to today's plan'. | EXIT-GUARD fully exited 2026-10-20 09:45.",
+  "feed": "Four-Day Lookbook",
+  "horizon_d": 3,
+  "horizon_src": "manual",
+  "exit_levels": {
+   "stop": 376.35,
+   "targets": [
+    [
+     412.19,
+     100
+    ]
+   ],
+   "src": "Four-Day Lookbook ETN card 2026-10-16"
+  },
+  "days_on": 2,
+  "closed": true
+ },
+ {
+  "id": "d20_amgn_long",
+  "ticker": "AMGN",
+  "sym": "AMGN long 200 - Daily Testing (Open & Go)",
+  "side": "Long",
+  "structure": "long_equity",
+  "shares": 200,
+  "orig_qty": 200,
+  "mult": 1,
+  "premium_kind": "debit",
+  "entry_prem": 438.94,
+  "open_dt": "2026-10-20",
+  "status": "filled",
+  "realized": 0,
+  "tp_fired": [],
+  "cl_fired": [],
+  "ladder_exempt": false,
+  "horizon_d": 9,
+  "horizon_src": "manual",
+  "feed": "Daily Testing",
+  "backdated": "2026-10-20 close, booked 2026-10-21 at Brad's explicit instruction",
+  "note": "AMGN long (Brad 2026-10-21: 'add a straight long of 300 shares of AMGN on the market close yesterday per our daily study' -> '200 shares'). Daily Testing Oct 20 (time-weighted): Open & Go long, 87% vs 56% weighted base over 10 sessions (+31 pts, p 0.019, n30 / eff n 11.5), median +4.32%. House band: Kelly 7.5% / Brier 7.5% -> FULL tier 6% NAV ($75k); Brad chose 200 sh = $87,788 = 7.02% NAV (at the 7% hard cap; 300 sh would have been 10.5%). BACK-DATED to the Oct 20 close 438.94 at Brad's explicit instruction (booked Oct 21 ~09:35; AMGN ~435.55 at booking - no hindsight gain). Exits: house stock ladder; TIME EXIT Nov 2 close (horizon 9 sessions) - AMGN reports Nov 3; time_rung never extends into earnings."
  }
 ]

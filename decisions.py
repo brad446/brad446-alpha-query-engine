@@ -215,6 +215,10 @@ MANUAL = [
          source="Query Machine", who="brad", rule_says="FAILS the truth test (n7, p 0.24) -> no trade, by Brad's own rule set the same morning",
          decided="short 200 DELL @ 507.93 (Oct 14 close, BACK-DATED - DELL was -4.5% pre-market when decided) + sold 2 Nov6 470 puts @ 30.85 (09:32 IBKR mid); stop close > 560; out Nov 6", override=1,
          why="Brad: 'we are selling 200 shares short and selling the $470 strike put at todays open with a November 6 expiry' - chose the live open over the back-dated close after the hindsight flag"),
+    dict(dec_id="2026-10-20|d20_amgn_long|enter", ts="2026-10-20 16:00", kind="enter", position_id="d20_amgn_long", sym="AMGN", dir="long",
+         source="Daily Testing", who="rule+brad", rule_says="passes (+31 pts, p 0.019); house band full tier 6% NAV ($75k, ~171 sh); 7% hard cap",
+         decided="long 200 AMGN @ 438.94 (Oct 20 close, back-dated) = 7.02% NAV; time exit Nov 2 close (earnings Nov 3)", override=1,
+         why="Brad: 'add a straight long of 300 shares of AMGN on the market close yesterday per our daily study' then '200 shares' after the 7% cap flag"),
 ]
 
 
