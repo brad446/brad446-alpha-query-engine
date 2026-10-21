@@ -8,7 +8,7 @@ Nov 2017), MIDPOINT fallback. Bars after the near leg's last trade date are drop
 
 Pairs per root: consecutive months over the first 12 listed, +2 and +3 months over the first 6, December vs the next December, plus
 spread_watch.txt (one per line, e.g. CLZ26-H27 or CLZ25-H26 for an expired one). First build pulls 5 years (active windows start ~1-4 years before expiry); later nights refresh 3 months, 3 requests at a time.
-Needs TWS (7496/7497). Nightly after ibkr_hist_export; on demand:  python spread_export.py [CLZ26-H27 ...]
+Needs TWS (7496/7497). Nightly after ibkr_hist_export; on demand:  python spread_export.py [CLZ26-H27 ...] | --roots LE,HE | --reindex
 """
 import json, sys, re, asyncio
 from datetime import datetime, date
@@ -86,17 +86,20 @@ def main():
     if "--reindex" in sys.argv: return reindex()
     ib = IB(); port = ib_fetch.port_open()
     if not port: sys.exit("spread_export: TWS is not running - nothing built.")
-    ib.connect("127.0.0.1", port, clientId=34, timeout=20, readonly=True); ib.RequestTimeout = 90
+    ib.connect("127.0.0.1", port, clientId=34, timeout=20, readonly=True); ib.RequestTimeout = 420   # queued requests wait at IBKR - 90 s timed out HG/SI
     OUT.mkdir(parents=True, exist_ok=True)
     today = date.today().strftime("%Y%m%d"); cache = {}; jobs = []
-    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    only = set(sys.argv[sys.argv.index("--roots") + 1].upper().split(",")) if "--roots" in sys.argv else None
+    args = [a for a in sys.argv[1:] if not a.startswith("-") and not (only and a.upper() == ",".join(sorted(only)) or (only and set(a.upper().split(",")) == only))]
     watch = args or ([l.strip() for l in WATCH.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")] if WATCH.exists() else [])
     for w in watch:
         p = parse_key(w)
         if p and p[0] in ROOTS: jobs.append(p)
         else: print(f"  watch line not understood: {w!r}")
+    if only: jobs = []
     if not args:
         for root, (exch, *_r) in ROOTS.items():
+            if only and root not in only: continue
             try: jobs += [(root, a, b) for a, b in pairs_for(ib, root, exch, today, cache)]
             except Exception as e: print(f"  {root}: listing failed {str(e)[:80]}")
     jobs = list(dict.fromkeys(jobs)); ok = miss = 0
@@ -109,6 +112,7 @@ def main():
         a, b = contract(ib, root, exch, ya, cache), contract(ib, root, exch, yb, cache)
         if not (a and b): miss += 1; print(f"  {k}: contract not found"); continue
         f = OUT / f"{k}.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+        if old and old.get("last_trade", "99") < today: continue                     # expired spread on file: no new bars can exist
         work.append((root, ya, yb, k, a, b, old, "3 M" if old and old.get("what") and old.get("active_from") else "5 Y"))
     async def one(w):
         root, ya, yb, k, a, b, old, dur = w; exch = ROOTS[root][0]

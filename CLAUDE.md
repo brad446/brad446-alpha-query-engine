@@ -350,6 +350,9 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   near leg's expiry dropped; HO/RB/NG/SI/HG scaled x100 to cents. Pairs: consecutive first 12 months, +2/+3 over the first 6, Dec-Dec, plus
   spread_watch.txt (expired spreads allowed, e.g. CLZ25-H26). First build 5 Y per spread (~30 min for ~390, 3 concurrent - more just time out at
   IBKR), then 3-month refreshes. Roots: CL HO RB NG ZC ZW KE ZS ZL ZM GC SI HG LE HE.
+  Day one (2026-10-21): 380 spreads (energy/grains/GC/LE/HE 22-27 each; SI 19 - 9 SI pairs have no IBKR combo definition; HG 26 but 19 have
+  < 60 active sessions - copper spreads beyond the front barely trade). IBKR RequestTimeout 420 s (queued combo requests); expired spreads on file
+  are not re-requested; `--roots HG,SI` rebuilds chosen roots. Never run two exports at once (client id 34).
 - ACTIVE WINDOW: `active_from` = first date after which the trailing 60-session share of UNCHANGED closes stays <= 30%. A far-dated spread barely
   trades (CLZ26-H27 unchanged on 79-95% of 2019-2021 sessions); the worker drops those sessions and says how many.
 - Worker: qmSpreadKey / qmFindSpread (CLZ26-H27, CLZ6-H7, CLZ2026-H2027, CLZ26/CLH27, 'crude Dec26/Mar27') -> qmSpread. POINTS mode everywhere
