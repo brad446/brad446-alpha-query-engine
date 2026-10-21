@@ -343,6 +343,15 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Structures on LONG stock only: covered calls at 0.75/1/1.5/2x the implied move (ATM straddle at mid), call-spread overwrites (upside back above
   K2), zero-cost / put-spread / wide collars. NO naked short options (short puts only inside put spreads). Mid + natural pricing, expiry P&L by
   scenario (+-0.5/1/2x implied, best/worst past reaction) and a P&L curve. It is analysis for the advisor, not advice; never desk/AQI data (firewall).
+- CLIENT BRIEFING (Brad 2026-10-21): hedge panel button 'Client briefing (pop-out)' -> hedgeBriefOpen() writes a self-contained printable document
+  (cbRender + CB_CSS in query_machine.py, data embedded) into a new window; if pop-ups are blocked, the same document opens in a full-screen
+  iframe panel on the page. Screen-only bar: prepared for / by, structures to include (default = the ones on the chart), scenario / payoff /
+  past-reaction toggles, advisor note, Print / save PDF, Download HTML (charts as PNG). Nothing typed is stored. Co-branded from window.__TENANT
+  (firm, logo, accent; whitelabel drops 'AlphaQuery'). Plain-English cards per structure, things-to-weigh (assignment, put floors, IV crush,
+  delayed mids, tax: straddle / constructive sale), disclosures (hypothetical at expiry, delayed Cboe quotes, OCC ODD). When the first expiry
+  after the report is > 10 days past the reaction it says the priced move includes that whole period. Hedge-mode data only (firewall).
+  The bar reminds the advisor that firm compliance review applies; the template itself wants a CCO sign-off before wide use.
+- Fixed same day: the hedge ticker regex lost its trailing  with the BRK-B change - 'Hedge 3,000 shares of SPCX' read as H (Hyatt) from ~10:30 to 15:23.
 
 ## QUERY MACHINE CALENDAR SPREADS (Brad 2026-10-21: "provide spread trading data (calendar spreads) to our Query portal ... CLZ2026-H2027")
 - `spread_export.py` (run_daily after ibkr_hist_export; TWS, client id 34) -> web/data/ibkr_spd/<KEY>.json + _index.json. KEY = CLZ26-H27 = Dec26 minus

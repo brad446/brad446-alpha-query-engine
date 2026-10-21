@@ -945,7 +945,7 @@ function qhIntent(q){
   if(!s && !/earnings|report/.test(lo)) return null;
   const shares = s ? Math.round(parseFloat(s[1].replace(/,/g, "")) * (s[2] ? 1000 : 1)) : 100;
   const STOP = new Set(["I","A","OTM","ATM","ITM","IV","ETF","EPS","USD","THE","AND","OR","MY","SPX"]);
-  const t = (q.match(/\b[A-Z][A-Z.]{0,5}(?:-[A-Z]\b)?/g) || []).find(w => !STOP.has(w));
+  const t = (q.match(/\b[A-Z][A-Z.]{0,5}(?:-[A-Z])?\b/g) || []).find(w => !STOP.has(w));
   return { ticker:t || "", shares, defaulted_shares:!s };
 }
 

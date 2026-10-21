@@ -214,11 +214,163 @@ function renderHedge(){
     <div class="note">Each report: the gap at the first reaction session's open and its close, both against the close before the news. Dashed = today's implied move (±${j.implied_move.toFixed(1)}%), so you can see how often the stock moved more than the market is pricing now.${j.past.length < 4 ? ' Only ' + j.past.length + ' report' + (j.past.length === 1 ? '' : 's') + ' on file - a thin record.' : ''}</div>
     <div class="tw"><table><thead><tr><th>Report</th><th>Reaction session</th><th>Gap at the open</th><th>Close vs before</th><th>EPS vs estimate</th></tr></thead><tbody>` +
     j.past.map(p => `<tr><td>${esc(p.date)} <span class="s">${p.when === 'amc' ? 'after close' : p.when === 'bmo' ? 'before open' : esc(p.when)}</span></td><td>${esc(p.session)}</td><td class="${cl(p.gap)}">${fp(p.gap, 2)}</td><td class="${cl(p.day)}"><b>${fp(p.day, 2)}</b></td><td>${p.eps == null ? '&mdash;' : p.eps + ' vs ' + (p.est == null ? '?' : p.est)}</td></tr>`).join('') + `</tbody></table></div></div>`;
+  h += `<div class="bact"><button type="button" id="hbrief">Client briefing (pop-out)</button><span class="meta">a printable brief for the client: pick the structures, add names and a note, then print or save a PDF</span></div>`;
   h += `<div class="note">${esc(j.caveat)} P(called) = the short call's delta, the market's rough odds it finishes in the money. Short puts appear only inside put spreads (no naked short options).</div>`;
   $('res').innerHTML = h;
   $('hrun').onclick = () => runHedge({ticker: j.ticker, shares: +$('hsh').value || j.shares, expiry: $('hex').value});
+  $('hbrief').onclick = hedgeBriefOpen;
   $('res').querySelectorAll('tr.rw[data-s]').forEach(r => r.onclick = () => { const id = r.dataset.s; HON.has(id) ? HON.delete(id) : HON.add(id); r.classList.toggle('on', HON.has(id)); drawHedge(); });
   drawHedge(); drawPast();
+}
+// ---- CLIENT BRIEFING (Brad 2026-10-21: "a pop out trade briefing button to deliver to clients ... the option hedging during earnings") ----
+// Opens a self-contained, printable document in its own window: the advisor fills in names, picks the structures, adds a note (screen-only bar,
+// nothing stored), then prints / saves a PDF or downloads the HTML. Co-branded from the firm session (window.__TENANT). Hedge-mode data only -
+// no AQI desk data ever reaches it (firewall).
+const CB_CSS = `
+:root{--ink:#16222B;--mut:#5B6A74;--line:#D9E1E5;--soft:#F4F7F8;--bg:#FFFFFF;--acc:#1B7A6E;--up:#0F6B5F;--dn:#9C2F23}
+*{box-sizing:border-box} html{background:#E9EEF0} body{margin:0;background:#E9EEF0;color:var(--ink);font:14px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;background:#16222B;color:#E8EEF1;font-size:13px}
+.bar b{font-size:14px;letter-spacing:.02em;margin-right:4px} .bar input,.bar textarea{font:inherit;border:1px solid #3B4A53;background:#22313A;color:#fff;border-radius:6px;padding:4px 8px}
+.bar input:not([type=checkbox]){width:170px} .bar textarea{flex:1 1 100%;min-height:44px;resize:vertical} .bar label{display:flex;gap:6px;align-items:center}
+.bar details{position:relative} .bar summary{cursor:pointer;border:1px solid #3B4A53;border-radius:6px;padding:4px 10px} .bar details[open] .dd{display:flex}
+.bar .dd{display:none;position:absolute;top:32px;left:0;flex-direction:column;gap:4px;background:#22313A;border:1px solid #3B4A53;border-radius:8px;padding:10px 12px;min-width:300px;z-index:9}
+.bar button{font:inherit;font-weight:600;border:0;border-radius:6px;padding:6px 14px;background:var(--acc);color:#fff;cursor:pointer} .bar button.sec{background:#33434C}
+.bar button:focus-visible,.bar input:focus-visible,.bar textarea:focus-visible,.bar summary:focus-visible{outline:2px solid #9FD6CC;outline-offset:1px}
+.bar .warn{flex:1 1 100%;font-size:12px;color:#F3D9A4}
+main{max-width:840px;margin:18px auto 40px;background:var(--bg);padding:40px 48px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid var(--acc);padding-bottom:12px}
+header.top .firm{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px} header.top .firm img{max-height:34px;max-width:160px}
+header.top .dt{font-size:12px;color:var(--mut);text-align:right}
+h1{font-family:"IBM Plex Serif",Georgia,serif;font-weight:600;font-size:27px;line-height:1.2;margin:22px 0 4px;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:14px} .for{margin-top:8px;font-size:13px}
+h2{font-family:"IBM Plex Serif",Georgia,serif;font-weight:600;font-size:18px;margin:28px 0 8px;break-after:avoid}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 6px}
+.kp div{background:var(--soft);border-radius:8px;padding:10px 12px} .kp b{display:block;font-size:19px;letter-spacing:-.01em} .kp span{font-size:11.5px;color:var(--mut)}
+p{margin:6px 0;max-width:68ch} .note{border-left:3px solid var(--acc);background:var(--soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;white-space:pre-wrap}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;break-inside:avoid}
+.card h3{margin:0 0 6px;font-size:15px} .card .tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:4px}
+.card dl{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;margin:8px 0 0;font-size:13.5px} .card dt{color:var(--mut)} .card dd{margin:0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px} th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}
+td{text-align:right;padding:6px 8px;border-bottom:1px solid #EDF1F3} th:first-child,td:first-child{text-align:left} .tw{overflow-x:auto}
+.pos{color:var(--up)} .neg{color:var(--dn)} .chart{width:100%;height:330px;break-inside:avoid}
+ul.w{padding-left:18px;margin:6px 0} ul.w li{margin:5px 0;max-width:72ch}
+.disc{margin-top:26px;border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--mut);line-height:1.5}
+@media (max-width:700px){ main{padding:24px 18px;margin:0} .kp{grid-template-columns:repeat(2,1fr)} .card dl{grid-template-columns:1fr} }
+@media print{ @page{size:letter;margin:14mm} html,body{background:#fff} .noprint{display:none!important} main{box-shadow:none;margin:0;max-width:none;padding:0} }
+`;
+function cbRender(D){
+  const j = D.j, d = document, $ = id => d.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const usd = v => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US');
+  const ps = v => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  const pc = (v, k = 1) => v == null ? '—' : (v > 0 ? '+' : '') + (+v).toFixed(k) + '%';
+  const cl = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+  const dt = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'});
+  const firm = D.tenant.firm && D.tenant.firm !== '(master)' ? D.tenant.firm : '', wl = D.tenant.mode === 'whitelabel';
+  if(D.tenant.accent) d.documentElement.style.setProperty('--acc', D.tenant.accent);
+  const st = {for:'', by:'', note:'', sel:new Set(D.sel.filter(id => j.structures.some(s => s.id === id))), scen:true, chart:true, past:j.past.length > 0};
+  if(!st.sel.size) ['cc1', 'zc'].forEach(id => { if(j.structures.some(s => s.id === id)) st.sel.add(id); });
+  if(!st.sel.size && j.structures[0]) st.sel.add(j.structures[0].id);
+  const ev = j.event, whenTxt = !ev ? '' : ev.when === 'amc' ? 'after the close' : ev.when === 'bmo' ? 'before the open' : ev.when === 'non-session' ? 'on a non-trading day' : ev.when === 'during' ? 'during the trading day' : '(time not confirmed)';
+  const kind = id => /^cc/.test(id) ? 'Income · covered call' : /^cs/.test(id) ? 'Income · call spread' : id === 'zc' ? 'Protection · zero-cost collar' : id === 'psc' ? 'Protection · put-spread collar' : 'Protection · collar';
+  const legTxt = l => `${l.side === 'sell' ? 'Sell' : 'Buy'} ${l.contracts} ${esc(j.ticker)} ${dt(j.expiry)} $${l.k} ${l.type}${l.contracts === 1 ? '' : 's'}`;
+  function card(s){
+    const prem = s.credit >= 0 ? `You receive about <b>${usd(s.credit_total)}</b> (${ps(s.credit)} a share) at mid-market prices; about ${usd(s.natural_total)} at the less favorable side of the market.`
+                               : `This costs about <b>${usd(-s.credit_total)}</b> (${ps(-s.credit)} a share) at mid-market prices; about ${usd(-s.natural_total)} at the less favorable side of the market.`;
+    const up = s.cap ? (s.reopen ? `Gains between $${s.cap} (${pc(s.cap_pct)}) and $${s.reopen} (${pc(s.reopen_pct)}) are given up; above $${s.reopen} the shares participate again.` : `Gains above $${s.cap} (${pc(s.cap_pct)}) are given up; the shares may be called away at $${s.cap}.`) : 'Upside is not capped.';
+    const dn = s.floor ? (s.gap_put ? `Losses are offset from $${s.floor} (${pc(s.floor_pct)}) down to $${s.gap_put} (${pc(s.gap_put_pct)}); below $${s.gap_put} losses resume.` : `Losses below $${s.floor} (${pc(s.floor_pct)}) are offset by the put.`) : `No protection beyond the premium received (${ps(Math.max(s.credit, 0))} a share).`;
+    return `<div class="card"><div class="tag">${kind(s.id)}</div><h3>${esc(s.name)}</h3><dl>
+      <dt>What you do</dt><dd>${s.legs.map(legTxt).join('<br>')}</dd><dt>Premium</dt><dd>${prem}</dd><dt>Upside</dt><dd>${up}</dd><dt>Downside</dt><dd>${dn}</dd>
+      ${s.p_called != null ? `<dt>Chance of assignment</dt><dd>The options market implies roughly a ${s.p_called}% chance the call finishes in the money.</dd>` : ''}
+      ${s.thin ? `<dt>Liquidity</dt><dd>At least one of these options trades thinly; expect a worse fill than shown.</dd>` : ''}</dl></div>`;
+  }
+  function draw(){
+    const S = j.structures.filter(s => st.sel.has(s.id)), now = new Date(D.built);
+    const pastN = j.past.length, avg = j.avg_abs_move;
+    let h = `<header class="top"><div class="firm">${D.tenant.logo ? `<img src="${esc(D.tenant.logo)}" alt="">` : ''}${esc(firm || (wl ? '' : 'AlphaQuery'))}</div>
+      <div class="dt">Prepared ${now.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'})}${st.by ? '<br>by ' + esc(st.by) : ''}</div></header>
+      <h1>Managing your ${esc(j.ticker)} position into earnings</h1>
+      <div class="sub">${j.shares.toLocaleString('en-US')} shares${ev ? ` · report ${dt(ev.date)} ${whenTxt}` : ''} · options expiring ${dt(j.expiry)}</div>
+      ${st.for ? `<div class="for">Prepared for <b>${esc(st.for)}</b></div>` : ''}
+      <div class="kp"><div><b>$${j.spot.toFixed(2)}</b><span>share price (delayed)</span></div><div><b>${usd(j.shares * j.spot)}</b><span>position value</span></div>
+        <div><b>±${j.implied_move.toFixed(1)}%</b><span>move priced by options</span></div><div><b>${avg == null ? '—' : '±' + avg.toFixed(1) + '%'}</b><span>average past report move${pastN ? ' (' + pastN + ')' : ''}</span></div></div>
+      <h2>What the options market expects</h2>
+      <p>Options expiring ${dt(j.expiry)} are priced for a move of about <b>±${j.implied_move.toFixed(1)}%</b> in ${esc(j.ticker)} — roughly ${ps(j.spot * j.implied_move / 100)} a share, or ${usd(j.shares * j.spot * j.implied_move / 100)} on this position, in either direction.
+      ${ev && (new Date(j.expiry) - new Date(ev.react)) / 864e5 > 10 ? `These are the first options expiring after the report, ${Math.round((new Date(j.expiry) - Date.now()) / 864e5 / 30.4) > 1 ? 'about ' + Math.round((new Date(j.expiry) - Date.now()) / 864e5 / 30.4) + ' months' : 'several weeks'} away, so this figure includes ordinary movement over that whole period, not just the report itself. `
+        : ev ? 'These options expire just after the report, so most of this is the report itself. ' : ''}
+      ${pastN ? `Over its last ${pastN} report${pastN === 1 ? '' : 's'}, the stock moved an average of ${avg.toFixed(1)}% on the first trading day after the news (largest ${Math.max(...j.past.map(x => Math.abs(x.day))).toFixed(1)}%).${pastN < 4 ? ' That is a short record, so history is only a rough guide.' : ''}` : 'There is no reporting history on file for this company.'}</p>
+      ${st.note ? `<h2>A note from your advisor</h2><div class="note">${esc(st.note)}</div>` : ''}
+      <h2>Choices we looked at</h2>${S.length ? S.map(card).join('') : '<p>No structures selected.</p>'}`;
+    if(st.scen && S.length) h += `<h2>The whole position at expiry</h2><p>Gain or loss on the ${j.shares.toLocaleString('en-US')} shares plus the options, if the stock is at each price on ${dt(j.expiry)}.</p>
+      <div class="tw"><table><thead><tr><th>Stock at expiry</th><th>No hedge</th>${S.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>` +
+      j.scen.map((sc, i) => `<tr><td>$${sc.x.toFixed(2)} <span style="color:var(--mut)">(${pc(sc.pct)})</span></td><td class="${cl(j.unhedged.scen[i])}">${usd(j.unhedged.scen[i])}</td>${S.map(s => `<td class="${cl(s.scen[i])}">${usd(s.scen[i])}</td>`).join('')}</tr>`).join('') + `</tbody></table></div>`;
+    if(st.chart && S.length) h += `<h2>How the outcomes compare</h2><div id="c_pay" class="chart" role="img" aria-label="Position gain or loss at expiry against the share price, hedged and unhedged"></div>`;
+    if(st.past && pastN) h += `<h2>How ${esc(j.ticker)} has reacted to past reports</h2><div id="c_past" class="chart" style="height:270px" role="img" aria-label="Opening gap and first-day move after each past report"></div>`;
+    h += `<h2>Things to weigh</h2><ul class="w">
+      <li>Selling calls caps the upside: if the stock rises above the call strike, the shares can be called away at that price. Assignment can happen before expiration, particularly ahead of an ex-dividend date.</li>
+      <li>A put protects only below its strike, and a put spread stops protecting below its lower strike.</li>
+      <li>Option prices typically fall after the report as uncertainty resolves. That helps the seller of options and works against the buyer.</li>
+      <li>Prices shown are delayed and at the middle of the market. Actual fills are usually less favorable, and spreads widen around earnings.</li>
+      <li>Writing calls or collars on shares with gains can have tax consequences (for example the straddle and constructive-sale rules). Please review with your tax professional before acting.</li></ul>
+      <div class="disc">For discussion only. This is an illustration of option strategies on an existing stock position, not a recommendation; suitability depends on your objectives, tax situation and the account's option approval. Outcomes shown are hypothetical values at expiration using option prices delayed about 15 minutes (as of ${esc(String(j.asof).replace('T', ' '))} ET, Cboe); they exclude commissions, early assignment, dividends and taxes. Past price reactions do not predict future results. Options involve risk and are not suitable for all investors; read <i>Characteristics and Risks of Standardized Options</i> (OCC) before trading options. Earnings dates are company estimates and can change.${wl ? '' : ' Analysis: AlphaQuery.'}</div>`;
+    $('doc').innerHTML = h;
+    if(!window.Plotly) return;
+    const PAL = ['#1B7A6E', '#B7791F', '#2F5D9C', '#9C2F23', '#6B4C9A', '#3D8B37'], im = j.implied_move / 100, cfg = {displayModeBar:false, responsive:true};
+    if($('c_pay')) Plotly.react('c_pay', [{x:j.grid, y:j.unhedged.curve, mode:'lines', name:'No hedge', line:{width:2, dash:'dash', color:'#5B6A74'}}].concat(S.map((s, i) => ({x:j.grid, y:s.curve, mode:'lines', name:s.name, line:{width:2.6, color:PAL[i % PAL.length]}}))),
+      {margin:{l:66, r:12, t:8, b:42}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'x unified', font:{family:'IBM Plex Sans, sans-serif', size:11.5},
+       shapes:[-1, 1].map(m => ({type:'rect', xref:'x', yref:'paper', x0:j.spot, x1:j.spot * (1 + m * im), y0:0, y1:1, fillcolor:'rgba(183,121,31,.08)', line:{width:0}})),
+       xaxis:{title:j.ticker + ' at expiry ($) · shaded = the move options are pricing', gridcolor:'#EEF2F4'}, yaxis:{title:'gain / loss', tickprefix:'$', gridcolor:'#EEF2F4', zerolinecolor:'#9AA7B0'},
+       legend:{orientation:'h', y:1.02, yanchor:'bottom', x:0}}, cfg);
+    if($('c_past')){ const P = j.past.slice().reverse(), mx = 1.25 * Math.max(j.implied_move, ...P.map(p => Math.abs(p.day)), ...P.map(p => Math.abs(p.gap)));
+      Plotly.react('c_past', [{x:P.map(p => p.session), y:P.map(p => p.gap), type:'bar', name:'opening gap', marker:{color:'rgba(91,106,116,.45)'}},
+        {x:P.map(p => p.session), y:P.map(p => p.day), type:'bar', name:'first-day close', marker:{color:P.map(p => p.day >= 0 ? '#1B7A6E' : '#9C2F23')}}],
+        {barmode:'group', bargap:0.35, margin:{l:48, r:12, t:8, b:36}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', font:{family:'IBM Plex Sans, sans-serif', size:11.5},
+         xaxis:{type:'category', gridcolor:'#EEF2F4'}, yaxis:{ticksuffix:'%', range:[-mx, mx], gridcolor:'#EEF2F4', zerolinecolor:'#9AA7B0'},
+         shapes:[im * 100, -im * 100].map(v => ({type:'line', xref:'paper', x0:0, x1:1, y0:v, y1:v, line:{width:1.4, dash:'dash', color:'#B7791F'}})),
+         legend:{orientation:'h', y:1.02, yanchor:'bottom', x:0}}, cfg); }
+  }
+  $('ctl').innerHTML = `<div class="bar"><b>Client briefing</b>
+    <label>Prepared for <input id="f_for" placeholder="Client name" aria-label="Prepared for"></label><label>Prepared by <input id="f_by" placeholder="Advisor name" aria-label="Prepared by"></label>
+    <details><summary>Structures</summary><div class="dd">${j.structures.map(s => `<label><input type="checkbox" data-s="${s.id}" ${st.sel.has(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('')}</div></details>
+    <label><input type="checkbox" id="f_scen" checked> scenario table</label><label><input type="checkbox" id="f_chart" checked> payoff chart</label><label><input type="checkbox" id="f_past" ${st.past ? 'checked' : ''}> past reactions</label>
+    <button type="button" id="b_print">Print / save PDF</button><button type="button" class="sec" id="b_dl">Download HTML</button>
+    <textarea id="f_note" placeholder="A note to the client (optional) - appears in the briefing" aria-label="Advisor note"></textarea>
+    <div class="warn">Review before sending: client communications go through your firm's compliance review. Nothing typed here is saved.</div></div>`;
+  const re = () => draw();
+  $('f_for').oninput = e => { st.for = e.target.value; re(); }; $('f_by').oninput = e => { st.by = e.target.value; re(); }; $('f_note').oninput = e => { st.note = e.target.value; re(); };
+  $('f_scen').onchange = e => { st.scen = e.target.checked; re(); }; $('f_chart').onchange = e => { st.chart = e.target.checked; re(); }; $('f_past').onchange = e => { st.past = e.target.checked; re(); };
+  d.querySelectorAll('[data-s]').forEach(c => c.onchange = () => { c.checked ? st.sel.add(c.dataset.s) : st.sel.delete(c.dataset.s); re(); });
+  $('b_print').onclick = () => window.print();
+  $('b_dl').onclick = async () => {                                     // a static copy: charts become images, the control bar is left out
+    const doc = $('doc').cloneNode(true);
+    for(const id of ['c_pay', 'c_past']){ const el = $(id); if(!el || !window.Plotly) continue;
+      try { const url = await Plotly.toImage(el, {format:'png', width:el.clientWidth * 2, height:el.clientHeight * 2}); const im = d.createElement('img'); im.src = url; im.alt = el.getAttribute('aria-label'); im.style.width = '100%';
+        const t = doc.querySelector('#' + id); t.replaceWith(im); } catch(e){} }
+    const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.title) + '</title>' +
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@600&display=swap"><style>' + d.querySelector('style').textContent +
+      ':root{--acc:' + getComputedStyle(d.documentElement).getPropertyValue('--acc') + '}</style></head><body><main>' + doc.innerHTML + '</main></body></html>';
+    const a = d.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type:'text/html'})); a.download = j.ticker + '_earnings_hedge_briefing.html'; a.click();
+  };
+  draw();
+  if(!window.Plotly){ const t = setInterval(() => { if(window.Plotly){ clearInterval(t); draw(); } }, 200); }
+}
+function hedgeBriefOpen(){
+  const T = window.__TENANT || {};
+  const data = {j: HG, sel: [...HON], built: new Date().toISOString(), tenant: {firm: T.firm || '', logo: T.logo || '', accent: T.accent || '', mode: T.mode || 'master'}};
+  const html = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(HG.ticker) + ' earnings hedge briefing</title>' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap"><style>' + CB_CSS + '</style></head>' +
+    '<body><div id="ctl" class="noprint"></div><main id="doc"></main><script src="https://cdn.plot.ly/plotly-2.27.0.min.js"><\/script><script>(' + cbRender.toString() + ')(' +
+    JSON.stringify(data).replace(/</g, '\\u003c') + ');<\/script></body></html>');
+  const w = window.open('', '_blank');
+  if(w){ w.document.open(); w.document.write(html); w.document.close(); return; }
+  // pop-ups blocked: the same briefing in a full-screen panel on this page (its own print / download buttons work inside the frame)
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,25,32,.55);display:flex;flex-direction:column';
+  ov.innerHTML = '<div style="display:flex;justify-content:flex-end;padding:6px 10px;background:#16222B"><button type="button" style="font:inherit;font-weight:700;border:0;border-radius:6px;padding:6px 14px;background:#EEF3F5;color:#14212B;cursor:pointer">Close briefing</button></div>';
+  const fr = document.createElement('iframe'); fr.title = 'Client briefing'; fr.style.cssText = 'flex:1;border:0;width:100%;background:#E9EEF0'; fr.srcdoc = html;
+  ov.append(fr); document.body.append(ov);
+  const onKey = e => { if(e.key === 'Escape') close(); }, close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  ov.querySelector('button').onclick = close; document.addEventListener('keydown', onKey);
 }
 function drawPast(){
   const j = HG; if(!j || !j.past.length || !$('hpast') || !window.Plotly) return;
