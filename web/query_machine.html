@@ -88,7 +88,8 @@
 (() => {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pct = (v, d = 2) => v == null || !isFinite(v) ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%';
+let PU = null;                                   // calendar spreads (2026-10-21): values are POINTS in the spread's quote ($/bbl, ¢/bu ...), not %
+const pct = (v, d = 2) => v == null || !isFinite(v) ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(PU ? Math.max(d, 2) : d) + (PU ? ' ' + PU : '%');
 const cl = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
 const NAV = 1250000;
 const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd';
@@ -100,7 +101,7 @@ const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up'
 const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count', max:'max (optional)', gain:'min YTD gain %'};
 const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
   'QQQ closes at a new all-time high on a Friday', 'SPY gaps down 2% while above its 200-day MA',
-  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'QQQ has a week in Q3 or Q4 that takes back at least 20% of its YTD gains', 'AMAT gapped higher at least 3% but closed below the gap, still positive on the day', 'NVDA 3 down closes in a row while above its 50-day MA', 'Hedge 3,000 shares of SPCX into earnings - which upside calls or call structures to sell?'];
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'QQQ has a week in Q3 or Q4 that takes back at least 20% of its YTD gains', 'AMAT gapped higher at least 3% but closed below the gap, still positive on the day', 'NVDA 3 down closes in a row while above its 50-day MA', 'Hedge 3,000 shares of SPCX into earnings - which upside calls or call structures to sell?', 'Crude Dec26/Mar27 spread (CLZ26-H27) falls at least $1.00 over 5 sessions', 'HOZ26-H27 heating oil spread is 10 cents above its 21-day MA'];
 let R = null, CHW = 0, CHH = 21, busy = false;
 
 async function post(path, body){
@@ -259,13 +260,14 @@ const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? '
 const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');
 
 function render(){
-  const H = R.spec.horizons, t = R.truth;
+  const H = R.spec.horizons, t = R.truth; PU = R.units === 'pts' ? R.unit : null;
   const live = R.now.on ? `<span class="chip live">Live today &middot; ${esc(R.now.date)}${R.now.run_days > 1 ? ' (' + R.now.run_days + ' sessions running)' : ''}</span>` : `<span class="chip no">Not on today (${esc(R.now.date)})</span>`;
   let h = `<div class="panel"><div class="desc">${esc(R.desc)}</div>
     <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
-      &middot; ${R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; realized vol ${R.vol}% &middot; <b>entry at the ${R.entry === 'open' ? "signal day's OPEN" : "signal close"}</b> &middot; ${esc(R.source)}</div>
+      &middot; ${R.kind === 'spread' ? 'calendar spread' : R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; ${R.kind === 'spread' ? 'daily move (1 sd) ' + R.vol + ' ' + esc(R.unit) : 'realized vol ' + R.vol + '%'} &middot; <b>entry at the ${R.entry === 'open' ? "signal day's OPEN" : "signal close"}</b> &middot; ${esc(R.source)}</div>
     ${R.peer_now ? `<div class="note"><b>Peer-relative RSI today</b> (Sector Compass, ${esc(R.peer_now.basket)}, ${R.peer_now.n_peers} peers): ` + [10, 21, 65].map(k => { const x = R.peer_now.q[k], cp = (R.peer_now.compass || {})[k]; return x ? `${k}-day <b>${(+x.v).toFixed(0)}</b> &middot; ${x.pct == null ? 'n/a' : x.pct} pct since 2021 (Compass ${cp ? cp.pct : '?'}) &middot; ${x.pct_full == null ? 'n/a' : x.pct_full} pct full history` : ''; }).join(' &middot; ') + `</div>` : ''}
     ${R.kind === 'future' ? '<div class="note">Futures use IBKR&#39;s full-session daily bars where IBKR has them (about 1.5-3 years); older sessions are Yahoo closes only. IBKR&#39;s daily bar closes at the end of the evening session, not at the 2pm settlement. Deeper IBKR-quality history needs a futures data vendor.</div>' : ''}
+    ${R.kind === 'spread' ? `<div class="note"><b>Calendar spread ${esc(R.spread.label)}</b> = buy ${esc(R.spread.label.split(' ')[1].split('/')[0])} / sell ${esc(R.spread.label.split('/')[1])}. Every number is in ${esc(R.unit)} (the spread's own quote; 1 ${esc(R.unit)} = $${(+R.usd_per_unit).toLocaleString()} per spread), never %. "Up" = the spread rises (the near month gains on the far). Closes only - IBKR's spread opens, highs and lows are thin-market prints.</div>` : ''}
     ${R.entry_note ? `<div class="note"><b>Entry timing:</b> ${esc(R.entry_note)}</div>` : ''}
     ${R.thin ? `<div class="note"><b>Rare event:</b> ${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'}. Every one is shown and counts; reads below are leans unless marked tested - check the episode list.</div>` : ''}
     <div class="tw" style="margin-top:8px"><table><thead><tr><th>After</th><th>Up % (episodes)</th><th>Normal</th><th>Median</th><th>Normal median</th><th>25th / 75th</th><th>Independent n</th><th>p</th><th>Read</th></tr></thead><tbody>`;
@@ -366,14 +368,14 @@ function drawChart(id, H, w){
   if(!window.Plotly){ $(id).innerHTML = '<div class="busy">Loading the chart library…</div>'; return; }
   const eps = epsIn(w), x = [...Array(H + 1).keys()], tr = [];
   eps.forEach(e => { const y = e.p.slice(0, H + 1), last = [...y].reverse().find(v => v != null), done = y[H] != null;
-    tr.push({x, y, mode:'lines', hoverinfo:'text', text: x.map(k => e.d + ' · +' + k + 'd ' + (y[k] == null ? '' : y[k].toFixed(2) + '%')),
+    tr.push({x, y, mode:'lines', hoverinfo:'text', text: x.map(k => e.d + ' · +' + k + 'd ' + (y[k] == null ? '' : y[k].toFixed(2) + (PU ? ' ' + PU : '%'))),
       line:{width: done ? 1 : 2.6, color: done ? (last >= 0 ? 'rgba(15,107,95,.35)' : 'rgba(156,47,35,.35)') : '#B7791F'}, showlegend:false}); });
   tr.push({x, y: R.paths.base.slice(0, H + 1), mode:'lines', name:'normal (any-day median)', line:{width:2, dash:'dash', color:'#5F6E78'}});
   tr.push({x, y: x.map(k => med(eps.map(e => e.p[k]))), mode:'lines', name:'median episode (n' + eps.length + ')', line:{width:3.4, color:'#1B7A6E'}});
   Plotly.react(id, tr, {margin:{l:52, r:14, t:30, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'closest',
     title:{text: R.spec.ticker + ' · ' + (R.regimes[w] || {}).label + ' · ' + eps.length + ' episodes', x:0.01, xanchor:'left', font:{size:13}},
     xaxis:{title: R.entry === 'open' ? 'sessions after the signal (0 = the signal day close; entry at its open)' : 'sessions after the signal', gridcolor:'#EEF1F3', zeroline:false},
-    yaxis:{title: R.entry === 'open' ? '% from the signal-day open' : '% from the signal close', gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix:'%'},
+    yaxis:{title: PU ? 'change from the signal close (' + PU + ')' : R.entry === 'open' ? '% from the signal-day open' : '% from the signal close', gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix: PU ? '' : '%'},
     legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
 }
 
@@ -400,10 +402,12 @@ function makeBrief(){
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
   // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade' - an untested lean gets NO size and NO trade ideas
   const passes = !!pk.edge;
-  const sz = passes ? sizing(win, base, x.n, mv) : {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'};
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
   const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
   const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
+  const SPD = R.kind === 'spread', sdist = SPD && stop0 != null ? Math.max(Math.abs(stop0), 1e-9) : null;
+  const sz = !passes ? {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'} : SPD ? sizing(win, base, x.n, sdist ? 3 * Math.max(mv, 0) / sdist : 0) : sizing(win, base, x.n, mv);
+  const nspd = SPD && sz.blend > 0 && sdist ? Math.floor(0.0075 * NAV * (sz.blend / 6) / (sdist * R.usd_per_unit)) : 0;
   const stop = h === 0 ? null : stop0, stopTxt = stop == null ? 'none (same-day; flat at the close)' : pct(stop, 1), tstop = h === 0 ? 'exit at the close' : `time stop ${h} sessions`;
   const e = R.cols.episodes[h] || {};
   const recent = R.regimes.filter(g => ['Tariffs Apr 2025', 'Q4 2025', 'Iran War 2026'].includes(g.label)).map(g => ({label: g.label, x: g.h[h]})).filter(r => r.x && r.x.n);
@@ -417,7 +421,11 @@ function makeBrief(){
     if(h === 0) ideas.push(`<b>Same-day trade:</b> ${long ? 'buy' : 'sell short'} at the open, flatten at the close (market-on-close). Options are not used for a one-session hold.`);
     if(false) ideas.push(`<b>Untested lean</b> - ${x.n} episode${x.n === 1 ? '' : 's'} point ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}). Rare-event read: size and risk accordingly.`);
     const side = long ? 'long' : 'short';
-    if(kind === 'future'){
+    if(kind === 'spread'){
+      const lg = R.spread.label.split(' ')[1].split('/');
+      ideas.push(`<b>${long ? 'BUY' : 'SELL'} the ${esc(R.spread.label)} calendar spread</b> (${long ? 'buy ' + lg[0] + ' / sell ' + lg[1] : 'sell ' + lg[0] + ' / buy ' + lg[1]}), ${nspd ? nspd + ' spread' + (nspd === 1 ? '' : 's') : 'size 0'} - risk budget 0.75% NAV x the Blend tier (${sz.tier}), stop at ${pct(stop, 2)} (the 10th-pct adverse path) = $${sdist ? Math.round(sdist * R.usd_per_unit).toLocaleString() : '?'} per spread. Target ${pct(target, 2)}, ${tstop}. Exchange-listed spread (one order, spread margin); both legs or none.`);
+      ideas.push(`Median move ${pct(mv * (long ? 1 : -1), 2)} = $${Math.round(Math.abs(x.med) * R.usd_per_unit).toLocaleString()} per spread. Futures margin ladder applies on the spread's own margin.`);
+    } else if(kind === 'future'){
       ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Blend ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), ${tstop}.`);
       ideas.push(`<b>Options on futures</b>: a ${long ? 'call' : 'put'} debit spread about 8-16% wide expiring just past ${h} sessions, risk capped at 0.75% NAV ($${Math.round(0.0075 * NAV).toLocaleString()}). Priced on the live chain at the desk.`);
     } else if(kind === 'ratio'){
@@ -449,7 +457,7 @@ function makeBrief(){
       <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>normal ${pct(x.bmed, 1)} &middot; mean ${pct(e.mean, 1)}</span></div>
       <div><span>Range (25th / 75th)</span><b>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</b><span>across ${R.n.episodes} episodes</span></div>
       <div><span>Stop / target</span><b>${stop == null ? 'none' : pct(stop, 1)} / ${pct(target, 1)}</b><span>10th-pct adverse path / ${long ? '75th' : '25th'}-pct outcome</span></div>
-      <div><span>Kelly / Brier / Blend</span><b>${sz.kelly}% / ${sz.brier}% / ${sz.blend}%</b><span>of NAV &middot; ${sz.blend ? '$' + usd.toLocaleString() : 'Blend 0'}</span></div>
+      <div><span>Kelly / Brier / Blend</span><b>${sz.kelly}% / ${sz.brier}% / ${sz.blend}%</b><span>${SPD ? (sz.blend ? nspd + ' spreads (risk budget)' : 'Blend 0') : 'of NAV &middot; ' + (sz.blend ? '$' + usd.toLocaleString() : 'Blend 0')}</span></div>
       <div><span>Time stop</span><b>${h === 0 ? 'the close' : h + ' sessions'}</b><span>${R.entry === 'open' ? 'entry at the open' : 'entry at the close'} &middot; house exits apply</span></div>
     </div>
     ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(r => `${esc(r.label)} ${r.x.up.toFixed(0)}% vs ${r.x.bup.toFixed(0)}% (n${r.x.n})`).join(' &middot; ')}. The full-history edge has not held lately.</div>` : ''}
@@ -483,4 +491,4 @@ $('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'dow
 const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } }; document.head.append(s);
 const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
 })();
-</script></div><footer class="aqf"><style>footer.aqf{background:#D4580A;color:#fff;text-align:center;padding:11px 20px;font-size:11px;line-height:1.6}</style>Alpha Query &nbsp;·&nbsp; For Professional Distribution &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; Built Oct 20, 2026 &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice</footer></body></html>
+</script></div><footer class="aqf"><style>footer.aqf{background:#D4580A;color:#fff;text-align:center;padding:11px 20px;font-size:11px;line-height:1.6}</style>Alpha Query &nbsp;·&nbsp; For Professional Distribution &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; Built Oct 21, 2026 &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice</footer></body></html>

@@ -65,7 +65,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
   converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
 - **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
-  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only) · 49 mark_ose_ibkr · 51 nky_add.
+  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 34 spread_export · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only) · 49 mark_ose_ibkr · 51 nky_add.
 - **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
   after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
   `mult` = USD per quoted point; `fop_mult` = IBKR's multiplier when different (corn OZC: mult 50 = $/cent, fop_mult 5000 bu).
@@ -333,6 +333,22 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - Structures on LONG stock only: covered calls at 0.75/1/1.5/2x the implied move (ATM straddle at mid), call-spread overwrites (upside back above
   K2), zero-cost / put-spread / wide collars. NO naked short options (short puts only inside put spreads). Mid + natural pricing, expiry P&L by
   scenario (+-0.5/1/2x implied, best/worst past reaction) and a P&L curve. It is analysis for the advisor, not advice; never desk/AQI data (firewall).
+
+## QUERY MACHINE CALENDAR SPREADS (Brad 2026-10-21: "provide spread trading data (calendar spreads) to our Query portal ... CLZ2026-H2027")
+- `spread_export.py` (run_daily after ibkr_hist_export; TWS, client id 34) -> web/data/ibkr_spd/<KEY>.json + _index.json. KEY = CLZ26-H27 = Dec26 minus
+  Mar27 (BUY near / SELL far). IBKR spread-combo BAG daily bars, whatToShow TRADES (deeper than MIDPOINT; CLZ26-H27 back to 2017), bars after the
+  near leg's expiry dropped; HO/RB/NG/SI/HG scaled x100 to cents. Pairs: consecutive first 12 months, +2/+3 over the first 6, Dec-Dec, plus
+  spread_watch.txt (expired spreads allowed, e.g. CLZ25-H26). First build 5 Y per spread (~30 min for ~390, 3 concurrent - more just time out at
+  IBKR), then 3-month refreshes. Roots: CL HO RB NG ZC ZW KE ZS ZL ZM GC SI HG LE HE.
+- ACTIVE WINDOW: `active_from` = first date after which the trailing 60-session share of UNCHANGED closes stays <= 30%. A far-dated spread barely
+  trades (CLZ26-H27 unchanged on 79-95% of 2019-2021 sessions); the worker drops those sessions and says how many.
+- Worker: qmSpreadKey / qmFindSpread (CLZ26-H27, CLZ6-H7, CLZ2026-H2027, CLZ26/CLH27, 'crude Dec26/Mar27') -> qmSpread. POINTS mode everywhere
+  (fwd, regimes, paths, ma_dist, ret_rank, move/cluster/period forced to pts; vol = 1-sd daily point change). Closes only: gap / excursion /
+  day_range / close_open / open entry refused (IBKR spread OHLC is thin-market prints). Rules reader takes plain sizes and converts cents vs
+  dollars by root (CL GC ZM quote $, the rest cents). Page: every number in the spread's unit; brief sizes spreads on a RISK budget (0.75% NAV x
+  Blend tier / 6, stop = 10th-pct adverse path, Kelly payoff b = median / stop). Truth test unchanged (fails = no trade).
+- Depth caveat: one dated spread = ~1-4 active years. A stitched SEASONAL series (same Dec/Mar every year) needs expired contracts: IBKR keeps them
+  ~2 years, deeper needs a vendor (Databento / CME DataMine).
 
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol

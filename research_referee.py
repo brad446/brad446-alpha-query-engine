@@ -42,10 +42,13 @@ def universe(name):
 def load_px(tickers):
     import yfinance as yf
     have = pd.read_pickle(CACHE) if CACHE.exists() else {}
-    stale = have.get("_built") != str(date.today())
+    # cache key = the day AND whether the session had closed when it was built: a cache built before 16:00 lacks today's bar,
+    # so the nightly (after the close) must refetch (2026-10-20: a 15:xx build left the nightly judging Oct 19)
+    _now = pd.Timestamp.now(); key = str(date.today()) + ("|post" if _now.weekday() >= 5 or _now.hour >= 16 else "|pre")
+    stale = have.get("_built") != key
     need = [t for t in tickers if stale or t not in have]
     if need:
-        if stale: have = {"_built": str(date.today())}; need = list(tickers)
+        if stale: have = {"_built": key}; need = list(tickers)
         for k in range(0, len(need), 60):
             df = yf.download(need[k:k + 60], start="1998-01-01", auto_adjust=True, progress=False, group_by="ticker", threads=True)
             for t in need[k:k + 60]:

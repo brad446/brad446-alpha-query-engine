@@ -167,7 +167,56 @@ async function fSeries(tk){
   out.ibkrFrom = start;
   return out;
 }
+// ---- CALENDAR SPREADS (Brad 2026-10-21: "provide spread trading data (calendar spreads) to our Query portal ... such as CLZ2026-H2027") ----
+// web/data/ibkr_spd/<KEY>.json (spread_export.py, nightly, IBKR spread-combo TRADES bars). KEY = CLZ26-H27 = Dec26 minus Mar27 (buy near / sell far).
+// Spreads cross zero, so every return is a POINT change in the spread's own unit (the file's unit: $/bbl, ¢/bu ...). Closes only: IBKR combo
+// highs / lows / opens are thin-market prints, so gap / range / excursion conditions and open entries are refused for spreads.
+const QM_MC = "FGHJKMNQUVXZ", QM_MON = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const QM_SPD_ROOTS = new Set(["CL","HO","RB","NG","ZC","ZW","KE","ZS","ZL","ZM","GC","SI","HG","LE","HE"]);
+const QM_SPD_NAMES = [[/heating oil|\bulsd\b/, "HO"], [/\brbob\b|gasoline/, "RB"], [/natural gas|\bnat ?gas\b/, "NG"], [/\b(crude|wti)\b/, "CL"], [/kc wheat|kansas/, "KE"],
+  [/\bwheat\b/, "ZW"], [/\bcorn\b/, "ZC"], [/soy(?:bean)? ?oil/, "ZL"], [/soy(?:bean)? ?meal|\bmeal\b/, "ZM"], [/soybeans?|\bbeans\b/, "ZS"], [/\bgold\b/, "GC"],
+  [/\bsilver\b/, "SI"], [/\bcopper\b/, "HG"], [/live cattle|\bcattle\b/, "LE"], [/lean hogs?|\bhogs?\b/, "HE"]];
+const qmYY = y => y.length === 1 ? "2" + y : y.length === 4 ? y.slice(2) : y;
+// a canonical spread key from a ticker-like string: CLZ26-H27, CLZ6-H7, CLZ2026-H2027, CLZ26/CLH27, CLZ2026-CLH2027
+function qmSpreadKey(t){
+  const m = /^([A-Z]{2})([FGHJKMNQUVXZ])(\d{1,4})\s*[-\/]\s*(?:([A-Z]{2}))?([FGHJKMNQUVXZ])(\d{1,4})$/.exec(String(t || "").trim().toUpperCase());
+  if(!m || !QM_SPD_ROOTS.has(m[1]) || (m[4] && m[4] !== m[1]) || ![1, 2, 4].includes(m[3].length) || ![1, 2, 4].includes(m[6].length)) return null;
+  return m[1] + m[2] + qmYY(m[3]) + "-" + m[5] + qmYY(m[6]);
+}
+// find a calendar spread anywhere in a question: the ticker forms above, or "crude Dec26/Mar27", "CL Dec 2026 - Mar 2027 spread"
+function qmFindSpread(q){
+  const s = String(q || ""), lo = s.toLowerCase();
+  const a = s.match(/\b([A-Z]{2}[FGHJKMNQUVXZ]\d{1,4}\s*[-\/]\s*(?:[A-Z]{2})?[FGHJKMNQUVXZ]\d{1,4})\b/);
+  if(a){ const k = qmSpreadKey(a[1]); if(k) return { key:k, raw:a[1] }; }
+  const b = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*'?(\d{2}|\d{4})\s*[-\/]\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*'?(\d{2}|\d{4})\b/i);
+  if(b){
+    let root = (s.match(/\b(CL|HO|RB|NG|ZC|ZW|KE|ZS|ZL|ZM|GC|SI|HG|LE|HE)\b/) || [])[1];
+    if(!root) for(const [re, r] of QM_SPD_NAMES) if(re.test(lo)){ root = r; break; }
+    if(root){ const mc = x => QM_MC[QM_MON.indexOf(x.toLowerCase().slice(0, 3))];
+      return { key: root + mc(b[1]) + qmYY(b[2]) + "-" + mc(b[3]) + qmYY(b[4]), raw:b[0] }; }
+  }
+  return null;
+}
+async function qmSpread(key){
+  let r = null;
+  try { r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/ibkr_spd/" + encodeURIComponent(key) + ".json")); } catch(e){}
+  if(!r || !r.ok){
+    let have = [];
+    try { const x = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/ibkr_spd/_index.json")); if(x.ok) have = ((await x.json()).spreads || []).filter(z => z.root === key.slice(0, 2)).map(z => z.t); } catch(e){}
+    throw new Error(`No history on file for the ${key} calendar spread.` + (have.length ? ` On file for ${key.slice(0, 2)}: ${have.slice(0, 24).join(", ")}${have.length > 24 ? " ..." : ""}.` : "") +
+      " Add it to spread_watch.txt (built nightly from IBKR) or run spread_export.py " + key + ".");
+  }
+  const j = await r.json();
+  if(j.active_from){ const k0 = j.d.findIndex(x => x >= j.active_from); if(k0 > 0){ j.dropped = k0; j.d = j.d.slice(k0); j.c = j.c.slice(k0); } }
+  if(!j.d || j.d.length < 60) throw new Error(`${key}: only ${j.d ? j.d.length : 0} sessions of ACTIVE spread history (the far leg barely traded before ${j.active_from || "then"}).`);
+  return { d:j.d, c:j.c, o:null, h:null, l:null, pts:true, unit:j.unit, usd_per_unit:j.usd_per_unit,
+           spd:{ key:j.t, label:j.label, root:j.root, near:j.near, far:j.far, last_trade:j.last_trade, what:j.what, built:j.built },
+           srcNote:`${j.src} - ${j.d.length} active sessions ${j.d[0]} to ${j.last} (exported ${j.built}). Values in ${j.unit}; 1 ${j.unit} = $${(+j.usd_per_unit).toLocaleString()} per spread.` +
+             (j.dropped ? ` ${j.dropped} earlier sessions dropped: the spread barely traded then (unchanged on most days), which would dilute every statistic.` : "") +
+             (j.zero_share != null ? ` Unchanged closes in the active window: ${j.zero_share}% of sessions.` : "") };
+}
 async function ySeries(tk){
+  { const sk = qmSpreadKey(tk); if(sk) return qmSpread(sk); }
   if(/=F$/.test(tk)) return fSeries(tk);
   if(tk.includes("/")){
     const [a, b] = tk.split("/", 2); const A = await yHist(a), B = await yHist(b);
@@ -549,6 +598,7 @@ const QC_MON = ["", "January", "February", "March", "April", "May", "June", "Jul
 function qcClean(b){
   const spec = { notes: Array.isArray(b.notes) ? b.notes.map(String).slice(0, 6) : [] };
   spec.ticker = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
+  { const sk = qmSpreadKey(spec.ticker); if(sk) spec.ticker = sk; }
   if(!spec.ticker || spec.ticker.split("/").length > 2 || spec.ticker.split("/").some(x => !x)) throw new Error("Name a ticker, or two as A/B for a ratio.");
   const conds = Array.isArray(b.conditions) ? b.conditions : [];
   if(!conds.length) throw new Error("Add at least one condition.");
@@ -561,7 +611,7 @@ function qcClean(b){
     if(!QC_KINDS.includes(kind)) throw new Error(`Unknown condition "${kind}".`);
     const o = { kind };
     if(kind === "new_high" || kind === "new_low") o.n = int(c.n, 2, 2520, "The high/low lookback");
-    if(kind === "ma_dist"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA distance"); o.pct = Math.abs(num(c.pct, 0, 300, "The MA distance")); }
+    if(kind === "ma_dist"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA distance"); o.pct = Math.abs(num(c.pct, 0, 1e6, "The MA distance")); if(c.unit === "pts") o.unit = "pts"; }
     if(kind === "ma_cross"){ o.n = int(c.n, 2, 400, "The MA length"); o.side = sideOf(c.side, ["above", "below"], "MA cross"); }
     if(kind === "move"){ o.n = int(c.n == null ? 1 : c.n, 1, 252, "The move window"); o.side = sideOf(c.side, ["up", "down"], "Move"); o.pct = Math.abs(num(c.pct, 0, 1e6, "The move size")); if(c.unit === "pts") o.unit = "pts"; }
     if(kind === "move" && c.max != null && c.max !== "" && +c.max !== 0){   // RANGE (2026-10-19): "gaps up at least 1% but not above 1.5%"
@@ -614,6 +664,7 @@ function qcClean(b){
   if(spec.entry === "open"){ const late = spec.conditions.filter(x => !x.lag && !["gap", "weekday", "month"].includes(x.kind));
     if(late.length){ spec.entry = "close"; spec.entry_note = `Entry moved to the signal day's CLOSE: "${qcLabel(late[0])}" is only known at the close, so an open entry would trade on information the open did not have. Tick "prior session" on it to enter at the next open instead.`; } }
   if(spec.entry === "open" && spec.ticker.includes("/")) throw new Error("Entry at the open needs a single symbol (a ratio has only closes).");
+  if(spec.entry === "open" && qmSpreadKey(spec.ticker)) throw new Error("Calendar spreads run on closes only - entry is at the signal close.");
   const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : (spec.entry === "open" ? [0].concat(QL.HORIZONS) : QL.HORIZONS)).map(Number)
     .filter(h => Number.isInteger(h) && h >= (spec.entry === "open" ? 0 : 1) && h <= 252);
   spec.horizons = [...new Set(hz)].sort((a, c) => a - c).slice(0, 8);
@@ -633,7 +684,7 @@ function qcLabel0(c){
     case "atl": return "closes at a new all-time low";
     case "new_high": return c.n === 252 ? "closes at a new 52-week high" : `closes at a new ${c.n}-day high`;
     case "new_low": return c.n === 252 ? "closes at a new 52-week low" : `closes at a new ${c.n}-day low`;
-    case "ma_dist": return c.pct > 0 ? `closes ${p(c.pct)} or more ${c.side} its ${c.n}-day MA` : `closes ${c.side} its ${c.n}-day MA`;
+    case "ma_dist": return c.pct > 0 ? `closes ${c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct)} or more ${c.side} its ${c.n}-day MA` : `closes ${c.side} its ${c.n}-day MA`;
     case "ma_cross": return `crosses ${c.side} its ${c.n}-day MA`;
     case "move": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
       const a2 = c.max == null ? null : c.unit === "pts" ? (Math.round(c.max * 1e4) / 1e4) + " pts" : p(c.max);
@@ -678,7 +729,7 @@ function qcMask(S, c){
     }
   } else if(c.kind === "ma_dist" || c.kind === "ma_cross"){
     const st = new Array(N).fill(null); let sum = 0;
-    for(let i = 0; i < N; i++){ sum += cl[i]; if(i >= c.n) sum -= cl[i - c.n]; if(i >= c.n - 1) st[i] = (cl[i] / (sum / c.n) - 1) * 100; }
+    for(let i = 0; i < N; i++){ sum += cl[i]; if(i >= c.n) sum -= cl[i - c.n]; if(i >= c.n - 1) st[i] = c.unit === "pts" || S.pts ? cl[i] - sum / c.n : (cl[i] / (sum / c.n) - 1) * 100; }
     for(let i = 0; i < N; i++){
       if(st[i] == null) continue;
       if(c.kind === "ma_dist") m[i] = c.side === "above" ? +(st[i] >= c.pct) : +(st[i] <= -c.pct);
@@ -749,7 +800,7 @@ function qcMask(S, c){
     // CAUSAL expanding percentile (fourday_lookbook.py): each day's N-day return ranked against itself and every earlier one; judged once >= 504 exist
     const hist = []; let lo_, hi_, mid;
     for(let i = c.n; i < N; i++){
-      if(!(cl[i] > 0) || !(cl[i - c.n] > 0)) continue;
+      if(c.unit !== "pts" && (!(cl[i] > 0) || !(cl[i - c.n] > 0))) continue;
       const r = c.unit === "pts" ? cl[i] - cl[i - c.n] : cl[i] / cl[i - c.n] - 1;
       lo_ = 0; hi_ = hist.length; while(lo_ < hi_){ mid = (lo_ + hi_) >> 1; if(hist[mid] <= r) lo_ = mid + 1; else hi_ = mid; }   // bisect_right
       hist.splice(lo_, 0, r);
@@ -899,6 +950,12 @@ function qhIntent(q){
 
 async function qcRun(spec, S0){
   const S = S0 || await ySeries(spec.ticker);
+  const PTS = !!S.pts;
+  if(PTS){                                                         // calendar spread: point changes, closes only
+    const bad = spec.conditions.find(x => ["gap", "excursion", "day_range", "close_open", "peer_rsi", "ytd_giveback"].includes(x.kind));
+    if(bad) throw new Error(`"${qcLabel(bad)}" is not available for calendar spreads: IBKR's spread opens, highs and lows are thin-market prints, so spreads are tested on closes only (moves, MA distance, highs/lows, streaks, return rank, calendar).`);
+    spec.conditions.forEach(x => { if(["move", "cluster", "period", "ret_rank", "ma_dist"].includes(x.kind)) x.unit = "pts"; });
+  }
   if(spec.conditions.some(x => x.kind === "peer_rsi") && !S.peer){ S.peer = await qmPeer(spec.ticker); S.tk = spec.ticker; }
   const c = S.c, d = S.d, N = c.length;
   if(N < 60) throw new Error(`${spec.ticker}: only ${N} sessions of history.`);
@@ -923,7 +980,8 @@ async function qcRun(spec, S0){
   const O = spec.entry === "open" ? S.o : null;
   if(spec.entry === "open" && !O) throw new Error("Entry at the open needs open prices.");
   const ent = i => O ? O[i] : c[i];                                 // entry price: the signal day's open, or its close
-  const fwd = (i, h) => i + h < N && ent(i) > 0 ? Math.round((c[i + h] / ent(i) - 1) * 1e4) / 100 : null;
+  const fwd = PTS ? (i, h) => i + h < N ? Math.round((c[i + h] - c[i]) * 1e4) / 1e4 : null
+                  : (i, h) => i + h < N && ent(i) > 0 ? Math.round((c[i + h] / ent(i) - 1) * 1e4) / 100 : null;
   const H = spec.horizons;
   const episodes = (lo, hi) => {
     const out = []; let cur = null, lastSig = -1e9;
@@ -999,13 +1057,14 @@ async function qcRun(spec, S0){
     episodes: epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, close: +c[e.i].toPrecision(6),
                               fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
     chart, marks: epW.map(e => d[e.i]),
-    regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap, O, cal),
+    regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap, O, cal, PTS),
     rolling: qmRolling(spec, c, d),
-    paths: qmPaths(c, d, epW, i0, i1, H, O, cal),
+    paths: qmPaths(c, d, epW, i0, i1, H, O, cal, PTS),
     entry: spec.entry,
     peer_now: S.peer ? { basket: S.peer.basket, n_peers: (S.peer.peers || []).length, built: S.peer.built, compass: S.peer.compass,
                          q: Object.fromEntries([10, 21, 65].map(k => { const a = qmPeerAligned(S, k); return [k, a ? a.now : null]; })) } : null,
-    vol: qmVol(c), kind: spec.ticker.includes("/") ? "ratio" : /=F$/.test(spec.ticker) ? "future" : /^\^/.test(spec.ticker) ? "index" : "single",
+    vol: PTS ? qmVolPts(c) : qmVol(c), units: PTS ? "pts" : "pct", unit: PTS ? S.unit : null, usd_per_unit: PTS ? S.usd_per_unit : null, spread: PTS ? S.spd : null,
+    kind: PTS ? "spread" : spec.ticker.includes("/") ? "ratio" : /=F$/.test(spec.ticker) ? "future" : /^\^/.test(spec.ticker) ? "index" : "single",
   };
 }
 // Query Machine (rare events, Brad 2026-10-15): every horizon gets a read however few episodes - the LEAN (direction of the hit-rate gap,
@@ -1020,7 +1079,7 @@ function qmLean(n, diff, p, med, bmed){
   return { lean: dir, tested, read };
 }
 // Query Machine: the truth test per regime window (independent episodes = signal days more than h sessions apart; base = every day in the window)
-function qmRegimes(sig, c, d, first, i1, H, gap, O, cal){
+function qmRegimes(sig, c, d, first, i1, H, gap, O, cal, pts){
   const N = c.length, r2 = v => v == null ? null : Math.round(v * 100) / 100, out = [];
   for(const [label, start] of QM_WIN){
     let lo = first; if(start){ while(lo <= i1 && d[lo] < start) lo++; }
@@ -1031,8 +1090,8 @@ function qmRegimes(sig, c, d, first, i1, H, gap, O, cal){
       const fr = [], base = []; let lst = -1e9;
       for(let i = lo; i <= i1; i++){
         if(i + h >= N) break;
-        const e0 = O ? O[i] : c[i]; if(!(e0 > 0)) continue;
-        const v = (c[i + h] / e0 - 1) * 100; if(!cal || cal[i]) base.push(v);
+        const e0 = O ? O[i] : c[i]; if(!pts && !(e0 > 0)) continue;
+        const v = pts ? c[i + h] - e0 : (c[i + h] / e0 - 1) * 100; if(!cal || cal[i]) base.push(v);
         if(sig[i] && i - lst > h){ fr.push(v); lst = i; }
       }
       const n = fr.length, ups = fr.filter(v => v > 0).length, up = n ? ups / n * 100 : null;
@@ -1076,18 +1135,23 @@ function qmRolling(spec, c, d){
            p5: r2(sorted[Math.floor(0.05 * (sorted.length - 1))]), p95: r2(sorted[Math.floor(0.95 * (sorted.length - 1))]), hit_share: Math.round(hits / v.length * 1000) / 10, ...out };
 }
 // every episode's forward path (cumulative %, day 0 = the signal close) out to the longest horizon (max 126), plus the any-day median path
-function qmPaths(c, d, ep, i0, i1, H, O, cal){
+function qmPaths(c, d, ep, i0, i1, H, O, cal, pts){
   // entry at the CLOSE: p[k] = close k sessions later vs the signal close (p[0] = 0). Entry at the OPEN: p[k] = close k sessions later vs the
   // signal day's open, so p[0] = the signal day's own open->close.
   const N = c.length, L = Math.min(126, Math.max(...H)), r2 = v => Math.round(v * 100) / 100, en = i => O ? O[i] : c[i];
-  const eps = ep.slice(-400).map(e => { const p = []; for(let k = 0; k <= L; k++) p.push(e.i + k < N && en(e.i) > 0 ? r2((c[e.i + k] / en(e.i) - 1) * 100) : null); return { d: d[e.i], p }; });
+  const rr = (a, b) => pts ? a - b : (a / b - 1) * 100, okE = i => pts || en(i) > 0;
+  const eps = ep.slice(-400).map(e => { const p = []; for(let k = 0; k <= L; k++) p.push(e.i + k < N && okE(e.i) ? r2(rr(c[e.i + k], en(e.i))) : null); return { d: d[e.i], p }; });
   const med = [], base = [];
   for(let k = 0; k <= L; k++){
     const v = eps.map(e => e.p[k]).filter(x => x != null); med.push(v.length ? r2(median(v)) : null);
-    const b = []; for(let i = i0; i <= i1 && i + k < N; i++) if(en(i) > 0 && (!cal || cal[i])) b.push((c[i + k] / en(i) - 1) * 100); base.push(b.length ? r2(median(b)) : null);
+    const b = []; for(let i = i0; i <= i1 && i + k < N; i++) if(okE(i) && (!cal || cal[i])) b.push(rr(c[i + k], en(i))); base.push(b.length ? r2(median(b)) : null);
   }
   return { len: L, eps, med, base, entry: O ? "open" : "close" };
 }
+// a spread's volatility: the standard deviation of its daily POINT change over the last year (a spread can sit at or through zero)
+function qmVolPts(c){ const N = c.length, k = Math.min(252, N - 1); let s = 0, s2 = 0;
+  for(let i = N - k; i < N; i++){ const r = c[i] - c[i - 1]; s += r; s2 += r * r; }
+  return Math.round(Math.sqrt(Math.max(0, (s2 - s * s / k) / (k - 1))) * 1e4) / 1e4; }
 function qmVol(c){ const N = c.length, k = Math.min(252, N - 1); let s = 0, s2 = 0;
   for(let i = N - k; i < N; i++){ const r = Math.log(c[i] / c[i - 1]); s += r; s2 += r * r; }
   return Math.round(Math.sqrt(Math.max(0, (s2 - s * s / k) / (k - 1))) * Math.sqrt(252) * 1000) / 10; }
@@ -1107,8 +1171,10 @@ function qmTicker(tk, lo){
   return tk;
 }
 function qcParseRules(q){
+  const spd = qmFindSpread(String(q || "").replace(/[−–—]/g, "-"));
+  if(spd) q = String(q).replace(/[−–—]/g, "-").replace(spd.raw, " the spread ");
   const base = qlParse(q), s = base.q.replace(/[−–—]/g, "-"), lo = s.toLowerCase();
-  base.ticker = qmTicker(base.ticker, lo);
+  base.ticker = spd ? spd.key : qmTicker(base.ticker, lo);
   const out = { ticker: base.ticker, conditions: [], start: base.start || null, end: base.end || null, horizons: base.horizons,
                 featured: base.featured || null, notes: [], q: base.q };
   const C = x => out.conditions.push(x);
@@ -1287,6 +1353,24 @@ function qcParseRules(q){
   if(gap || dayAsk){ out.entry = "open"; out.notes.push("Entry at the signal day's OPEN: +0d = that day's open-to-close (the Day return panel breaks it down: open-to-high, open-to-low, the spread of outcomes, every day); later horizons run from the same open."); }
   if(/volume|earnings|options?\b|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo))
     out.notes.push("Only daily prices are available here, so anything about volume, earnings, options or intraday moves was left out.");
+  if(spd){                                          // CALENDAR SPREAD (2026-10-21): sizes are POINTS in the spread's own quote, no % sign needed
+    out.entry = "close"; out.conditions = out.conditions.filter(c => !["gap", "excursion", "day_range", "close_open"].includes(c.kind));
+    // a size in the user's words -> the spread's own quote: crude, gold and meal quote in DOLLARS, everything else in CENTS ("50 cents" on CL = 0.50)
+    const cents = !["CL", "GC", "ZM"].includes(spd.key.slice(0, 2)), qu = cents ? "cents" : "dollars";
+    const val = (lead, x, u) => { u = u || ""; if(/¢|cent|^c$/.test(u) && !cents) return x / 100; if((lead || /dollar|\$/.test(u)) && cents) return x * 100; return x; };
+    const NUM = "(\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(¢|cents?\\b|c\\b|pts?\\b|points?\\b|dollars?\\b|\\$)?";
+    const mv = lo.match(new RegExp("\\b(ris(?:e|es|ing)|rose|rall(?:y|ies|ied)|gain(?:s|ed)?|widen(?:s|ed)?|strengthen(?:s|ed)?|up|fall(?:s|ing)?|fell|drop(?:s|ped)?|declin(?:e|es|ed)|narrow(?:s|ed)?|weaken(?:s|ed)?|down)\\b[^.\\d$]{0,20}?" + NUM + "(?!\\s*(?:sessions?|days?|weeks?|months?|in a row)\\b)" +
+      "(?:\\s*(?:over|in|within)\\s+(?:the\\s+)?(?:last\\s+|past\\s+)?(\\d+|a|one)\\s*(sessions?|days?|weeks?|months?))?"));
+    if(mv){
+      const up = /^(ris|rose|rall|gain|widen|strength|up)/.test(mv[1]), k = mv[5] ? (/^(a|one)$/.test(mv[5]) ? 1 : +mv[5]) : 1, n = k * (mv[6] ? unit(mv[6]) : 1), v = val(mv[2], +mv[3], mv[4]);
+      out.conditions = out.conditions.filter(c => c.kind !== "move");
+      C({ kind: "move", n, side: up ? "up" : "down", pct: v, unit: "pts" });
+      out.notes.push(`Calendar spread: "${up ? "up" : "down"}" = the spread's value (near minus far) ${up ? "rises" : "falls"} by at least ${v} (${qu}, the spread's own quote) over ${n} session${n === 1 ? "" : "s"}. A widening/strengthening is read as up, narrowing/weakening as down.`);
+    }
+    const md = lo.match(new RegExp(NUM + "\\s*(?:or more\\s+)?(above|below|under|over)\\s+(?:its|the)\\s+(\\d{1,3})[- ]?(?:day|d|session)"));
+    if(md){ out.conditions = out.conditions.filter(c => c.kind !== "ma_dist"); C({ kind: "ma_dist", n: +md[5], side: /above|over/.test(md[4]) ? "above" : "below", pct: val(md[1], +md[2], md[3]), unit: "pts" }); }
+    out.notes.push("Calendar spread: tested on IBKR spread closes in points (no %), entry at the signal close.");
+  }
   return out;
 }
 
@@ -1314,7 +1398,7 @@ const QC_SYSTEM = [
   "You translate a market-research question into conditions for an event-study engine that runs on DAILY adjusted prices (open, high, low, close) of one Yahoo Finance symbol or a ratio of two.",
   "",
   "Return one JSON object. Fields:",
-  "- ticker: the Yahoo symbol in capitals. A ratio, spread or relative question (\"A vs B\", \"A/B\", \"A relative to B\") is \"A/B\". Indexes: S&P 500 ^GSPC, Nasdaq 100 ^NDX, Dow ^DJI, Russell 2000 ^RUT, VIX ^VIX. Futures: CL=F crude, GC=F gold, SI=F silver, NG=F natural gas, ZB=F 30-year bonds, ZN=F 10-year notes, ZF=F 5-year, ZT=F 2-year, ES=F S&P, NQ=F Nasdaq. Crypto: BTC-USD. Use an ETF only if the user names it.",
+  "- ticker: the Yahoo symbol in capitals. A ratio, spread or relative question (\"A vs B\", \"A/B\", \"A relative to B\") is \"A/B\". Indexes: S&P 500 ^GSPC, Nasdaq 100 ^NDX, Dow ^DJI, Russell 2000 ^RUT, VIX ^VIX. Futures: CL=F crude, GC=F gold, SI=F silver, NG=F natural gas, ZB=F 30-year bonds, ZN=F 10-year notes, ZF=F 5-year, ZT=F 2-year, ES=F S&P, NQ=F Nasdaq. Crypto: BTC-USD. Use an ETF only if the user names it. A futures CALENDAR SPREAD (\"CLZ26-H27\", \"CLZ2026-H2027\", \"crude Dec26/Mar27\") is ROOT + month code + 2-digit year - month code + 2-digit year, e.g. CLZ26-H27 (codes F G H J K M N Q U V X Z = Jan..Dec; roots CL HO RB NG ZC ZW KE ZS ZL ZM GC SI HG LE HE). Spread sizes are price points in the spread's quote (crude $/bbl; HO, RB, NG, silver, copper in cents; grains cents/bu): use unit pts.",
   "- conditions: every condition must hold on the same day (AND). Kinds and fields (unused fields: n null, pct null, side \"none\", days []):",
   "  ath / atl: closes at a new all-time high / low.",
   "  new_high / new_low: n = lookback in sessions (52-week = 252, N weeks = 5N, N months = 21N).",

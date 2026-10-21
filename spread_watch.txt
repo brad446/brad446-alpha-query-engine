@@ -1,0 +1,4 @@
+# calendar spreads to keep in the Query Machine beyond the automatic set (one per line, e.g. CLZ26-H27; expired ones too)
+CLZ26-H27
+CLZ25-H26
+CLZ24-H25
