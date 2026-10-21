@@ -353,6 +353,21 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   The bar reminds the advisor that firm compliance review applies; the template itself wants a CCO sign-off before wide use.
 - Fixed same day: the hedge ticker regex lost its trailing word boundary with the BRK-B change - 'Hedge 3,000 shares of SPCX' read as H (Hyatt) from ~10:30 to 15:23.
 
+## QUERY MACHINE EARNINGS-DAY CONDITION + POOLED PANEL (Brad 2026-10-21, DHR: "finished up over 3% after being down at least 3% on the opening ... on its earnings release day")
+- Condition kind `earnings` = the first session to trade on a report (after-close -> next day; Saturday -> Monday). Data web/data/earn_sess/<T>.json
+  (earnings_export.py, every report since 2019 - post-COVID focus). Baseline = EVERY earnings session of that name (calendar-slice style), so the test
+  asks whether this kind of report day differs from an ordinary one. Known at the open (open entry allowed). Rules reader: 'earnings', 'report day',
+  'the day it reported'; gap phrasing 'down at least 3% on the opening (of trading)' / 'up 2% at the open'.
+- One name has ~30 reports, so the same question runs POOLED: ticker EARN400 (reader: 'any stock / large caps / top 400 / across the market'; or the
+  'Run this across the top 400' button on a single-name earnings result). Panel = web/data/earnings_reactions.json (columnar; per report: gap, close
+  vs prior close, close vs open, close in range, fwd +1/5/10/21/42/63 from the reaction close on adjusted closes, and the same minus SPY).
+  qePooled: conditions gap / 1-day move / close_open / day_range / weekday / month only. TEST on the SPY-relative return (earnings seasons bunch
+  names into the same weeks); raw shown beside; distinct names + weeks + busiest week reported; by-year table; every event listed. Survivorship:
+  today's top 400. Day one: 11,154 reports from 390 names (2019-01 .. 2026-10-21).
+- Day one answer: gap <= -3% & close >= +3% on the report day = 40 events, 38 names, 36 weeks; beat SPY 62.5% vs 50% at +5/+21/+63 (median vs SPY
+  +4.0% at +21, +5.1% at +63) but p 0.10-0.15 = an UNTESTED lean (no trade by the house rule). DHR itself opened -2.97% (Yahoo 1-min first print;
+  Yahoo's same-day DAILY bar showed a low above its open) and closed +4.38%, so it misses a strict -3% filter.
+
 ## QUERY MACHINE CALENDAR SPREADS (Brad 2026-10-21: "provide spread trading data (calendar spreads) to our Query portal ... CLZ2026-H2027")
 - `spread_export.py` (run_daily after ibkr_hist_export; TWS, client id 34) -> web/data/ibkr_spd/<KEY>.json + _index.json. KEY = CLZ26-H27 = Dec26 minus
   Mar27 (BUY near / SELL far). IBKR spread-combo BAG daily bars, whatToShow TRADES (deeper than MIDPOINT; CLZ26-H27 back to 2017), bars after the

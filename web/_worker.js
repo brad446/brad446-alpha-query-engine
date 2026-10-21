@@ -591,7 +591,15 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi", "ret_rank", "ytd_giveback", "close_open"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi", "ret_rank", "ytd_giveback", "close_open", "earnings"];
+// EARNINGS DAY (Brad 2026-10-21, DHR: "finished up over 3% today after being down at least 3% on the opening ... on its earnings release day"):
+// the session is the FIRST to trade on a report (after-close report -> the next session; before-open -> that session). web/data/earn_sess/<T>.json,
+// written by earnings_export.py (2019+, top 400 + Range-Close + held + watch list). The baseline becomes every earnings session of the name.
+async function qmEarnSess(tk){
+  if(!QM_ENV || !QM_ENV.ASSETS || tk.includes("/") || /=F$|^\^/.test(tk)) return null;
+  try { const r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/earn_sess/" + encodeURIComponent(tk) + ".json")); if(!r.ok) return null; return await r.json(); }
+  catch(e){ return null; }
+}
 const QC_DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const QC_MON = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -661,7 +669,7 @@ function qcClean(b){
   // NO LOOKAHEAD (2026-10-19): entering at the open is only honest when the signal is KNOWN at the open - a gap, weekday / month, or conditions judged on
   // the PRIOR session. Anything decided by the signal day's own close (a 1-day move, the close in its range, a 4-day return rank...) would put the answer
   // inside the trade (SMH 4-day washout 'open -> close' read 15% up vs 51% - the drop that made the signal). Such a question enters at the close instead.
-  if(spec.entry === "open"){ const late = spec.conditions.filter(x => !x.lag && !["gap", "weekday", "month"].includes(x.kind));
+  if(spec.entry === "open"){ const late = spec.conditions.filter(x => !x.lag && !["gap", "weekday", "month", "earnings"].includes(x.kind));
     if(late.length){ spec.entry = "close"; spec.entry_note = `Entry moved to the signal day's CLOSE: "${qcLabel(late[0])}" is only known at the close, so an open entry would trade on information the open did not have. Tick "prior session" on it to enter at the next open instead.`; } }
   if(spec.entry === "open" && spec.ticker.includes("/")) throw new Error("Entry at the open needs a single symbol (a ratio has only closes).");
   if(spec.entry === "open" && qmSpreadKey(spec.ticker)) throw new Error("Calendar spreads run on closes only - entry is at the signal close.");
@@ -708,6 +716,7 @@ function qcLabel0(c){
     case "ret_rank": return `closes with its ${c.n}-day return in the ${c.side} ${c.pct}% of its own history (ranked only against the days before it)`;
     case "weekday": return "on a " + c.days.map(d => QC_DAY[d]).join(" or ");
     case "month": return "in " + c.days.map(d => QC_MON[d]).join(" or ");
+    case "earnings": return "trades on its earnings report (the first session after the release)";
   }
   return c.kind;
 }
@@ -812,6 +821,9 @@ function qcMask(S, c){
     for(let i = 0; i < N; i++) m[i] = +c.days.includes(new Date(d[i] + "T00:00:00Z").getUTCDay());
   } else if(c.kind === "month"){
     for(let i = 0; i < N; i++) m[i] = +c.days.includes(+d[i].slice(5, 7));
+  } else if(c.kind === "earnings"){
+    if(!S.earn) throw new Error(`No earnings history on file for ${S.tk || "this ticker"} (the top 400 US stocks by market cap are covered; add others to earnings_watch.txt).`);
+    const E = new Set(S.earn.sessions); for(let i = 0; i < N; i++) m[i] = +E.has(d[i]);
   }
   return m;
 }
@@ -949,6 +961,77 @@ function qhIntent(q){
   return { ticker:t || "", shares, defaulted_shares:!s };
 }
 
+// ---- POOLED EARNINGS PANEL (Brad 2026-10-21, DHR) - one name has a handful of reports; the same question across every TOP-400 earnings
+// session since 2019 (web/data/earnings_reactions.json, earnings_export.py nightly). Each row = one report: gap, close vs prior close, close vs
+// open, close in range, forward returns from the reaction close and the same minus SPY. The TEST runs on the SPY-relative return (earnings
+// seasons bunch many names into the same weeks, so the market's own move would otherwise count many times); raw returns are shown beside it.
+// Normal = EVERY earnings session in the panel. Distinct names and report weeks are reported - events in one week are not independent.
+const QE_TICKER = "EARN400";
+let QE_CACHE = null;
+async function qePanel(){
+  if(QE_CACHE && Date.now() - QE_CACHE.at < 3600e3) return QE_CACHE.j;
+  const r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/earnings_reactions.json"));
+  if(!r.ok) throw new Error("The pooled earnings panel is not built yet (earnings_export.py).");
+  const j = await r.json(); QE_CACHE = { at: Date.now(), j }; return j;
+}
+async function qePooled(spec){
+  const P = await qePanel(), C = P.cols, N = C.t.length, HZ = P.horizons;
+  const ok = ["earnings", "gap", "move", "close_open", "day_range", "weekday", "month"];
+  const bad = spec.conditions.find(c => !ok.includes(c.kind) || c.lag || (c.kind === "move" && c.n !== 1));
+  if(bad) throw new Error(`"${qcLabel(bad)}" is not available across the top 400 - the pooled panel knows each report day's gap, close, close vs open, close in range and calendar. Ask it about one name instead.`);
+  const r2 = v => v == null ? null : Math.round(v * 100) / 100, pct = (a, f) => a.length ? a.filter(f).length / a.length * 100 : null;
+  const test = (c, i) => {
+    const g = C.gap[i], dy = C.day[i], oc = C.oc[i], ps = C.pos[i], d = C.d[i];
+    if(c.kind === "earnings") return true;
+    if(c.kind === "gap"){ if(g == null) return false; return c.side === "up" ? g >= c.pct && (c.max == null || g <= c.max) : g <= -c.pct && (c.max == null || g >= -c.max); }
+    if(c.kind === "move"){ if(dy == null) return false; const lo = c.unit === "pts" ? null : dy; return c.side === "up" ? (c.pct > 0 ? lo >= c.pct : lo > 0) && (c.max == null || lo <= c.max) : (c.pct > 0 ? lo <= -c.pct : lo < 0) && (c.max == null || lo >= -c.max); }
+    if(c.kind === "close_open"){ if(oc == null) return false; return c.side === "below" ? (c.pct > 0 ? oc <= -c.pct : oc < 0) : (c.pct > 0 ? oc >= c.pct : oc > 0); }
+    if(c.kind === "day_range"){ if(ps == null) return false; return c.side === "top" ? ps >= 100 - c.pct : ps <= c.pct; }
+    if(c.kind === "weekday") return c.days.includes(new Date(d + "T00:00:00Z").getUTCDay());
+    if(c.kind === "month") return c.days.includes(+d.slice(5, 7));
+    return false;
+  };
+  const calK = spec.conditions.filter(c => c.kind === "weekday" || c.kind === "month");
+  const sig = [], base = [];
+  for(let i = 0; i < N; i++){
+    if(spec.start && C.d[i] < spec.start) continue; if(spec.end && C.d[i] > spec.end) continue;
+    if(calK.every(c => test(c, i))) base.push(i);
+    if(spec.conditions.every(c => test(c, i))) sig.push(i);
+  }
+  const H = spec.horizons.filter(h => HZ.includes(h)).length ? spec.horizons.filter(h => HZ.includes(h)) : HZ.slice(1);
+  const wk = d => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
+  const truth = {};
+  for(const h of H){
+    const F = C["f" + h], X = C["x" + h];
+    const s = sig.filter(i => X[i] != null), b = base.filter(i => X[i] != null);
+    const sx = s.map(i => X[i]), bx = b.map(i => X[i]), sf = s.map(i => F[i]), bf = b.map(i => F[i]);
+    const n = s.length, ups = sx.filter(v => v > 0).length, up = n ? ups / n * 100 : null, bup = pct(bx, v => v > 0);
+    const p = n && bup != null ? binomP(ups, n, bup / 100) : 1, diff = up == null ? null : up - bup;
+    const verdict = n < ENG.MIN_EP ? "Too few events" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Beats the market" : "Lags the market";
+    truth[h] = { n, names: new Set(s.map(i => C.t[i])).size, weeks: new Set(s.map(i => wk(C.d[i]))).size, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict,
+                 med: n ? r2(median(sx)) : null, bmed: bx.length ? r2(median(bx)) : null, raw_up: r2(pct(sf, v => v > 0)), raw_bup: r2(pct(bf, v => v > 0)),
+                 raw_med: n ? r2(median(sf)) : null, raw_bmed: bf.length ? r2(median(bf)) : null, base_n: b.length,
+                 ...qmLean(n, diff, p, n ? median(sx) : null, bx.length ? median(bx) : null) };
+  }
+  const fh = H.includes(21) ? 21 : H[Math.floor(H.length / 2)], X = C["x" + fh];
+  const years = {};
+  for(const i of sig){ const y = C.d[i].slice(0, 4); (years[y] = years[y] || { y, n: 0, xs: [] }).n++; if(X[i] != null) years[y].xs.push(X[i]); }
+  const ylist = Object.values(years).sort((a, b) => a.y < b.y ? -1 : 1).map(o => ({ y: o.y, n: o.n, scored: o.xs.length, up: r2(pct(o.xs, v => v > 0)), med: o.xs.length ? r2(median(o.xs)) : null }));
+  const last = C.d.reduce((a, b) => a > b ? a : b, "");
+  const ev = i => ({ t: C.t[i], sector: (P.sector || {})[C.t[i]] || "", d: C.d[i], when: C.w[i], gap: C.gap[i], day: C.day[i], oc: C.oc[i], pos: C.pos[i],
+                     f: Object.fromEntries(HZ.map(h => [h, C["f" + h][i]])), x: Object.fromEntries(HZ.map(h => [h, C["x" + h][i]])) });
+  const sigSorted = sig.slice().sort((a, b) => C.d[a] < C.d[b] ? 1 : -1);
+  const topWeek = (() => { const m = {}; for(const i of sig){ const w = wk(C.d[i]); m[w] = (m[w] || 0) + 1; } const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return e ? { week: e[0], n: e[1] } : null; })();
+  return { mode: "pooled", ticker: QE_TICKER, spec, built: P.built, panel: { n: N, names: P.names, first: C.d.reduce((a, b) => a < b ? a : b, "9999"), last },
+           desc: "Top-400 US stocks on an earnings session: " + (spec.conditions.filter(c => c.kind !== "earnings").map(qcLabel).join(", and ") || "every report"),
+           n: { events: sig.length, names: new Set(sig.map(i => C.t[i])).size, weeks: new Set(sig.map(i => wk(C.d[i]))).size, base: base.length, top_week: topWeek },
+           horizons: H, featured: fh, truth, years: ylist, events: sigSorted.slice(0, 80).map(ev), live: sigSorted.filter(i => C.d[i] === last).map(ev),
+           day: { n: sig.length, oc_med: r2(median(sig.map(i => C.oc[i]).filter(v => v != null))), base_oc_med: r2(median(base.map(i => C.oc[i]).filter(v => v != null))) },
+           notes: spec.notes || [],
+           base_note: `Normal = every earnings session in the panel${calK.length ? " in the same months / weekdays" : ""} (${base.length.toLocaleString()} reports, ${P.names} names, ${C.d.reduce((a, b) => a < b ? a : b, "9999")} to ${last}). ` +
+             "The test is on the return MINUS SPY over the same days; raw returns are shown beside it. Survivorship: today's top 400, so names that fell out of it since 2019 are missing." };
+}
+
 async function qcRun(spec, S0){
   const S = S0 || await ySeries(spec.ticker);
   const PTS = !!S.pts;
@@ -958,14 +1041,16 @@ async function qcRun(spec, S0){
     spec.conditions.forEach(x => { if(["move", "cluster", "period", "ret_rank", "ma_dist"].includes(x.kind)) x.unit = "pts"; });
   }
   if(spec.conditions.some(x => x.kind === "peer_rsi") && !S.peer){ S.peer = await qmPeer(spec.ticker); S.tk = spec.ticker; }
+  if(spec.conditions.some(x => x.kind === "earnings") && !S.earn){ S.earn = await qmEarnSess(spec.ticker); S.tk = spec.ticker; }
   const c = S.c, d = S.d, N = c.length;
   if(N < 60) throw new Error(`${spec.ticker}: only ${N} sessions of history.`);
   const masks = spec.conditions.map(x => qcMaskL(S, x));
   const sig = new Uint8Array(N); for(let i = 0; i < N; i++) sig[i] = masks.every(m => m[i]) ? 1 : 0;
   // CALENDAR-SLICE BASELINE (2026-10-19): when the question names months / weekdays, 'normal' = sessions in those same months / weekdays, so ordinary
   // seasonality (Q4 drift, Mondays) cannot pass for an edge. Questions without a calendar condition are unchanged (every session).
-  const cal = new Uint8Array(N).fill(1), calOn = spec.conditions.some(x => x.kind === "weekday" || x.kind === "month");
-  spec.conditions.forEach((x, k) => { if(x.kind === "weekday" || x.kind === "month") for(let i = 0; i < N; i++) if(!masks[k][i]) cal[i] = 0; });
+  const CALK = ["weekday", "month", "earnings"], earnOn = spec.conditions.some(x => x.kind === "earnings" && !x.lag);
+  const cal = new Uint8Array(N).fill(1), calOn = spec.conditions.some(x => CALK.includes(x.kind));
+  spec.conditions.forEach((x, k) => { if(CALK.includes(x.kind)) for(let i = 0; i < N; i++) if(!masks[k][i]) cal[i] = 0; });
   // a peer-RSI condition can only be judged once its percentile exists: start the window (and the base rate) there, not at the price history's start
   let peerFirst = 0;
   for(const x of spec.conditions) if(x.kind === "peer_rsi"){ const pa = qmPeerAligned(S, x.n); if(pa){ const arr = x.basis === "level" ? pa.v : x.basis === "pctile_full" ? pa.pf : pa.p21;
@@ -1051,7 +1136,9 @@ async function qcRun(spec, S0){
     ibkr_from: S.ibkrFrom || null,
     history: { first: d[0], last: d[N - 1], window_first: d[i0], window_last: d[i1], sessions: win.length },
     now: { date: d[N - 1], close: +c[N - 1].toPrecision(6), on: !!sig[N - 1], run_days: run },
-    base_note: calOn ? "Normal = sessions in the same months / weekdays the question names, not every session." : null,
+    pool_hint: earnOn && spec.conditions.every(x => ["earnings", "gap", "move", "close_open", "day_range", "weekday", "month"].includes(x.kind) && !x.lag && (x.kind !== "move" || x.n === 1)),
+    base_note: earnOn ? `Normal = EVERY earnings session of ${spec.ticker} in the window (${S.earn ? S.earn.sessions.length : 0} reports on file since 2019), so the test asks whether this kind of report day differs from an ordinary one.`
+             : calOn ? "Normal = sessions in the same months / weekdays the question names, not every session." : null,
     cols: { episodes: block(epW.map(e => e.i)), signal_days: block(sigDays), baseline: block(win.filter(i => cal[i])), full_history: block(epF.map(e => e.i)) },
     n: { episodes: epW.length, episodes_full: epF.length, signal_days: sigDays.length, sessions: win.length },
     thin: epW.length < QL.THIN, truth,
@@ -1176,6 +1263,8 @@ function qcParseRules(q){
   if(spd) q = String(q).replace(/[−–—]/g, "-").replace(spd.raw, " the spread ");
   const base = qlParse(q), s = base.q.replace(/[−–—]/g, "-"), lo = s.toLowerCase();
   base.ticker = spd ? spd.key : qmTicker(base.ticker, lo);
+  const pooled = /\b(?:any|all|every)\s+(?:of\s+the\s+)?(?:large[- ]?cap\s+)?(?:stocks?|names|companies|large[- ]?caps?)\b|\btop\s*400\b|\blarge[- ]?caps?\b|\bacross\s+(?:the\s+)?(?:market|top|large)/.test(lo);
+  if(pooled && !spd) base.ticker = QE_TICKER;
   const out = { ticker: base.ticker, conditions: [], start: base.start || null, end: base.end || null, horizons: base.horizons,
                 featured: base.featured || null, notes: [], q: base.q };
   const C = x => out.conditions.push(x);
@@ -1189,7 +1278,9 @@ function qcParseRules(q){
   if(cross) C({ kind: "ma_cross", n: +cross[2], side: /above|over/.test(cross[1]) ? "above" : "below" });
   // GAP RANGE (2026-10-19 Brad: "QQQ gaps up at least 1%, but not above 1.5%"): "between 1% and 1.5%", "1% to 1.5%", "1-1.5%", or a cap phrase after the gap
   const gapR = lo.match(/(?:gap(?:s|ped|ping)?|opens?|opened|opening)\s+(up|down|higher|lower)\s+(?:by\s+)?(?:between\s+)?[-+]?(\d+(?:\.\d+)?)\s*%?\s*(?:and|to|-|–)\s*[-+]?(\d+(?:\.\d+)?)\s*%/);
-  const gap = gapR || lo.match(/(?:gap(?:s|ped|ping)?|opens?|opened|opening)\s+(up|down|higher|lower)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|another\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  const gap = gapR || lo.match(/(?:gap(?:s|ped|ping)?|opens?|opened|opening)\s+(up|down|higher|lower)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|another\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/)
+    // "down at least 3% on the opening (of trading)" / "up 2% at the open" (Brad 2026-10-21, DHR)
+    || lo.match(/\b(up|down|higher|lower)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+)?[-+]?(\d+(?:\.\d+)?)\s*%\s+(?:on|at|in)\s+(?:the\s+)?open(?:ing)?\b/);
   let gapMax = gapR ? +gapR[3] : null, gapCap = "";
   if(gap && !gapR){
     const after = lo.slice(lo.indexOf(gap[0]) + gap[0].length);
@@ -1352,8 +1443,13 @@ function qcParseRules(q){
   }
   const dayAsk = /\bopen(?:ing)?\s+(?:print\s+|price\s+|bell\s+)?(?:to|until|till|through)\s+(?:the\s+)?(?:daily\s+|day'?s?\s+|session'?s?\s+)?close|open[- ]to[- ]close|(?<![\d-])\bday(?:'s)?\s+return|from the open/.test(lo);
   if(gap || dayAsk){ out.entry = "open"; out.notes.push("Entry at the signal day's OPEN: +0d = that day's open-to-close (the Day return panel breaks it down: open-to-high, open-to-low, the spread of outcomes, every day); later horizons run from the same open."); }
-  if(/volume|earnings|options?\b|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo))
-    out.notes.push("Only daily prices are available here, so anything about volume, earnings, options or intraday moves was left out.");
+  // EARNINGS DAY (2026-10-21): "on its earnings release day", "after earnings", "the day it reported" -> the session that first trades on a report
+  if((out.ticker === QE_TICKER || /\bearnings\b|\breport(?:ed|s|ing)?\s+(?:day|date|results|earnings|numbers)\b|\bthe\s+(?:day|session)\s+(?:after\s+)?it\s+reported\b|\bresults\s+day\b/.test(lo)) && !out.conditions.some(c => c.kind === "earnings")){
+    C({ kind: "earnings" });
+    out.notes.push("Read as an EARNINGS session: the first session to trade on the report (after-close reports -> the next day). Normal = every earnings session of the name since 2019, so the test asks whether this kind of report day differs from an ordinary one.");
+  }
+  if(/volume|options?\b|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo))
+    out.notes.push("Only daily prices are available here, so anything about volume, EPS figures, options or intraday moves was left out.");
   if(spd){                                          // CALENDAR SPREAD (2026-10-21): sizes are POINTS in the spread's own quote, no % sign needed
     out.entry = "close"; out.conditions = out.conditions.filter(c => !["gap", "excursion", "day_range", "close_open"].includes(c.kind));
     // a size in the user's words -> the spread's own quote: crude, gold and meal quote in DOLLARS, everything else in CENTS ("50 cents" on CL = 0.50)
@@ -1919,7 +2015,7 @@ export default {
           spec = qcClean(parsed);
         }
       } catch(e){ return J({ error:String(e.message || e), parsed, reader }, 400); }
-      try { const R = await qcRun(spec); R.reader = reader; return J(R); }
+      try { const R = spec.ticker === QE_TICKER ? await qePooled(spec) : await qcRun(spec); R.reader = reader; return J(R); }
       catch(e){ return J({ error:String(e.message || e), spec, reader }, 502); }
     }
 
