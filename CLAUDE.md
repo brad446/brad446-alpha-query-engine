@@ -349,6 +349,8 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   Blend tier / 6, stop = 10th-pct adverse path, Kelly payoff b = median / stop). Truth test unchanged (fails = no trade).
 - Depth caveat: one dated spread = ~1-4 active years. A stitched SEASONAL series (same Dec/Mar every year) needs expired contracts: IBKR keeps them
   ~2 years, deeper needs a vendor (Databento / CME DataMine).
+  DECIDED (Brad 2026-10-21): NO deep-history vendor - the spread engine stays RECENCY-focused ("since covid, the entire trading protocol has
+  changed ... further back events do not hold water"). Every active window already starts 2021 or later.
 
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
