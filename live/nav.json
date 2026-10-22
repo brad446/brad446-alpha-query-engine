@@ -1,0 +1,27 @@
+{
+ "go_live": "2026-10-22",
+ "points": [
+  {
+   "ts": "2026-10-22 16:47:51",
+   "nlv": 0.0,
+   "cash": 0.0,
+   "gross": 0.0,
+   "maint": 0.0,
+   "excess": 0.0,
+   "daily_pnl": null,
+   "unrealized": null,
+   "realized": null
+  },
+  {
+   "ts": "2026-10-22 16:49:03",
+   "nlv": 749910.04,
+   "cash": 675867.94,
+   "gross": 139421.87,
+   "maint": 45320.84,
+   "excess": 706214.26,
+   "daily_pnl": -50.6513507064642,
+   "unrealized": -50.6513507064642,
+   "realized": 0.0
+  }
+ ]
+}

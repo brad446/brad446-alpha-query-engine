@@ -38,8 +38,18 @@ def main():
     ib = IB()
     try:
         ib.connect("127.0.0.1", port, clientId=35, timeout=20, readonly=True); ib.RequestTimeout = 60
-        accts = ib.managedAccounts(); acct = accts[0] if accts else ""
-        summ = {v.tag: num(v.value) for v in ib.accountSummary(acct) if v.currency in ("USD", "BASE", "")}
+        # an IBKR ADVISOR login manages a master (F...) plus sub-accounts (U...): orders go through the master and are allocated to a
+        # sub-account, so the master shows NLV 0 and the executions carry the master's number. The vehicle = the sub-account that holds the
+        # positions (else the largest NLV). 2026-10-22: F****3092 master, U****7361 trading, U****4027 empty.
+        accts = ib.managedAccounts(); subs = [a for a in accts if not a.startswith("F")] or accts
+        summ_all = {}
+        for v in ib.accountSummary():
+            if v.currency in ("USD", "BASE", ""): summ_all.setdefault(v.account, {})[v.tag] = num(v.value)
+        held = {p.account for p in ib.positions()}
+        acct = next((a for a in subs if a in held), None) or max(subs, key=lambda a: (summ_all.get(a, {}).get("NetLiquidation") or 0)) if subs else ""
+        summ = summ_all.get(acct, {})
+        try: ib.reqAccountUpdates(acct); ib.sleep(2.5)                 # IBKR's own marks for this account's positions
+        except Exception: pass
         pnl = None
         try:
             p = ib.reqPnL(acct); ib.sleep(2.5); pnl = {"daily": num(p.dailyPnL), "unrealized": num(p.unrealizedPnL), "realized": num(p.realizedPnL)}; ib.cancelPnL(acct)
@@ -87,6 +97,8 @@ def main():
     pos.sort(key=lambda p: -abs(p.get("market_value") or 0))
     jw("positions.json", {"updated": now, "account": mask(acct), "n": len(pos), "positions": pos})
     acc = {"connected": True, "checked": now, "account": mask(acct), "accounts_managed": len(accts), "go_live": GO_LIVE,
+           "accounts": [{"account": mask(a), "role": "master (orders, NLV 0)" if a.startswith("F") else ("TRADING" if a == acct else "sub-account"),
+                         "nlv": (summ_all.get(a) or {}).get("NetLiquidation")} for a in accts],
            "nlv": nlv, "cash": summ.get("TotalCashValue"), "gross_position_value": summ.get("GrossPositionValue"), "maint_margin": summ.get("MaintMarginReq"),
            "init_margin": summ.get("InitMarginReq"), "excess_liquidity": summ.get("ExcessLiquidity"), "buying_power": summ.get("BuyingPower"),
            "cushion": summ.get("Cushion"), "pnl": pnl, "n_positions": len(pos), "fills_today_new": new}
@@ -98,7 +110,7 @@ def main():
     ib.disconnect()
     print(f"live_sync: account {mask(acct)} NLV {nlv:,.0f} | {len(pos)} positions | {new} new fills ({len(F['fills'])} on file)" if nlv else
           f"live_sync: account {mask(acct)} | {len(pos)} positions | {new} new fills")
-    if len(accts) > 1: print(f"  NOTE: TWS manages {len(accts)} accounts - synced the first ({mask(acct)}) only")
+    if len(accts) > 1: print("  accounts: " + "; ".join(f"{x['account']} {x['role']} NLV {x['nlv']}" for x in acc["accounts"]))
 
 if __name__ == "__main__":
     main()

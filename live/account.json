@@ -1,5 +1,39 @@
 {
- "connected": false,
- "checked": "2026-10-21 21:12:04",
- "note": "TWS / Gateway not reachable - nothing synced"
+ "connected": true,
+ "checked": "2026-10-22 16:49:03",
+ "account": "U****7361",
+ "accounts_managed": 3,
+ "go_live": "2026-10-22",
+ "accounts": [
+  {
+   "account": "F****3092",
+   "role": "master (orders, NLV 0)",
+   "nlv": 0.0
+  },
+  {
+   "account": "U****4027",
+   "role": "sub-account",
+   "nlv": 0.0
+  },
+  {
+   "account": "U****7361",
+   "role": "TRADING",
+   "nlv": 749910.04
+  }
+ ],
+ "nlv": 749910.04,
+ "cash": 675867.94,
+ "gross_position_value": 139421.87,
+ "maint_margin": 45320.84,
+ "init_margin": 49379.47,
+ "excess_liquidity": 706214.26,
+ "buying_power": 2824857.03,
+ "cushion": 0.941732,
+ "pnl": {
+  "daily": -50.6513507064642,
+  "unrealized": -50.6513507064642,
+  "realized": 0.0
+ },
+ "n_positions": 7,
+ "fills_today_new": 0
 }
