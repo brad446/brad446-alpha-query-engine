@@ -71,7 +71,27 @@ CSS = r"""
 .qm .ideas li{margin:6px 0;font-size:13.5px;line-height:1.5}
 .qm .bact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .qm .sent{font-size:13px;margin-top:8px}
-@media print{ body>*:not(.wrap), .wrap>*:not(.qm), .qm>*:not(#briefWrap), .bact{display:none!important} .qm .brief{border:0;margin:0;padding:0} }
+.qm .printonly{display:none}
+.qm .rpt-head{border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px}
+.qm .rpt-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em} .qm .rpt-head .q{font-size:14px;margin:4px 0} .qm .rpt-head .m{font-size:11.5px;color:var(--mut);line-height:1.5}
+.qm .rpt-foot{font-size:10.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:6px;margin-top:10px;line-height:1.45}
+/* FULL REPORT (Brad 2026-10-22: "make the trading brief a PDF of the entire look ... the tables, the chart with occurrences ... everything") */
+@media print{
+  @page{size:letter;margin:11mm}
+  html,body{background:#fff!important}
+  body>*:not(.wrap), .wrap>*:not(.qm){display:none!important}
+  .qm .askbar, .qm .ex, .qm #err, .qm #edPanel, .qm .bact, .qm .ctl, .qm .screenonly{display:none!important}
+  .qm{display:flex;flex-direction:column} .qm #briefWrap{order:-1} .qm #rptHead{order:-2}
+  .qm .printonly{display:block}
+  .qm .panel, .qm .brief{box-shadow:none;border-color:#c9d1d6;break-inside:auto;margin:8px 0}
+  .qm .brief{border-width:1px}
+  .qm h2, .qm h3{break-after:avoid} .qm .chart, .qm .kp, .qm tr{break-inside:avoid}
+  .qm .tw{overflow:visible!important;max-height:none!important}
+  .qm #chart{height:440px!important}
+  .qm tr.rw.on td{background:none}
+  .qm .chip{border:1px solid #c9d1d6;white-space:normal} .qm td .chip{font-size:9.5px;padding:1px 6px;line-height:1.3}
+  .qm table{font-size:11px;width:100%} .qm .modebar, .qm .modebar-container{display:none!important}
+}
 @media (max-width:640px){ .qm .askbar{flex-direction:column} .qm .askbar button{padding:10px} }
 """
 
@@ -99,8 +119,10 @@ BODY = r"""
   <div class="note">All conditions must hold on the same session. Tick <b>prior session</b> to judge a condition on the day before the event (e.g. "was already below its 65-day MA" before the drop). Episodes = signal days more than the gap apart.</div>
 </div>
 
+<div id="rptHead" class="printonly"></div>
 <div id="res"></div>
 <div id="briefWrap"></div>
+<div id="rptFoot" class="printonly"></div>
 </div>
 """
 
@@ -444,6 +466,7 @@ function renderPooled(){
     H.map(k => { const x = j.truth[k] || {}; return `<tr><td><b>+${k}d</b></td><td><b>${pc(x.up)}</b></td><td>${pc(x.bup)}</td><td class="${cl(x.med)}"><b>${f(x.med)}</b></td><td>${f(x.bmed)}</td>
       <td>${pc(x.raw_up)}</td><td>${pc(x.raw_bup)}</td><td class="${cl(x.raw_med)}">${f(x.raw_med)}</td><td>${x.n} &middot; ${x.names} &middot; ${x.weeks}</td><td>${x.p}</td><td>${vchip(x)}</td></tr>`; }).join('') +
     `</tbody></table></div><div class="note">${esc(j.base_note)} Tested (solid) = p &lt; 0.10 and a gap of 5+ points vs normal; lean (dashed) = the direction, untested. Several names reporting in one week are not independent events - the names and weeks counts show the real breadth behind each number.</div></div>`;
+  h += `<div class="bact"><button type="button" id="rpt">Full report (PDF)</button><span class="meta">every table, the chart and the full event list, ready to save as a PDF</span></div>`;
   h += `<div class="panel"><h2>Median return after the report day, vs SPY</h2><div id="pchart" class="chart" style="height:300px" role="img" aria-label="Median market-relative return after the signal report days versus every report day"></div></div>`;
   if(j.years.length) h += `<div class="panel"><h2>By year (+${j.featured}d vs SPY)</h2><div class="tw"><table><thead><tr><th>Year</th><th>Events</th><th>Scored</th><th>Beat SPY</th><th>Median vs SPY</th></tr></thead><tbody>` +
     j.years.map(y => `<tr><td>${esc(y.y)}</td><td>${y.n}</td><td>${y.scored}</td><td>${pc(y.up)}</td><td class="${cl(y.med)}">${f(y.med)}</td></tr>`).join('') + `</tbody></table></div></div>`;
@@ -451,13 +474,41 @@ function renderPooled(){
     j.events.map(e => `<tr><td><a href="name_report.html?t=${encodeURIComponent(e.t)}" target="_blank" rel="noopener"><b>${esc(e.t)}</b></a><span class="s">${esc(e.sector)}</span></td><td>${esc(e.d)}<span class="s">${e.when === 'amc' ? 'after-close report' : e.when === 'bmo' ? 'before-open report' : esc(e.when)}</span></td>
       <td class="${cl(e.gap)}">${f(e.gap, 1)}</td><td class="${cl(e.day)}"><b>${f(e.day, 1)}</b></td><td class="${cl(e.oc)}">${f(e.oc, 1)}</td>${H.map(k => `<td class="${cl(e.x[k])}">${f(e.x[k], 1)}</td>`).join('')}</tr>`).join('') +
     `</tbody></table></div><div class="note">Gap = the report session's open vs the prior close; close = vs the prior close; returns after run from the report session's close. Yahoo daily bars (adjusted for the forward returns).</div></div>`;
-  $('res').innerHTML = h;
+  $('res').innerHTML = h; $('rpt').onclick = printReport;
   if(window.Plotly){ const xs = H.map(k => '+' + k + 'd');
     Plotly.react('pchart', [{x: xs, y: H.map(k => (j.truth[k] || {}).med), type:'bar', name:'signal report days', marker:{color:'#1B7A6E'}},
       {x: xs, y: H.map(k => (j.truth[k] || {}).bmed), type:'bar', name:'every report day', marker:{color:'rgba(95,110,120,.4)'}}],
       {barmode:'group', margin:{l:52, r:14, t:10, b:36}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', yaxis:{title:'median vs SPY', ticksuffix:'%', gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0'},
        legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true}); }
 }
+// ---- FULL REPORT PDF (Brad 2026-10-22): the whole result - brief, every table, every chart incl. the forward paths of each occurrence ----
+const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart'];
+function rptHeader(){
+  const q = $('q').value.trim(), now = new Date().toLocaleString('en-US', {dateStyle:'long', timeStyle:'short'});
+  let what = '', meta = '';
+  if(R){ what = R.desc; meta = `${esc(R.spec.ticker)} &middot; ${R.n.episodes} episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)} &middot; entry at the ${R.entry === 'open' ? 'signal-day open' : 'signal close'} &middot; ${esc(R.source)}`; }
+  else if(PR){ what = PR.desc; meta = `${PR.n.events} report days from ${PR.n.names} companies in ${PR.n.weeks} weeks &middot; ${PR.n.base.toLocaleString()} earnings sessions in the panel (${esc(PR.panel.first)} to ${esc(PR.panel.last)})`; }
+  return `<div class="rpt-head"><h1>Query Machine report</h1>${q ? `<div class="q"><b>Question:</b> ${esc(q)}</div>` : ''}<div class="q"><b>Tested as:</b> ${esc(what)}</div>
+    <div class="m">${meta}<br>Generated ${esc(now)} &middot; AlphaQuery research</div></div>`;
+}
+function rptFooter(){
+  return `<div class="rpt-foot">Research, not an order or a recommendation. Episodes are signal days more than the episode gap apart; up % and medians use independent episodes and are compared with every session in the same window. A read is TESTED only at p &lt; 0.10 with a gap of 5+ points; leans are untested. Several horizons are tested, which raises the chance that one clears by luck. Past episodes do not guarantee future results. Prices: Yahoo / IBKR daily bars as noted.</div>`;
+}
+function rptLayout(on){
+  if(!window.Plotly) return;
+  RPT_CHARTS.forEach(id => { const el = $(id); if(!el || !el.data) return;
+    if(on) Plotly.relayout(el, {width: 680, height: id === 'chart' ? 440 : ((el._fullLayout || {}).height || 420), autosize: false});
+    else Plotly.relayout(el, {autosize: true, width: null}).then(() => Plotly.Plots.resize(el)); });
+}
+function printReport(){
+  if(!R && !PR) return;
+  if(R && !$('brief')) makeBrief();                                  // the brief leads the report
+  $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter();
+  rptLayout(true);
+  setTimeout(() => window.print(), 450);
+}
+window.addEventListener('beforeprint', () => { if(R || PR){ if(R && !$('brief')) makeBrief(); $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter(); rptLayout(true); } });
+window.addEventListener('afterprint', () => rptLayout(false));
 const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${x.tested ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
 const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');
 
@@ -520,14 +571,17 @@ function render(){
     <div id="chart" class="chart" role="img" aria-label="Forward paths after each episode"></div>
     <div class="note">Thin lines = each episode in the selected window (green ended up, red ended down); gold = an episode still running; teal = median episode path; dashed = the instrument's normal (any-day) median path.</div></div>`;
   // episodes
-  const eps = R.episodes.slice(-15).reverse();
-  h += `<div class="panel"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
+  const eps = R.episodes.slice(-15).reverse(), epsAll = R.episodes.slice().reverse();
+  const epRow = e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`;
+  h += `<div class="panel printonly"><h2>Every episode (${epsAll.length}, most recent first)</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
+    epsAll.map(epRow).join('') + `</tbody></table></div></div>`;
+  h += `<div class="panel screenonly"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
     eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
-  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button></div>`;
+  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button><button type="button" class="sec" id="rpt">Full report (PDF)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF</span></div>`;
   $('res').innerHTML = h;
   $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
-  $('mk').onclick = makeBrief;
+  $('mk').onclick = makeBrief; $('rpt').onclick = printReport;
   if($('pool')) $('pool').onclick = () => run({spec: Object.assign({}, R.spec, {ticker: 'EARN400'})});
   drawChart('chart', CHH, CHW); drawRolling(); drawDay();
 }
@@ -671,11 +725,11 @@ function makeBrief(){
     R.regimes.map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
     `</tbody></table></div>
     <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the independent-episode odds; the desk prices structures on the live chain and books only on your instruction.</div>
-    <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Print / save PDF</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
+    <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Full report (PDF)</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
     <div class="sent" id="sent"></div></div>`;
   $('briefWrap').innerHTML = hh; drawChart('bchart', h, 0);
   if(!passes){ $('send').disabled = true; $('send').title = 'Fails the house test - no trade'; }
-  $('prn').onclick = () => window.print();
+  $('prn').onclick = printReport;
   $('dlj').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], {type:'application/json'})); a.download = `qm_brief_${tk.replace(/[^A-Z0-9]/g, '')}_${h}d.json`; a.click(); };
   $('send').onclick = async () => {
     $('send').disabled = true; $('sent').textContent = 'Sending…';
