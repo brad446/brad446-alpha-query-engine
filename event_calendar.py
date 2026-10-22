@@ -53,12 +53,25 @@ def refresh(symbols):
     return n
 
 
+_CAL = None
+def _top400():
+    """web/data/earnings_calendar.json names -> {next: {date, when}} (top 400 by market cap + Range-Close + held + watch list)."""
+    global _CAL
+    if _CAL is None:
+        try: _CAL = json.loads((ROOT / "web" / "data" / "earnings_calendar.json").read_text(encoding="utf-8")).get("names", {})
+        except Exception: _CAL = {}
+    return _CAL
+
 def events_between(sym, d0, d1, ev=None):
     """earnings of the name (each leg of a ratio) and macro releases falling in [d0, d1] (ISO dates, inclusive)."""
     ev = ev or load(); out = []
+    cal = _top400()
     for leg in str(sym).split("/"):
-        e = ev.get("earnings", {}).get(leg)
-        if e and d0 <= e <= d1: out.append((e, "earnings", f"{leg} earnings"))
+        # 2026-10-22: also the TOP-400 earnings calendar (earnings_export.py, nightly) - WAT (Nov 3) was missing from ledger/events.json and the
+        # Flash called it a TRADE with its report inside the window
+        es = {ev.get("earnings", {}).get(leg), ((cal.get(leg) or {}).get("next") or {}).get("date")}
+        for e in sorted(x for x in es if x):
+            if d0 <= e <= d1: out.append((e, "earnings", f"{leg} earnings"))
     out += [m for m in MACRO if d0 <= m[0] <= d1]
     return sorted(out)
 

@@ -79,7 +79,9 @@ def build(held):
         r.update(TWM.blend_size(r["win"], r["base"], r["neff"], r["med"]))
         adverse = r["p25"] if L else r["p75"]
         r["target"] = r["px"] * (1 + r["med"] / 100) if L else r["px"] * (1 - r["med"] / 100)
-        r["fail"] = r["px"] * (1 + adverse / 100) if adverse is not None else None
+        # the 25th-pct outcome is the thesis-fails level - unless it is itself IN the trade's favour (a very high-win setup: WAT 2026-10-21,
+        # 93% win), when it would sit above a long's entry; then there is no measured fail level and the house stop applies
+        r["fail"] = r["px"] * (1 + adverse / 100) if adverse is not None and (adverse < 0 if L else adverse > 0) else None
         r["t_exit"] = _sess_after(r["asof"] or latest, r["h"])
         r["events"] = [e for e in EC.events_between(r["sym"], r["asof"] or latest, r["t_exit"] or "9999", ev) if e[1] == "earnings"]
         r["held"] = [x for x in held if x["sym"] == r["sym"]]
