@@ -8,7 +8,8 @@ from pathlib import Path
 import pm_backtest_view as PBV
 
 BASE = Path(__file__).resolve().parent
-NAV = 1_250_000
+import vehicle as _veh
+NAV = _veh.nav(1_250_000)   # LIVE net liquidation (2026-10-22); the sizing evidence is the demo track record
 LEV = 1.89            # the 50%-of-equity PM multiplier from pm_backtest (the recommended operating ceiling)
 
 

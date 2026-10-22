@@ -16,28 +16,29 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).parent
 OUT = BASE / "web_trading"; OUT.mkdir(exist_ok=True)
-d = json.loads((BASE / "web" / "data" / "trading_book.json").read_text(encoding="utf-8"))
+import vehicle as _veh0; _VDIR = _veh0.desk_dir()      # LIVE desk (live/desk) or the frozen DEMO - vehicle.py
+d = json.loads((_VDIR / "trading_book.json").read_text(encoding="utf-8"))
 st, nav, asof = d["stats"], d["nav"], d["asof"]
 live, lib = d["live"], d["library"]
 closed_live = [p for p in live if p.get("closed")]   # exited-in-full — moved to the Completed tab
 open_live = [p for p in live if not p.get("closed")]  # the working book (Desk landing)
 n_open = len(open_live)
 try:
-    _spec = {p["id"]: p for p in json.loads((BASE / "web" / "data" / "option_positions.json").read_text(encoding="utf-8"))}
+    _spec = {p["id"]: p for p in json.loads((_VDIR / "option_positions.json").read_text(encoding="utf-8"))}
 except Exception:
     _spec = {}
 try:
-    live_curve = json.loads((BASE / "web" / "data" / "live_curve.json").read_text(encoding="utf-8"))   # today-forward open-P&L snapshots
+    live_curve = json.loads((_VDIR / "live_curve.json").read_text(encoding="utf-8"))   # today-forward open-P&L snapshots
 except Exception:
     live_curve = []
 open_total = sum((p.get("pnl") or 0) for p in live)   # current book's total P&L (open + booked realized) — the "today-forward" number
 realized_total = sum((p.get("realized") or 0) for p in live)   # booked realized from ladder cuts (QQQ L1, etc.)
 try:
-    order_log = json.loads((BASE / "web" / "data" / "order_log.json").read_text(encoding="utf-8"))   # append-only order blotter
+    order_log = json.loads((_VDIR / "order_log.json").read_text(encoding="utf-8"))   # append-only order blotter
 except Exception:
     order_log = []
 try:
-    marks = json.loads((BASE / "web" / "data" / "option_marks.json").read_text(encoding="utf-8"))   # per-position entry/mark/spot (cockpit rail)
+    marks = json.loads((_VDIR / "option_marks.json").read_text(encoding="utf-8"))   # per-position entry/mark/spot (cockpit rail)
 except Exception:
     marks = {}
 try:
@@ -57,19 +58,19 @@ try:
 except Exception:
     gapstand = []
 try:
-    riskm = json.loads((BASE / "web" / "data" / "risk_model.json").read_text(encoding="utf-8"))    # Trading Risk model (Grant)
+    riskm = json.loads((_VDIR / "risk_model.json").read_text(encoding="utf-8"))    # Trading Risk model (Grant)
 except Exception:
     riskm = None
 try:
-    marginw = json.loads((BASE / "web" / "data" / "margin_whatif.json").read_text(encoding="utf-8"))   # IBKR what-if margin per trade (margin_whatif.py)
+    marginw = json.loads((_VDIR / "margin_whatif.json").read_text(encoding="utf-8"))   # IBKR what-if margin per trade (margin_whatif.py)
 except Exception:
     marginw = None
 try:
-    pmm = json.loads((BASE / "web" / "data" / "pm_margin.json").read_text(encoding="utf-8"))   # Portfolio Margin model (pm_margin.py)
+    pmm = json.loads((_VDIR / "pm_margin.json").read_text(encoding="utf-8"))   # Portfolio Margin model (pm_margin.py)
 except Exception:
     pmm = None
 try:
-    PH = json.loads((BASE / "web" / "data" / "pnl_history.json").read_text(encoding="utf-8")).get("trades", {})   # per-trade DAILY P&L ledger (pnl_history.py)
+    PH = json.loads((_VDIR / "pnl_history.json").read_text(encoding="utf-8")).get("trades", {})   # per-trade DAILY P&L ledger (pnl_history.py)
 except Exception:
     PH = {}
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -359,7 +360,7 @@ def exits_table():
       levels  - desk stop / targets in exit_levels (exit_guard) none   - NO price exit: only the time rung (+ suggested vol-scaled levels)
     Every card carries the time exit. The banner flags what needs a decision, not rungs the engine will fire by itself."""
     if not open_live: return '<div class="empty">No open positions  nothing to exit.</div>'
-    try: SUG = json.loads((BASE / "web" / "data" / "exit_suggest.json").read_text(encoding="utf-8")).get("pos", {})
+    try: SUG = json.loads((_VDIR / "exit_suggest.json").read_text(encoding="utf-8")).get("pos", {})
     except Exception: SUG = {}
     byid = {p.get("id"): p for p in open_live}
     def f2(v): return f"{v:,.4f}".rstrip("0").rstrip(".") if abs(v) < 20 else f"{v:,.2f}"
@@ -554,10 +555,14 @@ def deployments():
         working_html = ('<div class="dsec">⏳ Working orders</div><div class="tw"><table><thead><tr><th>Order</th>'
                         '<th>Side</th><th>Type</th><th>Size</th><th>Order price</th><th>Status</th></tr></thead>'
                         f'<tbody>{wrows}</tbody></table></div>')
-    queued_html = (CK.working_html(_ctx) +
+    queued_html = (CK.working_html(_ctx) + (
+                   '<div class="dnote">⚙ <b>LIVE</b>: every order is placed by Brad in TWS. Each pass (every 15-30 min 08:00-16:00, the night futures '
+                   'pass and the nightly) reads the IBKR account read-only and posts every fill here with its venue and commission. Nothing here can place '
+                   'an order, and the house exit rules (ladder, exit guard, time rung, futures margin ladder, pair ladder) do NOT fire on live positions yet.</div>'
+                   if _veh0.demo_frozen() else
                    '<div class="dnote">⚙ <b>Standing automation</b>, every half hour 08:00-16:00: marks &rarr; the 20-30-30-20 auto-ladder &rarr; exit guard '
                    '(desk levels, buy-write units, the futures margin ladder replayed over the 1-min tape) &rarr; time exits &rarr; the ratio-pair ladder. '
-                   'Every fill posts to the blotter below the moment it happens.</div>')
+                   'Every fill posts to the blotter below the moment it happens.</div>'))
     if session:
         blotter = (f'<div class="dsec">Fills · {_settle} settlement session <span class="dim" style="font-weight:400">(since {CUTOFF} ET · prior-day trades excluded)</span></div>'
                    + _blotter_table("".join(_order_row(o) for o in session)))
@@ -924,14 +929,15 @@ def _integrity_panel():
 
 import vehicle as _veh
 def _demo_banner(active):
-    # Brad 2026-10-21: the model ledger is the DEMO vehicle, frozen at the Oct 21 close; live trading (IBKR, from Oct 22) is on the Live tab
-    if active not in ("desk", "deploy", "exits", "pnl", "risk", "brief", "completed", "historic") or not _veh.demo_frozen(): return ""
-    return ('<div style="background:#2a1f0b;border-bottom:1px solid #6b4f1d;color:#f0c674;padding:8px 18px;font-size:12.5px;font-weight:700">'
-            'DEMO VEHICLE &middot; frozen at the Oct 21, 2026 close (model ledger, Aug - Oct 2026). Live trading on the IBKR account starts Oct 22: '
-            '<a href="live.html" style="color:#ffd88a">open the Live tab &rarr;</a></div>')
+    # Brad 2026-10-22: the Desk, Deployments, Exits, P&L, Risk ... tabs ARE the LIVE vehicle now (IBKR account via live_sync + live_desk);
+    # the frozen demo model ledger (Aug - Oct 21 2026) is a separate static archive at demo/ (built from the snapshot, never rebuilt)
+    if not _veh.demo_frozen() or active not in ("desk", "deploy", "exits", "pnl", "risk", "brief", "completed", "historic", "live"): return ""
+    return ('<div style="background:#0c2a22;border-bottom:1px solid #1f6b55;color:#7ee2c0;padding:7px 18px;font-size:12.5px;font-weight:700">'
+            'LIVE &middot; IBKR account (read-only sync) &middot; NAV = net liquidation. The demo model ledger (Aug - Oct 21, 2026) is archived: '
+            '<a href="demo/index.html" style="color:#bff5e3">open the Demo archive &rarr;</a></div>')
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
-                       for a, t, h in [("live", "Live", "live.html"), ("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html")])
+                       for a, t, h in [("live", "Live", "live.html"), ("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html"), ("demo", "Demo archive", "demo/index.html")])
     _sfx = {"live": " — Live", "pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "brief": " — Risk Briefing", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
@@ -944,7 +950,7 @@ def chrome(active, body):
 </div>
 {_demo_banner(active)}<div class="wrap">{body}</div>
 {PLC.JS}
-<div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. {"LIVE figures are the IBKR account's own records (read-only sync)." if active == "live" else f"Figures are the DEMO <b>mechanical / model ledger</b> on a ${NAVF:,.0f} NAV, frozen at the Oct 21, 2026 close - not broker fills."} For internal use.</div>
+<div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. {f"LIVE: IBKR account records (read-only sync), NAV = net liquidation ${NAVF:,.0f}." if _veh.demo_frozen() else f"Figures are a <b>mechanical / model ledger</b> on a ${NAVF:,.0f} NAV, not broker fills."} For internal use.</div>
 </body></html>"""
 
 # ══════════════ COCKPIT — reimagined Desk landing + Attention & Radar tabs ══════════════
@@ -1553,6 +1559,20 @@ try:                                                                   # PM BACK
                  'Risk Briefing &rarr;</a> <span class="dim">sizing ladder, Portfolio Margin leverage dial and drawdown brake for the Traveler Fund</span></div>') + risk_body
 except Exception as _pbe:
     print(f"risk briefing skipped: {_pbe}")
+if _veh0.demo_frozen():                                              # LIVE: the broker's own margin is the truth; the PM model below is our estimate
+    try:
+        _A = json.loads((_veh0.LIVE / "account.json").read_text(encoding="utf-8")); _n = _A.get("nlv") or 0
+        _mm = lambda k: f'${(_A.get(k) or 0):,.0f}'
+        risk_body = (f'<div class="hero" style="display:flex;flex-wrap:wrap;gap:22px;padding:12px 16px;margin:10px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px">'
+                     f'<div class="hstat"><span class="s">IBKR net liquidation</span><span class="v">{_mm("nlv")}</span></div>'
+                     f'<div class="hstat"><span class="s">IBKR maint. margin</span><span class="v">{_mm("maint_margin")}</span><span class="s">{(_A.get("maint_margin") or 0) / _n * 100 if _n else 0:.1f}% of NLV</span></div>'
+                     f'<div class="hstat"><span class="s">IBKR initial margin</span><span class="v">{_mm("init_margin")}</span></div>'
+                     f'<div class="hstat"><span class="s">Excess liquidity</span><span class="v">{_mm("excess_liquidity")}</span></div>'
+                     f'<div class="hstat"><span class="s">Gross positions</span><span class="v">{_mm("gross_position_value")}</span><span class="s">{(_A.get("gross_position_value") or 0) / _n * 100 if _n else 0:.1f}% of NLV</span></div>'
+                     f'<div class="hstat"><span class="s">Synced</span><span class="v" style="font-size:13px">{_A.get("checked", "")}</span></div></div>'
+                     f'<div class="d" style="margin:-4px 0 8px;font-size:11.5px">The account figures are IBKR\'s own (read-only sync). The model panels below (Sharpe, drawdown, VaR, the PM estimate) run on the live ledger and need weeks of history before they mean much.</div>') + risk_body
+    except Exception as _ae:
+        print(f"live account strip skipped: {_ae}")
 (OUT / "risk.html").write_text(chrome("risk", risk_body), encoding="utf-8")
 # Protocols tab - registry & scorecard of every testing protocol (protocols.py, Brad 2026-10-06), read-only
 try:

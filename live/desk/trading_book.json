@@ -1,0 +1,252 @@
+{
+ "asof": "October 22, 2026 \u00b7 4:56 PM ET",
+ "nav": 749910.04,
+ "vehicle": "live",
+ "account": "U****7361",
+ "curve": {
+  "x": [
+   "2026-10-22 16:49"
+  ],
+  "y": [
+   0.0
+  ]
+ },
+ "stats": {
+  "total": 0.0,
+  "book_pnl": 0.0,
+  "mdd": 0.0,
+  "best": 317.49,
+  "worst": -370.52,
+  "committed_pct": 42.5,
+  "gross_pct": 42.5,
+  "net_pct": 12.4,
+  "long_pct": 27.4,
+  "short_pct": 15.1,
+  "n_long": 4,
+  "n_short": 3,
+  "by_kind": {
+   "options": 1,
+   "index": 6
+  },
+  "n_live": 7,
+  "n_lib": 0,
+  "n_win": 0,
+  "n_loss": 0,
+  "win_rate": 0,
+  "ibkr_daily_pnl": -50.6513507064642,
+  "ibkr_unrealized": -50.6513507064642
+ },
+ "live": [
+  {
+   "id": "L_clz7",
+   "sym": "CLZ7 short 1",
+   "side": "Short",
+   "kind": "index",
+   "size": "10.7%",
+   "entry": "$80.73",
+   "mark": "$80.41",
+   "open_pct": 100,
+   "pnl": 317.49,
+   "open_pnl": 317.49,
+   "realized": 0,
+   "fills": [
+    {
+     "pct": 100,
+     "kind": "open",
+     "px": 80.72749,
+     "dt": "2026-10-22"
+    }
+   ],
+   "since": "2026-10-22",
+   "manual": false,
+   "closed": false,
+   "tp_fired": [],
+   "cl_fired": [],
+   "pending": false,
+   "note": "LIVE (IBKR U****7361). Untagged - add the research source to live/tags.json.",
+   "group": "combo_clz6_clz7",
+   "feed": null
+  },
+  {
+   "id": "L_clz6",
+   "sym": "CLZ6 long 1",
+   "side": "Long",
+   "kind": "index",
+   "size": "13.2%",
+   "entry": "$99.30",
+   "mark": "$99.10",
+   "open_pct": 100,
+   "pnl": -199.44,
+   "open_pnl": -199.44,
+   "realized": 0,
+   "fills": [
+    {
+     "pct": 100,
+     "kind": "open",
+     "px": 99.30251,
+     "dt": "2026-10-22"
+    }
+   ],
+   "since": "2026-10-22",
+   "manual": false,
+   "closed": false,
+   "tp_fired": [],
+   "cl_fired": [],
+   "pending": false,
+   "note": "LIVE (IBKR U****7361). Untagged - add the research source to live/tags.json.",
+   "group": "combo_clz6_clz7",
+   "feed": null
+  },
+  {
+   "id": "L_uso_261028c00164000",
+   "sym": "USO Oct28 164.0c short 5 (covered)",
+   "side": "Short",
+   "kind": "options",
+   "size": "0.2%",
+   "entry": "$3.55",
+   "mark": "$3.25",
+   "open_pct": 100,
+   "pnl": 152.2,
+   "open_pnl": 152.2,
+   "realized": 0,
+   "fills": [
+    {
+     "pct": 100,
+     "kind": "open",
+     "px": 3.554524,
+     "dt": "2026-10-22"
+    }
+   ],
+   "since": "2026-10-22",
+   "manual": false,
+   "closed": false,
+   "tp_fired": [],
+   "cl_fired": [],
+   "pending": false,
+   "note": "LIVE (IBKR U****7361). Untagged - add the research source to live/tags.json.",
+   "group": null,
+   "feed": null
+  },
+  {
+   "id": "L_uso",
+   "sym": "USO long 500",
+   "side": "Long",
+   "kind": "index",
+   "size": "10.8%",
+   "entry": "$162.83",
+   "mark": "$162.09",
+   "open_pct": 100,
+   "pnl": -370.52,
+   "open_pnl": -370.52,
+   "realized": 0,
+   "fills": [
+    {
+     "pct": 100,
+     "kind": "open",
+     "px": 162.830206,
+     "dt": "2026-10-22"
+    }
+   ],
+   "since": "2026-10-22",
+   "manual": false,
+   "closed": false,
+   "tp_fired": [],
+   "cl_fired": [],
+   "pending": false,
+   "note": "LIVE (IBKR U****7361). Untagged - add the research source to live/tags.json.",
+   "group": null,
+   "feed": null
+  },
+  {
+   "id": "L_iwd",
+   "sym": "IWD short 120",
+   "side": "Short",
+   "kind": "index",
+   "size": "4.1%",
+   "entry": "$259.01",
+   "mark": "$258.87",
+   "open_pct": 100,
+   "pnl": 16.91,
+   "open_pnl": 16.91,
+   "realized": 0,
+   "fills": [
+    {
+     "pct": 100,
+     "kind": "open",
+     "px": 259.014458,
+     "dt": "2026-10-22"
+    }
+   ],
+   "since": "2026-10-22",
+   "manual": false,
+   "closed": false,
+   "tp_fired": [],
+   "cl_fired": [],
+   "pending": false,
+   "note": "LIVE (IBKR U****7361). Untagged - add the research source to live/tags.json.",
+   "group": null,
+   "feed": null
+  },
+  {
+   "id": "L_iwf",
+   "sym": "IWF long 100",
+   "side": "Long",
+   "kind": "index",
+   "size": "1.6%",
+   "entry": "$120.05",
+   "mark": "$120.10",
+   "open_pct": 100,
+   "pnl": 4.97,
+   "open_pnl": 4.97,
+   "realized": 0,
+   "fills": [
+    {
+     "pct": 100,
+     "kind": "open",
+     "px": 120.05,
+     "dt": "2026-10-22"
+    }
+   ],
+   "since": "2026-10-22",
+   "manual": false,
+   "closed": false,
+   "tp_fired": [],
+   "cl_fired": [],
+   "pending": false,
+   "note": "LIVE (IBKR U****7361). Untagged - add the research source to live/tags.json.",
+   "group": null,
+   "feed": null
+  },
+  {
+   "id": "L_sphb",
+   "sym": "SPHB long 100",
+   "side": "Long",
+   "kind": "index",
+   "size": "1.8%",
+   "entry": "$136.89",
+   "mark": "$136.77",
+   "open_pct": 100,
+   "pnl": -11.56,
+   "open_pnl": -11.56,
+   "realized": 0,
+   "fills": [
+    {
+     "pct": 100,
+     "kind": "open",
+     "px": 136.89,
+     "dt": "2026-10-22"
+    }
+   ],
+   "since": "2026-10-22",
+   "manual": false,
+   "closed": false,
+   "tp_fired": [],
+   "cl_fired": [],
+   "pending": false,
+   "note": "LIVE (IBKR U****7361). Untagged - add the research source to live/tags.json.",
+   "group": null,
+   "feed": null
+  }
+ ],
+ "library": []
+}

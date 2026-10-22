@@ -116,6 +116,9 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% tripwires.py >> %LOG% 2>&1
 :: mark futures positions off IBKR (=F; remark_options skips them) before the book export
 %PY% mark_futures_ibkr.py >> %LOG% 2>&1
+:: LIVE desk (Brad 2026-10-22): IBKR account -> live/desk ledger + book before the P&L / risk chain
+%PY% live_sync.py >> %LOG% 2>&1
+%PY% live_desk.py >> %LOG% 2>&1
 %PY% live_protocol.py >> %LOG% 2>&1
 %PY% risk_model.py >> %LOG% 2>&1
 %PY% pnl_history.py >> %LOG% 2>&1
@@ -177,6 +180,7 @@ echo [%date% %time%] Deploy step done >> %LOG%
 %PY% build_radar_slate.py >> %LOG% 2>&1
 :: LIVE vehicle (Brad 2026-10-21): read-only IBKR account sync -> live/ before the terminal build
 %PY% live_sync.py >> %LOG% 2>&1
+%PY% live_desk.py >> %LOG% 2>&1
 %PY% aqi_trading.py >> %LOG% 2>&1
 if exist web_trading\.netlify rmdir /s /q web_trading\.netlify
 powershell -NoProfile -Command "$p=Start-Process -FilePath '%WRANGLER%' -ArgumentList 'pages','deploy','web_trading','--project-name=aqi-trading','--branch=main','--commit-dirty=true' -NoNewWindow -PassThru -RedirectStandardOutput '%WROUT%' -RedirectStandardError '%WRERR%'; if(-not $p.WaitForExit(600000)){ $p.Kill($true); Add-Content '%LOG%' '[deploy terminal] TIMED OUT - killed' } else { Add-Content '%LOG%' ('[deploy terminal] exit ' + $p.ExitCode) }"

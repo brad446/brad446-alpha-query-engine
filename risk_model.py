@@ -13,8 +13,9 @@ from pathlib import Path
 import yfinance as yf
 from feeds import feed_of
 
-D = Path(__file__).resolve().parent / "web" / "data"
-NAV = 1_250_000
+import vehicle as _veh                                    # LIVE desk (live/desk, NAV = IBKR net liquidation) or the frozen DEMO (vehicle.py)
+D = _veh.desk_dir()
+NAV = _veh.nav(1_250_000)
 CAP_PER_TRADE = round(NAV * 0.0075)      # TEF 0.75%/trade risk budget
 
 # per-contract overnight margin (approx SPAN, USD) — futures exposure = margin, NOT full notional

@@ -1,0 +1,215 @@
+{
+ "asof": "2026-10-22 16:57",
+ "nav": 749910.04,
+ "perf": {
+  "days": 1,
+  "cum_pnl": 0,
+  "cum_ret": 0.0,
+  "avg_day": 0,
+  "daily_vol": 0,
+  "sharpe": 0.0,
+  "sharpe_d": 0,
+  "sharpe_se": 0,
+  "sharpe_lo": 0.0,
+  "sharpe_hi": 0.0,
+  "sortino": 0,
+  "up_days": 0,
+  "best": 0,
+  "worst": 0,
+  "slug_d": 0,
+  "avg_up": 0,
+  "avg_dn": 0,
+  "roll_x": [],
+  "roll_y": []
+ },
+ "dd": {
+  "max": 0,
+  "max_pct": 0.0,
+  "cur": 0,
+  "cur_pct": 0.0,
+  "days": 0,
+  "calmar": 0,
+  "raw_max": 0,
+  "close_max": 0,
+  "sustain_min": 30,
+  "peak_t": "2026-10-22 16:49",
+  "peak_v": 0,
+  "trough_t": "2026-10-22 16:49",
+  "trough_v": 0
+ },
+ "trades": {
+  "n": 0,
+  "win": 0,
+  "avg_win": 0,
+  "avg_loss": 0,
+  "pl": 0,
+  "slug": 0,
+  "exp": 0,
+  "big_win": 0,
+  "big_loss": 0,
+  "skew": 0,
+  "kurt": -3,
+  "hist": [],
+  "by_sleeve": [],
+  "strat": []
+ },
+ "exp_": {
+  "gross": 157373,
+  "gross_pct": 21,
+  "net": 75911,
+  "net_pct": 10,
+  "by_class": {
+   "Futures": 17951,
+   "Options": 1625,
+   "Equity": 137797
+  },
+  "conc_name": "USO long 500",
+  "conc_pct": 10.8,
+  "var95": 0,
+  "var95_pct": 0.0,
+  "var99": 0,
+  "var99_pct": 0.0,
+  "hvar95": 0,
+  "hvar95_pct": 0.0,
+  "hvar99": 0,
+  "hvar99_pct": 0.0,
+  "beta": 0,
+  "corr": 0.0,
+  "alpha": 0,
+  "cap": 5624,
+  "n_open": 7,
+  "scenarios": [
+   {
+    "name": "Equity -5% (SPY)",
+    "pnl": 0
+   },
+   {
+    "name": "Equity -10% (SPY)",
+    "pnl": 0
+   },
+   {
+    "name": "Commodities -10%",
+    "pnl": 0
+   },
+   {
+    "name": "Commodities +10%",
+    "pnl": 0
+   },
+   {
+    "name": "Rates +50bps",
+    "pnl": 0
+   },
+   {
+    "name": "Crypto -10%",
+    "pnl": 0
+   },
+   {
+    "name": "Crypto +10%",
+    "pnl": 0
+   },
+   {
+    "name": "1-day 99% VaR (hist)",
+    "pnl": 0
+   }
+  ],
+  "basis": "margin (futures) + cash (equity/options)",
+  "long": 116642,
+  "short": 40731,
+  "long_pct": 15.6,
+  "short_pct": 5.4,
+  "themes": [
+   {
+    "theme": "Other",
+    "net": 62234,
+    "gross": 143696,
+    "gross_pct": 19.2,
+    "net_pct": 8.3,
+    "names": [
+     "CLZ7",
+     "CLZ6",
+     "USO",
+     "IWD",
+     "IWF"
+    ]
+   },
+   {
+    "theme": "Semis / AI hardware",
+    "net": 13677,
+    "gross": 13677,
+    "gross_pct": 1.8,
+    "net_pct": 1.8,
+    "names": [
+     "SPHB"
+    ]
+   }
+  ],
+  "by_feed": [
+   {
+    "feed": "Desk Call",
+    "gross": 157373,
+    "gross_pct": 21.0
+   }
+  ]
+ },
+ "daily": [],
+ "spy": {},
+ "eq_x": [
+  "2026-10-22"
+ ],
+ "eq_y": [
+  0.0
+ ],
+ "uw_x": [
+  "2026-10-22"
+ ],
+ "uw_y": [
+  0
+ ],
+ "dom": {
+  "months": [
+   "2026-10"
+  ],
+  "days": [
+   1
+  ],
+  "stacks": [
+   [
+    0
+   ]
+  ]
+ },
+ "completed": {
+  "n": 0,
+  "total": 0,
+  "win": 0,
+  "avg_win": 0,
+  "avg_loss": 0,
+  "slug": null,
+  "exp": 0,
+  "big_win": 0,
+  "big_loss": 0,
+  "maxdd": 0,
+  "cur_dd": 0,
+  "worst_streak": 0,
+  "last_exit": "",
+  "open_at_risk": 0,
+  "x": [],
+  "y": [],
+  "uw": [],
+  "seq": [],
+  "by_feed": [],
+  "by_month": [],
+  "day_x": [],
+  "day_y": [],
+  "ov_x": [
+   "2026-10-22"
+  ],
+  "ov_marked": [
+   0
+  ],
+  "ov_banked": [
+   0
+  ],
+  "ov_gap_max": 0.0
+ }
+}

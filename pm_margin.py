@@ -27,8 +27,9 @@ from datetime import datetime, date
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-D = BASE / "web" / "data"
-NAV, R = 1_250_000, 0.04
+import vehicle as _veh                                    # LIVE desk or frozen DEMO (vehicle.py)
+D = _veh.desk_dir()
+NAV, R = _veh.nav(1_250_000), 0.04
 INIT_X = 1.10                                     # IBKR: initial margin = 110% of maintenance
 OPT_MIN = 0.375                                   # $ x multiplier per option contract
 GROUP_OFFSET = 0.90                               # within a product group (IBKR: SPX vs OEX 90%)

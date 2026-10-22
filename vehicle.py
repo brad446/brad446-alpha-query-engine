@@ -31,3 +31,20 @@ def guard(script=""):
         print(f"{Path(script).name or 'script'}: the DEMO vehicle is frozen ({i.get('frozen_at', '?')}) - nothing marked, booked or exited. "
               f"Live trading runs from the IBKR account (live_sync.py).")
         sys.exit(0)
+
+# ---- the ACTIVE desk (Brad 2026-10-22: "this should become our LIVE build") ----
+# Desk files (option_positions / option_marks / order_log / trading_book / live_curve / pnl_history / risk_model / pm_margin / margin_whatif /
+# exit_suggest) live in live/desk/ for the LIVE vehicle (built from IBKR by live_desk.py) and in web/data/ for the frozen DEMO. Every desk builder
+# and the terminal read desk_dir() / nav(), so the same views run on whichever vehicle is active. The frozen demo record stays in demo/.
+def desk_dir():
+    d = (LIVE / "desk") if demo_frozen() else (BASE / "web" / "data")
+    d.mkdir(parents=True, exist_ok=True); return d
+
+def nav(default=1_250_000.0):
+    """the sizing / risk base: live net liquidation (IBKR) while LIVE is active, else the demo's model NAV"""
+    if demo_frozen():
+        try:
+            v = json.loads((LIVE / "account.json").read_text(encoding="utf-8")).get("nlv")
+            if v: return float(v)
+        except Exception: pass
+    return float(default)

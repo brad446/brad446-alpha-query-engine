@@ -1,0 +1,89 @@
+{
+ "asof": "2026-10-22 16:57",
+ "nav": 749910.04,
+ "whatif_asof": null,
+ "method": "IBKR Portfolio Margin (TIMS) for securities on desk marks + IBKR what-if SPAN for futures",
+ "tot": {
+  "maint": 16278,
+  "init": 17906,
+  "maint_pct": 2.2,
+  "init_pct": 2.4,
+  "excess_liq": 733632,
+  "avail_funds": 732004,
+  "cushion_pct": 97.8,
+  "sec_tims": 15424,
+  "conc": 16278,
+  "conc_adverse": 34917,
+  "conc_top": [
+   "USO",
+   "IWD"
+  ],
+  "conc_binds": true,
+  "sec_maint": 16278,
+  "fut_maint": 0,
+  "standalone_sum": 0,
+  "regt_sum": 0
+ },
+ "classes": [
+  {
+   "und": "USO",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -12157,
+   "req": 12157,
+   "ids": [
+    "L_uso_261028c00164000",
+    "L_uso"
+   ],
+   "note": ""
+  },
+  {
+   "und": "SPHB",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -2052,
+   "req": 2052,
+   "ids": [
+    "L_sphb"
+   ],
+   "note": ""
+  },
+  {
+   "und": "IWD",
+   "group": "Broad-based index",
+   "range": "-8% / +6%",
+   "worst": -1864,
+   "req": 1864,
+   "ids": [
+    "L_iwd"
+   ],
+   "note": "Russell 1000 Value - treated as high-cap broad-based (confirm)"
+  },
+  {
+   "und": "IWF",
+   "group": "Broad-based index",
+   "range": "-8% / +6%",
+   "worst": -961,
+   "req": 961,
+   "ids": [
+    "L_iwf"
+   ],
+   "note": "Russell 1000 Growth - growth index range"
+  }
+ ],
+ "groups": {
+  "Broad-based index": {
+   "classes": [
+    "IWD",
+    "IWF"
+   ],
+   "req": 1215,
+   "no_offset": 2825
+  }
+ },
+ "rows": [],
+ "notes": [],
+ "ivs": {
+  "L_uso_261028c00164000": 0.3
+ }
+}

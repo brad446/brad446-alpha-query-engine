@@ -1,0 +1,150 @@
+"""live_desk.py -> live/desk/ - the LIVE desk ledger + book, built from the IBKR account's own records (Brad 2026-10-22: "begin building out the
+DESK and tracking all of our live trading via Risk, and every piece we have built in AQI Trading ... this should become our LIVE build").
+
+Inputs (live_sync.py, read-only): live/fills.json (every execution + commission), live/positions.json (positions with IBKR's marks),
+live/account.json + live/nav.json (net liquidation), live/tags.json (Brad's research tags and trade grouping).
+Outputs, in the SAME schema the terminal and risk builders already read (so every AQI view runs on live data):
+  live/desk/option_positions.json  one row per contract (a buy-write = stock row + short-call row, a calendar = two futures legs, a pair = two rows)
+  live/desk/option_marks.json      IBKR's mark per row (options: per-share premium; futures: price)
+  live/desk/order_log.json         every fill as a blotter row (side, qty, price, commission, IBKR realized P&L)
+  live/desk/trading_book.json      NAV = live NLV, positions with P&L, stats, the NLV curve
+  live/desk/live_curve.json        P&L since go-live (NLV - first synced NLV; deposits / withdrawals not yet separated)
+Rows never come from a model: prices are IBKR fills, marks are IBKR's, P&L is computed from them (and cross-checked with IBKR's unrealized).
+tags.json (hand-kept, by symbol or IBKR conId):
+  {"USO": {"feed": "...", "group": "uso_bw", "note": "..."}, "IWF": {"group": "iwf_iwd", "pair": "IWF/IWD"}, "CLZ6": {"group": "cl_z6z7"}}
+"""
+import json, re
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+BASE = Path(__file__).resolve().parent; LIVE = BASE / "live"; DESK = LIVE / "desk"; DESK.mkdir(parents=True, exist_ok=True)
+
+def jl(p, d):
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception: return d
+def jw(n, o): (DESK / n).write_text(json.dumps(o, indent=1, default=str), encoding="utf-8")
+def slug(s): return re.sub(r"[^a-z0-9]+", "_", str(s).lower()).strip("_")
+MON = "FGHJKMNQUVXZ"
+
+def leg_key(x):
+    """one ledger row per contract: stocks by symbol, options / futures by local symbol"""
+    return x.get("local_symbol") or x.get("symbol")
+
+def describe(x):
+    st = x.get("sec_type")
+    if st in ("OPT", "FOP"):
+        e = x.get("expiry") or ""; ed = datetime.strptime(e[:8], "%Y%m%d").strftime("%b%d") if len(e) >= 8 else e
+        return f'{x["symbol"]} {ed} {x.get("strike") or ""}{(x.get("right") or "").lower()}'
+    if st == "FUT": return x.get("local_symbol") or x["symbol"]
+    return x["symbol"]
+
+def build():
+    F = jl(LIVE / "fills.json", {"fills": []})["fills"]; P = jl(LIVE / "positions.json", {"positions": []}); A = jl(LIVE / "account.json", {})
+    N = jl(LIVE / "nav.json", {"points": []})["points"]; T = jl(LIVE / "tags.json", {})
+    pos = {leg_key(p): p for p in P.get("positions", [])}
+    by = defaultdict(list)
+    for f in F:
+        if f.get("sec_type") == "BAG": continue                      # the combo's own fill: its legs are reported separately
+        by[leg_key(f)].append(f)
+    keys = sorted(set(by) | set(pos), key=lambda k: min([g.get("time_et") or "9" for g in by.get(k, [])] or ["9"]))
+    # combo legs filled together (same perm id) form one group - e.g. a CL calendar entered as a BAG order
+    perm = defaultdict(set)
+    for k in keys:
+        for g in by.get(k, []): perm[g.get("perm_id")].add(k)
+    auto_group = {}
+    for pid, ks in perm.items():
+        if pid and len(ks) > 1:
+            for k in ks: auto_group.setdefault(k, "combo_" + "_".join(sorted(slug(x) for x in ks)))
+    rows, marks, blotter = [], {}, []
+    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    for k in keys:
+        fl = sorted(by.get(k, []), key=lambda g: g.get("time_et") or ""); p = pos.get(k) or {}
+        ref = p or (fl[0] if fl else {})
+        st = ref.get("sec_type"); mult = float(ref.get("multiplier") or 1) if st in ("OPT", "FOP", "FUT") else 1.0
+        tag = T.get(str(ref.get("con_id"))) or T.get(k) or T.get(ref.get("symbol")) or {}
+        qty = p.get("qty") or 0.0
+        sgn = 1 if qty > 0 else -1 if qty < 0 else (1 if (fl and fl[0].get("side") == "BOT") else -1)
+        # entry = IBKR average cost of the open position (per unit); a closed row keeps its opening fills' average
+        if p and p.get("avg_cost") is not None: entry = p["avg_cost"] / (mult if st in ("OPT", "FOP", "FUT") else 1)
+        else:
+            op = [g for g in fl if (g.get("side") == "BOT") == (sgn > 0)]
+            q = sum(g.get("qty") or 0 for g in op); entry = sum((g.get("qty") or 0) * (g.get("price") or 0) for g in op) / q if q else None
+        realized = sum(g.get("realized_pnl") or 0 for g in fl); comm = sum(g.get("commission") or 0 for g in fl)
+        orig = max([abs(qty)] + [sum(g.get("qty") or 0 for g in fl if (g.get("side") == "BOT") == (sgn > 0))])
+        structure = ("long_call" if sgn > 0 else "short_call") if (st in ("OPT", "FOP") and ref.get("right") == "C") else \
+                    ("long_put" if sgn > 0 else "short_put") if st in ("OPT", "FOP") else ("long_equity" if sgn > 0 else "short_index")
+        rid = "L_" + slug(k); group = tag.get("group") or auto_group.get(k)
+        covered = structure == "short_call" and any(pos.get(x, {}).get("symbol") == ref.get("symbol") and pos[x].get("sec_type") == "STK" and (pos[x].get("qty") or 0) > 0 for x in pos)
+        row = {"id": rid, "vehicle": "live", "ticker": ref.get("symbol") if st != "FUT" else (ref.get("local_symbol") or ref.get("symbol")),
+               "con_id": ref.get("con_id"), "sec_type": st, "sym": f'{describe(ref)} {"long" if sgn > 0 else "short"} {abs(qty or orig):g}'
+               + (" (covered)" if covered else "") + (f' - {tag["feed"]}' if tag.get("feed") else ""),
+               "side": "Long" if sgn > 0 else "Short", "structure": structure, "premium_kind": "debit" if sgn > 0 else "credit",
+               "mult": mult, "entry_prem": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,
+               "status": "filled", "closed": not qty, "realized": round(realized, 2), "commission": round(comm, 2), "orig_qty": orig,
+               "feed": tag.get("feed"), "group": group, "pair_ladder": tag.get("pair"), "horizon_d": tag.get("horizon_d"),
+               "exit_levels": tag.get("exit_levels"), "note": tag.get("note") or f"LIVE (IBKR {A.get('account', '')}). Untagged - add the research source to live/tags.json.",
+               "ladder_exempt": True}
+        if st in ("OPT", "FOP", "FUT"):
+            row["contracts"] = abs(qty); row["shares"] = None
+            if st == "FUT": row["asset_class"] = "future"; row["contract"] = ref.get("local_symbol")
+            else: row["strike"] = ref.get("strike"); row["expiry"] = (str(ref.get("expiry") or "")[:4] + "-" + str(ref.get("expiry") or "")[4:6] + "-" + str(ref.get("expiry") or "")[6:8]) if ref.get("expiry") else None
+            if covered: row["covered_by"] = "L_" + slug(ref.get("symbol"))
+        else:
+            row["shares"] = abs(qty); row["contracts"] = None
+        rows.append(row)
+        if p:
+            mk = p.get("mark")
+            marks[rid] = {"entry": row["entry_prem"], "entry_dt": row["open_dt"], "mark": mk, "asof": P.get("updated", now)[:16] + " IBKR", "spot": mk,
+                          "structure": structure, "premium_kind": row["premium_kind"], "detail": f'{"long" if sgn > 0 else "short"} {abs(qty):g} @ {mk}',
+                          "contracts": abs(qty), "mult": mult, "ibkr_unrealized": p.get("unrealized_pnl"), "ibkr_market_value": p.get("market_value")}
+        for g in fl:
+            opening = (g.get("side") == "BOT") == (sgn > 0)
+            act = ("buy" if g["side"] == "BOT" else "short") if opening else ("sell" if g["side"] == "SLD" else "cover")
+            blotter.append({"ts": (g.get("time_et") or "")[:16], "date": (g.get("time_et") or "")[:10], "id": rid, "sym": row["sym"], "action": act,
+                            "side": row["side"], "qty": g.get("qty"), "unit": "ct" if st in ("OPT", "FOP", "FUT") else "sh", "px": g.get("price"),
+                            "kind": {"OPT": "options", "FOP": "options", "FUT": "future"}.get(st, "equity"),
+                            "detail": f'IBKR fill {g.get("exchange", "")} · commission ${g.get("commission") or 0:,.2f}', "usd": round((g.get("qty") or 0) * (g.get("price") or 0) * mult, 2),
+                            "realized": g.get("realized_pnl") or None, "commission": g.get("commission"), "status": "filled", "exec_id": g.get("exec_id")})
+    blotter.sort(key=lambda o: o["ts"])
+    jw("option_positions.json", rows); jw("option_marks.json", marks); jw("order_log.json", blotter)
+
+    # ---- the book (trading_book.json schema) ----
+    nlv = A.get("nlv") or 0.0; live_items = []
+    for r in rows:
+        m = marks.get(r["id"], {}); q = (r.get("shares") or r.get("contracts") or 0); sg = 1 if r["side"] == "Long" else -1
+        opn = round((m["mark"] - r["entry_prem"]) * q * r["mult"] * sg, 2) if (m.get("mark") is not None and r["entry_prem"] is not None and q) else 0.0
+        pnl = round(opn + (r["realized"] or 0), 2)
+        mv = abs(m.get("ibkr_market_value") or 0)
+        live_items.append({"id": r["id"], "sym": r["sym"], "side": r["side"], "kind": "options" if r["sec_type"] in ("OPT", "FOP") else "index",
+                           "size": "closed" if r["closed"] else (f"{mv / nlv * 100:.1f}%" if nlv and mv else ""),
+                           "entry": f'${r["entry_prem"]:,.2f}' if r["entry_prem"] is not None else "", "mark": f'${m["mark"]:,.2f}' if m.get("mark") is not None else "",
+                           "open_pct": 0 if r["closed"] else 100, "pnl": pnl, "open_pnl": opn, "realized": r["realized"],
+                           "fills": [{"pct": 100, "kind": "open", "px": r["entry_prem"], "dt": r["open_dt"]}], "since": r["open_dt"] or "", "manual": False,
+                           "closed": r["closed"], "tp_fired": [], "cl_fired": [], "pending": False, "note": r["note"], "group": r["group"], "feed": r["feed"]})
+    opn = [x for x in live_items if not x["closed"]]
+    mvs = {r["id"]: (marks.get(r["id"], {}).get("ibkr_market_value") or 0) for r in rows}
+    lng = sum(v for v in mvs.values() if v > 0); sht = -sum(v for v in mvs.values() if v < 0)
+    pts = [p for p in N if p.get("nlv")]; base = pts[0]["nlv"] if pts else nlv
+    curve = {"x": [p["ts"][:16] for p in pts], "y": [round(p["nlv"] - base, 2) for p in pts]}
+    tot = round(nlv - base, 2) if pts else 0.0; ys = curve["y"] or [0]
+    peak, mdd = -1e18, 0.0
+    for y in ys: peak = max(peak, y); mdd = min(mdd, y - peak)
+    closed = [x for x in live_items if x["closed"]]
+    stats = {"total": tot, "book_pnl": tot, "mdd": round(mdd, 2), "best": max([x["pnl"] for x in live_items] or [0]), "worst": min([x["pnl"] for x in live_items] or [0]),
+             "committed_pct": round((lng + sht) / nlv * 100, 1) if nlv else 0, "gross_pct": round((lng + sht) / nlv * 100, 1) if nlv else 0,
+             "net_pct": round((lng - sht) / nlv * 100, 1) if nlv else 0, "long_pct": round(lng / nlv * 100, 1) if nlv else 0, "short_pct": round(sht / nlv * 100, 1) if nlv else 0,
+             "n_long": sum(1 for x in opn if x["side"] == "Long"), "n_short": sum(1 for x in opn if x["side"] == "Short"),
+             "by_kind": {"options": sum(1 for x in opn if x["kind"] == "options"), "index": sum(1 for x in opn if x["kind"] == "index")},
+             "n_live": len(opn), "n_lib": 0, "n_win": sum(1 for x in closed if x["pnl"] > 0), "n_loss": sum(1 for x in closed if x["pnl"] <= 0),
+             "win_rate": round(sum(1 for x in closed if x["pnl"] > 0) / len(closed) * 100, 1) if closed else 0,
+             "ibkr_daily_pnl": (A.get("pnl") or {}).get("daily"), "ibkr_unrealized": (A.get("pnl") or {}).get("unrealized")}
+    book = {"asof": datetime.now().strftime("%B %d, %Y · %I:%M %p ET").replace(" 0", " "), "nav": nlv, "vehicle": "live", "account": A.get("account"),
+            "curve": curve, "stats": stats, "live": live_items, "library": []}
+    jw("trading_book.json", book)
+    jw("live_curve.json", [{"t": p["ts"][:16], "pnl": round(p["nlv"] - base, 2)} for p in pts])
+    chk = sum(x["open_pnl"] for x in opn); ib_u = (A.get("pnl") or {}).get("unrealized")
+    print(f"live_desk: {len(rows)} ledger rows ({len(opn)} open, {len(closed)} closed), {len(blotter)} fills | NAV {nlv:,.0f} | open P&L {chk:,.0f}"
+          + (f" vs IBKR unrealized {ib_u:,.0f}" if ib_u is not None else ""))
+
+if __name__ == "__main__":
+    build()

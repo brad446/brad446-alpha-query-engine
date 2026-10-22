@@ -18,6 +18,15 @@ Python pipelines in this folder.
   option_positions.json / order_log.json / option_marks.json are READ-ONLY on disk (backstop). Terminal demo tabs carry a 'DEMO VEHICLE -
   frozen' banner. To unfreeze: delete DEMO_FROZEN and clear the read-only bits (Brad's call only).
 - Everything below that says 'the book', 'the desk ledger', fills booked by scripts etc. describes the DEMO era unless it says LIVE.
+- **LIVE BUILD (Brad 2026-10-22: "this should become our LIVE build")**: the whole terminal runs on LIVE. `live_desk.py` (after live_sync, at the START
+  of every pass and again before aqi_trading) turns IBKR records into the demo SCHEMA in **live/desk/**: option_positions.json (one row per contract,
+  ids L_<symbol>; combo fills auto-grouped, covered calls detected, tags.json for feed / group / pair / horizon / exit_levels), option_marks.json
+  (IBKR marks), order_log.json (every fill with venue + commission), trading_book.json (NAV = live NLV, curve = NLV - first sync), live_curve.json.
+  `vehicle.desk_dir()` / `vehicle.nav()` = live/desk + live NLV while DEMO_FROZEN exists (else web/data + $1.25M): aqi_trading.py (all 10 desk
+  reads), risk_model.py, pm_margin.py, pnl_history.py (guard removed - it writes the live desk), risk_brief(_view).py (NAV only - its evidence is
+  still the demo record). Risk tab leads with IBKR's own margin (maint / init / excess / gross); the PM model's futures leg reads $0 for live rows
+  (fix pending). Terminal nav: Live, Desk ... + 'Demo archive' = web_trading/demo/ (static copy of the Oct 21 snapshot, banner, never rebuilt).
+  Advisor login: managed accounts = F master (orders, NLV 0) + U sub-accounts; live_sync syncs the U account holding positions (U****7361).
 - Not yet built for LIVE (next): house exit rules as ALERTS on live positions (ladder / time rung / ratchet / stops need each trade's research
   levels - tags), Kelly/Brier sizing against live NLV, the decision ledger + scorecard on live fills (N8 execution quality now measurable),
   deposits/withdrawals separated from P&L on the NAV curve.

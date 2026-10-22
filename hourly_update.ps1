@@ -9,6 +9,9 @@ $log  = Join-Path $repo "hourly_update.log"
 Set-Location $repo
 "==================================================================" | Out-File -Append -Encoding utf8 $log
 "HOURLY mark  $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')" | Out-File -Append -Encoding utf8 $log
+# LIVE desk first (Brad 2026-10-22): IBKR account -> live/ -> live/desk ledger + book, so risk_model / pnl_history below run on fresh live data
+& C:\Python314\python.exe run_step.py 8 live_sync.py *>> $log
+& C:\Python314\python.exe run_step.py 8 live_desk.py *>> $log
 & C:\Python314\python.exe run_step.py 8 remark_options.py *>> $log
 "-- remark exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe run_step.py 8 mark_futures_ibkr.py *>> $log
@@ -54,6 +57,7 @@ Set-Location $repo
 & C:\Python314\python.exe run_step.py 8 macro_dials.py *>> $log
 # LIVE vehicle (Brad 2026-10-21): read-only sync of the IBKR account -> live/ (positions, fills, NLV); demo writers are frozen by vehicle.py
 & C:\Python314\python.exe run_step.py 8 live_sync.py *>> $log
+& C:\Python314\python.exe run_step.py 8 live_desk.py *>> $log
 & C:\Python314\python.exe run_step.py 8 aqi_trading.py *>> $log
 & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
 "-- deploy (trading) exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log

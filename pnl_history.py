@@ -19,13 +19,13 @@ Two sources, one ledger (web/data/pnl_history.json):
 
 Runs in the mark chain after live_protocol.py (needs trading_book.json), before aqi_trading.py.
 """
-import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys
 from pathlib import Path
 from collections import defaultdict
 import pandas as pd
 
-D = Path(__file__).resolve().parent / "web" / "data"
+import vehicle as _veh                                    # LIVE desk or frozen DEMO (vehicle.py)
+D = _veh.desk_dir()
 NOW = pd.Timestamp.now(tz="America/New_York")
 TODAY = NOW.strftime("%Y-%m-%d"); HHMM = NOW.strftime("%H:%M")
 CLOSING = ("sell", "trim", "cut", "cover")

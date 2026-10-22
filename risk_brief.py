@@ -16,7 +16,9 @@ carries the policy text.
 import json, sqlite3, statistics as stt
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent; NAV = 1_250_000
+BASE = Path(__file__).resolve().parent
+import sys; sys.path.insert(0, str(BASE)); import vehicle as _veh
+NAV = _veh.nav(1_250_000)   # dollars on the LIVE net liquidation (2026-10-22); the evidence (decisions ledger, PM backtest) is still the demo record
 dec = sqlite3.connect(BASE / "ledger" / "decisions.db")
 E = []
 for pid, sym, src, plan, out in dec.execute("select position_id, sym, source, plan, outcome from decisions where kind in ('enter','override') and outcome like '%realized%'"):
