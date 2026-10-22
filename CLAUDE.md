@@ -76,6 +76,10 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - `AQ_Daily_Build` — `run_daily.bat` 18:30 (takes ~10h; ends ~5–7 AM): research pages, studies, scanners, build_rc_history →
   **stretch_model** → daily/weekly testing … storm50, ensemble, gap_regime, reversal_band, P&L chain, rates, semi_top5,
   regime_protocol, testing15, trade_types, testing_hub → deploys.
+- `AQ_Morning_Refresh` 06:30 Mon-Sat (`morning_refresh.ps1`, Brad 2026-10-22): the nightly runs before Yahoo settles the day's bar, so the
+  primary feeds it builds carry the PREVIOUS session; this re-runs range_close (+ --commodities), daily_testing (+ --commodities), candidates,
+  flash and publishes the research site before the 07:00 Flash push (waits up to 20 min for a still-running nightly; log logs/morning_refresh.log,
+  UTF-16 sections - read with nulls stripped). Commodity steps need the TWS API (IBKR futures). Test run 2026-10-22 07:31-07:41: OK.
 - `AQ_Advisor_Midday` 12:30 (`midday_advisor.ps1`), `AQI_TradeTypes_1540` (`trade_types.py`), `AQ_Intraday_Triggers`
   (`intraday_run.bat`, ~every 30 min). One-shot tasks (`AQI_Day_*`, `AQI_BestTrades_*`, `AQI_BestIdeas_*`) carry a `-Day` guard.
 

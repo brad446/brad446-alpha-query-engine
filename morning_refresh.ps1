@@ -1,0 +1,30 @@
+# AQ morning refresh (Brad 2026-10-22: "yes, add the 7am refresh").
+# The 18:30 nightly runs before Yahoo has settled the day's daily bar, so the primary feeds it builds carry the PREVIOUS session
+# (Oct 22: Daily Testing was dated Oct 20 at 07:00). This re-runs the primary feeds on the settled bar, rebuilds the candidate funnel
+# and the Flash Report, and publishes the research site - before the 07:00 Flash push.
+# Task AQ_Morning_Refresh, 06:30 Mon-Sat. Waits (up to 20 min) for a still-running nightly; every step under the run_step watchdog.
+$ErrorActionPreference = "Continue"
+$repo = "C:\Users\bsul\Documents\weighted_ad"
+$log  = Join-Path $repo "logs\morning_refresh.log"
+Set-Location $repo
+$env:PYTHONIOENCODING = "utf-8"; $env:CI = "true"; $env:WRANGLER_SEND_METRICS = "false"; $env:NO_UPDATE_NOTIFIER = "1"
+"==================================================================" | Out-File -Append -Encoding utf8 $log
+"MORNING refresh  $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')" | Out-File -Append -Encoding utf8 $log
+for ($i = 0; $i -lt 40; $i++) {
+    $busy = @(Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -match 'run_daily\.bat' }).Count
+    if ($busy -eq 0) { break }
+    if ($i -eq 0) { "-- nightly still running, waiting" | Out-File -Append -Encoding utf8 $log }
+    Start-Sleep -Seconds 30
+}
+foreach ($s in @("range_close.py", "range_close.py --commodities", "daily_testing.py", "daily_testing.py --commodities", "candidates.py", "flash.py")) {
+    $a = $s.Split(" ")
+    & C:\Python314\python.exe run_step.py 12 @a *>> $log
+    "-- $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+}
+# publish the research site (advisor D1 binding active for this deploy only, as in hourly_update.ps1)
+$adv = Join-Path $repo "wrangler.advisor.toml"; $live = Join-Path $repo "wrangler.toml"
+$bw = Join-Path $repo "web\_wt.mjs"; if (Test-Path $bw) { Remove-Item -Force $bw }
+if (Test-Path $adv) { Move-Item -Force $adv $live }
+& C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web/ --project-name=alphaquery-research --branch=main --commit-dirty=true *>> $log 2>&1
+if (Test-Path $live) { Move-Item -Force $live $adv }
+"-- deploy (research) exit $LASTEXITCODE  *  DONE $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log
