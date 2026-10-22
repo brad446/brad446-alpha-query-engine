@@ -52,6 +52,8 @@ Set-Location $repo
 & C:\Python314\python.exe run_step.py 8 build_radar_slate.py *>> $log
 & C:\Python314\python.exe run_step.py 8 integrity_check.py *>> $log
 & C:\Python314\python.exe run_step.py 8 macro_dials.py *>> $log
+# LIVE vehicle (Brad 2026-10-21): read-only sync of the IBKR account -> live/ (positions, fills, NLV); demo writers are frozen by vehicle.py
+& C:\Python314\python.exe run_step.py 8 live_sync.py *>> $log
 & C:\Python314\python.exe run_step.py 8 aqi_trading.py *>> $log
 & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
 "-- deploy (trading) exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log

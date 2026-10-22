@@ -13,7 +13,7 @@ if ($busy) { "PNL15 $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') skipped - hourly_u
 "==================================================================" | Out-File -Append -Encoding utf8 $log
 "PNL15 $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')" | Out-File -Append -Encoding utf8 $log
 foreach ($s in @("remark_options.py", "mark_futures_ibkr.py", "mark_fop_ibkr.py", "mark_ose_ibkr.py", "sa_mark.py", "ladder_exec.py", "exit_guard.py", "time_rung.py", "tripwires.py",
-                 "live_protocol.py", "risk_model.py", "pm_margin.py", "pnl_history.py", "integrity_check.py", "macro_dials.py", "aqi_trading.py")) {
+                 "live_protocol.py", "risk_model.py", "pm_margin.py", "pnl_history.py", "integrity_check.py", "macro_dials.py", "live_sync.py", "aqi_trading.py")) {
   & C:\Python314\python.exe run_step.py 8 $s *>> $log
   "-- $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 }

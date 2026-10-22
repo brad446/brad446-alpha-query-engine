@@ -41,6 +41,19 @@ def held_book():
     """open positions -> [{sym (priceable), dir, label}] - direction from the STRUCTURE (a bull put spread is long, a covered call is part
     of a long buy-write), not the 'side' field."""
     out = []
+    # LIVE vehicle (Brad 2026-10-21): while the Demo model ledger is frozen, "held" = the IBKR account's open positions (live/positions.json,
+    # live_sync.py). Options: long call / short put = long the underlying, long put / short call = short. Futures + FOPs -> the root's =F.
+    import vehicle
+    if vehicle.demo_frozen():
+        try: L = json.loads((vehicle.LIVE / "positions.json").read_text(encoding="utf-8")).get("positions", [])
+        except Exception: L = []
+        for p in L:
+            q, st, sym = p.get("qty") or 0, p.get("sec_type"), str(p.get("symbol") or "").upper().replace(" ", "-")
+            if not q or not sym: continue
+            if st in ("OPT", "FOP"): d = "long" if (p.get("right") == "C") == (q > 0) else "short"
+            else: d = "long" if q > 0 else "short"
+            out.append({"sym": f"{sym}=F" if st in ("FUT", "FOP") else sym, "dir": d, "label": (p.get("local_symbol") or sym) + " (live)"})
+        return out
     for p in load(WEB / "data" / "option_positions.json", []) or []:
         if p.get("closed") or p.get("status") != "filled": continue
         t = str(p.get("ticker") or "").split(".")[0].upper(); st = p.get("structure") or ""

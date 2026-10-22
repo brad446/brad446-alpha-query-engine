@@ -24,7 +24,7 @@ if ($busy -gt 0) { Note "skipped - a day pass or the nightly build is running"; 
 $tws = Test-NetConnection -ComputerName 127.0.0.1 -Port 7496 -WarningAction SilentlyContinue -InformationLevel Quiet
 if (-not $tws) { Note "skipped - TWS API port 7496 closed (TWS not running / logged off)"; exit 0 }
 Note "start"
-foreach ($s in @("mark_futures_ibkr.py", "mark_fop_ibkr.py", "mark_ose_ibkr.py", "ladder_exec.py", "exit_guard.py", "live_protocol.py", "pnl_history.py", "aqi_trading.py")) {
+foreach ($s in @("mark_futures_ibkr.py", "mark_fop_ibkr.py", "mark_ose_ibkr.py", "ladder_exec.py", "exit_guard.py", "live_protocol.py", "pnl_history.py", "live_sync.py", "aqi_trading.py")) {
   & C:\Python314\python.exe run_step.py 8 $s *>> $log
   ("-- " + $s + " exit " + $LASTEXITCODE) | Out-File -Append -Encoding utf8 $log
 }

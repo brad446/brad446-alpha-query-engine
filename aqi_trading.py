@@ -922,10 +922,17 @@ def _integrity_panel():
             f'<details{" open" if I["status"] != "OK" else ""}><summary class="dim" style="cursor:pointer;font-size:12px">{len(I["checks"])} checks - {I["status"]}</summary>'
             f'<div class="tw"><table><tbody>{rows}</tbody></table></div></details>')
 
+import vehicle as _veh
+def _demo_banner(active):
+    # Brad 2026-10-21: the model ledger is the DEMO vehicle, frozen at the Oct 21 close; live trading (IBKR, from Oct 22) is on the Live tab
+    if active not in ("desk", "deploy", "exits", "pnl", "risk", "brief", "completed", "historic") or not _veh.demo_frozen(): return ""
+    return ('<div style="background:#2a1f0b;border-bottom:1px solid #6b4f1d;color:#f0c674;padding:8px 18px;font-size:12.5px;font-weight:700">'
+            'DEMO VEHICLE &middot; frozen at the Oct 21, 2026 close (model ledger, Aug - Oct 2026). Live trading on the IBKR account starts Oct 22: '
+            '<a href="live.html" style="color:#ffd88a">open the Live tab &rarr;</a></div>')
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
-                       for a, t, h in [("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html")])
-    _sfx = {"pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "brief": " — Risk Briefing", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
+                       for a, t, h in [("live", "Live", "live.html"), ("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html")])
+    _sfx = {"live": " — Live", "pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "brief": " — Risk Briefing", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
 <meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -935,9 +942,9 @@ def chrome(active, body):
   <div class="nav">{navlinks}</div>
   <div class="asof">{_integrity_badge()}as of {asof}</div>
 </div>
-<div class="wrap">{body}</div>
+{_demo_banner(active)}<div class="wrap">{body}</div>
 {PLC.JS}
-<div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. Figures are a <b>mechanical / model ledger</b> on a ${NAVF:,.0f} NAV (the base every sizing rule uses), not audited broker fills. For internal use.</div>
+<div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. {"LIVE figures are the IBKR account's own records (read-only sync)." if active == "live" else f"Figures are the DEMO <b>mechanical / model ledger</b> on a ${NAVF:,.0f} NAV, frozen at the Oct 21, 2026 close - not broker fills."} For internal use.</div>
 </body></html>"""
 
 # ══════════════ COCKPIT — reimagined Desk landing + Attention & Radar tabs ══════════════
@@ -1554,6 +1561,11 @@ try:
 except Exception as _e:
     (OUT / "protocols.html").write_text(chrome("protocols", f'<div class="empty">Protocol scorecard failed to build: {_e}</div>'), encoding="utf-8")
 (OUT / "index.html").write_text(chrome("desk", desk_body + _integrity_panel()), encoding="utf-8")
+try:
+    import live_view
+    (OUT / "live.html").write_text(chrome("live", live_view.body()), encoding="utf-8")
+except Exception as _e:
+    (OUT / "live.html").write_text(chrome("live", f'<div class="empty">Live view failed to build: {_e}</div>'), encoding="utf-8")
 (OUT / "radar.html").write_text(chrome("radar", radar_body), encoding="utf-8")
 (OUT / "deployments.html").write_text(chrome("deploy", deploy_body), encoding="utf-8")
 (OUT / "exits.html").write_text(chrome("exits", exits_body), encoding="utf-8")
