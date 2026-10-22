@@ -1,7 +1,26 @@
 # AlphaQuery / AQI — project handbook
 
 Brad's research + trading system: a public/gated **research site** and an internal **trading terminal**, both fed by
-Python pipelines in this folder. The book is a MODEL ledger (mechanical fills, not broker fills), NAV **$1.25M**.
+Python pipelines in this folder.
+
+## TWO VEHICLES (Brad 2026-10-21) - read this first
+- **LIVE** = the IBKR PROFESSIONAL account, firm proprietary capital, live from **2026-10-22**. Brad places EVERY order in TWS. `live_sync.py`
+  (client id 35, READ-ONLY) pulls account summary, IBKR's position marks, reqPnL and every execution + commission into **live/** (repo root - NOT
+  web/, the research site is public; only the gated terminal shows it): account.json, nav.json (curve), positions.json, fills.json (= the live
+  ledger of record, de-duplicated by execId, append-only), tags.json (Brad's research-source tag per trade). Runs in hourly_update, pnl15,
+  night_fut and run_daily before aqi_trading. Terminal tab **Live** (live_view.py) is first in the menu. NOTHING in this repo transmits an
+  order (only what-if requests in margin_whatif / fut_margin_probe, now frozen with the demo). Recommended: TWS 'Read-Only API' ON.
+  flash.held_book() = the live positions while the demo is frozen. Allocation engine stays in SHADOW (single proprietary account).
+- **DEMO** = the model ledger Aug -> Oct 21 2026 (mechanical fills, NAV base $1.25M), FROZEN at the Oct 21 2026 close (Brad's choice): open
+  demo positions stay at their final marks - NO closing fills were booked. Snapshot demo/ (+ FROZEN.json hashes, a copy of the terminal) and git
+  tag `demo-final-2026-10-21`. `DEMO_FROZEN` flag + `vehicle.guard(__file__)` at the top of 40 demo writers (marks, ladder, exit_guard,
+  time_rung, tripwires, live_protocol, pnl_history, deploy/close/tranche scripts, margin_whatif, build_day_plan ...) -> they print why and exit 0.
+  option_positions.json / order_log.json / option_marks.json are READ-ONLY on disk (backstop). Terminal demo tabs carry a 'DEMO VEHICLE -
+  frozen' banner. To unfreeze: delete DEMO_FROZEN and clear the read-only bits (Brad's call only).
+- Everything below that says 'the book', 'the desk ledger', fills booked by scripts etc. describes the DEMO era unless it says LIVE.
+- Not yet built for LIVE (next): house exit rules as ALERTS on live positions (ladder / time rung / ratchet / stops need each trade's research
+  levels - tags), Kelly/Brier sizing against live NLV, the decision ledger + scorecard on live fills (N8 execution quality now measurable),
+  deposits/withdrawals separated from P&L on the NAV curve.
 
 ## The ethos (non-negotiable)
 - **"We do NOT manufacture an edge."** Every claim is tested; small samples are said to be small; episode counts, not day counts.
@@ -65,7 +84,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
   converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
 - **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
-  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 34 spread_export · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only) · 49 mark_ose_ibkr · 51 nky_add.
+  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 34 spread_export · 35 live_sync (read-only, LIVE account) · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only) · 49 mark_ose_ibkr · 51 nky_add.
 - **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
   after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
   `mult` = USD per quoted point; `fop_mult` = IBKR's multiplier when different (corn OZC: mult 50 = $/cent, fop_mult 5000 bu).
