@@ -369,7 +369,7 @@ function cbRender(D){
         const t = doc.querySelector('#' + id); t.replaceWith(im); } catch(e){} }
     const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.title) + '</title>' +
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@600&display=swap"><style>' + d.querySelector('style').textContent +
-      ':root{--acc:' + getComputedStyle(d.documentElement).getPropertyValue('--acc') + '}</style></head><body><main>' + doc.innerHTML + '</main></body></html>';
+      ':root{--acc:' + getComputedStyle(d.documentElement).getPropertyValue('--acc') + '}<\/style><\/head><body><main>' + doc.innerHTML + '<\/main><\/body><\/html>';
     const a = d.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type:'text/html'})); a.download = j.ticker + '_earnings_hedge_briefing.html'; a.click();
   };
   draw();

@@ -349,7 +349,7 @@ function cbRender(D){
         const t = doc.querySelector('#' + id); t.replaceWith(im); } catch(e){} }
     const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.title) + '</title>' +
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@600&display=swap"><style>' + d.querySelector('style').textContent +
-      ':root{--acc:' + getComputedStyle(d.documentElement).getPropertyValue('--acc') + '}</style></head><body><main>' + doc.innerHTML + '</main></body></html>';
+      ':root{--acc:' + getComputedStyle(d.documentElement).getPropertyValue('--acc') + '}<\/style><\/head><body><main>' + doc.innerHTML + '<\/main><\/body><\/html>';
     const a = d.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type:'text/html'})); a.download = j.ticker + '_earnings_hedge_briefing.html'; a.click();
   };
   draw();
@@ -675,4 +675,4 @@ $('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'dow
 const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } else if(PR && $('pchart')) renderPooled(); }; document.head.append(s);
 const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
 })();
-</script></div><footer class="aqf"><style>footer.aqf{background:#D4580A;color:#fff;text-align:center;padding:11px 20px;font-size:11px;line-height:1.6}</style>Alpha Query &nbsp;·&nbsp; For Professional Distribution &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; Built Oct 21, 2026 &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice</footer></body></html>
+</script></div><footer class="aqf"><style>footer.aqf{background:#D4580A;color:#fff;text-align:center;padding:11px 20px;font-size:11px;line-height:1.6}</style>Alpha Query &nbsp;·&nbsp; For Professional Distribution &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; Built Oct 22, 2026 &middot; Engine: daily adjusted prices (Yahoo) &middot; Research, not investment advice</footer><script src="/updates_banner.js" defer></script></body></html>

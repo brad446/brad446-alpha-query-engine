@@ -118,6 +118,7 @@ for f in sorted(web.glob("*.html")):
         continue
     h = f.read_text(encoding="utf-8")
     if 'class="aq-nav"' in h and "updates_banner.js" not in h and "</body>" in h:
-        f.write_text(h.replace("</body>", BANNER_TAG + "</body>", 1), encoding="utf-8")
+        i = h.rfind("</body>")                 # the LAST </body> - an earlier one can sit inside a script string (query_machine.html, 2026-10-22)
+        f.write_text(h[:i] + BANNER_TAG + h[i:], encoding="utf-8")
         inj += 1
 print(f"Injected desk-updates ticker into {inj} pages")
