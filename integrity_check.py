@@ -92,7 +92,15 @@ entry_mm = [f"{p['id']} ({float(marks[p['id']]['entry']):g} vs {float(p['entry_p
 closed_qty = [p["id"] for p in pos if p.get("closed") and ((p.get("contracts") or 0) if p.get("asset_class") == "future" else (p.get("shares") or 0)) > 0
               and p.get("structure") in ("long_equity", "short_index")]
 st = "FAIL" if (zero or nomark or entry_mm) else ("WARN" if (stale or closed_qty) else "OK")
-add("Desk book", st, "; ".join(x for x in (
+import vehicle as _veh
+if _veh.demo_frozen():                     # Brad 2026-10-21: the demo book is frozen by design - its marks stop; check the LIVE sync instead
+    st, stale = "OK", []
+    _A = jl(_veh.LIVE / "account.json", {}) or {}; _t = ts(_A.get("checked"))
+    _lst = ("OK" if _A.get("connected") and _t and (not PASS_HOURS or NOW - _t < timedelta(minutes=50)) else
+            "FAIL" if PASS_HOURS and WEEKDAY else "WARN")
+    add("Live account sync", _lst, (f"IBKR {_A.get('account', '')} synced {_A.get('checked')} - NLV {_A.get('nlv'):,.0f}, {_A.get('n_positions', 0)} positions"
+                                    if _A.get("connected") and _A.get("nlv") else f"not synced: {_A.get('note') or 'live_sync.py has not run'} (last check {_A.get('checked', 'never')})"))
+add("Desk book" + (" (DEMO, frozen 2026-10-21)" if _veh.demo_frozen() else ""), st, "; ".join(x for x in (
     f"{len(openp)} open positions",
     f"STALE marks: {', '.join(stale[:8])}" if stale else "",
     f"NO mark: {', '.join(nomark)}" if nomark else "",
