@@ -2,6 +2,7 @@
 # cumulative pct of target_contracts at the LIVE spread mid (Yahoo chain), VWAP-averaging entry_prem.
 # At 100pct the spread finalizes: anchors underlying_entry at the fill-time spot, clears pending, goes
 # live on the underlying-driven 20-30-30-20 ladder. Run by tranche_spread.ps1 at each ET clip time.
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import sys, json, argparse
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import yfinance as yf

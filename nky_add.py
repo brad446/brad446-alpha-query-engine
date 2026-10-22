@@ -12,6 +12,7 @@ USDJPY fx is booked in entry-FX points p * fx_entry / fx, and entry_prem becomes
 (mark - entry) * mult * contracts stays the exact USD P&L (see mark_ose_ibkr.py).   IBKR client id 51.
   python nky_add.py [--dry]
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import argparse, json, subprocess, sys, time
 from datetime import datetime, timedelta
 from pathlib import Path

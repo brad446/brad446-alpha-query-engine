@@ -6,6 +6,7 @@ then falls back to the latest print - logged). Legs: <stem>_<long>, <stem>_<shor
 pair must be in tripwires.py _PAIRS for the ratio ladder. IDEMPOTENT per tag. --date guards against a missed task firing on another day.
 Logs to pair_tranche.log. First use: SPHB/SPLV (Brad 2026-09-22, from the Advisor ratio-spread model), 10% per leg in 4 x 25%.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, time, argparse, subprocess
 from datetime import datetime
 from pathlib import Path

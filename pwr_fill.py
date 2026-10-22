@@ -2,6 +2,7 @@
 sized to a full 5% NAV allocation (max risk = 5% of $1.25M = $62,500) at the LIVE credit.
 Run by pwr_fill.ps1 at 13:28 ET, which then re-marks, rebuilds and deploys.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, math
 from datetime import datetime
 from pathlib import Path

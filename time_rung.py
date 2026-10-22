@@ -25,6 +25,7 @@ Time exits apply to equity legs only (long_equity / short_index); options run to
 Runs in the mark chain AFTER ladder_exec.py (price rungs first) and BEFORE live_protocol.py.
   C:/Python314/python.exe time_rung.py [--dry]
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, re, math, argparse
 from datetime import datetime
 import numpy as np

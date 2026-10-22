@@ -8,6 +8,7 @@ re-run live_protocol -> aqi_trading -> deploy.
 
   python circuit_breaker.py [--dry]
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import argparse, json, sys
 from datetime import datetime
 from pathlib import Path

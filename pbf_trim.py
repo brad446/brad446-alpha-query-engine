@@ -7,6 +7,7 @@ vs the position's entry, reduces `shares`, and is IDEMPOTENT: if a trim for this
 exists in order_log.json it exits without selling — so a scheduled task and a manual run can never double-fill.
 Logs to pbf_trim.log. The next hourly mark pass rebuilds the book and deploys.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, time, argparse, warnings
 from datetime import datetime
 from pathlib import Path

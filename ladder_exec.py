@@ -3,6 +3,7 @@
 # per position). Reduces the position, books realized at the rung level (or the session open on a gap),
 # logs a `trim` order, and tracks fired rungs so nothing re-fires. Fully-exited → closed (Completed tab).
 #   C:/Python314/python.exe ladder_exec.py [--dry]
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, argparse
 from datetime import datetime
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")

@@ -13,6 +13,7 @@ broker execution is Brad's.
 
   python deploy_kelly_tranche.py --tranche N [--plan kelly_deploy_plan.json]
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import argparse, json, math
 from datetime import datetime
 from pathlib import Path

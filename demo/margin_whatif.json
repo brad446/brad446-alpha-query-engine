@@ -1,0 +1,172 @@
+{
+ "asof": "2026-10-21 14:00",
+ "nav": 1250000,
+ "source": "IBKR what-if (whatIf=True orders, never transmitted)",
+ "account_rules": "Reg T margin account, ~USD 100 equity, no positions: each trade margined STANDALONE; IBKR house concentration applies per trade; no cross-trade offsets",
+ "connected_account": {
+  "ExcessLiquidity": 1181.44,
+  "InitMarginReq": 3.56,
+  "MaintMarginReq": 3.34,
+  "NetLiquidation": 1184.78
+ },
+ "open_orders_after": 0,
+ "rows": [
+  {
+   "name": "GLD/SLV",
+   "kind": "pair",
+   "ids": [
+    "gldslv_d13_gld",
+    "gldslv_d13_slv"
+   ],
+   "how": "combo",
+   "init": 35487,
+   "maint": 33798,
+   "maint_pct_nav": 2.7,
+   "cash_basis": 122947,
+   "note": ""
+  },
+  {
+   "name": "AMGN long 200",
+   "kind": "single",
+   "ids": [
+    "d20_amgn_long"
+   ],
+   "how": "single",
+   "init": 39327,
+   "maint": 26223,
+   "maint_pct_nav": 2.1,
+   "cash_basis": 87342,
+   "note": ""
+  },
+  {
+   "name": "DELL Nov6 470 put (short, covered by the DELL short)",
+   "kind": "single",
+   "ids": [
+    "d15_dell_p470"
+   ],
+   "how": "single",
+   "init": 27728,
+   "maint": 25382,
+   "maint_pct_nav": 2.03,
+   "cash_basis": 1927,
+   "note": ""
+  },
+  {
+   "name": "IDXX long (6% NAV)",
+   "kind": "single",
+   "ids": [
+    "d19_idxx_t15"
+   ],
+   "how": "single",
+   "init": 24639,
+   "maint": 22401,
+   "maint_pct_nav": 1.79,
+   "cash_basis": 74674,
+   "note": ""
+  },
+  {
+   "name": "XLU buy-write",
+   "kind": "buywrite",
+   "ids": [
+    "d01_xlu_bw_stk",
+    "d01_xlu_bw_cc"
+   ],
+   "how": "combo",
+   "init": 20495,
+   "maint": 20495,
+   "maint_pct_nav": 1.64,
+   "cash_basis": 78138,
+   "note": ""
+  },
+  {
+   "name": "MUB long (5% NAV, Blend-0 OVERRIDE)",
+   "kind": "single",
+   "ids": [
+    "d07_mub_long"
+   ],
+   "how": "single",
+   "init": 16731,
+   "maint": 15934,
+   "maint_pct_nav": 1.27,
+   "cash_basis": 63711,
+   "note": ""
+  },
+  {
+   "name": "DELL short 200",
+   "kind": "single",
+   "ids": [
+    "d15_dell_short"
+   ],
+   "how": "single",
+   "init": 17253,
+   "maint": 14554,
+   "maint_pct_nav": 1.16,
+   "cash_basis": 48448,
+   "note": ""
+  },
+  {
+   "name": "ORCL 2026-11-06 132/143 bear call spread",
+   "kind": "single",
+   "ids": [
+    "d19_orcl_1106_132_143_t15"
+   ],
+   "how": "combo",
+   "init": 12100,
+   "maint": 12100,
+   "maint_pct_nav": 0.97,
+   "cash_basis": 3883,
+   "note": ""
+  },
+  {
+   "name": "MPC 2026-11-20 460/420 bull put spread",
+   "kind": "single",
+   "ids": [
+    "d19_mpc_1120_460_420_t15"
+   ],
+   "how": "combo",
+   "init": 12000,
+   "maint": 12000,
+   "maint_pct_nav": 0.96,
+   "cash_basis": 4260,
+   "note": ""
+  },
+  {
+   "name": "TLT/SPY",
+   "kind": "pair",
+   "ids": [
+    "tltspy_d28_tlt",
+    "tltspy_d28_spy"
+   ],
+   "how": "combo",
+   "init": 11420,
+   "maint": 10876,
+   "maint_pct_nav": 0.87,
+   "cash_basis": 39768,
+   "note": ""
+  },
+  {
+   "name": "ZC Nov20 520/540 bear call spread (OZC on ZCZ6)",
+   "kind": "single",
+   "ids": [
+    "d01_zc_nov20_520_540_bcs"
+   ],
+   "how": "combo",
+   "init": 3844,
+   "maint": 3059,
+   "maint_pct_nav": 0.24,
+   "cash_basis": null,
+   "note": ""
+  }
+ ],
+ "tot": {
+  "init": 221024,
+  "maint": 196822,
+  "init_pct": 17.7,
+  "maint_pct": 15.7,
+  "excess_liq": 1053178,
+  "avail_funds": 1028976,
+  "cushion_pct": 84.3,
+  "n": 11,
+  "n_ok": 11
+ }
+}

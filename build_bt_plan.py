@@ -10,6 +10,7 @@ The pick / convert / skip rules live in bt_rules.py - the SAME rules the Radar c
 Writes web/data/bt_deploy_plan.json in deploy_kelly_tranche.py's format (tranches = 5) + stock legs; every leg carries
 feed = "Best Trades" so the position is attributed to its research feed from the first fill.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json
 from pathlib import Path
 from bt_rules import deployable, structure_spec

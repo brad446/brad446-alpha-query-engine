@@ -1,0 +1,22 @@
+{
+ "frozen_at": "2026-10-21 close (book built 21:10 ET on the close; option/futures marks from the 16:00 pass)",
+ "by": "Brad 2026-10-21: freeze demo at tonight's close; live trading from 2026-10-22 on the IBKR professional account (firm capital), orders placed by Brad in TWS",
+ "snapshot": "demo/ + git tag demo-final-2026-10-21",
+ "files": {
+  "blotter_marks.json": "d77028845f6d27b3",
+  "cockpit.json": "eba0a2f09fe1f4e8",
+  "decisions.db": "091697743152d967",
+  "exit_suggest.json": "f512df351f0a0ffc",
+  "live_curve.json": "945127a10295bc87",
+  "margin_whatif.json": "a46dd86778e267bd",
+  "option_marks.json": "5e712dfb3cef4be5",
+  "option_positions.json": "750ed0b6f41e686e",
+  "order_log.json": "12c53d4774c6e5ec",
+  "pm_margin.json": "ef54115fb6c78643",
+  "pnl_history.json": "1eed07846d0555be",
+  "protocols.json": "8db9895d308fefa4",
+  "risk_model.json": "a992da83ce2c0cec",
+  "scorecard.json": "c5d4fe76f440bf46",
+  "trading_book.json": "b7a9a16f00744000"
+ }
+}

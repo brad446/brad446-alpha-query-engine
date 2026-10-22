@@ -1,0 +1,378 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading — Risk Briefing</title>
+<meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<style>
+:root{--bg:#090c11;--panel:#0d1219;--panel2:#11161e;--line:#1c2430;--line2:#26313f;--text:#e6edf3;--body:#c9d3df;--muted:#9aa7b8;--faint:#6b7686;
+ --gold:#d4a24e;--pos:#3fb950;--neg:#f85149;--warn:#e3b341;--info:#7aa2c8;--eq:#58a6ff;--opt:#bc8cff;--fut:#56d4c0;--pair:#ff8fb1}
+*{box-sizing:border-box}
+body{margin:0;background:#090c11;color:#c9d3df;font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+.num,.dv,.axl,.eqlab,.hv{font-variant-numeric:tabular-nums}
+.top{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 22px;background:#0b0f15;border-bottom:1px solid #1c2430}
+.brand{font-weight:800;font-size:16px;color:#e8eef5;text-decoration:none} .brand .aq{color:#d4a24e} .brand .t{color:#39c5cf}
+.nav{display:flex;flex-wrap:wrap;gap:2px;margin-left:4px} .nav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;padding:6px 12px;border-radius:7px} .nav a:hover{background:#161c25;color:var(--text)} .nav a.on{color:var(--text);background:#161c25;box-shadow:inset 0 -2px 0 var(--gold)}
+.asof{margin-left:auto;color:var(--muted);font-size:12px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 22px 40px}
+.up{color:#3fb950} .dn{color:#f85149} .dim{color:var(--muted)}
+.dstrip{display:flex;flex-wrap:wrap;gap:22px;align-items:center;background:linear-gradient(135deg,#101720,#0c1116);border:1px solid #26313f;border-radius:14px;padding:14px 22px;margin-bottom:14px}
+.dstrip .hl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.dstrip .v{font-size:19px;font-weight:800;color:#e8eef5}
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:26px;background:linear-gradient(135deg,#101720,#0c1116);border:1px solid #26313f;border-radius:14px;padding:16px 22px;margin-bottom:14px}
+.hero .hl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.hero .hv{font-size:36px;font-weight:800;color:#e8eef5;line-height:1.05}
+.hstat{display:flex;flex-direction:column;gap:1px} .hstat .s{font-size:11px;color:var(--muted)} .hstat .v{font-size:17px;font-weight:800}
+.dashrow{display:grid;grid-template-columns:repeat(3,1fr) 1.5fr;gap:12px;margin-bottom:8px}
+.dial{background:#11161e;border:1px solid #1e2732;border-radius:12px;padding:12px 10px 10px;text-align:center}
+.dl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.gsvg{width:100%;max-width:170px;height:auto;display:block;margin:4px auto 0}
+.dv{font-size:24px;font-weight:800;color:#e8eef5;margin-top:-6px} .dv .u{font-size:12px;color:var(--muted);font-weight:700}
+.ds{font-size:10px;color:var(--muted);margin-top:2px}
+.compbox{background:#11161e;border:1px solid #1e2732;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center}
+.compbox .dl{margin-bottom:9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#0d1219;border:1px solid #1e2732;border-radius:20px;padding:5px 11px;font-size:12px;color:#aeb9c8}
+.chip i{width:9px;height:9px;border-radius:3px;display:inline-block} .chip b{color:#e8eef5;font-weight:800}
+.sec{margin:26px 0 10px} .sec h2{font-size:15px;font-weight:800;color:#e8eef5;margin:0} .sec .d{font-size:12px;color:var(--muted);margin-top:2px}
+.panel{background:#0d1219;border:1px solid #1c2430;border-radius:14px;padding:14px 16px}
+.eq{width:100%;height:auto;display:block} .axl{fill:var(--muted);font-size:10px} .eqlab{font-size:13px;font-weight:800}
+.tw{overflow-x:auto;border:1px solid #16202b;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{text-align:right;padding:9px 11px;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;background:#0c1219;border-bottom:1px solid #1c2430;white-space:nowrap}
+thead th:first-child,thead th:nth-child(2),thead th:nth-child(3){text-align:left}
+tbody td{padding:9px 11px;border-bottom:1px solid #141a22;text-align:right;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none} tbody tr:hover{background:#0f151c}
+tr.sumr td{background:#0c1219;border-top:1px solid #26313f}
+.pos{text-align:left;font-weight:700;color:#e2e8f0;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.lng{text-align:left;color:var(--text);font-weight:700} .sht{text-align:left;color:var(--text);font-weight:700} .lng::before{content:"\25B2  ";color:var(--muted)} .sht::before{content:"\25BC  ";color:var(--muted)}
+.tag{text-align:left;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.fl{text-align:left;font-size:11px;color:var(--muted);white-space:normal;min-width:200px}
+.cl{color:var(--muted);font-weight:700;text-align:center;font-size:11px}
+.badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:20px;letter-spacing:.03em;white-space:nowrap}
+.badge.pend{background:#2a2410;color:#e3b341;border:1px solid #4a3f18}
+.badge.fill{background:#0f2417;color:#3fb950;border:1px solid #1c4429}
+.xbanner{border-radius:10px;padding:10px 15px;font-size:13px;font-weight:700;margin-bottom:12px}
+.xbanner.warn{background:#2a2410;color:#e3b341;border:1px solid #4a3f18}
+.xsum{display:flex;flex-wrap:wrap;gap:18px;font-size:12px;color:#8b98a8;margin:2px 2px 14px}.xsum b{color:#e2e8f0;font-size:14px}.xsum .dn b{color:#f85149}
+.xgh{font-size:12px;font-weight:800;color:#e2e8f0;text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px}.xgh span{font-weight:600;text-transform:none;letter-spacing:0;color:#8b98a8;margin-left:10px}
+.xmech{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.05em;border:1px solid;border-radius:8px;padding:1px 7px;margin-right:6px}
+.xpnl{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto}.xpnl.up{color:#3fb950}.xpnl.dn{color:#f85149}
+.xnext{font-size:11px;color:#c9d3df;margin-top:8px;font-variant-numeric:tabular-nums}.xnext b{color:#e2e8f0}
+.xtime{display:block;font-size:10.5px;margin-top:6px;font-variant-numeric:tabular-nums}
+.xcard.xnone{border-color:#4a1f1f}
+.xsug{border:1px dashed #3a4656;border-radius:9px;padding:8px 10px;margin-top:4px}.xsugh{font-size:10.5px;color:#8b98a8;margin-bottom:2px}.xsugh b{color:#e2e8f0}
+.xsug .rung{opacity:.85}.xs{font-size:9.5px;font-weight:700;opacity:.8}.xsugf{font-size:10px;color:#8b98a8;margin-top:6px;font-style:italic}
+.xbanner.ok{background:#0f2417;color:#3fb950;border:1px solid #1c4429} .xbanner.hit{background:#2a1414;color:#f85149;border:1px solid #4a1f1f}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px}
+.vbw{background:#0a0f15;border:1px solid #16202b;border-radius:10px;padding:6px 4px 2px;margin:4px 0 2px}
+.vb{display:block;width:100%;max-width:500px;height:auto;margin:0 auto}
+.vbl{font-size:10.5px;font-family:Inter,Segoe UI,sans-serif}.vbp{font-size:10.5px;font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+.vbc{font-size:10.5px;font-weight:800;fill:#15110a;font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+.vbx{font-size:9px;fill:#6b7686;text-transform:uppercase;letter-spacing:.06em}
+@media(max-width:520px){.xgrid{grid-template-columns:1fr}}
+.xcard{background:#0d1219;border:1px solid #1c2430;border-radius:12px;padding:13px 15px}
+.xh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+.xh .pos{font-weight:800;color:#e2e8f0;font-size:13px;flex:1;min-width:150px}
+.xmark{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums} .xstat{font-size:11.5px;font-weight:800;margin-left:auto}
+.xsub{font-size:10.5px;color:var(--muted);margin-bottom:9px} .xwarn{color:#e3b341}
+.xliq{font-size:11px;font-weight:800;color:#ff3b47;background:#ff3b4718;border:1px solid #ff3b4740;border-radius:7px;padding:6px 9px;margin-bottom:9px;font-variant-numeric:tabular-nums} .xliq b{color:var(--muted)}
+.xrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.xlab{flex:0 0 82px;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em} .xlab.up{color:#3fb950} .xlab.dn{color:#f85149}
+.rungs{display:flex;gap:5px;flex:1}
+.rung{flex:1;background:#11161e;border:1px solid #1e2732;border-radius:7px;padding:4px 4px;text-align:center}
+.rung .rf{display:block;font-size:8.5px;color:var(--muted);font-weight:700} .rung .rl{display:block;font-size:11px;font-weight:800;color:#c9d3df;font-variant-numeric:tabular-nums}
+.rung.rdone{opacity:.4;text-decoration:line-through} .rung.rnext{border-color:#39c5cf;background:#0e1a22} .rung.rnext .rl{color:#39c5cf}
+.rungs.tp .rung{background:#0e1c12;border-color:#1c4429} .rungs.tp .rung .rl{color:#3fb950} .rungs.tp .rung.rnext{border-color:#3fb950;background:#12281c}
+.rungs.cl .rung{background:#201113;border-color:#4a1f1f} .rungs.cl .rung .rl{color:#f85149} .rungs.cl .rung.rnext{border-color:#f85149;background:#2c1416}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:13.5px;background:#0d1219;border:1px dashed #26313f;border-radius:12px}
+.dsum{display:flex;gap:1px;background:#1c2430;border:1px solid #26313f;border-radius:12px;overflow:hidden;margin-bottom:6px;flex-wrap:wrap}
+.dc{flex:1;min-width:130px;background:#0d1219;padding:11px 15px}
+.dl{display:block;font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.dv{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.dsec{font-size:11px;font-weight:800;color:#c9d4e2;text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 8px}
+.dnote{font-size:11.5px;color:var(--muted);background:#0d1219;border:1px solid #26313f;border-radius:10px;padding:9px 13px;margin:8px 0;line-height:1.5}
+.foot{max-width:1180px;margin:26px auto 0;padding:16px 22px;border-top:1px solid #161c25;color:var(--muted);font-size:11px;line-height:1.6}
+@media(max-width:820px){.dashrow{grid-template-columns:1fr 1fr}}
+/* ── cockpit (reimagined Desk / Attention / Radar) ── */
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.kz{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.k-instr{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:22px}
+.kpos{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));margin-bottom:8px}
+.kdial{background:linear-gradient(180deg,#101822,#0d1219);border:1px solid #212b38;border-radius:13px;padding:9px 6px 11px}
+.kdial svg{display:block;width:100%;height:auto}
+.kdl{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:center}
+.kdsub{font-size:8.5px;color:var(--muted);text-align:center;margin-top:2px;font-weight:600}
+.kptype{font-size:10.5px;font-weight:800;color:#ffffff;text-align:center;margin-top:2px;letter-spacing:.01em}
+.kpstate{font-size:9.5px;font-weight:800;color:var(--muted);text-align:center;margin-top:2px;letter-spacing:.06em;text-transform:uppercase}
+.kbkhead{display:flex;align-items:center;justify-content:space-between;margin:0 2px 11px}
+.ktg{display:flex;gap:2px;background:#0f1720;border:1px solid #212b38;border-radius:9px;padding:3px}
+.ktg button{font:inherit;font-size:11px;font-weight:700;color:var(--muted);background:none;border:0;padding:5px 12px;border-radius:6px;cursor:pointer}
+.ktg button.on{background:#1b2734;color:#e8eef5}
+#kheat{position:relative;width:100%;height:330px}
+.ktile{position:absolute;border-radius:7px;padding:7px 9px;border:1px solid transparent;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s}
+.ktile:hover{transform:scale(1.02);z-index:3}
+.ktile .tt{font-size:13px;font-weight:800;line-height:1}.ktile .tp{font-size:12px;font-weight:700;margin-top:auto}.ktile .tz{font-size:9px;opacity:.72;margin-top:1px}
+.kscale{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:9.5px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-weight:700;justify-content:flex-end}
+.kscale .g{width:140px;height:7px;border-radius:4px;background:linear-gradient(90deg,#ff4a42,#5a3238 42%,#20303a 50%,#2f5236 58%,#3fb950)}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:11px}
+.kcard{position:relative;background:linear-gradient(165deg,#101822,#0d1219);border:1px solid #212b38;border-radius:13px;padding:12px 13px;overflow:hidden}
+.kcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--edge,#2a3746)}
+.kcard.win{--edge:#3fb950}.kcard.lose{--edge:#f85149}.kcard.flat{--edge:#3a4655}
+.kcrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ktk{font-size:14px;font-weight:800}.kdesc{font-size:10px;color:var(--muted);margin-top:1px;text-transform:uppercase;letter-spacing:.03em}
+.kpnl{font-size:17px;font-weight:800;text-align:right;line-height:1}
+.kmeta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:9px;border-top:1px solid #19212c}
+.kpx{font-size:10.5px;color:var(--muted)}.kpx b{color:#e8eef5}
+.krail{background:linear-gradient(180deg,#101822,#0d1219);border:1px solid #212b38;border-radius:14px;padding:6px}
+.krrow{display:grid;grid-template-columns:14px 82px 1fr auto;align-items:center;gap:12px;padding:10px 13px;border-radius:9px}
+.krrow+.krrow{border-top:1px solid #19212c}
+.krdot{width:9px;height:9px;border-radius:50%}
+.krcat{font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.krtxt{font-size:12.5px;font-weight:600;color:#c9d3df}.krtxt em{color:var(--muted);font-style:normal}
+.krval{font-size:11.5px;font-weight:700;text-align:right;white-space:nowrap}
+.hot .krdot{background:#f85149;box-shadow:0 0 0 4px rgba(248,81,73,.16)}.hot .krval{color:#f85149}
+.warn .krdot{background:#f0883e;box-shadow:0 0 0 4px rgba(240,136,62,.14)}.warn .krval{color:#f0883e}
+.note .krdot{background:#39c5cf}.note .krval{color:var(--muted)}
+.ok .krdot{background:#3fb950}.ok .krval{color:#3fb950}
+.kradar{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px}
+.krc{background:#0d1219;border:1px solid #212b38;border-radius:12px;padding:11px 13px}
+.krc .rt{display:flex;justify-content:space-between;align-items:baseline}
+.krc .sym{font-size:14px;font-weight:800;color:#e8eef5}.krc .odds{font-size:15px;font-weight:800;color:#3fb950}
+.krc .rd{font-size:10px;color:var(--muted);margin-top:2px}
+.krc .rb{font-size:10.5px;color:var(--muted);margin-top:8px;padding-top:7px;border-top:1px solid #19212c}
+.krc.rat{border-left:2px solid #39c5cf}
+.krc.rat .sym{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px}
+.rdir{font-weight:800;text-transform:uppercase;letter-spacing:.3px}
+.rdir.long{color:#22e06a}.rdir.fade{color:var(--muted)}
+@media(max-width:1000px){.k-instr{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.k-instr{grid-template-columns:repeat(2,1fr)}#kheat{height:430px}.krrow{grid-template-columns:12px 1fr auto}.krcat{display:none}}
+
+/* ── cockpit 2026-09-23: KPI strip, attention rail, book table, radar table, calendar ── */
+.ksec{margin:22px 0 8px}.ksec h3{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text);margin:0 2px 9px}
+.ksec h3 span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);margin-left:8px;font-size:12px}
+.kstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+.kt{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 13px}
+.ktl{font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.ktv{font-size:19px;font-weight:800;color:var(--text);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktv.up{color:var(--pos)}.ktv.dn{color:var(--neg)}
+.kts{font-size:10.5px;color:var(--faint);margin-top:1px}
+.arail{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.arow{display:grid;grid-template-columns:12px 96px 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:12.5px}
+.arow+.arow{border-top:1px solid #151c25}.adot{width:8px;height:8px;border-radius:50%;background:var(--info)}
+.arow.hot .adot{background:var(--neg);box-shadow:0 0 0 4px rgba(248,81,73,.16)}.arow.warn .adot{background:var(--warn)}.arow.ok .adot{background:var(--pos)}
+.arow.hot{background:rgba(248,81,73,.05)}
+.acat{font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.atxt{color:var(--body)}.atxt b{color:var(--text)}
+.aval{font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}.arow a{color:var(--info)}
+.fchip{display:inline-block;font-size:10px;font-weight:700;color:var(--fc);border:1px solid color-mix(in srgb,var(--fc) 45%,transparent);background:color-mix(in srgb,var(--fc) 10%,transparent);border-radius:9px;padding:1px 7px;margin:1px 3px 1px 0;white-space:nowrap}
+.fchip b{color:var(--text)}.fchips{white-space:normal!important;max-width:380px}
+.schip{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--sc);border-left:3px solid var(--sc);padding:0 6px}
+.sd{color:var(--text);font-weight:700;white-space:nowrap}.sd.sh{color:var(--text)}
+.pos a,td a,.krc a,.sym a{color:var(--text);text-decoration:none;border-bottom:1px dotted #3a4656}
+.pos a:hover,td a:hover{color:var(--gold);border-bottom-color:var(--gold)}
+a{color:var(--info)}
+td.l,th.l{text-align:left}.sub{font-size:10px;color:var(--faint);font-weight:500;margin-top:1px;white-space:normal}
+table.bk tbody tr,table.rt tbody tr{cursor:pointer}
+.nx{font-size:11.5px;white-space:nowrap}.nx.hot{background:rgba(227,179,65,.12);border-radius:6px;padding:2px 6px}
+.bfilt,.cmon{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px}.bsep{width:10px}
+.bfilt button,.cmon button{font:inherit;font-size:11px;font-weight:700;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+.bfilt button.on,.cmon button.on{color:var(--text);border-color:var(--gold);background:#161c25}
+.rctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 9px}
+.rctl input,.rctl select{font:inherit;font-size:12px;color:var(--text);background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:6px 9px}
+.rctl input{min-width:180px}.rctl input:focus,.rctl select:focus{outline:2px solid var(--info);outline-offset:1px}
+.hbadge{font-size:9.5px;font-weight:800;color:#0b0f15;background:var(--gold);border-radius:8px;padding:1px 6px;margin-left:5px}
+.cbadge{font-size:9.5px;font-weight:800;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:0 5px;margin-left:5px}
+td.why{white-space:normal;min-width:260px;font-size:11px;color:var(--muted)}
+.hm{display:flex;flex-direction:column;gap:3px;overflow-x:auto}.hmw{display:flex;gap:3px;align-items:center}
+.hml{width:58px;font-size:10px;color:var(--faint);flex:0 0 58px}.hmc{flex:1;min-width:52px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.hme{background:#0f151c}.hmh .hmc{height:16px;background:none;color:var(--faint);font-weight:800;font-size:9.5px;text-transform:uppercase}
+details.how{margin:4px 0 0}details.how summary{cursor:pointer;color:var(--info);font-size:11.5px;font-weight:700;list-style:none}details.how summary::-webkit-details-marker{display:none}
+details.how summary::before{content:"\25B8  "}details.how[open] summary::before{content:"\25BE  "}details.how>div{font-size:12px;color:var(--muted);line-height:1.55;margin-top:6px;max-width:980px}
+details.more{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}details.more>summary{cursor:pointer;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+details.more>summary span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+@media(max-width:760px){.arow{grid-template-columns:10px 1fr auto}.acat{display:none}.wrap{padding:14px 12px 30px}.top{padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><style>
+.plc{position:relative;outline:none;border-radius:10px}
+.plc:focus-visible{box-shadow:0 0 0 2px #d4a24e}
+.plc svg{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair;user-select:none}
+.plc .plbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:22px;margin:0 0 4px;font-size:11.5px;color:#9aa7b8;font-variant-numeric:tabular-nums}
+.plc .plread{flex:1;min-width:200px;color:#c9d3df} .plc .plread b{color:#e8eef5}
+.plc .plbtn{background:#11161e;border:1px solid #26313f;color:#c9d3df;border-radius:6px;font:700 11px Inter,Segoe UI,sans-serif;padding:2px 8px;cursor:pointer}
+.plc .plbtn:hover{border-color:#d4a24e;color:#e8eef5} .plc .plbtn:focus-visible{outline:2px solid #d4a24e}
+.plc .plhint{font-size:10.5px;color:#6b7686}
+.plc .plwin{font-size:10.5px;color:#d4a24e}
+</style></head><body>
+<div class="top">
+  <a href="index.html" class="brand">Alpha<span class="aq">Query</span> Intelligence <span class="t">· Trading</span></a>
+  <div class="nav"><a href="index.html">Desk</a><a href="deployments.html">Deployments</a><a href="exits.html">Exits</a><a href="radar.html">Radar</a><a href="pnl.html">P&amp;L</a><a href="risk.html">Risk</a><a href="risk_brief.html" class=on>Risk Briefing</a><a href="completed.html">Completed</a><a href="zone.html">Auto Zone</a><a href="macro.html">Macro</a><a href="protocols.html">Protocols</a></div>
+  <div class="asof"><a href="index.html#integrity" title="WARN Half-hour passes | WARN Desk book | FAIL Auto Zone | WARN Feed contracts | WARN Step watchdog | FAIL IBKR data" style="margin-right:14px;font-size:12px;font-weight:700;text-decoration:none;color:#f85149;border:1px solid #f85149;border-radius:12px;padding:3px 10px">&#9679; 6 system issues</a>as of October 21, 2026 · 4:01 PM ET</div>
+</div>
+<div class="wrap">
+<div class="sec"><h2>Risk Briefing · the Traveler Fund on Portfolio Margin</h2>
+<div class="d">Policy and thesis for sizing and levering the desk book in a $1.25M IBKR Portfolio Margin account, built in Kenneth Grant's <i>Trading Risk</i>
+framework (our adaptation of his ideas, not his words) and tested on our own ledger: 158 sized entries, 231 closed decisions,
+3,016 logged ideas, and the PM replay 2026-08-03 → 2026-10-16. <b>Adopted October 17, 2026:</b> the TEF limit changes and the house band (skip / 2 / 4 / 6%, cap 7%) are live; the leverage dial, margin ceiling and drawdown brake activate when the Portfolio Margin account is live and verified.</div></div>
+<div class="hero" style="display:flex;flex-wrap:wrap;gap:22px;margin:14px 0 6px"><div class="hstat" style="min-width:150px"><span class="s">PM margin used</span><span class="v ">9.1%</span><span class="s">average · peak 22.8% (Oct 1)</span></div><div class="hstat" style="min-width:150px"><span class="s">Return on margin</span><span class="v up">225%</span><span class="s">+$299,517 on $133,173 avg margin</span></div><div class="hstat" style="min-width:150px"><span class="s">Sizing skill</span><span class="v dn">FLAG</span><span class="s">stocks: as sized +$30,520 vs equal size +$78,530</span></div><div class="hstat" style="min-width:150px"><span class="s">Top 10 trades</span><span class="v xwarn">75%</span><span class="s">of realized P&L (+$164,132 of +$217,785)</span></div><div class="hstat" style="min-width:150px"><span class="s">Losers vs winners held</span><span class="v up">4d / 5d</span><span class="s">median days · cutting losers faster ✓</span></div><div class="hstat" style="min-width:150px"><span class="s">PM 50% · 1.9x</span><span class="v up">+56%</span><span class="s">vs desk +24.5% · DD -4.3%</span></div></div>
+
+<div class="sec"><h2>1 · The thesis</h2></div>
+<div style="max-width:980px;font-size:13.5px;line-height:1.65;color:var(--body)">
+<p><b>The Traveler's Exhaustion Fund takes behavioural risk with a known distribution.</b> We do not forecast destinations; we harvest the moment a crowd
+over-extends, with the exit set before the entry. That edge has three properties that make leverage rational rather than reckless:</p>
+<ol style="margin:0 0 10px 18px">
+<li><b>Many short, independent, tested bets.</b> Every trade passes the truth test, lives 1–40 sessions and carries a ladder and a hard stop. The loss per bet is bounded and known before we take it.</li>
+<li><b>Portfolio Margin charges for the stress loss, not the notional.</b> Our book is hedged and defined-risk: it posted <b>9.1% of equity on average and 22.8% at the
+peak</b>. In a cash account that capacity sits idle; 91% of our buying power earned nothing.</li>
+<li><b>Our P&amp;L comes from a few large winners.</b> The top 10 trades made <b>75%</b> of everything realized; the other 221 netted +$53,653.
+Growth therefore comes from <b>breadth</b> (more shots at the rare big winner) and <b>survival</b> (being there when it comes), not from concentration.</li>
+</ol>
+<p><b>So: Kelly decides <i>whether</i> and roughly <i>how much</i>; a compressed band decides the actual size; Portfolio Margin decides <i>how far</i> we lever;
+and a drawdown brake decides <i>when we pull back</i>.</b> Leverage multiplies breadth; the margin ceiling and the brake protect survival. On the replay, running the
+same trades at 1.9x (margin capped at 50% of equity) turns <b>+24.5%</b> into <b>+56%</b> with a
+-4.3% max drawdown, and never uses more than half the account's margin.</p></div>
+
+<div class="sec"><h2>2 · The sizing ladder · Kelly → band → leverage</h2>
+<div class="d">Sizes are % of equity at 1x ("unlevered"); the PM dial then multiplies them (1.9x at the 50% ceiling).</div></div>
+<div style="overflow-x:auto;max-width:980px"><table><thead><tr><th style="text-align:left">Step</th><th style="text-align:left">Rule</th></tr></thead><tbody>
+<tr><td class="lng">0 · Gate</td><td class="fl">Passes the truth test (edge ≥ +5 pts, p &lt; 0.10) <b>and</b> house Kelly/Brier Blend &gt; 0. Fail = no trade (rule of Oct 15).</td></tr>
+<tr><td class="lng">1 · Minimum edge</td><td class="fl">Blend under <b>1%</b> → <b>skip</b>. Rounding a sub-1% Kelly up to a floor bets 2–4x the measured edge.</td></tr>
+<tr><td class="lng">2 · Band</td><td class="fl">Compress Kelly into three sizes: Blend 1–3% → <b>2% probe</b> · 3–5% → <b>4% standard</b> · ≥5% → <b>6%</b>, hard cap <b>7%</b>.</td></tr>
+<tr><td class="lng">3 · Leverage</td><td class="fl">× the PM dial (1.9 at the 50% margin ceiling). Single stock levered size ≤ 10% of equity (TEF concentration); pairs, spreads and futures are capped by <b>margin</b>, not notional.</td></tr>
+<tr><td class="lng">4 · Brake</td><td class="fl">New risk × 0.75 at −3% from the equity peak, × 0.5 at −5%, × 0.25 at −8%; full size only after a new high. TEF: −3% day = halt, −6% month = review.</td></tr>
+<tr><td class="lng">5 · Exits</td><td class="fl">Unchanged: 20/30/30/20 ladder, hard stop at the trade's own level, time rung; pair legs exit together (Oct 16).</td></tr>
+</tbody></table></div>
+<div style="overflow-x:auto;max-width:980px;margin-top:10px"><table><thead><tr><th>Kelly Blend</th><th style="text-align:left">Size (1x)</th><th>Levered (×1.89)</th><th style="text-align:left">Note</th></tr></thead><tbody><tr><td>0.8%</td><td class="lng">skip</td><td><b>—</b></td><td class="fl">Kelly under 1%: no trade (the edge is inside the estimate's noise)</td></tr><tr><td>2.4%</td><td class="lng">2% probe</td><td><b>3.8%</b></td><td class="fl">floor applies</td></tr><tr><td>4.6%</td><td class="lng">4% standard</td><td><b>7.6%</b></td><td class="fl"></td></tr><tr><td>9.0%</td><td class="lng">7% cap</td><td><b>10.0%</b></td><td class="fl">single stock capped at the 10% concentration limit</td></tr></tbody></table></div>
+
+<div class="sec"><h2>3 · Why the floor is 2%, not 3% · and why the band is narrow</h2>
+<div class="d">Grant's first question about sizing: <i>does the trader's size carry information?</i> Ours does not, yet.</div></div>
+<div style="display:flex;flex-wrap:wrap;gap:22px">
+<div style="overflow-x:auto;flex:1;min-width:440px"><div class="d" style="margin-bottom:4px"><b>Stocks</b> · opening capital as % of NAV (121 trades)</div>
+<table><thead><tr><th style="text-align:left">Size</th><th>n</th><th>Win</th><th>Mean ret</th><th>Median</th><th>P&amp;L</th><th>At equal size</th></tr></thead><tbody><tr><td class="lng">0-3%</td><td>38</td><td>47%</td><td class="up">+2.84%</td><td class="dn">-0.17%</td><td class="up">+$13,808</td><td class="dim">+$79,228</td></tr><tr><td class="lng">3-5%</td><td>24</td><td>38%</td><td class="dn">-0.68%</td><td class="dn">-0.91%</td><td class="dn">−$8,181</td><td class="dim">−$11,957</td></tr><tr><td class="lng">5-7%</td><td>19</td><td>58%</td><td class="up">+0.43%</td><td class="up">+0.96%</td><td class="up">+$4,718</td><td class="dim">+$6,070</td></tr><tr><td class="lng">7%+</td><td>40</td><td>45%</td><td class="up">+0.18%</td><td class="dn">-0.16%</td><td class="up">+$20,175</td><td class="dim">+$5,188</td></tr></tbody></table></div>
+<div style="overflow-x:auto;flex:1;min-width:440px"><div class="d" style="margin-bottom:4px"><b>Debit options</b> · premium as % of NAV (37 trades)</div>
+<table><thead><tr><th style="text-align:left">Size</th><th>n</th><th>Win</th><th>Mean ret</th><th>Median</th><th>P&amp;L</th><th>At equal size</th></tr></thead><tbody><tr><td class="lng">0-0.5%</td><td>3</td><td>33%</td><td class="dn">-16.31%</td><td class="dn">-19.39%</td><td class="dn">−$2,415</td><td class="dim">−$10,068</td></tr><tr><td class="lng">0.5-1%</td><td>13</td><td>54%</td><td class="up">+16.39%</td><td class="up">+13.97%</td><td class="up">+$15,926</td><td class="dim">+$43,849</td></tr><tr><td class="lng">1-2%</td><td>14</td><td>50%</td><td class="up">+6.52%</td><td class="up">+9.68%</td><td class="up">+$17,559</td><td class="dim">+$18,795</td></tr><tr><td class="lng">2%+</td><td>7</td><td>43%</td><td class="up">+7.74%</td><td class="dn">-0.92%</td><td class="up">+$12,453</td><td class="dim">+$11,153</td></tr></tbody></table></div></div>
+<div style="overflow-x:auto;max-width:720px;margin-top:12px"><div class="d" style="margin-bottom:4px"><b>Logged ideas</b> · house quarter-Kelly from each idea's claimed stats, and what scored ideas did over 5 days</div>
+<table><thead><tr><th style="text-align:left">Kelly</th><th>Ideas</th><th>Claimed win</th><th>Scored</th><th>5d hit</th><th>5d return</th></tr></thead><tbody><tr><td class="lng">0 (no edge)</td><td>2113</td><td>58.5%</td><td>682</td><td>58%</td><td class="up">+0.48%</td></tr><tr><td class="lng">0.01-1%</td><td>111</td><td>63.4%</td><td>25</td><td>32%</td><td class="dn">-2.04%</td></tr><tr><td class="lng">1-3%</td><td>128</td><td>63.7%</td><td>38</td><td>79%</td><td class="up">+3.67%</td></tr><tr><td class="lng">3-5%</td><td>161</td><td>65.5%</td><td>60</td><td>58%</td><td class="dn">-0.24%</td></tr><tr><td class="lng">5-7%</td><td>118</td><td>65.7%</td><td>43</td><td>53%</td><td class="dn">-0.03%</td></tr><tr><td class="lng">7%+</td><td>385</td><td>72.1%</td><td>115</td><td>46%</td><td class="dn">-2.84%</td></tr></tbody></table></div>
+<ul style="font-size:12.5px;color:var(--body);line-height:1.6;margin:10px 0 0 18px;max-width:1000px">
+<li><b>Bigger stock bets did not earn more.</b> The 40 trades sized above 7% (average 10.7%!) returned +0.18% on capital; the whole sleeve made
++$30,520 as sized vs +$78,530 at one equal size. Options show no size skill either way (+$43,523 vs +$63,728).</li>
+<li><b>The highest claimed edges are the least reliable</b> (the winner's curse the Protocols tab already shows): logged ideas with a 7%+ Kelly claimed 72.1% wins
+and returned -2.84% over 5 days; the 1–5% band did best. Early: 963 scored outcomes from one week (2026-10-09 → 2026-10-20).</li>
+<li><b>So:</b> keep the floor <b>meaningful</b> (2% × 1.9 leverage = 3.8% of equity, enough to matter) but stop rounding weak ideas up to 3%; cap at 7% and
+<b>compress the middle</b>, because size differences have not paid. Widen the band only after logged Kelly-at-entry shows size predicts return.</li></ul>
+
+<div class="sec" id="backtest"><h2>4 · The leverage dial · Portfolio Margin replay</h2>
+<div class="d">Every desk trade replayed in a $1.25M PM account, one multiplier solved so the worst day's margin = 50 / 75 / 100% of equity, sizes compounding;
+"+ brake" = the same multiplier with the step-4 drawdown brake on new risk. IBKR interest included.</div></div>
+<div class="plc" data-plc="{&quot;x&quot;:[&quot;2026-08-03&quot;,&quot;2026-08-04&quot;,&quot;2026-08-05&quot;,&quot;2026-08-06&quot;,&quot;2026-08-07&quot;,&quot;2026-08-10&quot;,&quot;2026-08-11&quot;,&quot;2026-08-12&quot;,&quot;2026-08-13&quot;,&quot;2026-08-14&quot;,&quot;2026-08-17&quot;,&quot;2026-08-18&quot;,&quot;2026-08-19&quot;,&quot;2026-08-20&quot;,&quot;2026-08-21&quot;,&quot;2026-08-24&quot;,&quot;2026-08-25&quot;,&quot;2026-08-26&quot;,&quot;2026-08-27&quot;,&quot;2026-08-28&quot;,&quot;2026-08-31&quot;,&quot;2026-09-01&quot;,&quot;2026-09-02&quot;,&quot;2026-09-03&quot;,&quot;2026-09-04&quot;,&quot;2026-09-07&quot;,&quot;2026-09-08&quot;,&quot;2026-09-09&quot;,&quot;2026-09-10&quot;,&quot;2026-09-11&quot;,&quot;2026-09-14&quot;,&quot;2026-09-15&quot;,&quot;2026-09-16&quot;,&quot;2026-09-17&quot;,&quot;2026-09-18&quot;,&quot;2026-09-21&quot;,&quot;2026-09-22&quot;,&quot;2026-09-23&quot;,&quot;2026-09-24&quot;,&quot;2026-09-25&quot;,&quot;2026-09-28&quot;,&quot;2026-09-29&quot;,&quot;2026-09-30&quot;,&quot;2026-10-01&quot;,&quot;2026-10-02&quot;,&quot;2026-10-05&quot;,&quot;2026-10-06&quot;,&quot;2026-10-07&quot;,&quot;2026-10-08&quot;,&quot;2026-10-09&quot;,&quot;2026-10-12&quot;,&quot;2026-10-13&quot;,&quot;2026-10-14&quot;,&quot;2026-10-15&quot;,&quot;2026-10-16&quot;],&quot;s&quot;:[{&quot;y&quot;:[-74.0,-11899.0,-6960.0,-7156.0,-5554.0,-5716.0,-3755.0,10156.0,19098.0,26870.0,22570.0,26205.0,34564.0,34026.0,35453.0,60832.0,98654.0,98751.0,98343.0,101306.0,93696.0,105641.0,110060.0,120532.0,147818.0,147818.0,141575.0,135325.0,163987.0,188367.0,181496.0,181759.0,219803.0,217582.0,235023.0,267111.0,275926.0,261252.0,263782.0,255173.0,253002.0,247785.0,250375.0,269395.0,260936.0,270878.0,274810.0,284617.0,278636.0,277149.0,272642.0,275034.0,289109.0,292208.0,299517.0],&quot;c&quot;:&quot;#9aa7b8&quot;,&quot;w&quot;:1.8,&quot;name&quot;:&quot;Desk as booked&quot;,&quot;dash&quot;:&quot;5 4&quot;},{&quot;y&quot;:[-148.0,-22813.0,-13375.0,-13659.0,-10513.0,-10623.0,-6848.0,18777.0,35851.0,51187.0,42993.0,50384.0,67185.0,66118.0,68942.0,120013.0,199334.0,199595.0,198923.0,204745.0,190058.0,213360.0,222956.0,245101.0,306470.0,306399.0,292048.0,278087.0,346439.0,404773.0,388902.0,389472.0,483993.0,478435.0,523057.0,616207.0,639322.0,597814.0,605246.0,580315.0,573749.0,558967.0,566182.0,617107.0,594379.0,621046.0,630847.0,656609.0,639624.0,635389.0,622938.0,629580.0,670948.0,680536.0,702105.0],&quot;c&quot;:&quot;#39c5cf&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 50% of equity&quot;},{&quot;y&quot;:[-222.0,-33680.0,-19806.0,-20271.0,-15689.0,-16056.0,-10586.0,28283.0,53274.0,75682.0,63376.0,74363.0,98218.0,96772.0,101202.0,177339.0,296539.0,296962.0,295946.0,304648.0,283309.0,317736.0,332631.0,373422.0,470900.0,470514.0,447504.0,425617.0,533005.0,628338.0,602964.0,603832.0,752775.0,743692.0,819239.0,974631.0,1014514.0,943646.0,956596.0,912839.0,901914.0,876017.0,888375.0,977710.0,938190.0,985003.0,1002491.0,1048283.0,1018860.0,1011662.0,989882.0,1001467.0,1071646.0,1088631.0,1125453.0],&quot;c&quot;:&quot;#d4a24e&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 75% of equity&quot;},{&quot;y&quot;:[-296.0,-45740.0,-26820.0,-27498.0,-21298.0,-21857.0,-14457.0,37525.0,71737.0,102855.0,85676.0,100618.0,134244.0,132113.0,138204.0,244178.0,415022.0,415561.0,414128.0,426221.0,390887.0,450315.0,472182.0,524973.0,670156.0,669372.0,634626.0,601686.0,764666.0,909885.0,871896.0,873173.0,1104369.0,1090163.0,1210614.0,1432246.0,1499827.0,1391102.0,1412516.0,1339895.0,1322759.0,1279904.0,1299842.0,1446009.0,1380403.0,1457589.0,1486909.0,1562465.0,1513220.0,1501184.0,1464894.0,1483422.0,1598154.0,1627280.0,1686939.0],&quot;c&quot;:&quot;#f0716a&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 100% of equity&quot;},{&quot;y&quot;:[-222.0,-33680.0,-19806.0,-20271.0,-15689.0,-16056.0,-10586.0,28283.0,53274.0,75682.0,63376.0,74363.0,98218.0,96772.0,101202.0,177339.0,296539.0,296962.0,295946.0,304648.0,283309.0,317736.0,332631.0,373422.0,470900.0,470514.0,447504.0,425617.0,533005.0,628338.0,602964.0,603832.0,752775.0,743692.0,819239.0,974631.0,1014514.0,943646.0,953738.0,918062.0,904904.0,882531.0,892070.0,943482.0,919041.0,947582.0,957465.0,984130.0,962188.0,955495.0,939153.0,947443.0,1011065.0,1037281.0,1071917.0],&quot;c&quot;:&quot;#8fd18a&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 75% + brake&quot;},{&quot;y&quot;:[-296.0,-45740.0,-25932.0,-26642.0,-20442.0,-21290.0,-13977.0,38727.0,72937.0,104041.0,86868.0,101811.0,135470.0,133330.0,139426.0,246733.0,418653.0,419189.0,417755.0,429847.0,394530.0,453947.0,475864.0,528717.0,674405.0,673620.0,638725.0,605759.0,719494.0,862119.0,825314.0,824561.0,1052056.0,1038036.0,1156060.0,1377041.0,1443377.0,1335767.0,1352229.0,1291986.0,1286831.0,1247840.0,1255613.0,1321377.0,1289606.0,1329792.0,1345731.0,1385471.0,1357139.0,1348637.0,1326944.0,1340284.0,1423739.0,1463067.0,1508212.0],&quot;c&quot;:&quot;#c78bf0&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 100% + brake&quot;}],&quot;fmt&quot;:&quot;money&quot;,&quot;h&quot;:340,&quot;title&quot;:&quot;PM replay P&amp;L&quot;}"><svg viewBox="0 0 960 324" class="eq" xmlns="http://www.w3.org/2000/svg"><line x1="64" y1="266.0" x2="940" y2="266.0" stroke="#1c2430"/><text x="56" y="270.0" text-anchor="end" class="axl">$-46k</text><line x1="64" y1="203.5" x2="940" y2="203.5" stroke="#1c2430"/><text x="56" y="207.5" text-anchor="end" class="axl">$387k</text><line x1="64" y1="141.0" x2="940" y2="141.0" stroke="#1c2430"/><text x="56" y="145.0" text-anchor="end" class="axl">$821k</text><line x1="64" y1="78.5" x2="940" y2="78.5" stroke="#1c2430"/><text x="56" y="82.5" text-anchor="end" class="axl">$1.25M</text><line x1="64" y1="16.0" x2="940" y2="16.0" stroke="#1c2430"/><text x="56" y="20.0" text-anchor="end" class="axl">$1.69M</text><polyline points="64.0,259.4 80.2,261.1 96.4,260.4 112.7,260.4 128.9,260.2 145.1,260.2 161.3,259.9 177.6,257.9 193.8,256.6 210.0,255.5 226.2,256.1 242.4,255.6 258.7,254.4 274.9,254.5 291.1,254.3 307.3,250.6 323.6,245.2 339.8,245.2 356.0,245.2 372.2,244.8 388.4,245.9 404.7,244.2 420.9,243.5 437.1,242.0 453.3,238.1 469.6,238.1 485.8,239.0 502.0,239.9 518.2,235.7 534.4,232.2 550.7,233.2 566.9,233.2 583.1,227.7 599.3,228.0 615.6,225.5 631.8,220.9 648.0,219.6 664.2,221.7 680.4,221.3 696.7,222.6 712.9,222.9 729.1,223.6 745.3,223.3 761.6,220.5 777.8,221.8 794.0,220.3 810.2,219.7 826.4,218.3 842.7,219.2 858.9,219.4 875.1,220.1 891.3,219.7 907.6,217.7 923.8,217.2 940.0,216.2" fill="none" stroke="#9aa7b8" stroke-width="2"/><polyline points="64.0,259.4 80.2,262.7 96.4,261.3 112.7,261.4 128.9,260.9 145.1,260.9 161.3,260.4 177.6,256.7 193.8,254.2 210.0,252.0 226.2,253.2 242.4,252.1 258.7,249.7 274.9,249.9 291.1,249.5 307.3,242.1 323.6,230.6 339.8,230.6 356.0,230.7 372.2,229.9 388.4,232.0 404.7,228.6 420.9,227.2 437.1,224.0 453.3,215.2 469.6,215.2 485.8,217.3 502.0,219.3 518.2,209.4 534.4,201.0 550.7,203.3 566.9,203.2 583.1,189.6 599.3,190.4 615.6,183.9 631.8,170.5 648.0,167.2 664.2,173.1 680.4,172.1 696.7,175.7 712.9,176.6 729.1,178.7 745.3,177.7 761.6,170.4 777.8,173.6 794.0,169.8 810.2,168.4 826.4,164.7 842.7,167.1 858.9,167.7 875.1,169.5 891.3,168.6 907.6,162.6 923.8,161.2 940.0,158.1" fill="none" stroke="#39c5cf" stroke-width="2"/><polyline points="64.0,259.4 80.2,264.3 96.4,262.3 112.7,262.3 128.9,261.7 145.1,261.7 161.3,260.9 177.6,255.3 193.8,251.7 210.0,248.5 226.2,250.3 242.4,248.7 258.7,245.2 274.9,245.4 291.1,244.8 307.3,233.8 323.6,216.6 339.8,216.6 356.0,216.7 372.2,215.4 388.4,218.5 404.7,213.6 420.9,211.4 437.1,205.5 453.3,191.5 469.6,191.5 485.8,194.8 502.0,198.0 518.2,182.5 534.4,168.7 550.7,172.4 566.9,172.3 583.1,150.8 599.3,152.1 615.6,141.2 631.8,118.8 648.0,113.0 664.2,123.2 680.4,121.4 696.7,127.7 712.9,129.3 729.1,133.0 745.3,131.2 761.6,118.3 777.8,124.0 794.0,117.3 810.2,114.8 826.4,108.1 842.7,112.4 858.9,113.4 875.1,116.6 891.3,114.9 907.6,104.8 923.8,102.3 940.0,97.0" fill="none" stroke="#d4a24e" stroke-width="2"/><polyline points="64.0,259.4 80.2,266.0 96.4,263.3 112.7,263.4 128.9,262.5 145.1,262.6 161.3,261.5 177.6,254.0 193.8,249.0 210.0,244.6 226.2,247.0 242.4,244.9 258.7,240.0 274.9,240.3 291.1,239.5 307.3,224.2 323.6,199.5 339.8,199.4 356.0,199.6 372.2,197.9 388.4,203.0 404.7,194.4 420.9,191.3 437.1,183.7 453.3,162.7 469.6,162.8 485.8,167.8 502.0,172.6 518.2,149.1 534.4,128.1 550.7,133.6 566.9,133.4 583.1,100.1 599.3,102.1 615.6,84.7 631.8,52.7 648.0,43.0 664.2,58.7 680.4,55.6 696.7,66.1 712.9,68.5 729.1,74.7 745.3,71.9 761.6,50.8 777.8,60.2 794.0,49.1 810.2,44.9 826.4,34.0 842.7,41.1 858.9,42.8 875.1,48.0 891.3,45.4 907.6,28.8 923.8,24.6 940.0,16.0" fill="none" stroke="#f0716a" stroke-width="2"/><polyline points="64.0,259.4 80.2,264.3 96.4,262.3 112.7,262.3 128.9,261.7 145.1,261.7 161.3,260.9 177.6,255.3 193.8,251.7 210.0,248.5 226.2,250.3 242.4,248.7 258.7,245.2 274.9,245.4 291.1,244.8 307.3,233.8 323.6,216.6 339.8,216.6 356.0,216.7 372.2,215.4 388.4,218.5 404.7,213.6 420.9,211.4 437.1,205.5 453.3,191.5 469.6,191.5 485.8,194.8 502.0,198.0 518.2,182.5 534.4,168.7 550.7,172.4 566.9,172.3 583.1,150.8 599.3,152.1 615.6,141.2 631.8,118.8 648.0,113.0 664.2,123.2 680.4,121.8 696.7,126.9 712.9,128.8 729.1,132.1 745.3,130.7 761.6,123.3 777.8,126.8 794.0,122.7 810.2,121.3 826.4,117.4 842.7,120.6 858.9,121.5 875.1,123.9 891.3,122.7 907.6,113.5 923.8,109.7 940.0,104.7" fill="none" stroke="#8fd18a" stroke-width="2"/><polyline points="64.0,259.4 80.2,266.0 96.4,263.1 112.7,263.2 128.9,262.3 145.1,262.5 161.3,261.4 177.6,253.8 193.8,248.9 210.0,244.4 226.2,246.9 242.4,244.7 258.7,239.9 274.9,240.2 291.1,239.3 307.3,223.8 323.6,199.0 339.8,198.9 356.0,199.1 372.2,197.4 388.4,202.5 404.7,193.9 420.9,190.7 437.1,183.1 453.3,162.1 469.6,162.2 485.8,167.2 502.0,172.0 518.2,155.6 534.4,135.0 550.7,140.3 566.9,140.4 583.1,107.6 599.3,109.6 615.6,92.6 631.8,60.7 648.0,51.1 664.2,66.7 680.4,64.3 696.7,73.0 712.9,73.7 729.1,79.4 745.3,78.2 761.6,68.7 777.8,73.3 794.0,67.5 810.2,65.2 826.4,59.5 842.7,63.6 858.9,64.8 875.1,67.9 891.3,66.0 907.6,54.0 923.8,48.3 940.0,41.8" fill="none" stroke="#c78bf0" stroke-width="2"/><text x="64.0" y="286" text-anchor="middle" class="axl">08-03</text><text x="502.0" y="286" text-anchor="middle" class="axl">09-09</text><text x="940.0" y="286" text-anchor="middle" class="axl">10-16</text></svg></div>
+<div class="d" style="margin:14px 0 4px"><b>Margin used</b> · PM maintenance / equity. On the current futures numbers Oct 1 binds every run (the ES/DAX pair $102k and Gilt/Bund $37k with no cross-exchange offset, plus GLD $39k and SLV $30k: pair legs in different names get no PM offset); with futures margin halved the binding day moves to Sep 28 (securities).</div>
+<div class="plc" data-plc="{&quot;x&quot;:[&quot;2026-08-03&quot;,&quot;2026-08-04&quot;,&quot;2026-08-05&quot;,&quot;2026-08-06&quot;,&quot;2026-08-07&quot;,&quot;2026-08-10&quot;,&quot;2026-08-11&quot;,&quot;2026-08-12&quot;,&quot;2026-08-13&quot;,&quot;2026-08-14&quot;,&quot;2026-08-17&quot;,&quot;2026-08-18&quot;,&quot;2026-08-19&quot;,&quot;2026-08-20&quot;,&quot;2026-08-21&quot;,&quot;2026-08-24&quot;,&quot;2026-08-25&quot;,&quot;2026-08-26&quot;,&quot;2026-08-27&quot;,&quot;2026-08-28&quot;,&quot;2026-08-31&quot;,&quot;2026-09-01&quot;,&quot;2026-09-02&quot;,&quot;2026-09-03&quot;,&quot;2026-09-04&quot;,&quot;2026-09-07&quot;,&quot;2026-09-08&quot;,&quot;2026-09-09&quot;,&quot;2026-09-10&quot;,&quot;2026-09-11&quot;,&quot;2026-09-14&quot;,&quot;2026-09-15&quot;,&quot;2026-09-16&quot;,&quot;2026-09-17&quot;,&quot;2026-09-18&quot;,&quot;2026-09-21&quot;,&quot;2026-09-22&quot;,&quot;2026-09-23&quot;,&quot;2026-09-24&quot;,&quot;2026-09-25&quot;,&quot;2026-09-28&quot;,&quot;2026-09-29&quot;,&quot;2026-09-30&quot;,&quot;2026-10-01&quot;,&quot;2026-10-02&quot;,&quot;2026-10-05&quot;,&quot;2026-10-06&quot;,&quot;2026-10-07&quot;,&quot;2026-10-08&quot;,&quot;2026-10-09&quot;,&quot;2026-10-12&quot;,&quot;2026-10-13&quot;,&quot;2026-10-14&quot;,&quot;2026-10-15&quot;,&quot;2026-10-16&quot;],&quot;s&quot;:[{&quot;y&quot;:[0.0,2.2,1.9,1.7,1.5,1.5,3.3,3.0,7.5,6.0,8.8,5.4,4.9,3.7,1.5,1.7,1.6,1.1,1.1,1.1,6.6,6.4,13.1,12.3,9.2,9.2,9.2,7.8,8.0,12.8,12.3,12.3,12.9,13.7,12.1,15.3,17.1,5.6,18.2,16.1,19.6,16.0,16.9,22.8,14.5,19.8,20.9,18.6,17.7,6.3,4.7,8.2,10.1,8.5,8.1],&quot;c&quot;:&quot;#9aa7b8&quot;,&quot;w&quot;:1.8,&quot;name&quot;:&quot;Desk as booked&quot;,&quot;dash&quot;:&quot;5 4&quot;},{&quot;y&quot;:[0.0,4.3,3.7,3.2,2.9,2.9,6.2,5.6,14.1,11.2,16.6,10.2,9.3,6.9,2.7,3.1,2.9,2.1,2.1,2.0,13.3,12.9,26.5,24.6,18.0,18.0,18.1,15.4,16.0,25.8,25.2,25.7,26.6,29.5,26.0,34.9,39.3,12.4,41.5,37.2,45.0,36.6,38.6,49.6,31.3,43.3,45.8,40.4,38.5,14.2,10.7,18.9,23.2,19.5,18.5],&quot;c&quot;:&quot;#39c5cf&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 50% of equity&quot;},{&quot;y&quot;:[0.0,6.3,5.5,4.8,4.2,4.3,9.2,8.1,20.5,16.1,24.2,14.8,13.5,10.1,3.9,4.4,4.0,2.9,2.9,2.8,19.4,18.7,38.6,35.4,25.4,25.4,25.7,21.9,22.8,36.6,35.9,37.2,37.7,43.0,37.6,49.0,55.8,18.0,60.8,54.6,66.5,54.3,57.2,72.8,46.6,63.7,67.2,59.1,56.6,20.6,15.6,27.3,33.1,27.7,26.2],&quot;c&quot;:&quot;#d4a24e&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 75% of equity&quot;},{&quot;y&quot;:[0.0,8.7,7.5,6.6,5.8,5.9,12.5,11.0,27.8,21.7,32.9,20.1,18.2,13.6,5.2,5.8,5.2,3.7,3.7,3.7,26.5,25.2,52.2,47.7,33.4,33.5,34.0,29.1,30.2,48.3,47.8,50.1,49.8,57.8,50.3,60.2,69.4,24.3,82.5,74.7,91.1,74.5,78.4,99.0,63.9,86.6,91.3,79.8,76.9,27.9,21.1,36.9,44.2,36.8,34.6],&quot;c&quot;:&quot;#f0716a&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 100% of equity&quot;},{&quot;y&quot;:[0.0,6.3,5.5,4.8,4.2,4.3,9.2,8.1,20.5,16.1,24.2,14.8,13.5,10.1,3.9,4.4,4.0,2.9,2.9,2.8,19.4,18.7,38.6,35.4,25.4,25.4,25.7,21.9,22.8,36.6,35.9,37.2,37.7,43.0,37.6,49.0,55.8,18.0,49.8,47.9,53.2,43.1,43.4,46.4,29.2,42.5,49.0,44.4,41.9,16.4,12.5,21.5,28.1,24.0,22.7],&quot;c&quot;:&quot;#8fd18a&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 75% + brake&quot;},{&quot;y&quot;:[0.0,8.7,7.5,6.6,5.8,5.9,12.5,11.0,27.8,21.7,32.9,20.1,18.2,13.6,5.2,5.8,5.2,3.7,3.7,3.7,26.5,25.2,52.2,47.7,33.4,33.5,34.0,29.1,26.4,46.7,46.1,50.4,50.0,58.0,50.3,60.8,70.2,24.4,67.6,61.8,61.3,43.2,44.4,55.0,36.7,48.3,55.2,50.9,48.4,17.4,14.7,26.7,32.8,27.5,26.0],&quot;c&quot;:&quot;#c78bf0&quot;,&quot;w&quot;:2.2,&quot;name&quot;:&quot;PM 100% + brake&quot;}],&quot;fmt&quot;:&quot;num1&quot;,&quot;h&quot;:240,&quot;title&quot;:&quot;Margin used %&quot;}"><svg viewBox="0 0 960 324" class="eq" xmlns="http://www.w3.org/2000/svg"><line x1="64" y1="266.0" x2="940" y2="266.0" stroke="#1c2430"/><text x="56" y="270.0" text-anchor="end" class="axl">0.0x</text><line x1="64" y1="203.5" x2="940" y2="203.5" stroke="#1c2430"/><text x="56" y="207.5" text-anchor="end" class="axl">24.8x</text><line x1="64" y1="141.0" x2="940" y2="141.0" stroke="#1c2430"/><text x="56" y="145.0" text-anchor="end" class="axl">49.5x</text><line x1="64" y1="78.5" x2="940" y2="78.5" stroke="#1c2430"/><text x="56" y="82.5" text-anchor="end" class="axl">74.2x</text><line x1="64" y1="16.0" x2="940" y2="16.0" stroke="#1c2430"/><text x="56" y="20.0" text-anchor="end" class="axl">99.0x</text><polyline points="64.0,266.0 80.2,260.4 96.4,261.2 112.7,261.7 128.9,262.2 145.1,262.2 161.3,257.7 177.6,258.4 193.8,247.1 210.0,250.8 226.2,243.8 242.4,252.4 258.7,253.6 274.9,256.7 291.1,262.2 307.3,261.7 323.6,262.0 339.8,263.2 356.0,263.2 372.2,263.2 388.4,249.3 404.7,249.8 420.9,232.9 437.1,234.9 453.3,242.8 469.6,242.8 485.8,242.8 502.0,246.3 518.2,245.8 534.4,233.7 550.7,234.9 566.9,234.9 583.1,233.4 599.3,231.4 615.6,235.4 631.8,227.4 648.0,222.8 664.2,251.9 680.4,220.0 696.7,225.3 712.9,216.5 729.1,225.6 745.3,223.3 761.6,208.4 777.8,229.4 794.0,216.0 810.2,213.2 826.4,219.0 842.7,221.3 858.9,250.1 875.1,254.1 891.3,245.3 907.6,240.5 923.8,244.5 940.0,245.5" fill="none" stroke="#9aa7b8" stroke-width="2"/><polyline points="64.0,266.0 80.2,255.1 96.4,256.7 112.7,257.9 128.9,258.7 145.1,258.7 161.3,250.3 177.6,251.9 193.8,230.4 210.0,237.7 226.2,224.1 242.4,240.2 258.7,242.5 274.9,248.6 291.1,259.2 307.3,258.2 323.6,258.7 339.8,260.7 356.0,260.7 372.2,260.9 388.4,232.4 404.7,233.4 420.9,199.1 437.1,203.9 453.3,220.5 469.6,220.5 485.8,220.3 502.0,227.1 518.2,225.6 534.4,200.8 550.7,202.4 566.9,201.1 583.1,198.8 599.3,191.5 615.6,200.3 631.8,177.9 648.0,166.8 664.2,234.7 680.4,161.2 696.7,172.1 712.9,152.4 729.1,173.6 745.3,168.5 761.6,140.7 777.8,187.0 794.0,156.7 810.2,150.3 826.4,164.0 842.7,168.8 858.9,230.1 875.1,239.0 891.3,218.3 907.6,207.4 923.8,216.8 940.0,219.3" fill="none" stroke="#39c5cf" stroke-width="2"/><polyline points="64.0,266.0 80.2,250.1 96.4,252.1 112.7,253.9 128.9,255.4 145.1,255.1 161.3,242.8 177.6,245.5 193.8,214.2 210.0,225.3 226.2,204.9 242.4,228.6 258.7,231.9 274.9,240.5 291.1,256.2 307.3,254.9 323.6,255.9 339.8,258.7 356.0,258.7 372.2,258.9 388.4,217.0 404.7,218.8 420.9,168.5 437.1,176.6 453.3,201.9 469.6,201.9 485.8,201.1 502.0,210.7 518.2,208.4 534.4,173.6 550.7,175.3 566.9,172.1 583.1,170.8 599.3,157.4 615.6,171.1 631.8,142.3 648.0,125.1 664.2,220.5 680.4,112.5 696.7,128.1 712.9,98.1 729.1,128.9 745.3,121.6 761.6,82.2 777.8,148.3 794.0,105.1 810.2,96.3 826.4,116.8 842.7,123.1 858.9,214.0 875.1,226.6 891.3,197.1 907.6,182.4 923.8,196.1 940.0,199.8" fill="none" stroke="#d4a24e" stroke-width="2"/><polyline points="64.0,266.0 80.2,244.0 96.4,247.1 112.7,249.3 128.9,251.4 145.1,251.1 161.3,234.4 177.6,238.2 193.8,195.8 210.0,211.2 226.2,182.9 242.4,215.2 258.7,220.0 274.9,231.7 291.1,252.9 307.3,251.4 323.6,252.9 339.8,256.7 356.0,256.7 372.2,256.7 388.4,199.1 404.7,202.4 420.9,134.2 437.1,145.5 453.3,181.7 469.6,181.4 485.8,180.1 502.0,192.5 518.2,189.7 534.4,144.0 550.7,145.3 566.9,139.5 583.1,140.2 599.3,120.0 615.6,139.0 631.8,114.0 648.0,90.7 664.2,204.6 680.4,57.7 696.7,77.4 712.9,35.9 729.1,77.9 745.3,68.0 761.6,16.0 777.8,104.6 794.0,47.3 810.2,35.4 826.4,64.5 842.7,71.8 858.9,195.5 875.1,212.7 891.3,172.8 907.6,154.4 923.8,173.1 940.0,178.6" fill="none" stroke="#f0716a" stroke-width="2"/><polyline points="64.0,266.0 80.2,250.1 96.4,252.1 112.7,253.9 128.9,255.4 145.1,255.1 161.3,242.8 177.6,245.5 193.8,214.2 210.0,225.3 226.2,204.9 242.4,228.6 258.7,231.9 274.9,240.5 291.1,256.2 307.3,254.9 323.6,255.9 339.8,258.7 356.0,258.7 372.2,258.9 388.4,217.0 404.7,218.8 420.9,168.5 437.1,176.6 453.3,201.9 469.6,201.9 485.8,201.1 502.0,210.7 518.2,208.4 534.4,173.6 550.7,175.3 566.9,172.1 583.1,170.8 599.3,157.4 615.6,171.1 631.8,142.3 648.0,125.1 664.2,220.5 680.4,140.2 696.7,145.0 712.9,131.7 729.1,157.2 745.3,156.4 761.6,148.8 777.8,192.3 794.0,158.7 810.2,142.3 826.4,153.9 842.7,160.2 858.9,224.6 875.1,234.4 891.3,211.7 907.6,195.0 923.8,205.4 940.0,208.7" fill="none" stroke="#8fd18a" stroke-width="2"/><polyline points="64.0,266.0 80.2,244.0 96.4,247.1 112.7,249.3 128.9,251.4 145.1,251.1 161.3,234.4 177.6,238.2 193.8,195.8 210.0,211.2 226.2,182.9 242.4,215.2 258.7,220.0 274.9,231.7 291.1,252.9 307.3,251.4 323.6,252.9 339.8,256.7 356.0,256.7 372.2,256.7 388.4,199.1 404.7,202.4 420.9,134.2 437.1,145.5 453.3,181.7 469.6,181.4 485.8,180.1 502.0,192.5 518.2,199.3 534.4,148.1 550.7,149.6 566.9,138.7 583.1,139.7 599.3,119.5 615.6,139.0 631.8,112.5 648.0,88.7 664.2,204.4 680.4,95.3 696.7,109.9 712.9,111.2 729.1,156.9 745.3,153.9 761.6,127.1 777.8,173.3 794.0,144.0 810.2,126.6 826.4,137.5 842.7,143.8 858.9,222.1 875.1,228.9 891.3,198.6 907.6,183.2 923.8,196.6 940.0,200.3" fill="none" stroke="#c78bf0" stroke-width="2"/><text x="64.0" y="286" text-anchor="middle" class="axl">08-03</text><text x="502.0" y="286" text-anchor="middle" class="axl">09-09</text><text x="940.0" y="286" text-anchor="middle" class="axl">10-16</text></svg></div>
+<div class="d" style="margin:12px 0 4px"><b>Futures margin</b> · overnight maintenance, spread credits counted where IBKR gives them (same-exchange calendars and inter-commodity spreads; none across exchanges: ES/DAX, Gilt/Bund, ES/ZB). Source now: 11 futures positions on IBKR overnight what-if (2026-10-20 21:45, overnight), 4 on desk estimates. How much the answer leans on it:</div><div style="overflow-x:auto;max-width:760px"><table><thead><tr><th style="text-align:left">Futures margin</th><th>Size at 50%</th><th>Return</th><th>Size at 100%</th><th>Return</th><th>Binding day (50%)</th></tr></thead><tbody><tr><td class="lng">As modelled</td><td>1.89x</td><td>56.2%</td><td>3.79x</td><td>135.0%</td><td class="dim">2026-10-01</td></tr><tr><td class="lng">Half</td><td>2.38x</td><td>74.8%</td><td>4.72x</td><td>188.0%</td><td class="dim">2026-10-01</td></tr><tr><td class="lng">Zero</td><td>2.77x</td><td>89.5%</td><td>5.45x</td><td>236.0%</td><td class="dim">2026-09-28</td></tr></tbody></table></div>
+<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th style="text-align:left">Run</th><th>Size (start)</th><th>Return</th><th>P&amp;L</th><th>Max DD</th><th>Worst day</th>
+<th>Peak margin</th><th>Avg margin</th><th>Gross avg</th><th>Interest</th></tr></thead><tbody><tr><td class="lng">Desk as booked + IBKR financing</td><td>1.00x</td><td class="up">+24.5%</td><td>+$306,105</td><td class="dn">-1.8%</td><td class="dn">−$14,674</td><td>23%</td><td>9%</td><td>0.7x</td><td class="up">+$6,588</td></tr><tr><td class="lng">PM 50% of equity</td><td>1.89x</td><td class="up">+56.2%</td><td>+$702,105</td><td class="dn">-4.3%</td><td class="dn">−$41,577</td><td>50%</td><td>20%</td><td>1.5x</td><td class="up">+$3,652</td></tr><tr><td class="lng">PM 75% of equity</td><td>2.78x</td><td class="up">+90.0%</td><td>+$1,125,453</td><td class="dn">-6.1%</td><td class="dn">−$70,896</td><td>73%</td><td>28%</td><td>2.2x</td><td class="dn">−$109</td></tr><tr><td class="lng">PM 75% + drawdown brake</td><td>2.78x</td><td class="up">+85.8%</td><td>+$1,071,917</td><td class="dn">-5.8%</td><td class="dn">−$70,896</td><td>56%</td><td>25%</td><td>1.9x</td><td class="up">+$874</td></tr><tr><td class="lng">PM 100% of equity</td><td>3.79x</td><td class="up">+135.0%</td><td>+$1,686,939</td><td class="dn">-8.0%</td><td class="dn">−$108,669</td><td>99%</td><td>38%</td><td>3.0x</td><td class="dn">−$5,800</td></tr><tr><td class="lng">PM 100% + drawdown brake</td><td>3.79x</td><td class="up">+120.7%</td><td>+$1,508,212</td><td class="dn">-7.3%</td><td class="dn">−$107,555</td><td>70%</td><td>31%</td><td>2.5x</td><td class="dn">−$3,337</td></tr></tbody></table></div>
+<ul style="font-size:12.5px;color:var(--body);line-height:1.6;margin:10px 0 0 18px;max-width:1000px">
+<li><b>Operating ceiling: 50% of equity in margin.</b> Amber at 50% (no new trades except hedges), red at 65% (cut the largest margin users to 50%). The 100% run is shown to
+size the cliff, not to run: it had zero cushion on Oct 1.</li>
+<li><b>The brake earns its keep where leverage is high:</b> at 100% it cuts peak margin from 99% to 70% and the drawdown from -8.0%
+to -7.3%, for 14 points of return. Cut fast, rebuild slowly.</li>
+<li><b>Hindsight:</b> the multiplier is solved knowing the worst day. Live, set it from the trailing peak margin with room to spare and re-solve monthly.</li></ul>
+
+<div class="sec"><h2>5 · Grant's other questions, on our ledger</h2></div>
+<div style="overflow-x:auto;max-width:1000px"><table><thead><tr><th style="text-align:left">Question</th><th style="text-align:left">Our answer</th><th style="text-align:left">So what</th></tr></thead><tbody>
+<tr><td class="lng">Are we paid for the capital we use?</td><td class="fl">+$299,517 on $133,173 average PM margin = <b>225%</b> return on margin in 55 sessions; 91% of capacity idle.</td><td class="fl">The case for leverage: the scarce input is ideas, not capital.</td></tr>
+<tr><td class="lng">Where does the money come from?</td><td class="fl">Top 10 trades = <b>75%</b> of realized (CLZ26-CLH27 +$26,920, CLZ26-CLZ27 +$26,860, BE +$20,420); the worst 10% lost −$98,649.</td><td class="fl">Never truncate winners; the N9 flag (a third of green trades finished flat/red) is the costliest leak.</td></tr>
+<tr><td class="lng">Do we sit in losers?</td><td class="fl">No: losers median <b>4d</b> vs winners <b>5d</b>; 13 of 105 losers lasted &gt;10 days.</td><td class="fl">Keep the hard stops and time rung as they are.</td></tr>
+<tr><td class="lng">Does size carry information?</td><td class="fl">Not yet (section 3).</td><td class="fl">Narrow band; log Kelly/Brier/Blend + tier on every new position so this becomes testable.</td></tr>
+<tr><td class="lng">What happens in a losing streak?</td><td class="fl">Brake tested in section 4.</td><td class="fl">Risk capital shrinks with drawdown and only rebuilds at a new high.</td></tr>
+<tr><td class="lng">How efficiently do we use margin?</td><td class="fl">Pair legs in different names margin as two outright bets: GLD and SLV posted $69k between them on Oct 1 (corrected 2026-10-17 from $137k, which wrongly applied the book concentration test to each name).</td><td class="fl">Express metals pairs as GC/SI futures (CME spread credit, to confirm on IBKR what-if) and index pairs inside the broad-index group (SPY / QQQ / IWF / IWD / RSP / DIA, 90% offset).</td></tr>
+</tbody></table></div>
+
+<div class="sec"><h2>6 · Decided October 17, 2026</h2></div>
+<ul style="font-size:12.5px;color:var(--body);line-height:1.6;margin:0 0 0 18px;max-width:1000px">
+<li><b>TEF gross limit 3.0x</b>: gross is now measured margin-blended (rates futures face value spiked replay gross past 9x on Sep 24) and the book is governed by margin.</li>
+<li><b>TEF 10% single-asset cap</b>: single stocks at levered size; pairs, spreads and futures limited by the margin they consume.</li>
+<li><b>House band</b>: the 3.5–7.5% Kelly clamp is replaced by skip under 1% / 2 / 4 / 6%, cap 7% (1x), on the Blend of quarter-Kelly and Brier (each capped 7.5%, no floor); tw_model.blend_size. TEF's per-layer bands become risk sub-caps per layer.</li>
+<li><b>Still to do (go-live):</b> (1) PM account live and IBKR what-if checked against pm_margin.py; (2) dial at 1.0 → 1.5 → 1.9 over the first month; (3) brake and ceiling enforced in deploy_kelly_tranche.</li></ul>
+<div class="d" style="margin:14px 0;font-size:11.5px;color:var(--faint)">Sources: risk_brief.py → web/data/risk_brief.json · pm_backtest.py → backtest/pm_backtest.json · ledger/decisions.db · ledger/ideas.db.
+Model ledger, not broker fills; futures margins are desk estimates; the PM model is unconfirmed until the PM account is live.</div>
+</div>
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg';
+function fm(v,f){if(v==null||isNaN(v))return '&mdash;';if(f==='num1')return v.toFixed(1);if(f==='pct')return (v>=0?'+':'')+v.toFixed(2)+'%';
+  v=Math.round(v);return (v>=0?'+$':'-$')+Math.abs(v).toLocaleString();}
+function ax(v,f){if(f==='num1')return v.toFixed(1);if(f==='pct')return v.toFixed(1)+'%';var a=Math.abs(v);
+  return (v<0?'-':'')+'$'+(a>=1e6?(a/1e6).toFixed(2)+'M':(a>=1e4?(a/1e3).toFixed(0)+'k':Math.round(a).toLocaleString()));}
+function mount(el,spec){
+  if(el._pl)return;var x=spec.x||[],n=x.length;if(n<2)return;el._pl=1;
+  var S=spec.s||[],F=spec.fmt||'money',W=1000,H=spec.h||300,PL=70,PR=16,PT=18,PB=30,PW=W-PL-PR,PH=H-PT-PB;
+  var st={a:0,b:n-1,c:null,drag:null};
+  var bar=document.createElement('div');bar.className='plbar';
+  bar.innerHTML='<span class="plread" aria-live="polite"></span><span class="plwin"></span>'+
+   '<button class="plbtn" data-k="-" title="zoom out (-)">&minus;</button><button class="plbtn" data-k="+" title="zoom in (+)">+</button>'+
+   '<button class="plbtn" data-k="[" title="pan back ([)">&#9664;</button><button class="plbtn" data-k="]" title="pan forward (])">&#9654;</button>'+
+   '<button class="plbtn" data-k="0" title="reset (0)">reset</button><span class="plhint">&larr; &rarr; step &middot; +/&minus; zoom &middot; [ ] pan &middot; drag &middot; C next chart</span>';
+  var svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('class','eq');svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',(spec.title||'P&L chart')+' - use arrow keys to step through history');
+  el.innerHTML='';el.appendChild(bar);el.appendChild(svg);el.tabIndex=0;el.classList.add('plc-on');
+  var read=bar.querySelector('.plread'),win=bar.querySelector('.plwin');
+  function rng(){var mn=Infinity,mx=-Infinity;for(var k=0;k<S.length;k++){var y=S[k].y;for(var i=st.a;i<=st.b;i++){var v=y[i];if(v==null)continue;if(v<mn)mn=v;if(v>mx)mx=v;}}
+    if(spec.bars){var by=spec.bars.y;for(var i=st.a;i<=st.b;i++){var v=by[i];if(v<mn)mn=v;if(v>mx)mx=v;}}
+    if(spec.zero!==false&&F!=='num1'){mn=Math.min(mn,0);mx=Math.max(mx,0);}var p=(mx-mn)*.08||1;return [mn-p,mx+p];}
+  function draw(){
+    var r=rng(),mn=r[0],mx=r[1],m=st.b-st.a;
+    var sx=function(i){return PL+(m>0?(i-st.a)/m*PW:PW/2);},sy=function(v){return PT+(mx-v)/(mx-mn)*PH;};
+    var h='';for(var k=0;k<5;k++){var gv=mn+(mx-mn)*k/4,gy=sy(gv);h+='<line x1="'+PL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+gy.toFixed(1)+'" stroke="#1c2430"/>'+
+      '<text x="'+(PL-8)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end" class="axl">'+ax(gv,F)+'</text>';}
+    if(mn<0&&mx>0)h+='<line x1="'+PL+'" y1="'+sy(0).toFixed(1)+'" x2="'+(W-PR)+'" y2="'+sy(0).toFixed(1)+'" stroke="#3a4453" stroke-width="1.2"/>';
+    if(spec.bars){var by=spec.bars.y,bw=Math.max(1.5,Math.min(24,PW/(m+1)*.6));for(var i=st.a;i<=st.b;i++){var v=by[i];if(v==null)continue;
+      h+='<rect x="'+(sx(i)-bw/2).toFixed(1)+'" y="'+sy(Math.max(v,0)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(Math.abs(v)/(mx-mn)*PH,.8).toFixed(1)+'" fill="'+(v>=0?'#3fb950':'#f85149')+'" opacity=".3"/>';}}
+    function pts(y){var o=[];for(var i=st.a;i<=st.b;i++){if(y[i]!=null)o.push(sx(i).toFixed(1)+' '+sy(y[i]).toFixed(1));}return o;}
+    if(spec.band&&S[spec.band[0]]&&S[spec.band[1]]){var p1=pts(S[spec.band[0]].y),p2=pts(S[spec.band[1]].y).reverse();
+      if(p1.length>1)h+='<path d="M'+p1.join(' L')+' L'+p2.join(' L')+' Z" fill="#e3b341" opacity=".14"/>';}
+    for(var k=0;k<S.length;k++){var s=S[k],p=pts(s.y);if(p.length<2)continue;
+      if(s.area){var z=sy(Math.max(mn,Math.min(mx,0))).toFixed(1);h+='<path d="M'+p[0].split(' ')[0]+' '+z+' L'+p.join(' L')+' L'+p[p.length-1].split(' ')[0]+' '+z+' Z" fill="'+s.c+'" opacity=".10"/>';}
+      h+='<path d="M'+p.join(' L')+'" fill="none" stroke="'+s.c+'" stroke-width="'+(s.w||2)+'"'+(s.dash?' stroke-dasharray="'+s.dash+'"':'')+'/>';}
+    (spec.marks||[]).forEach(function(mk){if(mk.i<st.a||mk.i>st.b)return;var mx_=sx(mk.i);
+      h+='<line x1="'+mx_.toFixed(1)+'" y1="'+PT+'" x2="'+mx_.toFixed(1)+'" y2="'+(PT+PH)+'" stroke="'+(mk.c||'#f85149')+'" stroke-width="1.4" stroke-dasharray="5 4" opacity=".85"/>'+
+      '<text x="'+(mx_+5).toFixed(1)+'" y="'+(PT+12)+'" class="axl" fill="'+(mk.c||'#f85149')+'">'+mk.label+'</text>';});
+    var nl=Math.min(6,m+1);for(var j=0;j<nl;j++){var i=Math.round(st.a+(m)*j/Math.max(nl-1,1));
+      h+='<text x="'+sx(i).toFixed(1)+'" y="'+(H-9)+'" text-anchor="'+(j===0?'start':(j===nl-1?'end':'middle'))+'" class="axl">'+String(x[i]).slice(5,16)+'</text>';}
+    var c=st.c;
+    if(c!=null){var cx=sx(c);h+='<line x1="'+cx.toFixed(1)+'" y1="'+PT+'" x2="'+cx.toFixed(1)+'" y2="'+(PT+PH)+'" stroke="#d4a24e" stroke-width="1.2" stroke-dasharray="3 3"/>';
+      for(var k=0;k<S.length;k++){var v=S[k].y[c];if(v!=null)h+='<circle cx="'+cx.toFixed(1)+'" cy="'+sy(v).toFixed(1)+'" r="4.5" fill="'+S[k].c+'" stroke="#0b0f15" stroke-width="1.5"/>';}
+      var parts=['<b>'+String(x[c])+'</b>'];for(var k=0;k<S.length;k++){if(S[k].y[c]!=null)parts.push('<span style="color:'+S[k].c+'">'+(S[k].name||'')+' '+fm(S[k].y[c],F)+'</span>');}
+      if(spec.bars&&spec.bars.y[c]!=null)parts.push((spec.bars.name||'change')+' '+fm(spec.bars.y[c],F));
+      if(S.length===1&&c>0&&S[0].y[c-1]!=null&&!spec.bars)parts.push('<span style="color:#9aa7b8">vs prior '+fm(S[0].y[c]-S[0].y[c-1],F)+'</span>');
+      read.innerHTML=parts.join(' &middot; ');}
+    else{var lt=S[0]?S[0].y[st.b]:null;read.innerHTML='<span style="color:#6b7686">hover, or click and use &larr; &rarr;</span>'+(lt!=null?' &middot; last shown <b>'+fm(lt,F)+'</b> ('+String(x[st.b]).slice(5,16)+')':'');}
+    win.textContent=(st.a>0||st.b<n-1)?('window '+String(x[st.a]).slice(5,16)+' → '+String(x[st.b]).slice(5,16)+' ('+(m+1)+' of '+n+' pts)'):'';
+    svg.innerHTML=h;}
+  function clamp(){var m=st.b-st.a;if(st.a<0){st.a=0;st.b=m;}if(st.b>n-1){st.b=n-1;st.a=Math.max(0,n-1-m);}}
+  function zoom(f){var m=st.b-st.a,mid=st.c!=null?st.c:Math.round((st.a+st.b)/2),nm=Math.max(4,Math.min(n-1,Math.round(m*f)));
+    var t=(mid-st.a)/(m||1);st.a=Math.round(mid-t*nm);st.b=st.a+nm;clamp();draw();}
+  function pan(d){st.a+=d;st.b+=d;clamp();draw();}
+  function setc(i){i=Math.max(0,Math.min(n-1,i));st.c=i;if(i<st.a)pan(i-st.a);else if(i>st.b)pan(i-st.b);else draw();}
+  function idxAt(ev){var b=svg.getBoundingClientRect(),px=(ev.clientX-b.left)/b.width*W,m=st.b-st.a;return Math.max(st.a,Math.min(st.b,Math.round(st.a+(px-PL)/PW*m)));}
+  svg.addEventListener('pointermove',function(ev){if(st.drag){var b=svg.getBoundingClientRect(),m=st.b-st.a,d=Math.round((st.drag.x-ev.clientX)/b.width*W/PW*m);
+      if(d){st.a=st.drag.a+d;st.b=st.drag.b+d;clamp();} st.c=idxAt(ev);draw();return;} st.c=idxAt(ev);draw();});
+  svg.addEventListener('pointerdown',function(ev){st.drag={x:ev.clientX,a:st.a,b:st.b};el.focus({preventScroll:true});});
+  window.addEventListener('pointerup',function(){st.drag=null;});
+  svg.addEventListener('pointerleave',function(){if(!st.drag&&document.activeElement!==el){st.c=null;draw();}});
+  svg.addEventListener('wheel',function(ev){if(!ev.ctrlKey)return;ev.preventDefault();zoom(ev.deltaY<0?0.8:1.25);},{passive:false});
+  bar.addEventListener('click',function(ev){var k=ev.target.getAttribute&&ev.target.getAttribute('data-k');if(!k)return;key(k,false);el.focus({preventScroll:true});});
+  function key(k,sh){var m=st.b-st.a,c=st.c==null?st.b:st.c;
+    if(k==='ArrowLeft'){setc(c-(sh?10:1));return true;} if(k==='ArrowRight'){setc(c+(sh?10:1));return true;}
+    if(k==='Home'){setc(0);return true;} if(k==='End'){setc(n-1);return true;}
+    if(k==='+'||k==='='){zoom(0.7);return true;} if(k==='-'||k==='_'){zoom(1/0.7);return true;}
+    if(k==='['||k==='PageUp'){pan(-Math.max(1,Math.round(m/2)));return true;} if(k===']'||k==='PageDown'){pan(Math.max(1,Math.round(m/2)));return true;}
+    if(k==='0'){st.a=0;st.b=n-1;draw();return true;} if(k==='Escape'&&st.c!=null){st.c=null;draw();return true;} return false;}
+  el.addEventListener('keydown',function(ev){if(key(ev.key,ev.shiftKey)){ev.preventDefault();ev.stopPropagation();}});
+  draw();}
+function mountAll(root){[].forEach.call((root||document).querySelectorAll('.plc[data-plc]'),function(el){try{mount(el,JSON.parse(el.getAttribute('data-plc')));}catch(e){}});}
+window.PLChart={mount:mount,mountAll:mountAll};
+document.addEventListener('keydown',function(ev){if((ev.key==='c'||ev.key==='C')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){
+  var t=ev.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+  var all=[].filter.call(document.querySelectorAll('.plc-on'),function(e){return e.offsetParent!==null;});if(!all.length)return;
+  var i=all.indexOf(document.activeElement);var nx=all[(i+1)%all.length];nx.focus();nx.scrollIntoView({block:'center',behavior:'smooth'});ev.preventDefault();}});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){mountAll();});else mountAll();
+})();
+</script>
+<div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. Figures are a <b>mechanical / model ledger</b> on a $1,250,000 NAV (the base every sizing rule uses), not audited broker fills. For internal use.</div>
+</body></html>

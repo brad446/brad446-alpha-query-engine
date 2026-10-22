@@ -4,6 +4,7 @@
 #   - SPY/XLU pair: flatten BOTH legs on the ratio stop (+2%), ratio target (-4%), or the time exit
 # Run AFTER remark_options.py in the hourly update (uses remark's option mark for the straddle fill).
 #   C:/Python314/python.exe tripwires.py [--dry]
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, argparse
 from datetime import datetime
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")

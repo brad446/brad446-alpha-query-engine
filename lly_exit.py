@@ -1,4 +1,5 @@
 """Full exit of LLY (long) at the live price. Scheduled with the 10:25 BE cover."""
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json
 from datetime import datetime
 from pathlib import Path

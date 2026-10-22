@@ -13,6 +13,7 @@ THE GATE (re-run on the execution print itself, not on a morning read):
 Sizing: house quarter-Kelly on the Testing-15 numbers, floor 3.5%, cap 7.5% of the $1.25M NAV. Pairs = dollar-neutral legs, each leg
 = the allocation; they ride the RATIO ladder (tripwires.py _PAIRS) and the pair time rung (21 sessions). IDEMPOTENT per id. Logs deploy_at.log.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, time, argparse, subprocess, warnings
 from datetime import datetime
 from pathlib import Path

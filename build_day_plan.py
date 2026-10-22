@@ -15,6 +15,7 @@ SOURCES (each sized by its own Kelly read)
 EXCLUSIONS  any ticker held now; anything closed yesterday; a name already taken by an earlier source (no overlap).
 Writes web/data/day_plan_<date>.json (tranches = 10).
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, re, sys
 from datetime import datetime, timedelta
 from pathlib import Path

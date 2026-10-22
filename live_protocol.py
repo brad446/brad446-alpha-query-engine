@@ -14,6 +14,7 @@ Seed book (triggered / live as of Jul 2026):
 
 Outputs: web/live_protocol.html   Source dossiers: web/reports/*.pdf
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import sys, os, json
 from pathlib import Path
 import numpy as np

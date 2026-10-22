@@ -17,6 +17,7 @@ READ THIS BEFORE QUOTING THE NUMBERS
     C:/Python314/python.exe margin_whatif.py --id X     # one position id (debug)
 Client id 48. Skips cleanly (keeps the last file) when TWS port 7496 is closed.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import argparse, asyncio, json, math, socket, sys
 from datetime import datetime
 from math import gcd

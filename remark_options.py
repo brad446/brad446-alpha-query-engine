@@ -13,6 +13,7 @@ Patches web/data/trading_book.json       (updates the live entry's mark + $ P&L 
                                                         # make the fill official)
 Then rebuild the terminal:  python aqi_trading.py   (+ deploy web_trading/)
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import sys, json, argparse
 from pathlib import Path
 from datetime import datetime, timezone

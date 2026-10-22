@@ -11,6 +11,7 @@ USD P&L, 1000 * contracts * (mark_jpy / fx_now - entry_jpy / fx_entry), yen move
 it unchanged. The raw yen mark and the live USDJPY are kept beside it (mark_jpy, fx).
 IBKR client id 49.   python mark_ose_ibkr.py
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, math, sys
 from datetime import datetime
 from pathlib import Path

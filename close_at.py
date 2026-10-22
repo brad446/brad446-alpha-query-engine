@@ -6,6 +6,7 @@ Fills each leg at the 1-min close AT hh:mm (yfinance; falls back to the latest p
 exit, then rebuilds the book and deploys the terminal. IDEMPOTENT per id/timestamp. Logs to close_at.log.
 Used from one-shot scheduled tasks (AQI_Close_HHMM) — more reliable than a long in-session wait.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, time, argparse, subprocess, warnings
 from datetime import datetime
 from pathlib import Path

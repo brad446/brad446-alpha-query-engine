@@ -19,6 +19,7 @@ Two sources, one ledger (web/data/pnl_history.json):
 
 Runs in the mark chain after live_protocol.py (needs trading_book.json), before aqi_trading.py.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys
 from pathlib import Path
 from collections import defaultdict

@@ -6,6 +6,7 @@ The .ps1 wrapper then runs remark_options -> live_protocol -> aqi_trading -> dep
 
   python deploy_opt_tranche.py --tranche N
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import argparse, json, math
 from datetime import datetime
 from pathlib import Path

@@ -1,0 +1,294 @@
+{
+ "asof": "2026-10-21 16:01",
+ "nav": 1250000,
+ "whatif_asof": "2026-10-21 14:00",
+ "method": "IBKR Portfolio Margin (TIMS) for securities on desk marks + IBKR what-if SPAN for futures",
+ "tot": {
+  "maint": 94106,
+  "init": 103996,
+  "maint_pct": 7.5,
+  "init_pct": 8.3,
+  "excess_liq": 1155894,
+  "avail_funds": 1146004,
+  "cushion_pct": 92.5,
+  "sec_tims": 91047,
+  "conc": 52590,
+  "conc_adverse": 66856,
+  "conc_top": [
+   "AMGN",
+   "IDXX"
+  ],
+  "conc_binds": false,
+  "sec_maint": 91047,
+  "fut_maint": 3059,
+  "standalone_sum": 99929,
+  "regt_sum": 196822
+ },
+ "classes": [
+  {
+   "und": "AMGN",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -13159,
+   "req": 13159,
+   "ids": [
+    "d20_amgn_long"
+   ],
+   "note": ""
+  },
+  {
+   "und": "IDXX",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -11120,
+   "req": 11120,
+   "ids": [
+    "d19_idxx_t15"
+   ],
+   "note": ""
+  },
+  {
+   "und": "MUB",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -9558,
+   "req": 9558,
+   "ids": [
+    "d07_mub_long"
+   ],
+   "note": ""
+  },
+  {
+   "und": "GLD",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -9321,
+   "req": 9321,
+   "ids": [
+    "gldslv_d13_gld"
+   ],
+   "note": ""
+  },
+  {
+   "und": "XLU",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -9232,
+   "req": 9232,
+   "ids": [
+    "d01_xlu_bw_stk",
+    "d01_xlu_bw_cc"
+   ],
+   "note": ""
+  },
+  {
+   "und": "SLV",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -9156,
+   "req": 9156,
+   "ids": [
+    "gldslv_d13_slv"
+   ],
+   "note": ""
+  },
+  {
+   "und": "DELL",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -8800,
+   "req": 8800,
+   "ids": [
+    "d15_dell_short",
+    "d15_dell_p470"
+   ],
+   "note": ""
+  },
+  {
+   "und": "ORCL",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -8592,
+   "req": 8592,
+   "ids": [
+    "d19_orcl_1106_132_143_t15"
+   ],
+   "note": ""
+  },
+  {
+   "und": "MPC",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -7821,
+   "req": 7821,
+   "ids": [
+    "d19_mpc_1120_460_420_t15"
+   ],
+   "note": ""
+  },
+  {
+   "und": "TLT",
+   "group": "-",
+   "range": "-15% / +15%",
+   "worst": -3176,
+   "req": 3176,
+   "ids": [
+    "tltspy_d28_tlt"
+   ],
+   "note": ""
+  },
+  {
+   "und": "SPY",
+   "group": "Broad-based index",
+   "range": "-8% / +6%",
+   "worst": -1114,
+   "req": 1114,
+   "ids": [
+    "tltspy_d28_spy"
+   ],
+   "note": ""
+  }
+ ],
+ "groups": {
+  "Broad-based index": {
+   "classes": [
+    "SPY"
+   ],
+   "req": 1114,
+   "no_offset": 1114
+  }
+ },
+ "rows": [
+  {
+   "name": "GLD/SLV",
+   "ids": [
+    "gldslv_d13_gld",
+    "gldslv_d13_slv"
+   ],
+   "pm_maint": 18477,
+   "pm_init": 20325,
+   "regt_maint": 33798,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 15321
+  },
+  {
+   "name": "AMGN long 200",
+   "ids": [
+    "d20_amgn_long"
+   ],
+   "pm_maint": 13159,
+   "pm_init": 14475,
+   "regt_maint": 26223,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 13064
+  },
+  {
+   "name": "IDXX long (6% NAV)",
+   "ids": [
+    "d19_idxx_t15"
+   ],
+   "pm_maint": 11120,
+   "pm_init": 12232,
+   "regt_maint": 22401,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 11281
+  },
+  {
+   "name": "MUB long (5% NAV, Blend-0 OVERRIDE)",
+   "ids": [
+    "d07_mub_long"
+   ],
+   "pm_maint": 9558,
+   "pm_init": 10514,
+   "regt_maint": 15934,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 6376
+  },
+  {
+   "name": "XLU buy-write",
+   "ids": [
+    "d01_xlu_bw_stk",
+    "d01_xlu_bw_cc"
+   ],
+   "pm_maint": 9232,
+   "pm_init": 10155,
+   "regt_maint": 20495,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 11263
+  },
+  {
+   "name": "ORCL 2026-11-06 132/143 bear call spread",
+   "ids": [
+    "d19_orcl_1106_132_143_t15"
+   ],
+   "pm_maint": 8592,
+   "pm_init": 9451,
+   "regt_maint": 12100,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 3508
+  },
+  {
+   "name": "MPC 2026-11-20 460/420 bull put spread",
+   "ids": [
+    "d19_mpc_1120_460_420_t15"
+   ],
+   "pm_maint": 7821,
+   "pm_init": 8603,
+   "regt_maint": 12000,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 4179
+  },
+  {
+   "name": "DELL Nov6 470 put (short, covered by the DELL short)",
+   "ids": [
+    "d15_dell_p470"
+   ],
+   "pm_maint": 7327,
+   "pm_init": 8060,
+   "regt_maint": 25382,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 18055
+  },
+  {
+   "name": "DELL short 200",
+   "ids": [
+    "d15_dell_short"
+   ],
+   "pm_maint": 7294,
+   "pm_init": 8023,
+   "regt_maint": 14554,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 7260
+  },
+  {
+   "name": "TLT/SPY",
+   "ids": [
+    "tltspy_d28_tlt",
+    "tltspy_d28_spy"
+   ],
+   "pm_maint": 4290,
+   "pm_init": 4719,
+   "regt_maint": 10876,
+   "basis": "Portfolio Margin (TIMS stress)",
+   "saving": 6586
+  },
+  {
+   "name": "ZC Nov20 520/540 bear call spread (OZC on ZCZ6)",
+   "ids": [
+    "d01_zc_nov20_520_540_bcs"
+   ],
+   "pm_maint": 3059,
+   "pm_init": 3844,
+   "regt_maint": 3059,
+   "basis": "SPAN / IBKR what-if (futures are not PM)",
+   "saving": null
+  }
+ ],
+ "notes": [],
+ "ivs": {
+  "d01_xlu_bw_cc": 0.229,
+  "d15_dell_p470": 0.649,
+  "d19_orcl_1106_132_143_t15": 0.58,
+  "d19_mpc_1120_460_420_t15": 0.496
+ }
+}

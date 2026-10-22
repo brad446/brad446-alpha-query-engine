@@ -7164,7 +7164,7 @@
    "cond_time_stop": null,
    "time_stop": null,
    "src": "AQI-ES-2026-ZC-01 trade ticket",
-   "checked": "2026-10-20",
+   "checked": "2026-10-21",
    "note": "Brad 2026-10-12: rides to the Nov 20 expiry - TP 1.60, the Nov 9 pre-WASDE exit and the Nov 19 flat are OFF; loss stops (6.50 / Dec close > 529) kept"
   },
   "note": "AQI-ES-2026-ZC-01 'Sell the Ceiling, Not the Vol' (Brad 2026-10-01: 'put this into production today'). Dec corn broke the Sep 522-546 box on the Sep 30 stocks report (-4.07%, new 21d low). Uptrend-drop cohort (65d ROC > +5%, n=6): 40-session median -2.6%, 5/6 under +4.7% by day 35; generic -3%/21d-low signal (n=35) has no edge; implied 19.5% vs 23.1% realized - NOT a vol sale, a directional cap; brief verdict 'standalone fair value'. OVERRIDE CONFIRMED (11:2x): house Kelly 0 (p* shrinks 83%/n6 to 0.56; the 0.18:1 payoff needs >0.85), Brier barely positive (83 vs 77% base, n6) -> Blend 0 (the brief also says 'Kelly close to zero'); Brad chose the brief's size, 1% of risk capital = 14 spreads (above the 0.75% NAV options cap). Sold 14 @ 3.1250c mid (IBKR delayed; 520c / 540c S 520c 6.2500 / L 540c 3.1250; ZCZ6 496.0) - brief limit 3.25, floor 3.00. Credit $2,188; max loss 16.88c = $844/spread = $11,816; breakeven 523.12. Exits (brief_exits, exit_guard 2b): take profit at 1.60; STOP spread >= 6.50 (2x the brief's 3.25) or a Dec close > 529 (judged at the 16:00 pass); close before the Nov 10 WASDE (Nov 9 close) unless <= 0.75; flat Nov 19. Tripwires 2-5 (WASDE yield cut >= 2 bu/ac, export sales > 2.5 MMT / China flash, basis firming, ATM IV < 17%) are NOT automated - desk watch. | RESTATED 2026-10-12 (Brad: 'it should have bought back 4 spreads and kept 10'): the 2026-10-09 12:16 take-profit is a PARTIAL - bought back 4 @ 0.81 = +463; 10 spreads stay open at the 3.125 credit and RIDE TO EXPIRY (hold_to_expiry: TP, ratchet, Nov 9 + Nov 19 time exits off; loss stops 6.50 / Dec close > 529 kept). | d01_zc_nov20_520_540_bcs credit spread 84% captured >= TP3 (75%): take 30% @ mkt 2026-10-12 08:30. | REVERSED 2026-10-12 (Brad approved): the 08:30 tripwires spread TP ladder (3+4+3 @ 84% captured) ignored hold_to_expiry - removed as never transacted (system error); tripwires now skips hold_to_expiry.",
@@ -8058,7 +8058,7 @@
    "und_close_below": null,
    "time_stop": null,
    "src": "DELL short-write: buy back with the stock on a close above 560",
-   "checked": "2026-10-20"
+   "checked": "2026-10-21"
   },
   "note": "DELL short-write (Brad 2026-10-15): short 200 @ 464.76 + short 2 Nov 6 470 puts @ 32.33 at the open (IBKR mids; L 470P 31.4/33.25 | IBKR mid (mdtype 1)). Query Machine: DELL -11.27% on Oct 14 (507.93); 42d lean down 57% vs 34% normal, n7, p 0.24 = FAILS the house test. KNOWING OVERRIDE of Brad's own same-day rule 'if it doesnt pass the test, then no trade' (flagged before booking). Size 200 sh ~ $97k = ~7.8% NAV (just above the 7.5% stock cap). Puts covered by the short stock (no naked short options). Payoff: assignment at 470 closes the short; max gain ~ (entry - 470 + put premium) x 200. Exits: close above 560 -> buy back both legs; time exit Nov 6 (put expiry). Earnings Nov 27 are outside the window. | RESTATED 2026-10-15 ~14:00 (Brad: 'restate DELL to the 9:32 open'): the PC slept 07:57-13:48 so the 09:32 task fired at 13:48 and booked 32.33; entry restated to the IBKR 09:32 1-min MIDPOINT 30.85 - the open Brad specified (back-dated at his explicit instruction). | PARTIAL 2026-10-15 16:00: bought back 1 @ 28.45 (IBKR 15:59 1-min midpoint) -> +240; 1 left (covered by the 100 shares still short). Brad 2026-10-15 (~23:15): 'we should have covered 100 shares and 1 contract in DELL at the close' - BACK-DATED to the Oct 15 close at his explicit instruction (booked 2026-10-15 23:18).",
   "horizon_d": 17,
@@ -8097,7 +8097,7 @@
    "cond_time_stop": null,
    "time_stop": null,
    "src": "Day plan 2026-10-19 ORCL",
-   "checked": "2026-10-20"
+   "checked": "2026-10-21"
   },
   "horizon_d": 15,
   "horizon_src": "manual",
@@ -8135,7 +8135,7 @@
    "cond_time_stop": null,
    "time_stop": "2026-11-02",
    "src": "Day plan 2026-10-19 MPC",
-   "checked": "2026-10-20"
+   "checked": "2026-10-21"
   },
   "horizon_d": 10,
   "horizon_src": "manual",
@@ -8221,6 +8221,7 @@
   "horizon_src": "manual",
   "feed": "Daily Testing",
   "backdated": "2026-10-20 close, booked 2026-10-21 at Brad's explicit instruction",
-  "note": "AMGN long (Brad 2026-10-21: 'add a straight long of 300 shares of AMGN on the market close yesterday per our daily study' -> '200 shares'). Daily Testing Oct 20 (time-weighted): Open & Go long, 87% vs 56% weighted base over 10 sessions (+31 pts, p 0.019, n30 / eff n 11.5), median +4.32%. House band: Kelly 7.5% / Brier 7.5% -> FULL tier 6% NAV ($75k); Brad chose 200 sh = $87,788 = 7.02% NAV (at the 7% hard cap; 300 sh would have been 10.5%). BACK-DATED to the Oct 20 close 438.94 at Brad's explicit instruction (booked Oct 21 ~09:35; AMGN ~435.55 at booking - no hindsight gain). Exits: house stock ladder; TIME EXIT Nov 2 close (horizon 9 sessions) - AMGN reports Nov 3; time_rung never extends into earnings."
+  "note": "AMGN long (Brad 2026-10-21: 'add a straight long of 300 shares of AMGN on the market close yesterday per our daily study' -> '200 shares'). Daily Testing Oct 20 (time-weighted): Open & Go long, 87% vs 56% weighted base over 10 sessions (+31 pts, p 0.019, n30 / eff n 11.5), median +4.32%. House band: Kelly 7.5% / Brier 7.5% -> FULL tier 6% NAV ($75k); Brad chose 200 sh = $87,788 = 7.02% NAV (at the 7% hard cap; 300 sh would have been 10.5%). BACK-DATED to the Oct 20 close 438.94 at Brad's explicit instruction (booked Oct 21 ~09:35; AMGN ~435.55 at booking - no hindsight gain). Exits: house stock ladder; TIME EXIT Nov 2 close (horizon 9 sessions) - AMGN reports Nov 3; time_rung never extends into earnings.",
+  "days_on": 2
  }
 ]

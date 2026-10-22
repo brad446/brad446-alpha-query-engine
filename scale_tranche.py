@@ -2,6 +2,7 @@
 # at the live price, blend the average, log the order. Used by the GDX tranche-2 and KRE bucket tasks.
 # NOTE: detached scheduled tasks can't reach the IBKR MCP connector, so the fill price is yfinance
 # (accurate for stocks — within ~0.5% of IBKR); marks can be trued-up to IBKR in-session.
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, argparse
 from datetime import datetime
 import yfinance as yf

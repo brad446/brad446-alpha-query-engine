@@ -3,6 +3,7 @@ Books realized, closes it, logs the fill. IBKR price for =F futures, yfinance el
 Run:  python cover_at_market.py --id pl_deploy --tag "take-profit 9:48"
 Then live_protocol.py -> aqi_trading.py -> deploy (the .ps1 wrapper does this).
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, argparse
 from datetime import datetime
 from pathlib import Path

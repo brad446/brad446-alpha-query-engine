@@ -1,0 +1,478 @@
+{
+ "generated": "2026-10-20 21:45",
+ "min_n": 10,
+ "flag_n": 30,
+ "decisions": 672,
+ "overrides": 115,
+ "closed_entries": 231,
+ "nodes": [
+  {
+   "node": "N3 Ideas",
+   "score": "claimed win vs realized hit, per protocol",
+   "n": 36,
+   "detail": "idea ledger outcomes (first ones mature ~Oct 16) - full table in the Research Cockpit",
+   "verdict": "measured - no counterfactual yet"
+  },
+  {
+   "node": "N4 Filter",
+   "score": "TRADE tier vs WATCH tier vs every primary idea (forward return at horizon)",
+   "n": 80,
+   "detail": "primary ideas logged since 2026-10-13: trade 10, watch 70; scored once their horizons pass",
+   "verdict": "logging - scored once horizons pass"
+  },
+  {
+   "node": "N5 Sizing",
+   "score": "P&L of the sizes used vs the same trades at equal capital, within each instrument class (credit spreads excluded)",
+   "n": 191,
+   "detail": "stock n=124: actual +27,936 vs equal-size +76,422 | debit option n=35: actual +46,637 vs equal-size +49,853 | future n=32: actual +73,922 vs equal-size +198,648",
+   "verdict": "FLAG: sizing trails equal size"
+  },
+  {
+   "node": "N7 Overrides (entries)",
+   "score": "override entries vs rule entries - win rate and mean return on capital",
+   "n": 28,
+   "detail": "overrides n=28 win 57.1% · +37,456 total (+1,338/decision) | rule n=203 win 52.7% · +180,329 total (+888/decision)",
+   "verdict": "ahead of its counterfactual"
+  },
+  {
+   "node": "N7 Overrides (exits)",
+   "score": "discretionary exits vs rule exits (realized at the exit; what-happened-next comparison pending)",
+   "n": 59,
+   "detail": "brad: 59 exits, -24,748 | rule: 317 exits, +303,007",
+   "verdict": "measured - counterfactual (price after the exit) pending"
+  },
+  {
+   "node": "N8 Execution",
+   "score": "fill vs IBKR mid at decision time",
+   "n": 0,
+   "detail": "the model ledger fills at the mid by construction - measurable once broker fills exist",
+   "verdict": "not measurable on a model ledger"
+  },
+  {
+   "node": "N9 Exits",
+   "score": "trades ever green (on daily marks) that finished flat or red; capture = realized / best daily-mark P&L",
+   "n": 182,
+   "detail": "median capture 100% · 59 of 182 trades that were ever green finished flat or red",
+   "verdict": "FLAG: over a quarter of green trades finish flat or red"
+  }
+ ],
+ "by_source": [
+  {
+   "source": "Desk Call",
+   "n": 31,
+   "win": 67.7,
+   "median_ret": 1.2,
+   "realized": 101835
+  },
+  {
+   "source": "Radar Deploy",
+   "n": 29,
+   "win": 51.7,
+   "median_ret": 0.34,
+   "realized": 815
+  },
+  {
+   "source": "Research Board",
+   "n": 24,
+   "win": 45.8,
+   "median_ret": -1.16,
+   "realized": 17648
+  },
+  {
+   "source": "Kelly Radar",
+   "n": 19,
+   "win": 63.2,
+   "median_ret": 2.4,
+   "realized": 5414
+  },
+  {
+   "source": "Event Studies",
+   "n": 16,
+   "win": 50.0,
+   "median_ret": 0.02,
+   "realized": 60902
+  },
+  {
+   "source": "Testing 15",
+   "n": 15,
+   "win": 33.3,
+   "median_ret": -1.18,
+   "realized": 2306
+  },
+  {
+   "source": "Spread Lab",
+   "n": 13,
+   "win": 76.9,
+   "median_ret": 0.82,
+   "realized": 11957
+  },
+  {
+   "source": "Best Trades",
+   "n": 13,
+   "win": 30.8,
+   "median_ret": -6.77,
+   "realized": -4131
+  },
+  {
+   "source": "STORM 50",
+   "n": 10,
+   "win": 30.0,
+   "median_ret": -0.19,
+   "realized": -2057
+  },
+  {
+   "source": "(none)",
+   "n": 10,
+   "win": 40.0,
+   "median_ret": -0.24,
+   "realized": -6766
+  },
+  {
+   "source": "Daily Testing",
+   "n": 9,
+   "win": 77.8,
+   "median_ret": 2.12,
+   "realized": 10598
+  },
+  {
+   "source": "Daily Radar",
+   "n": 7,
+   "win": 85.7,
+   "median_ret": 24.89,
+   "realized": 14803
+  },
+  {
+   "source": "Gap Study",
+   "n": 7,
+   "win": 71.4,
+   "median_ret": 0.48,
+   "realized": 9385
+  },
+  {
+   "source": "Macro Studies",
+   "n": 7,
+   "win": 28.6,
+   "median_ret": -0.03,
+   "realized": 21
+  },
+  {
+   "source": "Weekly Ideas",
+   "n": 6,
+   "win": 33.3,
+   "median_ret": -15.96,
+   "realized": -2886
+  },
+  {
+   "source": "AI Buy-Writes",
+   "n": 5,
+   "win": 80.0,
+   "median_ret": 0.8,
+   "realized": 4181
+  },
+  {
+   "source": "Commodity Deploy",
+   "n": 4,
+   "win": 25.0,
+   "median_ret": -0.24,
+   "realized": -3640
+  },
+  {
+   "source": "Completed Reversals",
+   "n": 3,
+   "win": 66.7,
+   "median_ret": 4.0,
+   "realized": 3030
+  },
+  {
+   "source": "Four-Day Lookbook",
+   "n": 2,
+   "win": 0.0,
+   "median_ret": -4.11,
+   "realized": -6160
+  },
+  {
+   "source": "MA Stretch",
+   "n": 1,
+   "win": 100.0,
+   "median_ret": 3.69,
+   "realized": 530
+  }
+ ],
+ "recent": [
+  {
+   "ts": "2026-10-20 09:45",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "ETN",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 191 for -3,080",
+   "override": 0,
+   "why": "STOP 376.35 (desk level) - balance out @ 376.35"
+  },
+  {
+   "ts": "2026-10-19 11:15",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "UNP",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 3 for +2,530",
+   "override": 0,
+   "why": "AUTO take-profit 30% · R3 @ 20.25 (TRAIL · ran toward R3, sold at the level-1 exit price 20.25) | AUTO r2 trailing stop @ 22.81 — 3 take-profits banked, balance stopped at the R2 (profit) level; flattened"
+  },
+  {
+   "ts": "2026-10-19 11:00",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "ES=F",
+   "dir": "short",
+   "rule_says": "rule exit",
+   "decided": "closed 1 for +1,012",
+   "override": 0,
+   "why": "FUTURES PAIR RATCHET STOP ES/ZB - zone +20 banked, pair reading fell to +9 <= +10; whole pair @ the current marks"
+  },
+  {
+   "ts": "2026-10-19 11:00",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "ZB=F",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 4 for +2,875",
+   "override": 0,
+   "why": "FUTURES PAIR RATCHET STOP ES/ZB - zone +20 banked, pair reading fell to +9 <= +10; whole pair @ the current marks"
+  },
+  {
+   "ts": "2026-10-19 09:58",
+   "kind": "enter",
+   "who": "rule+brad",
+   "sym": "ORCL",
+   "dir": "short",
+   "rule_says": "trade",
+   "decided": "bear_call_spread 11 @ 3.55",
+   "override": 0,
+   "why": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: 4%/10% Reversal) ORCL short: 65% vs 47% base (+18 pts, n27), median +4.08%, ~3 weeks; Kelly 6.69% / Brier 7.50% -> Blend 7.09% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). ST"
+  },
+  {
+   "ts": "2026-10-19 09:58",
+   "kind": "enter",
+   "who": "rule+brad",
+   "sym": "MPC",
+   "dir": "long",
+   "rule_says": "trade",
+   "decided": "bull_put_spread 3 @ 10.95",
+   "override": 0,
+   "why": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: Weekly Hammer) MPC long: 66% vs 59% base (+7 pts, n335), median +2.83%, ~2 weeks; Kelly 6.92% / Brier 7.50% -> Blend 7.21% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). STRUCT"
+  },
+  {
+   "ts": "2026-10-19 09:58",
+   "kind": "enter",
+   "who": "rule+brad",
+   "sym": "IDXX",
+   "dir": "long",
+   "rule_says": "trade",
+   "decided": "long_equity 134 @ 558.2025",
+   "override": 0,
+   "why": "Day plan 2026-10-19 - Testing 15 (Weekly Ideas: Weekly Open & Go) IDXX long: 86% vs 51% base (+35 pts, n18), median +2.96%, ~2 weeks; Kelly 7.42% / Brier 7.50% -> Blend 7.46% -> full. Brad 2026-10-18: 'lets lift the pause and put them into production' (Testing 15 + Best Trades desk pause lifted). ST"
+  },
+  {
+   "ts": "2026-10-19 09:58",
+   "kind": "enter",
+   "who": "rule+brad",
+   "sym": "ETN",
+   "dir": "long",
+   "rule_says": "trade",
+   "decided": "long_equity 191 @ 392.4775",
+   "override": 0,
+   "why": "Day plan 2026-10-19 - Four-Day Lookbook DESK-READY (Oct 16 close): ETN 4-day -8.3% (2th pct of its own history) = washed out. Group: single stocks washed out, since 2021, +9.0 pts avg across horizons, best +3d 62% of event-weeks vs 50% (BH q 0.00; placebo on random dates 50.1%). Own record +3d: 75% "
+  },
+  {
+   "ts": "2026-10-19 08:40",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "SNOW",
+   "dir": "short",
+   "rule_says": "day plan 2026-10-19: 5 SNOW Oct30 315/337.5 bear calls at 09:58",
+   "decided": "pulled; re-armed as sell-the-bounce (SNOW close >= 333.60 by Oct 30)",
+   "override": 1,
+   "why": "Four-Day Lookbook: SNOW washed out (-14.8%, 2nd pct); shorting single stocks at the washout close beat drift only 41-43% (bounce test 2026-10-19); Brad: 'Pull it, wait for bounce'"
+  },
+  {
+   "ts": "2026-10-19 08:40",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "INTC",
+   "dir": "short",
+   "rule_says": "day plan 2026-10-19: 15 INTC Oct30 93/101 bear calls at 09:58",
+   "decided": "pulled; re-armed as sell-the-bounce (INTC close >= 95.60 within 10 sessions)",
+   "override": 1,
+   "why": "same washout-timing evidence (INTC own record leans the other way - kept falling after washouts); Brad: 'Pull it, wait for bounce'"
+  },
+  {
+   "ts": "2026-10-19 08:40",
+   "kind": "enter",
+   "who": "brad",
+   "sym": "ETN",
+   "dir": "long",
+   "rule_says": "new protocol (house practice: shadow first)",
+   "decided": "ETN long $75k (full 6%), 3 sessions, stop -4.1% / target +5.0%, today's tranches",
+   "override": 1,
+   "why": "Four-Day Lookbook desk-ready (group BH-surviving + own record 75% vs 54% n24 + Blend 6.9%); Brad: 'Add to today's plan'"
+  },
+  {
+   "ts": "2026-10-19 08:40",
+   "kind": "override",
+   "who": "brad",
+   "sym": "BOOK",
+   "dir": "short",
+   "rule_says": "new protocol -> shadow first; house band sizes it 0 (median move 0.4-0.7% -> Kelly negative)",
+   "decided": "desk now (sizing pending Brad's explicit Blend-0 override)",
+   "override": 1,
+   "why": "bounce test 2026-10-19: single stocks, short at a 50% retrace within 10 sessions of a 4-day washout: 57.7-58.7% of class-weeks beat drift at 5-10d (p<=0.0001) vs placebo 52-54%; Brad: 'Desk now'"
+  },
+  {
+   "ts": "2026-10-19 08:30",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "ITW",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 231 for +1,303",
+   "override": 0,
+   "why": "AUTO TIME RUNG @ 272.28 — D8 reached the 8-session horizon (manual · no take-profit banked); thesis window expired, bala"
+  },
+  {
+   "ts": "2026-10-19 08:05",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "CRAK",
+   "dir": "long",
+   "rule_says": "rule exit",
+   "decided": "closed 785 for +2,835",
+   "override": 0,
+   "why": "AUTO TIME RUNG @ 67.32 — D15 reached the 15-session horizon (manual · extended horizon expired); thesis window expired, "
+  },
+  {
+   "ts": "2026-10-18 17:30",
+   "kind": "override",
+   "who": "brad",
+   "sym": "BOOK",
+   "dir": "",
+   "rule_says": "bt_rules.PAUSED_FEEDS = Testing 15, Best Trades, STORM 50 (desk pause 2026-10-06; Testing 15 live 29% win n14, Best Trades 25% n12)",
+   "decided": "pause LIFTED for Testing 15 + Best Trades (STORM 50 stays retired); Monday 2026-10-19 adds SNOW/ORCL/INTC bear call spreads, MPC bull put, IDXX long - each <= 0.75% NAV option risk / house band",
+   "override": 1,
+   "why": "Brad: 'lets lift the pause and put them into production' - same session that kept the pause hours earlier; structures from the fixed (defined-risk only) trade_types board"
+  },
+  {
+   "ts": "2026-10-18 16:00",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "TRV",
+   "dir": "long",
+   "rule_says": "Flash primary TRADE (asof 2026-10-16): TRV long, standard 4% NAV (Blend 3.75%)",
+   "decided": "not traded Monday 2026-10-19 - left on the watch list",
+   "override": 1,
+   "why": "Brad chose 'Drop TRV' after the weekly-extremes screen: TRV's top-5% weeks were followed by an up week only 37% vs 57% normal (n41, p 0.007); last week's +5.6% likely its earnings reaction"
+  },
+  {
+   "ts": "2026-10-18 16:00",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "BOOK",
+   "dir": "",
+   "rule_says": "bt_rules.PAUSED_FEEDS = Testing 15, Best Trades, STORM 50 (desk pause 2026-10-06)",
+   "decided": "pause KEPT: IDXX long, INTC short, HO=F long, XLF long (the clean one-per-cluster Testing 15 ideas) not planned; Monday = Flash primaries only (RB=F)",
+   "override": 0,
+   "why": "Brad chose 'Keep pause, Flash only' - Testing 15 live record 29% win on 14 booked trades, Best Trades 25% on 12"
+  },
+  {
+   "ts": "2026-10-17 10:30",
+   "kind": "override",
+   "who": "brad",
+   "sym": "BOOK",
+   "dir": "",
+   "rule_says": "house band 3.5-7.5% NAV (Kelly clamp); TEF gross 3.0x, single asset 10% NAV, layer NAV bands",
+   "decided": "house band skip <1% / 2 / 4 / 6%, cap 7%; gross margin-blended, 10% for single stocks levered, pairs/spreads/futures by margin, layer bands = risk sub-caps",
+   "override": 1,
+   "why": "Brad: 'lets go with your proposal on TEFs, and the current house band skip' - Risk Briefing evidence: size carried no information (stocks as sized +29k vs equal +76k)"
+  },
+  {
+   "ts": "2026-10-16 22:35",
+   "kind": "reverse",
+   "who": "brad",
+   "sym": "ES/ZB",
+   "dir": "long",
+   "rule_says": "exit_guard 1b per-leg margin ladder sold all 4 ZB (+5,406) and left the ES short alone",
+   "decided": "ZB reinstated as though never sold (4 long @ 104.25); the pair now ladders as ONE unit (exit_guard 1c)",
+   "override": 1,
+   "why": "Brad: 'never close the zb portion; either both or none' -> chose Reinstate ZB (both)"
+  },
+  {
+   "ts": "2026-10-16 10:21",
+   "kind": "exit",
+   "who": "rule",
+   "sym": "AMD",
+   "dir": "short",
+   "rule_says": "rule exit",
+   "decided": "closed 1 for +2,151",
+   "override": 0,
+   "why": "d12_amd_oct30_605_535_ps debit spread 85% captured >= TP3 (75%): take 30% @ mkt"
+  },
+  {
+   "ts": "2026-10-16",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "MRVL",
+   "dir": "long",
+   "rule_says": "Flash primary TRADE (Blend 0.075)",
+   "decided": "not taken",
+   "override": 1,
+   "why": "primary trade not opened by the next session"
+  },
+  {
+   "ts": "2026-10-16",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "KEYS",
+   "dir": "long",
+   "rule_says": "Flash primary TRADE (Blend 0.0604)",
+   "decided": "not taken",
+   "override": 1,
+   "why": "primary trade not opened by the next session"
+  },
+  {
+   "ts": "2026-10-16",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "VXUS",
+   "dir": "long",
+   "rule_says": "Flash primary TRADE (Blend 0.0458)",
+   "decided": "not taken",
+   "override": 1,
+   "why": "primary trade not opened by the next session"
+  },
+  {
+   "ts": "2026-10-16",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "RB=F",
+   "dir": "long",
+   "rule_says": "Flash primary TRADE (Blend 0.075)",
+   "decided": "not taken",
+   "override": 1,
+   "why": "primary trade not opened by the next session"
+  },
+  {
+   "ts": "2026-10-16",
+   "kind": "skip",
+   "who": "brad",
+   "sym": "TRV",
+   "dir": "long",
+   "rule_says": "Flash primary TRADE (Blend 0.0375)",
+   "decided": "not taken",
+   "override": 1,
+   "why": "primary trade not opened by the next session"
+  }
+ ]
+}

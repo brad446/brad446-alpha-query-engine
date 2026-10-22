@@ -7,6 +7,7 @@ Logs to close_at.log.
   --at-mark : fill at the STORED mark and its timestamp (option_marks.json, e.g. the 16:00 closing mark) instead of a live quote.
               Only on Brad's explicit instruction ("exit at the closing prints") - it books at an earlier time than now.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, argparse
 from datetime import datetime
 from pathlib import Path

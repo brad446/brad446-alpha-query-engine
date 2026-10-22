@@ -5,6 +5,7 @@ implied index level by the proxy ETF's return since entry, then Black-Scholes pr
 Position carries: proxy_ticker, proxy_entry_px (ETF price at entry), proxy_s_entry (implied index
 at entry), proxy_iv. Run in the mark chain (after remark_options, which can't touch these).
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, math
 from datetime import date, datetime
 from pathlib import Path

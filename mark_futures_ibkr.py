@@ -7,6 +7,7 @@ Fails soft: if the IBKR gateway is down, it leaves the existing marks untouched
 so the mark chain never breaks. yfinance is NOT a fallback here — Brad wants the
 futures book on IBKR marks, period.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys
 from pathlib import Path
 from datetime import datetime

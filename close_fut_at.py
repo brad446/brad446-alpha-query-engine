@@ -7,6 +7,7 @@ IBKR's CBOT/NYMEX 1-min bars on this account are ~10 min DELAYED too, so this WA
 fills at that bar's close - the true HH:MM print, booked a few minutes after the fact. Bars are requested with UTC stamps (formatDate=2)
 and converted to ET, so exchange time zones (CT for CBOT) can't shift the minute. IDEMPOTENT per id/time. Logs to close_fut_at.log.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, time, argparse, subprocess
 from datetime import datetime
 from pathlib import Path

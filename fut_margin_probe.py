@@ -8,6 +8,7 @@ exchanges - say so). Expired months roll forward to the nearest listed months wi
 (nightly, after 18:00 ET) so IBKR returns overnight, not intraday, margin. pm_backtest.py prefers these numbers over the desk estimates.
 Client id 63. Skips cleanly (keeps the last file) when TWS port 7496 is closed.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import asyncio, json, math, socket, sys
 from datetime import datetime
 from math import gcd

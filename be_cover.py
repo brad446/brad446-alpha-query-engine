@@ -1,6 +1,7 @@
 """Cover 60% of the BE bull put spread at the live mark (scheduled 10:25 ET).
 Buys back round(0.60 * current contracts), books realized (credit kept), logs a trim.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json
 from datetime import datetime
 from pathlib import Path

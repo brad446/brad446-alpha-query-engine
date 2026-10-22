@@ -15,6 +15,7 @@ and nothing else was watching. Runs in the mark chain right AFTER ladder_exec.py
  3. AUDIT - any open exempt position with NO exit mechanism at all is printed as UNGUARDED, every pass.
    python exit_guard.py [--dry]
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, re, argparse
 import numpy as np
 from math import floor

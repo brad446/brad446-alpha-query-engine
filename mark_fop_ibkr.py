@@ -12,6 +12,7 @@ long_strike / short_strike or strike, expiry (YYYY-MM-DD), mult = USD per quoted
 fop_mult = IBKR's contract multiplier when it differs from mult (corn: 5000 bu), contracts, entry_prem, premium_kind.
 IBKR client id 43.   python mark_fop_ibkr.py
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, math, sys
 from datetime import datetime
 from pathlib import Path

@@ -2,6 +2,7 @@
 # of the position (VWAP-averaging the entry). --ref fills at each position's ref_px (yesterday's close);
 # otherwise at the current market print. Idempotent: --pct P guarantees P% filled regardless of misses.
 # At 100% the position finalizes (pending cleared, ladder goes live). New plan: 50% (ref) + 5×10%.
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import sys, json, argparse
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import yfinance as yf

@@ -14,6 +14,7 @@ or BTC that moves ~3.7%): ATR20 on daily bars (outrights) or the 20-day average 
 SUGGESTIONS ONLY - nothing here fires. They show on the terminal's Exits tab; a level becomes live only when it is written to the
 position's `exit_levels` (on Brad's word), which exit_guard.py then enforces. Writes web/data/exit_suggest.json. Nightly, and on demand.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, warnings
 from datetime import datetime
 from pathlib import Path

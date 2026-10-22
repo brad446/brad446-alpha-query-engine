@@ -7,6 +7,7 @@ Each name fills through scale_tranche.py at the live print (blends the average, 
 a tranche whose tag already appears in today's blotter for that id is skipped, so a scheduled task and a
 manual run can't double-fill. --final also lifts `ladder_exempt` (ladders arm once the position is complete).
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, subprocess, argparse
 from datetime import date
 from pathlib import Path

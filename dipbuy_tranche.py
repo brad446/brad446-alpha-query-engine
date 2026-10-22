@@ -1,6 +1,7 @@
 # AQI Trading — dip-buy stock tranches: buy ~1/3 of a target position in ANET/APH/PANW
 # at the live price, averaging in. Creates the long_equity position on tranche 1, blends
 # the average cost on tranches 2-3. These become BUY-WRITES once calls are sold at the close.
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import sys, json, argparse
 from datetime import datetime
 import yfinance as yf

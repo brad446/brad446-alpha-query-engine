@@ -1,0 +1,1089 @@
+{
+ "asof": "2026-10-21 16:03",
+ "zone_started": "2026-09-25 09:10",
+ "rows": [
+  {
+   "key": "desk_call",
+   "name": "Desk Call",
+   "kind": "discretionary",
+   "scripts": [],
+   "feeds": [
+    "Desk Call"
+   ],
+   "zone": null,
+   "hyp": "Brad's own calls, sized by the house Blend (or a knowing override).",
+   "desk": {
+    "n": 46,
+    "banked": 104566,
+    "win": 65,
+    "exp": 2273,
+    "t": 2.28,
+    "open_n": 1,
+    "open_pnl": 1232
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Desk-eligible",
+   "why": "banked +104,566 over 46 trades, t 2.28 - distinguishable from noise"
+  },
+  {
+   "key": "event_studies",
+   "name": "Event Studies (AQI-ES briefs)",
+   "kind": "discretionary",
+   "scripts": [],
+   "feeds": [
+    "Event Studies"
+   ],
+   "zone": null,
+   "hyp": "One tested event per brief (SI-01 silver reclaim, ZC-01 corn, ...).",
+   "desk": {
+    "n": 18,
+    "banked": 64191,
+    "win": 50,
+    "exp": 3566,
+    "t": 1.96,
+    "open_n": 1,
+    "open_pnl": 1901
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Earning, unproven",
+   "why": "banked +64,191 over 18 trades but t 1.96 < 2 - could still be luck"
+  },
+  {
+   "key": "commodity_deploy",
+   "name": "Commodity Deploy",
+   "kind": "discretionary",
+   "scripts": [],
+   "feeds": [
+    "Commodity Deploy"
+   ],
+   "zone": null,
+   "hyp": "Commodity futures deployments from the futures base-rate work.",
+   "desk": {
+    "n": 9,
+    "banked": 23748,
+    "win": 56,
+    "exp": 2639,
+    "t": 1.55,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Earning, unproven",
+   "why": "banked +23,748 over 9 trades but t 1.55 < 2 - could still be luck"
+  },
+  {
+   "key": "ai_buywrites",
+   "name": "AI Buy-Writes",
+   "kind": "discretionary",
+   "scripts": [
+    "dip_buy.py"
+   ],
+   "feeds": [
+    "AI Buy-Writes"
+   ],
+   "zone": null,
+   "hyp": "Washout / dip-buy names held as buy-writes.",
+   "desk": {
+    "n": 15,
+    "banked": 16664,
+    "win": 67,
+    "exp": 1111,
+    "t": 0.9,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Earning, unproven",
+   "why": "banked +16,664 over 15 trades but t 0.9 < 2 - could still be luck"
+  },
+  {
+   "key": "spread_lab",
+   "name": "Spread Lab (pairs)",
+   "kind": "discretionary",
+   "scripts": [
+    "ratio_regime.py"
+   ],
+   "feeds": [
+    "Spread Lab"
+   ],
+   "zone": null,
+   "hyp": "Ratio spreads from the Spread Lab z-scores; regime-tested fade vs momentum.",
+   "desk": {
+    "n": 13,
+    "banked": 11957,
+    "win": 77,
+    "exp": 920,
+    "t": 1.4,
+    "open_n": 2,
+    "open_pnl": 983
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Earning, unproven",
+   "why": "banked +11,957 over 13 trades but t 1.4 < 2 - could still be luck"
+  },
+  {
+   "key": "gap",
+   "name": "Gap Study",
+   "kind": "generator",
+   "scripts": [
+    "gap_regime.py"
+   ],
+   "feeds": [
+    "Gap Study"
+   ],
+   "zone": "gap",
+   "hyp": "Forward 60-min paths after significant gap opens, regime-split.",
+   "desk": {
+    "n": 9,
+    "banked": 17645,
+    "win": 78,
+    "exp": 1961,
+    "t": 2.5,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": {
+    "ret": -0.0,
+    "open": 0,
+    "closed": 3,
+    "claimed_win": null,
+    "now_in_profit": null
+   },
+   "overlap": null,
+   "status": "Desk-eligible",
+   "why": "banked +17,645 over 9 trades, t 2.5 - distinguishable from noise"
+  },
+  {
+   "key": "daily_testing",
+   "name": "Daily Testing",
+   "kind": "generator",
+   "scripts": [
+    "daily_testing.py"
+   ],
+   "feeds": [
+    "Daily Testing"
+   ],
+   "zone": "dt",
+   "hyp": "Hammers / stars / reversal days -> forward-probability ideas.",
+   "desk": {
+    "n": 7,
+    "banked": 4804,
+    "win": 71,
+    "exp": 686,
+    "t": 0.96,
+    "open_n": 1,
+    "open_pnl": -64
+   },
+   "shadow": {
+    "ret": 5.48,
+    "open": 16,
+    "closed": 3,
+    "claimed_win": 66,
+    "now_in_profit": 69
+   },
+   "overlap": {
+    "book": "dt",
+    "n": 16,
+    "most_like": "t15",
+    "jaccard": 7
+   },
+   "status": "Too few trades",
+   "why": "only 7 completed desk trades - keep in shadow until 20-30"
+  },
+  {
+   "key": "weekly",
+   "name": "Weekly Ideas",
+   "kind": "generator",
+   "scripts": [
+    "weekly_testing.py"
+   ],
+   "feeds": [
+    "Weekly Ideas"
+   ],
+   "zone": "wk",
+   "hyp": "Weekly-bar setups on equities.",
+   "desk": {
+    "n": 6,
+    "banked": -2886,
+    "win": 33,
+    "exp": -481,
+    "t": -0.24,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": {
+    "ret": -9.29,
+    "open": 8,
+    "closed": 6,
+    "claimed_win": 66,
+    "now_in_profit": 12
+   },
+   "overlap": {
+    "book": "wk",
+    "n": 8,
+    "most_like": "storm50",
+    "jaccard": 17
+   },
+   "status": "Too few trades",
+   "why": "only 6 completed desk trades - keep in shadow until 20-30"
+  },
+  {
+   "key": "weekly_spreads",
+   "name": "Weekly Spreads",
+   "kind": "generator",
+   "scripts": [
+    "weekly_spreads.py"
+   ],
+   "feeds": [],
+   "zone": "wks",
+   "hyp": "Weekly-bar setups on commodities and ratio spreads.",
+   "desk": null,
+   "shadow": {
+    "ret": -0.87,
+    "open": 10,
+    "closed": 7,
+    "claimed_win": 62,
+    "now_in_profit": 40
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "range_close",
+   "name": "Range-Close / Completed Reversals",
+   "kind": "generator",
+   "scripts": [
+    "range_close.py"
+   ],
+   "feeds": [
+    "Completed Reversals"
+   ],
+   "zone": "rc",
+   "hyp": "Close-in-range + intraday reversal, top 250 stocks + 75 ETFs.",
+   "desk": {
+    "n": 3,
+    "banked": 3030,
+    "win": 67,
+    "exp": 1010,
+    "t": 0.82,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": {
+    "ret": -0.55,
+    "open": 20,
+    "closed": 1,
+    "claimed_win": 67,
+    "now_in_profit": 70
+   },
+   "overlap": {
+    "book": "rc",
+    "n": 20,
+    "most_like": "storm50",
+    "jaccard": 14
+   },
+   "status": "Too few trades",
+   "why": "only 3 completed desk trades - keep in shadow until 20-30"
+  },
+  {
+   "key": "outside_rev",
+   "name": "Outside Reversals",
+   "kind": "generator",
+   "scripts": [
+    "outside_reversal.py",
+    "outside_reversal_day.py"
+   ],
+   "feeds": [],
+   "zone": "outrev",
+   "hyp": "Weekly / daily outside-reversal bars incl. ratio spreads.",
+   "desk": null,
+   "shadow": {
+    "ret": -0.1,
+    "open": 16,
+    "closed": 0,
+    "claimed_win": 68,
+    "now_in_profit": 50
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "rev_band",
+   "name": "Reversal Band",
+   "kind": "generator",
+   "scripts": [
+    "reversal_band.py"
+   ],
+   "feeds": [],
+   "zone": "revband",
+   "hyp": "Bearish reversal at new 20-day highs, regime-tested.",
+   "desk": null,
+   "shadow": {
+    "ret": -0.65,
+    "open": 3,
+    "closed": 0,
+    "claimed_win": 81,
+    "now_in_profit": 67
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "semi_top5",
+   "name": "Top-5 Days (semis & memory)",
+   "kind": "generator",
+   "scripts": [
+    "semi_top5.py"
+   ],
+   "feeds": [],
+   "zone": "semi5",
+   "hyp": "Follow-through after a top-5 up-day of the trailing year.",
+   "desk": null,
+   "shadow": {
+    "ret": 0.0,
+    "open": 0,
+    "closed": 0,
+    "claimed_win": null,
+    "now_in_profit": null
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "hilo",
+   "name": "High/Low Breaks",
+   "kind": "generator",
+   "scripts": [
+    "high_low_breaks.py"
+   ],
+   "feeds": [],
+   "zone": "hilo",
+   "hyp": "New-high / new-low breaks.",
+   "desk": null,
+   "shadow": {
+    "ret": -3.55,
+    "open": 17,
+    "closed": 0,
+    "claimed_win": 64,
+    "now_in_profit": 41
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "touch_go",
+   "name": "65d Touch & Go",
+   "kind": "generator",
+   "scripts": [
+    "touch_go.py"
+   ],
+   "feeds": [],
+   "zone": "touch",
+   "hyp": "Pullback to a rising 65-day MA in an uptrend.",
+   "desk": null,
+   "shadow": {
+    "ret": 1.43,
+    "open": 9,
+    "closed": 0,
+    "claimed_win": 66,
+    "now_in_profit": 78
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "stretch",
+   "name": "MA Stretch",
+   "kind": "generator",
+   "scripts": [
+    "stretch_model.py"
+   ],
+   "feeds": [
+    "MA Stretch"
+   ],
+   "zone": "stretch",
+   "hyp": "2-of-3 MA stretch extremes, mean reversion.",
+   "desk": {
+    "n": 1,
+    "banked": 530,
+    "win": 100,
+    "exp": 530,
+    "t": 0.0,
+    "open_n": 2,
+    "open_pnl": 4130
+   },
+   "shadow": {
+    "ret": -0.12,
+    "open": 0,
+    "closed": 1,
+    "claimed_win": null,
+    "now_in_profit": null
+   },
+   "overlap": null,
+   "status": "Too few trades",
+   "why": "only 1 completed desk trades - keep in shadow until 20-30"
+  },
+  {
+   "key": "query_machine",
+   "name": "Query Machine",
+   "kind": "discretionary",
+   "scripts": [
+    "query_machine.py",
+    "qm_ingest.py"
+   ],
+   "feeds": [
+    "Query Machine"
+   ],
+   "zone": null,
+   "hyp": "Brad's own plain-English condition questions, graded by the truth test in every regime window; briefs sent to the desk (feed 'Query Machine'). Booked only on Brad's call.",
+   "desk": {
+    "n": 0,
+    "banked": 0,
+    "win": null,
+    "exp": 0,
+    "t": 0.0,
+    "open_n": 2,
+    "open_pnl": 7123
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Research only",
+   "why": "no desk trades and no shadow book - no live record at all"
+  },
+  {
+   "key": "referee",
+   "name": "Research Referee",
+   "kind": "generator",
+   "scripts": [
+    "research_referee.py"
+   ],
+   "feeds": [],
+   "zone": "referee",
+   "hyp": "Pre-registered hypotheses (SHA-locked), one causal harness (drift-adjusted, weekly de-dup, IS<2015 / OOS 2015+, placebo), LORD++ global false-discovery budget. PROMOTE and SEEN-PASS signals paper-trade here at a fixed 5% with the pre-registered horizon as the only exit - the live record decides any desk use.",
+   "desk": null,
+   "shadow": {
+    "ret": 0.0,
+    "open": 0,
+    "closed": 0,
+    "claimed_win": null,
+    "now_in_profit": null
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "peer_rsi",
+   "name": "Peer-RSI Lookbook",
+   "kind": "generator",
+   "scripts": [
+    "compass_lookbook.py",
+    "lookbook_vol.py"
+   ],
+   "feeds": [],
+   "zone": "peerrsi",
+   "hyp": "Compass funds at a peer-relative RSI extreme; GROUP test first (pre-registered fade, weekly de-dup, BH, consistent across horizons). Washed-out side only so far. Shadow first.",
+   "desk": null,
+   "shadow": {
+    "ret": 0.0,
+    "open": 0,
+    "closed": 0,
+    "claimed_win": null,
+    "now_in_profit": null
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "stretch_lab",
+   "name": "MA Stretch Lab",
+   "kind": "generator",
+   "scripts": [
+    "ma_stretch_lab.py"
+   ],
+   "feeds": [],
+   "zone": "stretchlab",
+   "hyp": "Total odds after a 21/65/200 MA stretch; fade vs momentum measured per GROUP, multiple-testing corrected, OOS-confirmed. Shadow first.",
+   "desk": null,
+   "shadow": {
+    "ret": -0.45,
+    "open": 2,
+    "closed": 2,
+    "claimed_win": 72,
+    "now_in_profit": 0
+   },
+   "overlap": null,
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "reversal_trend",
+   "name": "Reversal & Trend",
+   "kind": "generator",
+   "scripts": [
+    "reversal_trend.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "4% intraday reversals in context.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "research-only scanner archived out of the nightly 2026-10-11 (Brad: full prune); page kept as a record"
+  },
+  {
+   "key": "trigger_portal",
+   "name": "Trigger Portal",
+   "kind": "generator",
+   "scripts": [
+    "trigger_portal.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "Standardized trigger scan across products and ratios.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Research only",
+   "why": "no desk trades and no shadow book - no live record at all"
+  },
+  {
+   "key": "large_movers",
+   "name": "Large Movers",
+   "kind": "generator",
+   "scripts": [
+    "large_movers.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "Volatility-adjusted multi-horizon move scanner.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Research only",
+   "why": "no desk trades and no shadow book - no live record at all"
+  },
+  {
+   "key": "rvx",
+   "name": "RVX Duration",
+   "kind": "generator",
+   "scripts": [
+    "rvx_duration.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "Sub-20 RVX regime duration (IWM).",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "research-only scanner archived out of the nightly 2026-10-11 (Brad: full prune); page kept as a record"
+  },
+  {
+   "key": "t15",
+   "name": "Testing 15",
+   "kind": "ranker",
+   "scripts": [
+    "testing15.py"
+   ],
+   "feeds": [
+    "Testing 15"
+   ],
+   "zone": "t15",
+   "hyp": "Top 15 ideas pooled across every Testing bucket.",
+   "desk": {
+    "n": 17,
+    "banked": -3275,
+    "win": 29,
+    "exp": -193,
+    "t": -0.33,
+    "open_n": 5,
+    "open_pnl": -942
+   },
+   "shadow": {
+    "ret": -1.67,
+    "open": 13,
+    "closed": 5,
+    "claimed_win": 67,
+    "now_in_profit": 38
+   },
+   "overlap": {
+    "book": "t15",
+    "n": 13,
+    "most_like": "ens",
+    "jaccard": 24
+   },
+   "status": "Move to shadow",
+   "why": "17 desk trades, 29% win, banked -3,275 - stop desk deployment, keep it in Auto Zone to earn its way back"
+  },
+  {
+   "key": "ensemble",
+   "name": "Ensemble 25",
+   "kind": "ranker",
+   "scripts": [
+    "ensemble.py"
+   ],
+   "feeds": [
+    "Ensemble 25"
+   ],
+   "zone": "ens",
+   "hyp": "Edge-over-base x confluence board.",
+   "desk": {
+    "n": 1,
+    "banked": 1138,
+    "win": 100,
+    "exp": 1138,
+    "t": 0.0,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": {
+    "ret": -3.1,
+    "open": 13,
+    "closed": 0,
+    "claimed_win": 73,
+    "now_in_profit": 38
+   },
+   "overlap": {
+    "book": "ens",
+    "n": 13,
+    "most_like": "board",
+    "jaccard": 44
+   },
+   "status": "Retired",
+   "why": "retired everywhere 2026-10-10 (Brad): re-ranked the same scanner feeds and lost money live; open Auto Zone paper positions run off"
+  },
+  {
+   "key": "storm50",
+   "name": "STORM 50",
+   "kind": "ranker",
+   "scripts": [
+    "storm50.py"
+   ],
+   "feeds": [
+    "STORM 50"
+   ],
+   "zone": "storm50",
+   "hyp": "5-dimension STORM rigor ranking across all feeds.",
+   "desk": {
+    "n": 10,
+    "banked": -2057,
+    "win": 30,
+    "exp": -206,
+    "t": -0.5,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": {
+    "ret": -5.61,
+    "open": 13,
+    "closed": 1,
+    "claimed_win": 70,
+    "now_in_profit": 31
+   },
+   "overlap": {
+    "book": "storm50",
+    "n": 13,
+    "most_like": "board",
+    "jaccard": 44
+   },
+   "status": "Retired",
+   "why": "retired everywhere 2026-10-10 (Brad): re-ranked the same scanner feeds and lost money live; open Auto Zone paper positions run off"
+  },
+  {
+   "key": "stormbook",
+   "name": "STORM Book",
+   "kind": "ranker",
+   "scripts": [
+    "storm_book.py"
+   ],
+   "feeds": [],
+   "zone": "stormbook",
+   "hyp": "Weighted top-10 model portfolio from the scanners.",
+   "desk": null,
+   "shadow": {
+    "ret": 1.25,
+    "open": 2,
+    "closed": 20,
+    "claimed_win": 73,
+    "now_in_profit": 100
+   },
+   "overlap": {
+    "book": "stormbook",
+    "n": 2,
+    "most_like": "storm50",
+    "jaccard": 7
+   },
+   "status": "Shadow only",
+   "why": "no desk trades yet - judged on its Auto Zone record"
+  },
+  {
+   "key": "best_trades",
+   "name": "Best Trades (trade-type engine)",
+   "kind": "ranker",
+   "scripts": [
+    "trade_types.py"
+   ],
+   "feeds": [
+    "Best Trades"
+   ],
+   "zone": "bt",
+   "hyp": "Best option structure per Testing idea by empirical Kelly.",
+   "desk": {
+    "n": 13,
+    "banked": -4131,
+    "win": 31,
+    "exp": -318,
+    "t": -0.57,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": {
+    "ret": -4.99,
+    "open": 21,
+    "closed": 10,
+    "claimed_win": 71,
+    "now_in_profit": 52
+   },
+   "overlap": {
+    "book": "bt",
+    "n": 20,
+    "most_like": "t15",
+    "jaccard": 14
+   },
+   "status": "Move to shadow",
+   "why": "13 desk trades, 31% win, banked -4,131 - stop desk deployment, keep it in Auto Zone to earn its way back"
+  },
+  {
+   "key": "board",
+   "name": "Research Board",
+   "kind": "ranker",
+   "scripts": [
+    "the_board.py"
+   ],
+   "feeds": [
+    "Research Board"
+   ],
+   "zone": "board",
+   "hyp": "Union of every scanner's extreme readings.",
+   "desk": {
+    "n": 24,
+    "banked": 17648,
+    "win": 46,
+    "exp": 735,
+    "t": 1.47,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": {
+    "ret": -4.14,
+    "open": 13,
+    "closed": 1,
+    "claimed_win": 70,
+    "now_in_profit": 38
+   },
+   "overlap": {
+    "book": "board",
+    "n": 13,
+    "most_like": "ens",
+    "jaccard": 44
+   },
+   "status": "Earning, unproven",
+   "why": "banked +17,648 over 24 trades but t 1.47 < 2 - could still be luck"
+  },
+  {
+   "key": "radar",
+   "name": "Radars (Kelly / Daily / Radar Deploy)",
+   "kind": "ranker",
+   "scripts": [
+    "build_radar_slate.py"
+   ],
+   "feeds": [
+    "Kelly Radar",
+    "Daily Radar",
+    "Radar Deploy"
+   ],
+   "zone": null,
+   "hyp": "The Radar slate deployments.",
+   "desk": {
+    "n": 55,
+    "banked": 21032,
+    "win": 60,
+    "exp": 382,
+    "t": 0.8,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Earning, unproven",
+   "why": "banked +21,032 over 55 trades but t 0.8 < 2 - could still be luck"
+  },
+  {
+   "key": "macro",
+   "name": "Macro Studies",
+   "kind": "macro",
+   "scripts": [
+    "fx_dollar_study.py",
+    "fx_exhaustion_study.py",
+    "global_rates_study.py",
+    "rates_universe.py",
+    "macro_divergence.py",
+    "analog_regime.py"
+   ],
+   "feeds": [
+    "Macro Studies"
+   ],
+   "zone": null,
+   "hyp": "Rates curves, FX stretch / exhaustion, macro divergence, analog regimes.",
+   "desk": {
+    "n": 7,
+    "banked": 21,
+    "win": 29,
+    "exp": 3,
+    "t": 0.0,
+    "open_n": 0,
+    "open_pnl": 0
+   },
+   "shadow": null,
+   "overlap": null,
+   "status": "Too few trades",
+   "why": "only 7 completed desk trades - keep in shadow until 20-30"
+  },
+  {
+   "key": "regime_protocol",
+   "name": "Regime Protocol",
+   "kind": "lens",
+   "scripts": [
+    "regime_protocol.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "Regime admission + 60-session health monitor (filter, not a signal).",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Lens",
+   "why": "places no trades - keep as context"
+  },
+  {
+   "key": "testing_hub",
+   "name": "Testing Hub",
+   "kind": "lens",
+   "scripts": [
+    "testing_hub.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "Every bucket on one bench + confluence grid.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Lens",
+   "why": "places no trades - keep as context"
+  },
+  {
+   "key": "smh_ew",
+   "name": "SMH Equal-Weight",
+   "kind": "lens",
+   "scripts": [
+    "smh_ew.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "Semis concentration lens.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Lens",
+   "why": "places no trades - keep as context"
+  },
+  {
+   "key": "copper_event",
+   "name": "Copper record-close event",
+   "kind": "event",
+   "scripts": [
+    "copper_event.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "One episode (record close under resistance).",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record"
+  },
+  {
+   "key": "iwd_island",
+   "name": "IWD island top",
+   "kind": "event",
+   "scripts": [
+    "iwd_island.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "One analog signal study (AQ-QNT-2026-0708-IWD).",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record"
+  },
+  {
+   "key": "pltr_washout",
+   "name": "PLTR washout",
+   "kind": "event",
+   "scripts": [
+    "pltr_washout.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "Single-name washout-reversal study.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record"
+  },
+  {
+   "key": "soybean_storm",
+   "name": "Soybean summer thrust",
+   "kind": "event",
+   "scripts": [
+    "soybean_storm.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "July 2026 soybean STORM note.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record"
+  },
+  {
+   "key": "ai_degross",
+   "name": "AI capex de-grossing",
+   "kind": "event",
+   "scripts": [
+    "ai_degross.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "GS-desk basket study (Sep 15 2026).",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record"
+  },
+  {
+   "key": "squeeze_shorts",
+   "name": "JPM 3Q26 shorts screen",
+   "kind": "event",
+   "scripts": [
+    "squeeze_shorts.py"
+   ],
+   "feeds": [],
+   "zone": null,
+   "hyp": "A bank's quarterly short list run through our stretch.",
+   "desk": null,
+   "shadow": null,
+   "overlap": null,
+   "status": "Archived",
+   "why": "one-off episode study - archived out of the nightly 2026-10-11 (Brad); page kept as a record"
+  }
+ ],
+ "overlap": [
+  {
+   "book": "t15",
+   "n": 13,
+   "most_like": "ens",
+   "jaccard": 24
+  },
+  {
+   "book": "ens",
+   "n": 13,
+   "most_like": "board",
+   "jaccard": 44
+  },
+  {
+   "book": "storm50",
+   "n": 13,
+   "most_like": "board",
+   "jaccard": 44
+  },
+  {
+   "book": "stormbook",
+   "n": 2,
+   "most_like": "storm50",
+   "jaccard": 7
+  },
+  {
+   "book": "bt",
+   "n": 20,
+   "most_like": "t15",
+   "jaccard": 14
+  },
+  {
+   "book": "board",
+   "n": 13,
+   "most_like": "ens",
+   "jaccard": 44
+  },
+  {
+   "book": "rc",
+   "n": 20,
+   "most_like": "storm50",
+   "jaccard": 14
+  },
+  {
+   "book": "wk",
+   "n": 8,
+   "most_like": "storm50",
+   "jaccard": 17
+  },
+  {
+   "book": "dt",
+   "n": 16,
+   "most_like": "t15",
+   "jaccard": 7
+  }
+ ],
+ "tot": {
+  "protocols": 41,
+  "by_kind": {
+   "discretionary": 6,
+   "generator": 18,
+   "ranker": 7,
+   "macro": 1,
+   "lens": 3,
+   "event": 6
+  },
+  "by_status": {
+   "Desk-eligible": 2,
+   "Earning, unproven": 6,
+   "Too few trades": 5,
+   "Shadow only": 10,
+   "Research only": 3,
+   "Archived": 8,
+   "Move to shadow": 2,
+   "Retired": 2,
+   "Lens": 3
+  }
+ }
+}

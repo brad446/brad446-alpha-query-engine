@@ -2,6 +2,7 @@
 # Marks clz26_z27_cal to the LIVE spread (CLZ26.NYM - CLZ27.NYM) and auto-fires the
 # custom take-profit ladder (cover as the spread falls). No-op safe if the position is
 # gone/closed or the fetch fails (keeps the existing mark).
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json
 from datetime import datetime
 try:

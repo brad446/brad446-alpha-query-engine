@@ -8,6 +8,7 @@ KNOWING OVERRIDE of his own 2026-10-15 rule 'fails the test = no trade' (Query M
 Exits: stock leg stop on a close above 560 (exit_levels, back above the pre-drop level) and time exit at the put's Nov 6 expiry (horizon 16 sessions);
 put leg hold_to_expiry (no ratchet / TP ladder) with the same 560 close stop (brief_exits). Booked at real prints (live mids), never back-dated.
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys
 from datetime import datetime
 from pathlib import Path

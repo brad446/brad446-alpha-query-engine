@@ -25,6 +25,7 @@ contract SETTLES back above its own 65-day MA inside the ten-session window, and
   python si_reclaim_watch.py --run morning    # 09:40 ET: confirm a BORDERLINE read against yesterday's official settle
   add --dry to print the decision without writing or trading
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import sys, json, argparse, subprocess
 from datetime import datetime
 from pathlib import Path

@@ -8,6 +8,7 @@ Misprint guard: a mid that jumps >50% vs the last stored mark while the underlyi
 (3 tries, 20s apart) before it is accepted. IDEMPOTENT per id/day/tag. Logs to close_opt_at.log.
 --no-rebuild: leave the rebuild + deploy to the next hourly pass (use when the slot sits right before :00/:30).
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, time, argparse, subprocess, warnings
 from datetime import datetime
 from pathlib import Path

@@ -8,6 +8,7 @@ the average entry, log to the blotter, and patch option_positions/marks in place
 Run:  python deploy_tranche.py --tranche N     (N = 1..10)
 Then live_protocol.py -> aqi_trading.py -> deploy (the .ps1 wrapper does this).
 """
+import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import json, sys, time, argparse
 from datetime import datetime
 from pathlib import Path
