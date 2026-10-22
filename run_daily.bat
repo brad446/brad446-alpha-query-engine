@@ -175,6 +175,8 @@ echo [%date% %time%] Deploy step done >> %LOG%
 ::    Radar sat on the 16:00 slate until 08:00 next morning) and push the terminal.
 %PY% exit_suggest.py >> %LOG% 2>&1
 %PY% build_radar_slate.py >> %LOG% 2>&1
+:: LIVE vehicle (Brad 2026-10-21): read-only IBKR account sync -> live/ before the terminal build
+%PY% live_sync.py >> %LOG% 2>&1
 %PY% aqi_trading.py >> %LOG% 2>&1
 if exist web_trading\.netlify rmdir /s /q web_trading\.netlify
 powershell -NoProfile -Command "$p=Start-Process -FilePath '%WRANGLER%' -ArgumentList 'pages','deploy','web_trading','--project-name=aqi-trading','--branch=main','--commit-dirty=true' -NoNewWindow -PassThru -RedirectStandardOutput '%WROUT%' -RedirectStandardError '%WRERR%'; if(-not $p.WaitForExit(600000)){ $p.Kill($true); Add-Content '%LOG%' '[deploy terminal] TIMED OUT - killed' } else { Add-Content '%LOG%' ('[deploy terminal] exit ' + $p.ExitCode) }"
