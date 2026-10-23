@@ -69,7 +69,19 @@ def build():
         else:
             op = [g for g in fl if (g.get("side") == "BOT") == (sgn > 0)]
             q = sum(g.get("qty") or 0 for g in op); entry = sum((g.get("qty") or 0) * (g.get("price") or 0) for g in op) / q if q else None
-        realized = sum(g.get("realized_pnl") or 0 for g in fl); comm = sum(g.get("commission") or 0 for g in fl)
+        # realized from the FILLS (average cost, net of commissions - IBKR's own method). Not IBKR's commission-report realizedPNL: under
+        # the advisor login the master's execution reports 0 and the realized lands on the allocation, which IBKR can report late or never
+        # (2026-10-23 CL calendar close: 0 on file vs IBKR's +1,349.96)
+        comm = sum(g.get("commission") or 0 for g in fl); realized = 0.0; npos = 0.0; avg = 0.0; oq = oc = cq = cc = 0.0
+        for g in fl:
+            q = (g.get("qty") or 0) * (1 if g.get("side") == "BOT" else -1); px = g.get("price") or 0; c = g.get("commission") or 0
+            if npos == 0 or (npos > 0) == (q > 0):
+                avg = (avg * abs(npos) + px * abs(q)) / (abs(npos) + abs(q)); npos += q; oq += abs(q); oc += c
+            else:
+                closed = min(abs(q), abs(npos)); realized += (px - avg) * closed * mult * (1 if npos > 0 else -1); cq += closed; cc += c
+                npos += q
+                if abs(q) > closed: npos, avg = q + (closed if q < 0 else -closed), px    # flipped through zero
+        realized -= cc + (oc * cq / oq if oq else 0)
         orig = max([abs(qty)] + [sum(g.get("qty") or 0 for g in fl if (g.get("side") == "BOT") == (sgn > 0))])
         structure = ("long_call" if sgn > 0 else "short_call") if (st in ("OPT", "FOP") and ref.get("right") == "C") else \
                     ("long_put" if sgn > 0 else "short_put") if st in ("OPT", "FOP") else ("long_equity" if sgn > 0 else "short_index")
