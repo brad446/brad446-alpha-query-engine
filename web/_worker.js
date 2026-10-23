@@ -151,9 +151,37 @@ function qmPeerAligned(S, n){
   const out = { v: g(mv), p21: g(m21), pf: g(mf), now: last };
   S._peerA[n] = out; return out;
 }
+// futures trade date (ET): the Globex session that opens at 18:00 ET belongs to the next day; it ends 17:00 ET on its trade date
+const QM_ETF = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false });
+function qmTradeDate(ms){
+  const p = Object.fromEntries(QM_ETF.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day)); if(+p.hour % 24 >= 18) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+// COMPLETED full sessions from Yahoo hourly bars (high/low/open), with Yahoo's daily settle as the close where it has one
+async function qmYSessions(tk, Y){
+  try {
+    const r = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(tk) + "?range=1mo&interval=60m",
+      { headers:{ "User-Agent":"Mozilla/5.0" }, cf:{ cacheTtl:900, cacheEverything:true } });
+    if(!r.ok) return [];
+    const res = (await r.json()).chart.result[0], q = res.indicators.quote[0], now = qmTradeDate(Date.now()), m = new Map();
+    res.timestamp.forEach((t, i) => {
+      const c = q.close[i], h = q.high[i], l = q.low[i], o = q.open[i]; if(c == null || h == null || l == null || o == null) return;
+      const d = qmTradeDate(t * 1000); if(d >= now) return;                      // the session still trading is left out
+      const s = m.get(d); if(!s) m.set(d, { d, o, h, l, c }); else { s.h = Math.max(s.h, h); s.l = Math.min(s.l, l); s.c = c; }
+    });
+    const settle = new Map(); if(Y) Y.d.forEach((d, k) => settle.set(d, Y.c[k]));
+    return [...m.values()].sort((a, b) => a.d < b.d ? -1 : 1).map(s => settle.has(s.d) ? Object.assign(s, { c: settle.get(s.d) }) : Object.assign(s, { est: true }));
+  } catch(e){ return []; }
+}
 async function fSeries(tk){
   const I = await qmIbkr(tk); let Y = null; try { Y = await yHist(tk); } catch(e){ if(!I) throw e; }
   if(!I) return Object.assign(Y, { srcNote: "Yahoo daily bars (no IBKR export for " + tk + ")" });
+  // an evening export carries a stub bar for the NEXT trade date (the Globex session that opened at 18:00 ET) - not a finished day, so it
+  // is dropped; a bar for today itself stays (the engine treats today's bar as in progress during US hours)
+  const etToday = (p => `${p.year}-${p.month}-${p.day}`)(Object.fromEntries(QM_ETF.formatToParts(new Date()).map(x => [x.type, x.value])));
+  let nI = I.d.length; while(nI > 1 && I.d[nI - 1] > etToday) nI--;
+  if(nI < I.d.length) for(const k of ["d", "o", "h", "l", "c", "v"]) if(I[k]) I[k] = I[k].slice(0, nI);
   const start = I.d[0], out = { d: [], c: [], o: [], h: [], l: [] };
   let yn = 0;
   if(Y){
@@ -161,9 +189,23 @@ async function fSeries(tk){
     const scale = k0 >= 0 && Y.c[k0] > 0 ? I.c[0] / Y.c[k0] : 1;
     for(let k = 0; k < Y.d.length && Y.d[k] < start; k++){ out.d.push(Y.d[k]); out.c.push(Y.c[k] * scale); out.o.push(NaN); out.h.push(NaN); out.l.push(NaN); yn++; }
   }
-  for(let i = 0; i < I.d.length; i++){ out.d.push(I.d[i]); out.c.push(I.c[i]); out.o.push(I.o[i]); out.h.push(I.h[i]); out.l.push(I.l[i]); }
-  out.srcNote = `IBKR full-session bars from ${start} (${I.d.length} sessions${I.built ? ", exported " + I.built : ""})` +
-    (yn ? `; before that ${yn} Yahoo CLOSES scaled to IBKR's roll-adjusted level - intraday conditions (excursion, gap, close-in-range) can only match IBKR bars` : "");
+  // STALE-EXPORT TOP-UP (Brad 2026-10-22: "ZB ... isnt updating the 10/22 results"): the export runs only while TWS is up, so when it lags,
+  // its partial last bar and the missing sessions are rebuilt from Yahoo hourly bars and chained onto IBKR's level
+  let keep = I.d.length, top = [];
+  const done = d => !I.built || I.built >= d + " 17:00";                 // was that session over when the file was exported?
+  if(I.built && qmTradeDate(Date.now()) > I.d[I.d.length - 1]){          // (a bar for the session still trading stays as exported)
+    const S = await qmYSessions(tk, Y);
+    while(keep > 1 && !done(I.d[keep - 1])) keep--;
+    const a = S.findIndex(s => s.d === I.d[keep - 1]);
+    if(a >= 0 && S[a].c > 0){ const k = I.c[keep - 1] / S[a].c; top = S.slice(a + 1).map(s => ({ d: s.d, o: s.o * k, h: s.h * k, l: s.l * k, c: s.c * k, est: s.est })); }
+    else keep = I.d.length;
+  }
+  for(let i = 0; i < keep; i++){ out.d.push(I.d[i]); out.c.push(I.c[i]); out.o.push(I.o[i]); out.h.push(I.h[i]); out.l.push(I.l[i]); }
+  for(const s of top){ out.d.push(s.d); out.c.push(s.c); out.o.push(s.o); out.h.push(s.h); out.l.push(s.l); }
+  out.srcNote = `IBKR full-session bars from ${start} (${keep} sessions${I.built ? ", exported " + I.built : ""})` +
+    (yn ? `; before that ${yn} Yahoo CLOSES scaled to IBKR's roll-adjusted level - intraday conditions (excursion, gap, close-in-range) can only match IBKR bars` : "") +
+    (top.length ? `; the IBKR export is behind (TWS not connected), so the last ${top.length} session${top.length > 1 ? "s" : ""} (${top.map(s => s.d + (s.est ? "*" : "")).join(", ")}) are Yahoo full-session bars (hourly highs/lows, daily settle) chained to IBKR's level` +
+      (top.some(s => s.est) ? " - * = no settle yet, close is the last hourly print" : "") : "");
   out.ibkrFrom = start;
   return out;
 }
@@ -1254,6 +1296,8 @@ const QM_NAMES = [[/\bsilver\b/, "SI=F"], [/\bgold\b/, "GC=F"], [/\bbrent\b/, "B
   [/s&p 500|\bs&p\b|\bspx\b/, "^GSPC"], [/nasdaq/, "^NDX"], [/russell 2000/, "^RUT"]];
 function qmTicker(tk, lo){
   if(tk && QM_ROOTS.has(tk) && /futures?|contract/.test(lo)) return tk + "=F";
+  if(tk && /^(ZB|ZN|ZF|ZT|ZC|ZW|ZS|NQ|YM|RTY|BZ|6E|6J|6B)$/.test(tk)) return tk + "=F";       // roots that are no stock's ticker
+
   if(tk) return tk;
   for(const [re, sym] of QM_NAMES) if(re.test(lo)) return sym;
   return tk;
