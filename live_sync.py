@@ -55,6 +55,14 @@ def main():
             p = ib.reqPnL(acct); ib.sleep(2.5); pnl = {"daily": num(p.dailyPnL), "unrealized": num(p.unrealizedPnL), "realized": num(p.realizedPnL)}; ib.cancelPnL(acct)
         except Exception: pass
         port_items = ib.portfolio(acct)
+        # 2026-10-23 08:22: the account-update feed timed out right after TWS loaded and came back EMPTY while the account held 5 positions -
+        # live_desk then closed every trade. IBKR's position list is the check: retry the feed, then fall back to it (marks from the last sync).
+        held_now = [q for q in ib.positions() if q.account == acct and q.position]
+        for _ in range(2):
+            if port_items or not held_now: break
+            try: ib.reqAccountUpdates(acct); ib.sleep(4)
+            except Exception: pass
+            port_items = ib.portfolio(acct)
         ex = ib.reqExecutions(); ib.sleep(2.0); fills_now = ib.fills()
     except Exception as e:
         acc = jl("account.json", {}); acc.update({"connected": False, "checked": now, "note": f"IBKR error: {str(e)[:160]}"}); jw("account.json", acc)
@@ -64,7 +72,8 @@ def main():
         return
     nlv = summ.get("NetLiquidation")
     # ---- fills: append-only ledger of record, de-duplicated by execId (IBKR corrections arrive as a new execId with a higher suffix) ----
-    F = jl("fills.json", {"go_live": GO_LIVE, "fills": []}); have = {f["exec_id"] for f in F["fills"]}; new = 0
+    F = jl("fills.json", {"go_live": GO_LIVE, "fills": []}); F.setdefault("duplicates", [])
+    have = {f["exec_id"] for f in F["fills"]} | {f["exec_id"] for f in F["duplicates"]}; new = 0
     for f in fills_now:
         e, c, cr = f.execution, f.contract, f.commissionReport
         if e.execId in have:
@@ -72,14 +81,37 @@ def main():
                 if g["exec_id"] == e.execId and g.get("commission") is None and cr and num(cr.commission) is not None:
                     g["commission"] = num(cr.commission); g["realized_pnl"] = num(cr.realizedPNL)
             continue
+        if e.acctNumber and e.acctNumber != acct and not e.acctNumber.startswith("F"): continue     # another sub-account's allocation
         t = f.time.astimezone(timezone.utc) if f.time else None
-        F["fills"].append({"exec_id": e.execId, "perm_id": e.permId, "order_ref": e.orderRef or "", "time_utc": t.strftime("%Y-%m-%d %H:%M:%S") if t else None,
+        F["fills"].append({"exec_id": e.execId, "perm_id": e.permId, "acct": mask(e.acctNumber), "order_ref": e.orderRef or "", "time_utc": t.strftime("%Y-%m-%d %H:%M:%S") if t else None,
                            "time_et": (t.astimezone(datetime.now().astimezone().tzinfo).strftime("%Y-%m-%d %H:%M:%S") if t else None),
                            "con_id": c.conId, "symbol": c.symbol, "local_symbol": c.localSymbol, "sec_type": c.secType, "exchange": e.exchange, "currency": c.currency,
                            "expiry": c.lastTradeDateOrContractMonth or None, "strike": num(c.strike) or None, "right": c.right or None, "multiplier": c.multiplier or None,
                            "side": e.side, "qty": num(e.shares), "price": num(e.price), "avg_price": num(e.avgPrice), "cum_qty": num(e.cumQty),
                            "commission": num(cr.commission) if cr else None, "realized_pnl": num(cr.realizedPNL) if cr else None, "liquidation": bool(e.liquidation)})
         new += 1
+    # ADVISOR LOGIN: one fill is reported twice - the master's order (F...) and its allocation to the trading account (U...), with different
+    # permIds and execIds. The master may fill in pieces (IWF 24 + 76) where the allocation is one 100, so orders are compared WHOLE: same
+    # contract / side / total qty / average price, last print within 5 s -> one is kept (the allocation when known) and the other moves to
+    # `duplicates` (audit). Re-run from scratch every sync (idempotent). (2026-10-22: every fill doubled - SPHB, USO, IWD, IWF, CL calendar.)
+    pool = F["fills"] + [{k: v for k, v in g.items() if k != "dup_of"} for g in F["duplicates"]]
+    rank = lambda gs: min(0 if str(g.get("acct") or "").startswith("U") else (2 if str(g.get("acct") or "").startswith("F") else 1) for g in gs)
+    orders = {}
+    for g in pool: orders.setdefault((g.get("perm_id"), g.get("sec_type"), g.get("local_symbol"), g.get("side")), []).append(g)
+    def summ_o(gs):
+        q = sum(g.get("qty") or 0 for g in gs); px = sum((g.get("qty") or 0) * (g.get("price") or 0) for g in gs) / q if q else 0
+        return q, round(px, 6), max(g.get("time_utc") or "" for g in gs)
+    secs = lambda t: datetime.strptime(t, "%Y-%m-%d %H:%M:%S").timestamp() if t else 0
+    dropped, info = set(), {k: summ_o(v) for k, v in orders.items()}
+    ks = sorted(orders, key=lambda k: (rank(orders[k]), info[k][2]))
+    for i, k in enumerate(ks):
+        if k in dropped: continue
+        for k2 in ks[i + 1:]:
+            if k2 in dropped or k2[0] == k[0] or k2[1:] != k[1:]: continue
+            (q1, p1, t1), (q2, p2, t2) = info[k], info[k2]
+            if q1 == q2 and abs(p1 - p2) < 1e-6 and abs(secs(t1) - secs(t2)) <= 5: dropped.add(k2); orders[k2] = [dict(g, dup_of=orders[k][0]["exec_id"]) for g in orders[k2]]
+    F["fills"] = [g for k, v in orders.items() if k not in dropped for g in v]
+    F["duplicates"] = sorted((g for k in dropped for g in orders[k]), key=lambda g: g.get("time_utc") or "")
     F["fills"].sort(key=lambda g: g.get("time_utc") or ""); F["updated"] = now; jw("fills.json", F)
     first = {}
     for g in F["fills"]: first.setdefault(g["con_id"], (g.get("time_et") or "")[:10])
@@ -94,6 +126,17 @@ def main():
                     "unrealized_pnl": num(it.unrealizedPNL), "realized_pnl": num(it.realizedPNL),
                     "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId),
                     "tag": tags.get(str(c.conId)) or tags.get(c.localSymbol) or tags.get(c.symbol)})
+    if not pos and held_now:                                           # the feed never answered: IBKR's position list + the last marks
+        prev = {q.get("con_id"): q for q in jl("positions.json", {"positions": []}).get("positions", [])}
+        for q in held_now:
+            c = q.contract; o = prev.get(c.conId) or {}; mult = num(c.multiplier) or 1; mk = o.get("mark")
+            mv = round(mk * q.position * mult, 2) if mk is not None else None
+            pos.append({"con_id": c.conId, "symbol": c.symbol, "local_symbol": c.localSymbol, "sec_type": c.secType, "currency": c.currency,
+                        "expiry": c.lastTradeDateOrContractMonth or None, "strike": num(c.strike) or None, "right": c.right or None, "multiplier": c.multiplier or None,
+                        "qty": num(q.position), "avg_cost": num(q.avgCost), "mark": mk, "market_value": mv, "unrealized_pnl": None, "realized_pnl": None,
+                        "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId), "mark_stale": True,
+                        "tag": tags.get(str(c.conId)) or tags.get(c.localSymbol) or tags.get(c.symbol)})
+        print(f"live_sync: WARNING account-update feed empty - {len(pos)} positions from IBKR's position list, marks from the last sync")
     pos.sort(key=lambda p: -abs(p.get("market_value") or 0))
     jw("positions.json", {"updated": now, "account": mask(acct), "n": len(pos), "positions": pos})
     acc = {"connected": True, "checked": now, "account": mask(acct), "accounts_managed": len(accts), "go_live": GO_LIVE,
