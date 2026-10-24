@@ -106,7 +106,13 @@ def build():
         rows.append(row)
         if p:
             mk = p.get("mark")
-            marks[rid] = {"entry": row["entry_prem"], "entry_dt": row["open_dt"], "mark": mk, "asof": P.get("updated", now)[:16] + " IBKR", "spot": mk,
+            # an option's spot = its UNDERLYING's price (pm_margin / risk reprice off it): the held stock's IBKR mark, else live_sync's
+            # underlying quote. 2026-10-24: spot was the option's own mark (USO 'spot' 7.45), so the PM stress ignored every option.
+            spot = mk
+            if st in ("OPT", "FOP"):
+                und = next((x for x in pos.values() if x.get("symbol") == ref.get("symbol") and x.get("sec_type") == "STK" and x.get("mark")), None)
+                spot = (und or {}).get("mark") or p.get("und_price")
+            marks[rid] = {"entry": row["entry_prem"], "entry_dt": row["open_dt"], "mark": mk, "asof": P.get("updated", now)[:16] + " IBKR", "spot": spot,
                           "structure": structure, "premium_kind": row["premium_kind"], "detail": f'{"long" if sgn > 0 else "short"} {abs(qty):g} @ {mk}',
                           "contracts": abs(qty), "mult": mult, "ibkr_unrealized": p.get("unrealized_pnl"), "ibkr_market_value": p.get("market_value")}
         for g in fl:

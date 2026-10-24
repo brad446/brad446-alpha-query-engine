@@ -1573,6 +1573,13 @@ if _veh0.demo_frozen():                                              # LIVE: the
                      f'<div class="d" style="margin:-4px 0 8px;font-size:11.5px">The account figures are IBKR\'s own (read-only sync). The model panels below (Sharpe, drawdown, VaR, the PM estimate) run on the live ledger and need weeks of history before they mean much.</div>') + risk_body
     except Exception as _ae:
         print(f"live account strip skipped: {_ae}")
+    try:                                                              # Buying power & margin regime (Brad 2026-10-24) - IBKR vs Reg T rebuild vs PM model
+        import buying_power as _bp
+        _i = risk_body.find('<div class="d" style="margin:-4px 0 8px')
+        _j = risk_body.find('</div>', _i) + 6 if _i >= 0 else 0
+        risk_body = risk_body[:_j] + _bp.html(_bp.build()) + risk_body[_j:]
+    except Exception as _be:
+        print(f"buying power section skipped: {_be}")
 (OUT / "risk.html").write_text(chrome("risk", risk_body), encoding="utf-8")
 # Protocols tab - registry & scorecard of every testing protocol (protocols.py, Brad 2026-10-06), read-only
 try:

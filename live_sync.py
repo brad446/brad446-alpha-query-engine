@@ -71,6 +71,14 @@ def main():
         except Exception: pass
         return
     nlv = summ.get("NetLiquidation")
+    segs = {}
+    try:
+        for v in ib.accountValues(acct):
+            if v.currency in ("USD", "BASE", "") and v.tag[-2:] in ("-S", "-C") and num(v.value) is not None and v.currency != "BASE":
+                segs.setdefault(v.tag[-1], {})[v.tag[:-2]] = num(v.value)
+            elif v.tag in ("SettledCashByDate", "WhatIfPMEnabled", "TradingType-S", "DayTradingStatus-S") and v.currency in ("USD", ""):
+                segs.setdefault("flags", {})[v.tag] = v.value
+    except Exception: pass
     # ---- fills: append-only ledger of record, de-duplicated by execId (IBKR corrections arrive as a new execId with a higher suffix) ----
     F = jl("fills.json", {"go_live": GO_LIVE, "fills": []}); F.setdefault("duplicates", [])
     have = {f["exec_id"] for f in F["fills"]} | {f["exec_id"] for f in F["duplicates"]}; new = 0
@@ -137,6 +145,16 @@ def main():
                         "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId), "mark_stale": True,
                         "tag": tags.get(str(c.conId)) or tags.get(c.localSymbol) or tags.get(c.symbol)})
         print(f"live_sync: WARNING account-update feed empty - {len(pos)} positions from IBKR's position list, marks from the last sync")
+    # options on a name we don't hold as stock: the underlying's price from IBKR (snapshot; last, else close) for the margin / risk repricing
+    held_stk = {q["symbol"] for q in pos if q["sec_type"] == "STK"}
+    for sym in sorted({q["symbol"] for q in pos if q["sec_type"] == "OPT"} - held_stk):
+        try:
+            from ib_async import Stock
+            t = ib.reqMktData(Stock(sym, "SMART", "USD"), "", True, False); ib.sleep(2.5)
+            px = next((v for v in (num(t.last), num(t.close)) if v and v > 0), None)
+            for q in pos:
+                if q["symbol"] == sym and q["sec_type"] == "OPT": q["und_price"] = px
+        except Exception: pass
     pos.sort(key=lambda p: -abs(p.get("market_value") or 0))
     jw("positions.json", {"updated": now, "account": mask(acct), "n": len(pos), "positions": pos})
     acc = {"connected": True, "checked": now, "account": mask(acct), "accounts_managed": len(accts), "go_live": GO_LIVE,
@@ -144,7 +162,10 @@ def main():
                          "nlv": (summ_all.get(a) or {}).get("NetLiquidation")} for a in accts],
            "nlv": nlv, "cash": summ.get("TotalCashValue"), "gross_position_value": summ.get("GrossPositionValue"), "maint_margin": summ.get("MaintMarginReq"),
            "init_margin": summ.get("InitMarginReq"), "excess_liquidity": summ.get("ExcessLiquidity"), "buying_power": summ.get("BuyingPower"),
-           "cushion": summ.get("Cushion"), "pnl": pnl, "n_positions": len(pos), "fills_today_new": new}
+           "cushion": summ.get("Cushion"), "pnl": pnl, "n_positions": len(pos), "fills_today_new": new,
+           # every IBKR account value (buying_power.py: Reg T vs PM reconstruction): `summary` = account totals, `segments` = the same
+           # tags split -S (US Securities) / -C (US Commodities) when the account-update feed answered
+           "summary": {k: v for k, v in summ.items() if v is not None}, "segments": segs}
     jw("account.json", acc)
     N = jl("nav.json", {"go_live": GO_LIVE, "points": []})
     N["points"].append({"ts": now, "nlv": nlv, "cash": acc["cash"], "gross": acc["gross_position_value"], "maint": acc["maint_margin"], "excess": acc["excess_liquidity"],
