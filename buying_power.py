@@ -37,7 +37,8 @@ def jl(p, d=None):
 def rule_based(positions):
     """per underlying: (rows, maint, regt_init, notes) under Reg T / IBKR house strategy rules"""
     by = {}
-    for p in positions: by.setdefault(p["symbol"], []).append(p)
+    for p in positions:
+        if p["sec_type"] in ("STK", "OPT"): by.setdefault(p["symbol"], []).append(p)     # futures: futures_rows()
     out = []
     for sym, ps in sorted(by.items()):
         stk = next((p for p in ps if p["sec_type"] == "STK"), None)
@@ -79,6 +80,55 @@ def rule_based(positions):
     return out
 
 
+FUT_RATES = BASE / "backtest" / "fut_maint_rates.json"            # IBKR's published per-contract futures margins (browser read, Brad 2026-10-26)
+EXCH_PREF = ["CBOT", "CME", "COMEX", "NYMEX", "NYBOT", "ICEUS", "CFE", "HKFE", "EUREX", "ICEEU", "ICEEUSOFT", "IPE", "SGX", "OSE.JPN", "MONEP"]
+
+
+def _fx(ccy):
+    """USD per unit of a futures currency (Yahoo spot; None when unavailable - the row then stays in its own currency, outside the totals)"""
+    if ccy in (None, "", "USD"): return 1.0
+    try:
+        import urllib.request
+        r = urllib.request.urlopen(urllib.request.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/{ccy}USD=X?range=5d&interval=1d",
+                                                          headers={"User-Agent": "Mozilla/5.0"}), timeout=10)
+        return float(json.loads(r.read())["chart"]["result"][0]["meta"]["regularMarketPrice"])
+    except Exception: return None
+
+
+def futures_rows(positions):
+    """FUTURES at IBKR's published OVERNIGHT MAINTENANCE rate per contract (short rate for shorts) - the same under Reg T and Portfolio
+    Margin, because futures are margined on exchange SPAN / IBKR house rates in the commodities segment either way. Futures OPTIONS have
+    no per-contract rate (SPAN scans them with the underlying), so they are listed and left to the residual vs IBKR's segment total."""
+    R = (jl(FUT_RATES, {}) or {}); rates = R.get("rates", {})
+    by_cls = {}
+    for k, v in rates.items(): by_cls.setdefault(v["class"], []).append(v)
+    out, fx_cache = [], {}
+    for p in positions:
+        if p["sec_type"] not in ("FUT", "FOP"): continue
+        sym = p["symbol"]; q = p["qty"] or 0
+        if p["sec_type"] == "FOP":
+            out.append({"und": f'{p.get("local_symbol") or sym}', "fut": True, "gross": abs(p.get("market_value") or 0), "maint": None, "regt_init": None,
+                        "pm_req": None, "pm_range": "SPAN (scan)", "why": [f'{"short" if q < 0 else "long"} {abs(q):g} futures option on {sym}: SPAN-scanned with its '
+                        f'underlying - no published per-contract rate; inside the residual vs IBKR\'s commodities-segment total'], "lines": 1}); continue
+        cand = sorted(by_cls.get(sym, []), key=lambda v: EXCH_PREF.index(v["exchange"]) if v["exchange"] in EXCH_PREF else 99)
+        if not cand:
+            out.append({"und": p.get("local_symbol") or sym, "fut": True, "gross": abs(p.get("market_value") or 0), "maint": None, "regt_init": None,
+                        "pm_req": None, "pm_range": "-", "why": [f"{sym}: not in IBKR's published table ({R.get('asof', 'no file')})"], "lines": 1}); continue
+        v = cand[0]; ccy = v["currency"]
+        if ccy not in fx_cache: fx_cache[ccy] = _fx(ccy)
+        fx = fx_cache[ccy]
+        m_u = v["short_overnight_maint"] if q < 0 and v.get("short_overnight_maint") else v["overnight_maint"]
+        i_u = v["short_overnight_init"] if q < 0 and v.get("short_overnight_init") else v["overnight_init"]
+        m = abs(q) * m_u * (fx or 0) if fx else None; i = abs(q) * i_u * (fx or 0) if fx else None
+        note = f' ({ccy} {m_u:,.0f} x {fx:.4f})' if ccy != "USD" and fx else (f" ({ccy} - no FX rate, outside the totals)" if not fx else "")
+        out.append({"und": p.get("local_symbol") or sym, "fut": True, "gross": abs(p.get("market_value") or 0),
+                    "maint": round(m, 2) if m is not None else None, "regt_init": round(i, 2) if i is not None else None,
+                    "pm_req": round(m, 2) if m is not None else None, "pm_range": f'SPAN {v["exchange"]}',
+                    "why": [f'{"short" if q < 0 else "long"} {abs(q):g} {v["exchange"]} {sym} at IBKR overnight maint ${m_u:,.0f} / init ${i_u:,.0f} per contract{note}'],
+                    "lines": 1})
+    return out, R.get("asof")
+
+
 def build():
     A = jl(LIVE / "account.json", {}) or {}; P = (jl(LIVE / "positions.json", {}) or {}).get("positions", [])
     PM = jl(LIVE / "desk" / "pm_margin.json", {}) or {}
@@ -93,6 +143,8 @@ def build():
         c = pm_cls.get(r["und"]) or {}
         r["pm_req"] = c.get("req"); r["pm_range"] = c.get("range"); r["pm_group"] = c.get("group")
     rb_m = sum(r["maint"] for r in rows); rb_i = sum(r["regt_init"] for r in rows)
+    frows, fut_asof = futures_rows(P)
+    f_m = sum(r["maint"] or 0 for r in frows); f_i = sum(r["regt_init"] or 0 for r in frows)
     ib_m, ib_i = g("MaintMarginReq") or 0, g("InitMarginReq") or 0
     pm_t = PM.get("tot") or {}; pm_m, pm_i = pm_t.get("maint") or 0, pm_t.get("init") or 0
     # REGIME: IBKR's maintenance vs each reconstruction
@@ -135,7 +187,13 @@ def build():
            "rule_based": {"maint": round(rb_m, 0), "regt_init": round(rb_i, 0), "gap_vs_ibkr_pct": round(gap_rb, 1) if gap_rb is not None else None},
            "pm": {"maint": pm_m, "init": pm_i, "tims": pm_t.get("sec_tims"), "conc": pm_t.get("conc"), "conc_top": pm_t.get("conc_top"),
                   "gap_vs_ibkr_pct": round(gap_pm, 1) if gap_pm is not None else None, "asof": PM.get("asof")},
-           "rows": sorted(rows, key=lambda r: -r["maint"]), "cap_now": cap_now, "cap_pm": cap_pm}
+           "rows": sorted(rows, key=lambda r: -r["maint"]), "cap_now": cap_now, "cap_pm": cap_pm,
+           # FUTURES at IBKR's published maintenance rates (same under Reg T and PM); residual = IBKR's commodities-segment margin minus the
+           # outright rates = futures-option SPAN charges and SPAN spread credits (e.g. KE/ZW inter-commodity)
+           "futures": {"rows": sorted(frows, key=lambda r: -(r["maint"] or 0)), "maint": round(f_m, 0), "init": round(f_i, 0), "rates_asof": fut_asof,
+                       "ibkr_maint": fut_m, "ibkr_init": fut_i, "residual_maint": round(fut_m - f_m, 0), "residual_init": round(fut_i - f_i, 0)},
+           "totals": {"rule_based_maint": round(rb_m + f_m, 0), "regt_init": round(rb_i + f_i, 0), "pm_maint": round((pm_t.get("sec_tims") or 0) + f_m, 0),
+                      "pm_init": round(pm_i + f_i, 0), "ibkr_maint": ib_m, "ibkr_init": ib_i}}
     OUT.write_text(json.dumps(rec, indent=1, default=str), encoding="utf-8")
     return rec
 
@@ -153,6 +211,24 @@ def html(rec=None):
         f'<td class="r">{_m(r["pm_req"])}</td><td class="r">{r.get("pm_range") or "-"}</td>'
         f'<td class="r" style="color:#3fb68b">{_m((r["maint"] - r["pm_req"]) if r.get("pm_req") is not None else None)}</td>'
         f'<td style="font-size:11px;color:var(--muted);white-space:normal;min-width:260px;text-align:left">{"; ".join(r["why"])}</td></tr>' for r in R["rows"])
+    F = R.get("futures") or {}; T = R.get("totals") or {}; fut_block = ""
+    if F.get("rows"):
+        frows = "".join(
+            f'<tr><td><b>{r["und"]}</b></td><td class="r">{_m(r["gross"])}</td><td class="r">{_m(r["maint"])}</td><td class="r">{_m(r["regt_init"])}</td>'
+            f'<td class="r">{_m(r["pm_req"])}</td><td class="r">{r.get("pm_range") or "-"}</td><td class="r">{"$0" if r.get("maint") is not None else "-"}</td>'
+            f'<td style="font-size:11px;color:var(--muted);white-space:normal;min-width:260px;text-align:left">{"; ".join(r["why"])}</td></tr>' for r in F["rows"])
+        fut_block = (f'<tr><td colspan="8" style="padding-top:10px"><b>Futures - IBKR overnight maintenance rate per contract</b> <span style="font-size:11px;color:var(--muted)">'
+                     f'(the same under Reg T and Portfolio Margin: futures are margined on exchange SPAN / IBKR house rates in the commodities segment; the '
+                     f'"Reg T initial" column holds the futures overnight INITIAL; rates read from IBKR&#39;s published table {F.get("rates_asof")})</span></td></tr>' + frows +
+                     f'<tr><td>Residual vs IBKR</td><td></td><td class="r">{_m(F.get("residual_maint"))}</td><td class="r">{_m(F.get("residual_init"))}</td>'
+                     f'<td class="r">{_m(F.get("residual_maint"))}</td><td></td><td></td><td style="font-size:11px;color:var(--muted);white-space:normal;text-align:left">'
+                     f'IBKR commodities segment {_m(F.get("ibkr_maint"))} maint / {_m(F.get("ibkr_init"))} init minus the outright rates above = futures-option '
+                     f'SPAN charges plus SPAN spread credits (negative = credits, e.g. a KE/ZW inter-commodity spread)</td></tr>'
+                     f'<tr><td><b>Futures subtotal</b></td><td></td><td class="r"><b>{_m(F.get("ibkr_maint"))}</b></td><td class="r"><b>{_m(F.get("ibkr_init"))}</b></td>'
+                     f'<td class="r"><b>{_m(F.get("ibkr_maint"))}</b></td><td></td><td class="r"><b>$0</b></td><td style="font-size:11px;text-align:left">outright rates {_m(F.get("maint"))} maint / {_m(F.get("init"))} init + residual</td></tr>'
+                     f'<tr><td><b>ACCOUNT TOTAL</b></td><td></td><td class="r"><b>{_m(rb["maint"] + (F.get("ibkr_maint") or 0))}</b></td><td class="r"><b>{_m(rb["regt_init"] + (F.get("ibkr_init") or 0))}</b></td>'
+                     f'<td class="r"><b>{_m((pm["tims"] or 0) + (F.get("ibkr_maint") or 0))}</b></td><td></td><td class="r" style="color:#3fb68b"><b>{_m(rb["maint"] - (pm["tims"] or 0))}</b></td>'
+                     f'<td style="font-size:11px;white-space:normal;text-align:left">IBKR actual (both segments): maint {_m(I["maint"])} / init {_m(I["init"])}</td></tr>')
     cap_rows = "".join(f'<tr><td>{c["type"]}</td><td class="r">{c["maint_rate"] * 100:.0f}% / {c["init_rate"] * 100:.1f}%</td><td class="r">{_m(c["capacity"])}</td></tr>' for c in cp["by_type"])
     return f'''<div class="panel" style="margin:12px 0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px">
 <style>.bpcap td{{white-space:normal}}.bpcap td.r{{white-space:nowrap}}.bpcap table{{table-layout:auto}}</style><h3 style="margin:0 0 4px">Buying power &amp; margin regime <span style="font-size:12px;font-weight:700;color:{reg_col};margin-left:8px">IBKR is margining this account on: {R["regime"]}</span></h3>
@@ -184,9 +260,9 @@ the short-sale proceeds sit in cash as collateral for the {_m(R["book"]["short_s
 <b>Why: requirement by underlying</b>
 <div style="overflow-x:auto"><table class="t" style="width:100%;font-size:12px;margin-top:4px"><tr><th>Underlying</th><th class="r">Gross</th><th class="r">Rule-based maint</th>
 <th class="r">Reg T initial</th><th class="r">PM (TIMS)</th><th class="r">PM range</th><th class="r">PM saves</th><th style="text-align:left">How the rule-based figure is built</th></tr>{rows}
-<tr><td><b>Total</b></td><td></td><td class="r"><b>{_m(rb["maint"])}</b></td><td class="r"><b>{_m(rb["regt_init"])}</b></td><td class="r"><b>{_m(pm["tims"])}</b></td><td></td>
-<td class="r" style="color:#3fb68b"><b>{_m(rb["maint"] - (pm["tims"] or 0))}</b></td><td style="font-size:11px;white-space:normal;min-width:260px;text-align:left">IBKR actual: maint {_m(I["maint"])}, Reg T initial {_m(I["regt_margin"])}. PM concentration
-test {_m(pm["conc"])} on {", ".join(pm["conc_top"] or [])} (binds only if above TIMS); PM initial = 110% of maintenance.</td></tr></table></div>
+<tr><td><b>Securities subtotal</b></td><td></td><td class="r"><b>{_m(rb["maint"])}</b></td><td class="r"><b>{_m(rb["regt_init"])}</b></td><td class="r"><b>{_m(pm["tims"])}</b></td><td></td>
+<td class="r" style="color:#3fb68b"><b>{_m(rb["maint"] - (pm["tims"] or 0))}</b></td><td style="font-size:11px;white-space:normal;min-width:260px;text-align:left">IBKR securities segment: maint {_m(I.get("maint_s", I["maint"]))}, Reg T initial {_m(I["regt_margin"])}. PM concentration
+test {_m(pm["conc"])} on {", ".join(pm["conc_top"] or [])} (binds only if above TIMS); PM initial = 110% of maintenance.</td></tr>{fut_block}</table></div>
 <div class="d" style="font-size:11px;margin-top:8px">Rule-based rates are IBKR's published Reg T / house strategy rules; IBKR adds house surcharges on some volatile names, so a gap of a few
 percent is expected. The PM column is our TIMS model (pm_margin.py) - IBKR's own PM figure becomes visible once the account is on Portfolio Margin. Desk limits
 (7% NAV per trade, TEF 10% single asset) bind long before any of these capacities.</div></div>'''
