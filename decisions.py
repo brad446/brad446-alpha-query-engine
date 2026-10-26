@@ -23,7 +23,11 @@ from datetime import datetime, date
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-D = ROOT / "web" / "data"
+import vehicle as _veh
+# LIVE build (Brad 2026-10-26: "Oct 22"): the sweep reads the LIVE ledger (live/desk) - every live order is Brad's, placed in TWS. Demo rows
+# already in decisions.db (ts < go-live) stay as the record; scorecard.py scores only decisions from GO_LIVE on.
+LIVE, GO_LIVE = _veh.demo_frozen(), "2026-10-22"
+D = _veh.desk_dir()
 DB = ROOT / "ledger" / "decisions.db"
 
 SCHEMA = """
@@ -38,7 +42,7 @@ CREATE TABLE IF NOT EXISTS primary_log(
 RULE_EXIT = re.compile(r"AUTO|LADDER|TAKE PROFIT|STOP|RATCHET|TIME RUNG|TIME STOP|EXHAUSTION|BREAKEVEN|TRAIL|TRIPWIRE|EXIT-GUARD|"
                        r"captured >= TP|cut to preserve|R1|L2|margin|BUYWRITE", re.I)
 BRAD_EXIT = re.compile(r"DESK close|user exit|Brad|desk exit|EXITED at|manual", re.I)
-OPEN_ACTIONS = {"buy", "open", "add", "sell", "cover"}
+OPEN_ACTIONS = {"buy", "open", "add", "sell", "cover", "short"}
 
 
 def J(x): return json.dumps(x, ensure_ascii=False, separators=(",", ":")) if x is not None else None
@@ -86,7 +90,7 @@ def sweep(c):
         note = str(p.get("note") or "")
         first = next((o for o in rows if o.get("action") in OPEN_ACTIONS and o.get("realized") in (None, 0)), rows[0])
         ovr = "OVERRIDE" in note.upper()
-        who = "brad" if ovr else ("rule+brad" if (p.get("feed") in ("Desk Call", "Event Studies") or "Brad" in note[:400]
+        who = "brad" if (ovr or LIVE) else ("rule+brad" if (p.get("feed") in ("Desk Call", "Event Studies") or "Brad" in note[:400]
                                                   or note.startswith(("Day plan", "Night plan"))) else "rule")
         upsert(c, dict(dec_id=f"{str(first.get('ts'))[:10]}|{p['id']}|enter", ts=first.get("ts"), kind="override" if ovr else "enter",
                        position_id=p["id"], sym=p.get("ticker"), dir=pdir(p), source=p.get("feed"), who=who,
@@ -98,18 +102,24 @@ def sweep(c):
         n += 1
         # exits: one decision per (date, who)
         groups = {}
+        close_act = "cover" if p.get("side") == "Short" else "sell"
         for o in rows:
-            if o.get("realized") in (None,) or o is first: continue
-            if o.get("action") not in ("sell", "cut", "trim", "cover"): continue
+            if o is first: continue
+            if LIVE:                                                     # live blotter: a closing fill is the opposite side (IBKR often reports realized late / 0)
+                if o.get("action") != close_act: continue
+            elif o.get("realized") in (None,) or o.get("action") not in ("sell", "cut", "trim", "cover"): continue
             det = str(o.get("detail") or "")
-            w = "brad" if BRAD_EXIT.search(det) and not RULE_EXIT.search(det[:40]) else "rule"
+            w = "brad" if LIVE or (BRAD_EXIT.search(det) and not RULE_EXIT.search(det[:40])) else "rule"
             k = (str(o.get("ts"))[:10], w); g = groups.setdefault(k, {"qty": 0, "realized": 0, "ts": o.get("ts"), "why": []})
             g["qty"] += o.get("qty") or 0; g["realized"] += o.get("realized") or 0
             if len(g["why"]) < 3: g["why"].append(det[:120])
+        if LIVE and groups:                                              # live realized = the position's own (average cost, fills) split by closed qty
+            tq = sum(g["qty"] for g in groups.values()) or 1
+            for g in groups.values(): g["realized"] = float(p.get("realized") or 0) * g["qty"] / tq
         for (d0, w), g in groups.items():
             upsert(c, dict(dec_id=f"{d0}|{p['id']}|exit|{w}", ts=g["ts"], kind="exit", position_id=p["id"], sym=p.get("ticker"), dir=pdir(p),
-                           source=p.get("feed"), who=w, rule_says=("rule exit" if w == "rule" else "rules would hold"),
-                           decided=f"closed {g['qty']} for {g['realized']:+,.0f}", override=0 if w == "rule" else 1,
+                           source=p.get("feed"), who=w, rule_says=("rule exit" if w == "rule" else "Brad's exit in TWS (live account)" if LIVE else "rules would hold"),
+                           decided=f"closed {g['qty']} for {g['realized']:+,.0f}", override=0 if (w == "rule" or LIVE) else 1,
                            why=" | ".join(g["why"]), outcome=J({"realized": round(g["realized"])}), origin="sweep"))
             n += 1
     return n
@@ -245,6 +255,7 @@ def primary_and_skips(c):
               (str(np.busday_offset(np.datetime64(today), -1, roll="backward")),))     # not yet past its next session
     for asof, sym, d_, tier, src, bl in c.execute("SELECT asof, sym, dir, tier, src, blend FROM primary_log WHERE tier='trade'").fetchall():
         if str(np.busday_offset(np.datetime64(asof), 1, roll="forward")) >= today: continue   # its next session must have CLOSED
+        if LIVE and asof < GO_LIVE: continue                                                   # demo-era primaries vs the live book: not a skip
         if any(o >= asof for o in opened.get(sym.upper(), [])): continue
         dec = f"{asof}|{sym}|skip"
         if c.execute("SELECT 1 FROM decisions WHERE dec_id=?", (dec,)).fetchone(): continue

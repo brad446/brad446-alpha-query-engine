@@ -113,8 +113,10 @@ def shadow_records():
         return {}, {}, None
     nav0 = float(z.get("nav0") or 1e6); out = {}; syms = {}
     for k, b in z.get("books", {}).items():
-        cv = b.get("curve") or []; eq = float(cv[-1]["equity"]) if cv else nav0
-        pos = b.get("positions") or []; cl = b.get("closed") or []
+        # from go-live Oct 22 (Brad 2026-10-26), as the Auto Zone tab: only trades ENTERED since, on a fresh base
+        FROM = "2026-10-22"
+        pos = [p for p in (b.get("positions") or []) if str(p.get("entry_ts", ""))[:10] >= FROM]
+        cl = [p for p in (b.get("closed") or []) if str(p.get("entry_ts", ""))[:10] >= FROM]
         def upnl(p):
             s = 0.0
             for l in p.get("legs", []):
@@ -124,11 +126,12 @@ def shadow_records():
             return s
         inprof = [upnl(p) > 0 for p in pos]
         claims = [float(p["win"]) for p in pos if p.get("win") is not None]
+        eq = nav0 + sum(float(p.get("pnl") or 0) for p in cl) + sum(upnl(p) * (100 if p.get("kind") == "option" else 1) for p in pos)
         out[k] = {"ret": round((eq / nav0 - 1) * 100, 2), "open": len(pos), "closed": len(cl),
                   "claimed_win": round(sum(claims) / len(claims)) if claims else None,
                   "now_in_profit": round(sum(inprof) / len(inprof) * 100) if inprof else None}
         syms[k] = {p.get("sym") for p in pos if p.get("sym")}
-    return out, syms, z.get("started")
+    return out, syms, "2026-10-22 (go-live; ledger since " + str(z.get("started"))[:10] + ")"
 
 
 def overlap(syms):

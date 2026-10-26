@@ -7,6 +7,7 @@ from pathlib import Path
 from datetime import datetime
 
 LEDGER = Path(__file__).parent / "web/data/zone/zone_ledger.json"
+FROM = "2026-10-22"                                   # shown from the live go-live date (Brad 2026-10-26)
 E = html.escape
 
 def _pv(p):
@@ -36,7 +37,21 @@ def _tbl(headers, rows):
 def body():
     if not LEDGER.exists():
         return '<div class="sec"><h2>Auto Zone</h2><div class="d">No ledger yet - the first zone pass has not run.</div></div>'
-    L = json.loads(LEDGER.read_text(encoding="utf-8")); N0 = L.get("nav0", 1_000_000); books = L["books"]
+    L = json.loads(LEDGER.read_text(encoding="utf-8")); N0 = L.get("nav0", 1_000_000)
+    # FROM GO-LIVE (Brad 2026-10-26: "Oct 22"): every book is shown as a fresh $1M book holding only the trades it ENTERED on/after
+    # 2026-10-22 - the same start as the live account. The ledger (since 2026-09-25) is untouched and the engine still manages older
+    # positions; they are simply not shown or counted. Curve = the book's realized P&L at each exit since Oct 22, then today's open P&L.
+    carried = 0; books = {}
+    for bk, B in L["books"].items():
+        pos = [x for x in B["positions"] if str(x.get("entry_ts", ""))[:10] >= FROM]
+        cl = [x for x in B["closed"] if str(x.get("entry_ts", ""))[:10] >= FROM]
+        carried += len(B["positions"]) - len(pos)
+        eq, cv = N0, [{"equity": N0}]
+        for x in sorted(cl, key=lambda x: str(x.get("exit_ts") or x.get("entry_ts") or "")):
+            eq += x["pnl"]; cv.append({"equity": eq})
+        cv.append({"equity": eq + sum(_pv(x) for x in pos)})
+        last = B["curve"][-1] if B["curve"] else {"gross": 0}
+        books[bk] = dict(B, positions=pos, closed=cl, curve=cv[:-1] + [dict(cv[-1], gross=last.get("gross", 0) if pos else 0)])
     rows, tot_eq, tot_open, tot_closed = [], 0, 0, 0
     ranked = sorted(books.items(), key=lambda kv: -(N0 + sum(c["pnl"] for c in kv[1]["closed"]) + sum(_pv(p) for p in kv[1]["positions"])))
     for bk, B in ranked:
@@ -55,7 +70,7 @@ def body():
     nb = len(books); zret = (tot_eq / (N0 * nb) - 1) * 100
     head = f"""
 <div class="sec"><h2>Auto Zone · every model trades its own ideas</h2>
-<div class="d">{nb} independent ${N0/1e6:.0f}M paper books: every model three times - sized by house quarter-Kelly, by Brier and by a Kelly+Brier blend (the A/B/C test below) - started {E(L.get("started",""))}. Fixed entry/exit rules, no discretion -
+<div class="d">{nb} independent ${N0/1e6:.0f}M paper books: every model three times - sized by house quarter-Kelly, by Brier and by a Kelly+Brier blend (the A/B/C test below) - <b>shown from go-live Oct 22, 2026</b> (trades entered since; ledger kept since {E(L.get("started",""))}, {carried} older open positions still managed but not shown). Fixed entry/exit rules, no discretion -
 nothing here touches the desk book. Updated {E(L.get("updated",""))} (each half-hour update).</div></div>
 <div class="panel" style="display:flex;gap:28px;flex-wrap:wrap;padding:12px 16px">
  <div class="hstat"><span class="v">${tot_eq:,.0f}</span><span class="s">zone equity (of ${N0*nb/1e6:.0f}M)</span></div>

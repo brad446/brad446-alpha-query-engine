@@ -58,6 +58,12 @@ def verdict(n, better, label):
 
 def main():
     c = sqlite3.connect(DB)
+    # LIVE build (Brad 2026-10-26: "Oct 22"): score only decisions and primary lists from go-live on. TEMP views shadow the tables for every
+    # query below (SQLite resolves temp objects first); the demo-era rows stay in decisions.db untouched.
+    import vehicle as _veh
+    if _veh.demo_frozen():
+        c.execute("CREATE TEMP VIEW decisions AS SELECT * FROM main.decisions WHERE substr(ts,1,10) >= '2026-10-22'")
+        c.execute("CREATE TEMP VIEW primary_log AS SELECT * FROM main.primary_log WHERE asof >= '2026-10-22'")
     E = closed_entries(c)
     nodes = []
 
@@ -73,7 +79,7 @@ def main():
     pl = rows(c, "SELECT tier, COUNT(*) n FROM primary_log GROUP BY tier")
     npl = sum(r["n"] for r in pl)
     nodes.append({"node": "N4 Filter", "score": "TRADE tier vs WATCH tier vs every primary idea (forward return at horizon)", "n": npl,
-                  "detail": f"primary ideas logged since 2026-10-13: {', '.join(f'{r['tier']} {r['n']}' for r in pl) or 'none'}; scored once their horizons pass",
+                  "detail": f"primary ideas logged since go-live 2026-10-22: {', '.join(f'{r['tier']} {r['n']}' for r in pl) or 'none'}; scored once their horizons pass",
                   "verdict": "logging - scored once horizons pass"})
 
     # N5 sizing - within each class with a comparable capital basis: actual sizes vs the same trades at that class's average capital
