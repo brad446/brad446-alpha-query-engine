@@ -218,7 +218,10 @@ def mtime_date(name):
     from datetime import datetime, timedelta
     p = DATA / name
     if not p.exists(): return None
-    d = datetime.fromtimestamp(p.stat().st_mtime).date()
+    t = datetime.fromtimestamp(p.stat().st_mtime); d = t.date()
+    # before the 09:30 open a rebuild can only hold the PREVIOUS session (2026-10-26: the 07:22 morning refresh of Friday's close was
+    # dated Monday, so the funnel pooled that one file as 'today's' feed date and the watch list emptied); intraday runs keep today
+    if t.hour * 60 + t.minute < 9 * 60 + 30: d -= timedelta(days=1)
     while d.weekday() >= 5: d -= timedelta(days=1)
     return d.isoformat()
 
