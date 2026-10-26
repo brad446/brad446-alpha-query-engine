@@ -249,6 +249,10 @@ async function qmSpread(key){
       " Add it to spread_watch.txt (built nightly from IBKR) or run spread_export.py " + key + ".");
   }
   const j = await r.json();
+  // an evening export carries a stub bar for the NEXT trade date (Globex reopened at 18:00 ET) - not a finished session (as in fSeries)
+  const etToday = (p => `${p.year}-${p.month}-${p.day}`)(Object.fromEntries(QM_ETF.formatToParts(new Date()).map(x => [x.type, x.value])));
+  let nJ = j.d.length; while(nJ > 1 && j.d[nJ - 1] > etToday) nJ--;
+  if(nJ < j.d.length){ j.d = j.d.slice(0, nJ); j.c = j.c.slice(0, nJ); j.last = j.d[nJ - 1]; }
   if(j.active_from){ const k0 = j.d.findIndex(x => x >= j.active_from); if(k0 > 0){ j.dropped = k0; j.d = j.d.slice(k0); j.c = j.c.slice(k0); } }
   if(!j.d || j.d.length < 60) throw new Error(`${key}: only ${j.d ? j.d.length : 0} sessions of ACTIVE spread history (the far leg barely traded before ${j.active_from || "then"}).`);
   return { d:j.d, c:j.c, o:null, h:null, l:null, pts:true, unit:j.unit, usd_per_unit:j.usd_per_unit,
