@@ -96,7 +96,10 @@ def build():
     ib_m, ib_i = g("MaintMarginReq") or 0, g("InitMarginReq") or 0
     pm_t = PM.get("tot") or {}; pm_m, pm_i = pm_t.get("maint") or 0, pm_t.get("init") or 0
     # REGIME: IBKR's maintenance vs each reconstruction
-    gap_rb = (ib_m - rb_m) / ib_m * 100 if ib_m else None; gap_pm = (ib_m - pm_m) / ib_m * 100 if ib_m else None
+    # the regime test compares SECURITIES margin only: futures sit in the commodities segment on SPAN under either regime
+    # (2026-10-26: KE / CT / ZW / ZB futures + a GC option added $50k of -C margin and the total no longer matched either rebuild)
+    ib_ms = sec.get("MaintMarginReq", ib_m); fut_m, fut_i = com.get("MaintMarginReq") or 0, com.get("InitMarginReq") or 0
+    gap_rb = (ib_ms - rb_m) / ib_ms * 100 if ib_ms else None; gap_pm = (ib_ms - pm_m) / ib_ms * 100 if ib_ms else None
     regime = ("REG T (rule-based)" if gap_rb is not None and abs(gap_rb) <= 5 and (gap_pm or 0) > 20 else
               "PORTFOLIO MARGIN" if gap_pm is not None and abs(gap_pm) <= 15 else "UNCLEAR - neither reconstruction matches")
     elv_s = sec.get("EquityWithLoanValue") or g("EquityWithLoanValue") or 0
@@ -123,7 +126,7 @@ def build():
            "ibkr": {"nlv": nlv, "nlv_s": sec.get("NetLiquidation"), "nlv_c": com.get("NetLiquidation"), "cash": g("TotalCashValue"),
                     "cash_s": sec.get("TotalCashValue"), "cash_c": com.get("TotalCashValue"), "settled": settled, "accrued": g("AccruedCash"),
                     "elv": g("EquityWithLoanValue"), "elv_s": elv_s, "regt_equity": g("RegTEquity"), "prev_elv": g("PreviousDayEquityWithLoanValue"),
-                    "gross": g("GrossPositionValue"), "maint": ib_m, "init": ib_i, "regt_margin": g("RegTMargin"), "sma": sma,
+                    "gross": g("GrossPositionValue"), "maint": ib_m, "init": ib_i, "maint_s": ib_ms, "fut_maint": fut_m, "fut_init": fut_i, "regt_margin": g("RegTMargin"), "sma": sma,
                     "avail": g("AvailableFunds"), "avail_s": af_s, "avail_c": com.get("AvailableFunds"), "excess": g("ExcessLiquidity"),
                     "excess_c": el_c, "bp": g("BuyingPower"), "cushion": g("Cushion"), "leverage_s": sec.get("Leverage"),
                     "whatif_pm": flags.get("WhatIfPMEnabled"), "trading_type": flags.get("TradingType-S"), "day_trading": flags.get("DayTradingStatus-S")},
@@ -153,7 +156,7 @@ def html(rec=None):
     cap_rows = "".join(f'<tr><td>{c["type"]}</td><td class="r">{c["maint_rate"] * 100:.0f}% / {c["init_rate"] * 100:.1f}%</td><td class="r">{_m(c["capacity"])}</td></tr>' for c in cp["by_type"])
     return f'''<div class="panel" style="margin:12px 0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px">
 <style>.bpcap td{{white-space:normal}}.bpcap td.r{{white-space:nowrap}}.bpcap table{{table-layout:auto}}</style><h3 style="margin:0 0 4px">Buying power &amp; margin regime <span style="font-size:12px;font-weight:700;color:{reg_col};margin-left:8px">IBKR is margining this account on: {R["regime"]}</span></h3>
-<div class="d" style="font-size:11.5px;margin-bottom:10px">Account {R["account"]} &middot; IBKR sync {R["asof"]} &middot; PM model {pm["asof"]}. IBKR's maintenance {_m(I["maint"])} vs
+<div class="d" style="font-size:11.5px;margin-bottom:10px">Account {R["account"]} &middot; IBKR sync {R["asof"]} &middot; PM model {pm["asof"]}. IBKR's securities maintenance {_m(I.get("maint_s", I["maint"]))} (plus futures on SPAN {_m(I.get("fut_maint"))} maint / {_m(I.get("fut_init"))} initial in the commodities segment) vs
 the rule-based (Reg T) rebuild {_m(rb["maint"])} ({rb["gap_vs_ibkr_pct"]:+.1f}%) and the Portfolio Margin model {_m(pm["maint"])} ({pm["gap_vs_ibkr_pct"]:+.1f}% below IBKR).
 IBKR flags WhatIfPMEnabled = {I["whatif_pm"]}; trading permissions {I["trading_type"]}.</div>
 <div style="display:flex;flex-wrap:wrap;gap:22px;margin-bottom:12px">
