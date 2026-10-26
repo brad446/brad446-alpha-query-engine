@@ -213,7 +213,7 @@ if st["n_live"]:
             + chip("Index", bk.get("index", 0), "#e06c9f")
             + chip("Futures", bk.get("futures", 0), "#b07cff") + chip("Ratio", bk.get("ratio", 0), "#7a8699"))
 else:
-    comp = '<span class="dim">Flat — the composition populates when the model goes live <b>Mon Aug 3</b>.</span>'
+    comp = '<span class="dim">Flat — the composition populates from the live IBKR account (live since <b>Thu Oct 22, 2026</b>).</span>'
 
 # ── equity curve ─────────────────────────────────────────────────────────────
 def curve_svg(x, y, name="P&L"):
@@ -625,7 +625,7 @@ def pending_deployment():
 # ── DESK: current book (positions & exposure — NO P&L) ───────────────────────
 def book_table():
     if not open_live:
-        return '<div class="empty">Flat — <b>no open positions</b>. The tighter model begins <b>Mon Aug 3, 2026</b>; new trades appear here the moment they\'re registered.</div>'
+        return '<div class="empty">Flat — <b>no open positions</b>. The LIVE account (IBKR, since <b>Thu Oct 22, 2026</b>) shows every new position here at the next sync - the moment they\'re registered.</div>'
     def xs(p):
         s, c = exit_status(p); return f'<td class="fl" style="color:{c};font-weight:700">{s}</td>'
     rows = "".join(
@@ -653,7 +653,7 @@ def open_pnl_table():
     if rlz_sum:
         rows += (f'<tr class="sumr"><td class="pos">Open P&amp;L · mark-to-market</td><td></td><td></td><td></td><td></td><td></td>'
                  f'<td class="num {cls(open_sum)}">{money(open_sum, True)}</td><td></td><td></td></tr>'
-                 f'<tr class="sumr"><td class="pos">Realized · since Aug 3 (open + closed trades)</td><td></td><td></td><td></td><td></td><td></td>'
+                 f'<tr class="sumr"><td class="pos">Realized · since go-live Oct 22 (open + closed trades)</td><td></td><td></td><td></td><td></td><td></td>'
                  f'<td class="num {cls(rlz_sum)}">{money(rlz_sum, True)}</td><td></td><td></td></tr>'
                  f'<tr class="sumr"><td class="pos"><b>Total P&amp;L</b></td><td></td><td></td><td></td><td></td><td></td>'
                  f'<td class="num {cls(tot_sum)}"><b>{money(tot_sum, True)}</b></td><td></td><td></td></tr>')
@@ -1312,9 +1312,9 @@ pnl_body = f"""
     <div class="hstat"><span class="v">{n_open}</span><span class="s">open positions</span></div>
     <div class="hstat"><span class="v">{(riskm or {}).get("exp_", {}).get("gross_pct", 0)}%</span><span class="s">gross exposure (margin for futures)</span></div>
     <div class="hstat"><span class="v">${NAVF:,.0f}</span><span class="s">NAV</span></div>
-    <div class="hstat"><span class="v" style="font-size:14px">since Aug 3, 2026</span><span class="s">clean slate · <a href="completed.html#m=2026-07" style="color:#7aa2c8;text-decoration:none">July archive →</a></span></div>
+    <div class="hstat"><span class="v" style="font-size:14px">since Oct 22, 2026</span><span class="s">LIVE account go-live · <a href="demo/index.html" style="color:#7aa2c8;text-decoration:none">Demo archive →</a></span></div>
   </div>
-  <div class="sec" style="margin-top:8px"><h2>The book vs SPY · since Aug 3</h2><div class="d">Realized + open P&amp;L at each day's last mark, against SPY bought with the same ${NAVF:,.0f} on the first day. The gap is what the book earned beyond the market.</div></div>
+  <div class="sec" style="margin-top:8px"><h2>The book vs SPY · since go-live Oct 22</h2><div class="d">Realized + open P&amp;L at each day's last mark, against SPY bought with the same ${NAVF:,.0f} on the first day. The gap is what the book earned beyond the market.</div></div>
   <div class="panel">{CK.bench_svg(riskm, live_curve) or curve_svg(_lcx, _lcy)}</div>
   {CK.heatmap(riskm)}
   <div class="ksec"><h3>P&amp;L by research feed <span>which feeds pay &middot; banked = trades exited in full, open = still marked</span></h3>{CK.feed_table(riskm, _open_by_feed)}</div>
@@ -1328,11 +1328,11 @@ _aug_real = sum((p.get("realized") or 0) for p in closed_live)
 _mtd = sum((p.get("realized") or 0) for p in closed_live if str(_spec.get(p["id"], {}).get("exit_dt") or "")[:7] == TODAY[:7])
 completed_body = f"""
   <div class="hero">
-    <div><div class="hl">Realized · closed since Aug 3</div><div class="hv {cls(_aug_real)}">{money(_aug_real, True)}</div></div>
-    <div class="hstat"><span class="v">{len(closed_live)}</span><span class="s">trades exited in full since Aug 3</span></div>
-    <div class="hstat"><span class="v {cls(st['total'])}">{money(st['total'], True)}</span><span class="s">July archive &middot; {st['n_lib']} trades on its own ${nav:,.0f} base</span></div>
+    <div><div class="hl">Realized · closed since go-live Oct 22</div><div class="hv {cls(_aug_real)}">{money(_aug_real, True)}</div></div>
+    <div class="hstat"><span class="v">{len(closed_live)}</span><span class="s">trades exited in full since Oct 22</span></div>
+    <div class="hstat"><span class="v" style="font-size:14px"><a href="demo/completed.html" style="color:#7aa2c8;text-decoration:none">Demo archive →</a></span><span class="s">the model ledger Aug 3 &ndash; Oct 21 (frozen), kept apart from the live record</span></div>
   </div>
-  <div class="sec" style="margin-top:8px"><h2>Completed trades</h2><div class="d">Every trade exited in full, July archive included. Pick a month or a feed; click a row for its day-by-day P&amp;L. <b>Why it closed</b> is the exit order itself.</div></div>
+  <div class="sec" style="margin-top:8px"><h2>Completed trades</h2><div class="d">Every LIVE trade exited in full since go-live (Oct 22, 2026). Pick a month or a feed; click a row for its day-by-day P&amp;L. <b>Why it closed</b> is the exit order itself.</div></div>
   {CK.completed_html(_ctx)}
   {TP_BLOCK}
 """
@@ -1352,8 +1352,8 @@ historic_body_old = f"""
   {lib_table()}
 """
 
-historic_body = ('<div class="empty">The July archive now lives on the <a href="completed.html#m=2026-07" style="color:#7aa2c8">Completed</a> tab with every other closed trade.'
-                 '<script>location.replace("completed.html#m=2026-07")</script></div>')
+historic_body = ('<div class="empty">The pre-live record (July book + the Aug 3 &ndash; Oct 21 demo ledger) lives in the <a href="demo/completed.html" style="color:#7aa2c8">Demo archive</a>.'
+                 '<script>location.replace("demo/completed.html")</script></div>')
 # ── RISK tab — Trading Risk model (Grant) ────────────────────────────────────
 def _card(v, s, color="#e8eef5", sub=""):
     return (f'<div style="background:#0d1117;border:1px solid #1c2430;border-radius:9px;padding:11px 14px;min-width:120px">'
@@ -1553,7 +1553,7 @@ else:
 
 try:                                                                   # PM BACKTEST page (Brad 2026-10-17): the desk book at full IBKR PM size
     import risk_brief_view                                            # RISK BRIEFING tab (Brad 2026-10-17) - absorbs the PM backtest page
-    (OUT / "risk_brief.html").write_text(chrome("brief", risk_brief_view.body()), encoding="utf-8")
+    (OUT / "risk_brief.html").write_text(chrome("brief", (risk_brief_view.live_body() if _veh0.demo_frozen() else risk_brief_view.body())), encoding="utf-8")
     (OUT / "pm_backtest.html").write_text('<!doctype html><meta http-equiv="refresh" content="0; url=risk_brief.html#backtest"><a href="risk_brief.html#backtest">Moved to the Risk Briefing</a>', encoding="utf-8")
     risk_body = ('<div class="d" style="margin:10px 0 0;font-size:12.5px"><a href="risk_brief.html" style="color:#d4a24e;font-weight:800">'
                  'Risk Briefing &rarr;</a> <span class="dim">sizing ladder, Portfolio Margin leverage dial and drawdown brake for the Traveler Fund</span></div>') + risk_body
@@ -1609,4 +1609,4 @@ try:                                                                   # MACRO d
     (OUT / "macro.html").write_text(chrome("macro", macro_view.body()), encoding="utf-8")
 except Exception as _me:
     print(f"macro tab skipped: {_me}")
-print(f"Saved: Desk + Deployments + Exits + P&L(today ${open_total:,}) + Completed(Aug ${_aug_real:,} · {len(closed_live)}) + Historic(Jul ${st['total']:,})  ·  {n_open} open + {len(closed_live)} closed · {len(live_curve)} curve pts")
+print(f"Saved: Desk + Deployments + Exits + P&L(today ${open_total:,}) + Completed(since go-live ${_aug_real:,.0f} · {len(closed_live)})  ·  {n_open} open + {len(closed_live)} closed · {len(live_curve)} curve pts")

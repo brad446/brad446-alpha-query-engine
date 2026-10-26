@@ -78,9 +78,11 @@ RANKER_BOOKS = ["t15", "ens", "storm50", "stormbook", "bt", "board", "rc", "wk",
 
 def desk_records():
     import feeds
-    P = json.loads((D / "option_positions.json").read_text(encoding="utf-8"))
+    import vehicle as _veh                                          # LIVE desk record only (Brad 2026-10-26: "all pages only utilize the
+    DD = _veh.desk_dir()                                            # data starting on the live account") - the demo record is in the Demo archive
+    P = json.loads((DD / "option_positions.json").read_text(encoding="utf-8"))
     try:
-        live = {p["id"]: p for p in json.loads((D / "trading_book.json").read_text(encoding="utf-8"))["live"]}
+        live = {p["id"]: p for p in json.loads((DD / "trading_book.json").read_text(encoding="utf-8"))["live"]}
     except Exception:
         live = {}
     rec = {}
@@ -229,7 +231,7 @@ def protocols_html(d=None):
     head = (f'<div class="hero" style="padding:12px 20px"><div><div class="hl">Protocol Registry &amp; Scorecard</div>'
             f'<div class="hv" style="font-size:26px">Which of our {T["protocols"]} protocols are earning?</div></div>'
             f'<div class="hstat" style="margin-left:auto"><span class="v" style="font-size:13px">as of {d["asof"]}</span><span class="s">read-only &middot; suggestions, Brad decides</span></div></div>')
-    note = ('<div class="sec"><div class="d">Every protocol, its <b>desk record</b> (completed trades attributed to its feed: n, win, banked, and the <b>t-stat</b> of the mean trade &mdash; '
+    note = ('<div class="sec"><div class="d">Every protocol, its <b>LIVE desk record</b> (IBKR account since go-live 2026-10-22; the demo record is in the Demo archive) (completed trades attributed to its feed: n, win, banked, and the <b>t-stat</b> of the mean trade &mdash; '
             'below 2 the banked number can still be luck) and its <b>shadow record</b> (its Auto Zone paper book since ' + str(d.get("zone_started") or "")[:10] +
             ': return, and the win rate its open positions <i>claimed</i> vs the share actually in profit now). <b>Overlap</b> = how much of a ranker\'s current names another '
             'ranker also holds. <b>Status</b> follows fixed rules: losing on the desk over 8+ trades &rarr; move to shadow; t &ge; 2 &rarr; desk-eligible; one-off episodes &rarr; archive candidate; '

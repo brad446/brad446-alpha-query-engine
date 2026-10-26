@@ -163,3 +163,47 @@ to {b100l["max_dd_pct"]:.1f}%, for {b100["ret_pct"]-b100l["ret_pct"]:.0f} points
 <div class="d" style="margin:14px 0;font-size:11.5px;color:var(--faint)">Sources: risk_brief.py → web/data/risk_brief.json · pm_backtest.py → backtest/pm_backtest.json · ledger/decisions.db · ledger/ideas.db.
 Model ledger, not broker fills; futures margins are desk estimates; the PM model is unconfirmed until the PM account is live.</div>
 """
+
+
+def live_body():
+    """the LIVE tab (Brad 2026-10-26: "all pages only utilize the data starting on the live account"): the adopted RULES (sizing ladder,
+    Oct 17 decisions) applied to the live IBKR account's own numbers. The demo-era EVIDENCE that set those rules (size buckets, PM replay,
+    Grant's questions on the Aug 3 - Oct 21 ledger) stays in the Demo archive (web_trading/demo/risk_brief.html)."""
+    import vehicle as V
+    full = body()
+    i2, i3 = full.find('<div class="sec"><h2>2 ·'), full.find('<div class="sec"><h2>3 ·')
+    i6 = full.find('<div class="sec"><h2>6 ·'); i_end = full.find('<div class="d" style="margin:14px 0;font-size:11.5px;color:var(--faint)">Sources')
+    policy = full[i2:i3] if 0 <= i2 < i3 else ""; decided = full[i6:i_end] if 0 <= i6 < i_end else ""
+    try: A = json.loads((V.LIVE / "account.json").read_text(encoding="utf-8"))
+    except Exception: A = {}
+    try: pts = [p for p in json.loads((V.LIVE / "nav.json").read_text(encoding="utf-8"))["points"] if p.get("nlv")]
+    except Exception: pts = []
+    try: BP = json.loads((V.LIVE / "desk" / "buying_power.json").read_text(encoding="utf-8"))
+    except Exception: BP = {}
+    try: rows = json.loads((V.desk_dir() / "option_positions.json").read_text(encoding="utf-8"))
+    except Exception: rows = []
+    nlv = A.get("nlv") or 0; first = pts[0]["nlv"] if pts else nlv; peak = max([p["nlv"] for p in pts] + [nlv])
+    dd = (nlv / peak - 1) * 100 if peak else 0.0
+    brake = "full size" if dd > -3 else "new risk x 0.75" if dd > -5 else "new risk x 0.5" if dd > -8 else "new risk x 0.25"
+    closed = [r for r in rows if r.get("closed")]; n_open = sum(1 for r in rows if not r.get("closed"))
+    real = sum(float(r.get("realized") or 0) for r in closed)
+    maint = A.get("maint_margin") or 0; regime = BP.get("regime", "-")
+    dial = "1.0x (the PM dial is OFF: the account is margined on Reg T, not Portfolio Margin)" if not str(regime).startswith("PORTFOLIO") else "PM account live - dial per the ladder"
+    tile = lambda k, v, s="": f'<div class="hstat"><span class="s">{k}</span><span class="v">{v}</span><span class="s">{s}</span></div>'
+    return f"""
+<div class="sec"><h2>Risk Briefing · the LIVE account</h2>
+<div class="d">The adopted sizing and risk rules (Oct 17, 2026), run on the <b>live IBKR account only</b> (go-live Oct 22, 2026). The demo-era evidence that set
+these rules - size buckets, the Portfolio Margin replay, Grant's questions on the Aug 3 &ndash; Oct 21 model ledger - is kept in the
+<a href="demo/risk_brief.html" style="color:#7aa2c8">Demo archive</a>. The live record re-tests them once it holds 30+ closed trades.</div></div>
+<div class="hero" style="display:flex;flex-wrap:wrap;gap:22px;margin:14px 0 6px">
+{tile("Net liquidation (IBKR)", f"${nlv:,.0f}", f"first sync ${first:,.0f} &middot; peak ${peak:,.0f}")}
+{tile("Drawdown from peak", f"{dd:+.2f}%", f"brake: <b>{brake}</b> (-3% / -5% / -8%)")}
+{tile("Margin used (IBKR maint)", f"${maint:,.0f}", f"{maint / nlv * 100:.1f}% of NLV &middot; ceiling 50%" if nlv else "")}
+{tile("Margin regime", regime, f"leverage dial {dial.split(' (')[0]}")}
+{tile("Live record", f"{len(closed)} closed &middot; {n_open} open", f"realized ${real:,.0f} since go-live")}
+</div>
+<div class="d" style="font-size:12px;margin:0 0 8px">Leverage dial: {dial}. Re-testing the band needs <b>{max(0, 30 - len(closed))}</b> more closed live trades.</div>
+{policy}
+{decided}
+<div class="d" style="margin:14px 0;font-size:11.5px;color:var(--faint)">Sources: live/account.json, live/nav.json (IBKR read-only sync), live/desk (the live ledger), live/desk/buying_power.json.
+The rules text is the Oct 17 adoption; nothing here reads the demo ledger.</div>"""
