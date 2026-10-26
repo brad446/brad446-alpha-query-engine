@@ -32,7 +32,8 @@ try:
     from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer, _fmt_stamp
 except Exception:
     _build_research_nav_html = lambda *a, **k: ""; _aq_chrome_header = lambda *a, **k: ""; _aq_chrome_footer = lambda *a, **k: ""; _fmt_stamp = lambda: datetime.now().strftime("%b %d, %Y")
-NAV, OPT_RISK_CAP, STK_CAP, SLIP = 1_250_000, 0.0075, 0.075, 0.25
+import vehicle as _veh
+NAV, OPT_RISK_CAP, STK_CAP, SLIP = _veh.nav(1_250_000), 0.0075, 0.075, 0.25   # LIVE NLV while the demo is frozen
 WMIN, WMAX, WING = 0.08, 0.16, 0.08
 
 def horizon(dur):

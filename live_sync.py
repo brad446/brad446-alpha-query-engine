@@ -59,7 +59,7 @@ def main():
         # live_desk then closed every trade. IBKR's position list is the check: retry the feed, then fall back to it (marks from the last sync).
         held_now = [q for q in ib.positions() if q.account == acct and q.position]
         for _ in range(2):
-            if port_items or not held_now: break
+            if not held_now or {q.contract.conId for q in held_now} <= {i.contract.conId for i in port_items}: break   # complete
             try: ib.reqAccountUpdates(acct); ib.sleep(4)
             except Exception: pass
             port_items = ib.portfolio(acct)
@@ -134,17 +134,25 @@ def main():
                     "unrealized_pnl": num(it.unrealizedPNL), "realized_pnl": num(it.realizedPNL),
                     "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId),
                     "tag": tags.get(str(c.conId)) or tags.get(c.localSymbol) or tags.get(c.symbol)})
-    if not pos and held_now:                                           # the feed never answered: IBKR's position list + the last marks
+    # the feed never answered, or answered PART of the book (2026-10-25 Sunday: 10 of 14, then 0): every position IBKR lists that the feed
+    # missed comes from IBKR's position list with the last marks - a partial feed must never look like a closed position
+    missing = [q for q in held_now if q.contract.conId not in {x['con_id'] for x in pos}]
+    if missing:
         prev = {q.get("con_id"): q for q in jl("positions.json", {"positions": []}).get("positions", [])}
-        for q in held_now:
+        for q in missing:
             c = q.contract; o = prev.get(c.conId) or {}; mult = num(c.multiplier) or 1; mk = o.get("mark")
+            if mk is None:                                             # no earlier mark on file: IBKR snapshot (last, else close)
+                try:
+                    c.exchange = c.exchange or "SMART"; t = ib.reqMktData(c, "", True, False); ib.sleep(2.5)
+                    mk = next((v for v in (num(t.last), num(t.close)) if v and v > 0), None)
+                except Exception: pass
             mv = round(mk * q.position * mult, 2) if mk is not None else None
             pos.append({"con_id": c.conId, "symbol": c.symbol, "local_symbol": c.localSymbol, "sec_type": c.secType, "currency": c.currency,
                         "expiry": c.lastTradeDateOrContractMonth or None, "strike": num(c.strike) or None, "right": c.right or None, "multiplier": c.multiplier or None,
                         "qty": num(q.position), "avg_cost": num(q.avgCost), "mark": mk, "market_value": mv, "unrealized_pnl": None, "realized_pnl": None,
                         "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId), "mark_stale": True,
                         "tag": tags.get(str(c.conId)) or tags.get(c.localSymbol) or tags.get(c.symbol)})
-        print(f"live_sync: WARNING account-update feed empty - {len(pos)} positions from IBKR's position list, marks from the last sync")
+        print(f"live_sync: WARNING account-update feed incomplete - {len(missing)} of {len(held_now)} positions from IBKR's position list, marks from the last sync")
     # options on a name we don't hold as stock: the underlying's price from IBKR (snapshot; last, else close) for the margin / risk repricing
     held_stk = {q["symbol"] for q in pos if q["sec_type"] == "STK"}
     for sym in sorted({q["symbol"] for q in pos if q["sec_type"] == "OPT"} - held_stk):

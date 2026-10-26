@@ -16,7 +16,8 @@ import tw_model as TWM
 
 ROOT = Path(__file__).parent
 WEB = ROOT / "web"
-NAV = 1_250_000
+import vehicle as _veh
+NAV = _veh.nav(1_250_000)                 # LIVE: IBKR net liquidation (2026-10-25: was the demo's $1.25M)
 E = html.escape
 
 

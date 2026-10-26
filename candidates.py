@@ -144,7 +144,8 @@ def sizes(full, base):
     return round(kq * 100, 2), round(bq * 100, 2), round(TWM_house_size(raw) * 100, 2)      # blend = the HOUSE BAND tier (tw_model, 2026-10-17)
 
 
-NAV, LIN_CAP, OPT_RISK = 1_250_000, 0.07, 0.0075
+import vehicle as _veh
+NAV, LIN_CAP, OPT_RISK = _veh.nav(1_250_000), 0.07, 0.0075          # LIVE NLV while the demo is frozen
 PROXY = {"GC=F": "GLD or MGC (micro gold)", "SI=F": "SLV or SIL (micro silver)", "CL=F": "USO or MCL (micro crude)", "HG=F": "CPER or MHG (micro copper)",
          "NG=F": "UNG or MNG (micro gas)", "ZN=F": "IEF or ZN", "ZB=F": "TLT or ZB", "ES=F": "SPY or MES", "NQ=F": "QQQ or MNQ"}
 
