@@ -135,7 +135,7 @@ def check(n=None):
                 j = a.index.intersection(b.index)
                 ra, rb = a[j].pct_change().dropna(), b[j].pct_change().dropna()
                 res[s] = {"n": len(j), "corr": round(float(ra.corr(rb)), 4), "days_off_0.5pct": round(float(((ra - rb).abs() > 0.005).mean() * 100), 2),
-                          "last_ratio": round(float(a[j][-1] / b[j][-1]), 4)}
+                          "last_ratio": round(float(a[j].iloc[-1] / b[j].iloc[-1]), 4)}
             except Exception as ex: res[s] = {"note": str(ex)[:60]}
     bad = {s: r for s, r in res.items() if r.get("corr") is not None and (r["corr"] < 0.98 or r["days_off_0.5pct"] > 2)}
     (STORE / "_check.json").write_text(json.dumps({"asof": datetime.now().isoformat(timespec="minutes"), "n": len(res), "flagged": bad, "all": res}, indent=0), encoding="utf-8")
