@@ -11,6 +11,7 @@
 import json, sys
 from pathlib import Path
 import numpy as np, pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 MAS=[21,65,200]; ZLOOK=756; H=21; K=25; DEC=0.10; NAV=1_000_000; TOPN=20
 WEB=Path(__file__).parent/"web"

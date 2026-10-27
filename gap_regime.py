@@ -73,6 +73,7 @@ FUT_TK = [t for t in ALL_TK if "=F" in t]
 
 # ── fetch: daily (gap detection) + 60-min (forward path) ─────────────────────
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 LIVE = "--live" in sys.argv          # lightweight open-time refresh: recompute today's gaps + standouts only, reuse last night's paths/stats
 GJSON = WEB / "data" / "gap_regime.json"
 def dl(tks, **kw):

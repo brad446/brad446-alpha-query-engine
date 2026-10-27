@@ -7,6 +7,7 @@ import json
 from datetime import datetime
 try:
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 except Exception:
     raise SystemExit(0)
 from order_log import append_order

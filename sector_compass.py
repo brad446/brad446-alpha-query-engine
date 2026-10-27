@@ -12,6 +12,7 @@ Output: web/sector_compass.html  +  web/data/sector_compass.json (for the adviso
 import sys, json
 from pathlib import Path
 import numpy as np, pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, str(Path(__file__).parent))
 from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer, _fmt_stamp

@@ -64,6 +64,7 @@ def log(c):
 
 def score(c):
     import yfinance as yf, pandas as pd
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     # re-resolve the pricing symbol of every not-yet-scored idea (a resolver fix then reaches ideas logged before it)
     for iid, sym, old in c.execute("SELECT idea_id, sym, px_sym FROM ideas WHERE idea_id NOT IN (SELECT idea_id FROM outcomes)").fetchall():
         new = F.price_sym(sym)

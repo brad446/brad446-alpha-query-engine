@@ -5848,6 +5848,7 @@ def _robust_close(symbols, start, recent="3mo"):
     dropped (yfinance intermittently omits the most-recent bar on long pulls).
     Returns the Close DataFrame (multi-ticker) or Series (single)."""
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     def _c(df):
         c = df["Close"]
         return c

@@ -6,6 +6,7 @@ import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 clos
 import json, sys, argparse
 from datetime import datetime
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 sys.path.insert(0, ".")
 from order_log import append_order
 

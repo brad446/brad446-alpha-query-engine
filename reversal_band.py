@@ -50,6 +50,7 @@ REG_LBL = {REG_ENERGY: "Mar 1, 2026", REG_SEMI: "Q3 2025", REG_INDEX: "Oct 30, 2
 ALL = sorted({t for _, _, ts in GROUPS.values() for t in ts})
 
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 print(f"Fetching daily OHLC for {len(ALL)} names...")
 RAW = yf.download(ALL, period="4y", interval="1d", progress=False, auto_adjust=False, group_by="ticker")
 H60 = yf.download(ALL, period="5d", interval="60m", progress=False, auto_adjust=False, group_by="ticker")

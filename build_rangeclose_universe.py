@@ -14,6 +14,7 @@ import json, time, sys
 from pathlib import Path
 from datetime import datetime
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 WEB = Path(__file__).parent / "web"; (WEB / "data").mkdir(parents=True, exist_ok=True)
 N_STOCKS, N_ETFS = 250, 75

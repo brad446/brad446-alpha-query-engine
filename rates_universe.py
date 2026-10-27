@@ -50,6 +50,7 @@ def build_rec(t, df):
 
 frames = {}
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 for t in US:
     d = yf.download(t, period="max", interval="1d", progress=False, auto_adjust=False)
     d.columns = [c[0] if isinstance(c, tuple) else c for c in d.columns]

@@ -96,6 +96,7 @@ for pid, rec in H.items():
 n_back = 0
 if need:
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     tks = sorted({t for t, _, _ in need.values()})
     d0 = min(s for _, s, _ in need.values())
     px = yf.download(tks, start=d0, end=(NOW + pd.Timedelta(days=1)).strftime("%Y-%m-%d"), interval="1d",

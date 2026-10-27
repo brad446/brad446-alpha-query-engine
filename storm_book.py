@@ -67,6 +67,7 @@ for c in BOOK:
 #    (for a book built today, that is 50% at yesterday's close + 50% at today's
 #     open; labelled with the actual bar dates so it stays correct as it re-ranks)
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 def _ticker(c):
     m = re.search(r"[?&]t=([^&]+)", c.get("href", "") or "")

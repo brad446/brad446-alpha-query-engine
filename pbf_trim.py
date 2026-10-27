@@ -15,6 +15,7 @@ warnings.filterwarnings("ignore")
 D = Path(r"C:/Users/bsul/Documents/weighted_ad"); sys.path.insert(0, str(D))
 from order_log import append_order
 import pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 ap = argparse.ArgumentParser(); ap.add_argument("--time", required=True); ap.add_argument("--id", default="pbf_kelly"); ap.add_argument("--pct", type=float, default=10.0)
 a = ap.parse_args()

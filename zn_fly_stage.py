@@ -27,6 +27,7 @@ STUDY = {"win": 75, "base": 64, "n": 60, "mean": 8.8, "median": 14.7, "worst5": 
 
 def signal():
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     raw = yf.download(["^MOVE", "^VIX"], period="2y", auto_adjust=True, progress=False)["Close"].dropna()
     r = raw["^MOVE"] / raw["^VIX"]; st = (r / r.rolling(50).mean() - 1) * 100
     return {"date": str(raw.index[-1].date()), "move": round(float(raw["^MOVE"].iloc[-1]), 2), "vix": round(float(raw["^VIX"].iloc[-1]), 2),

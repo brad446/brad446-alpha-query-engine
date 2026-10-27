@@ -30,6 +30,7 @@ def real_start(vol):
 
 def main():
     import ib_fetch as F, yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     roots = [r for r in F._CONT_EXCH]
     ib, _ = F.connect(client_id=42)
     ibk = {}

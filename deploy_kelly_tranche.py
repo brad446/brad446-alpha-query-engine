@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from remark_options import price                 # live per-leg option pricer (yfinance chain)
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 D = Path(__file__).resolve().parent / "web" / "data"
 POS, MK, OL = D / "option_positions.json", D / "option_marks.json", D / "order_log.json"

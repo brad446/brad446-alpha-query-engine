@@ -39,6 +39,7 @@ JPM = {
 
 print("Fetching JPM short universe...")
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 tk = list(JPM)
 d = yf.download(tk, start="2019-01-01", progress=False, auto_adjust=True)["Close"]
 if isinstance(d, pd.Series): d = d.to_frame()

@@ -70,6 +70,7 @@ def held_book():
 
 def returns(syms):
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     legs = sorted({l for s in syms for l in s.split("/")})
     if not legs: return lambda s: None
     df = yf.download(legs, period="9mo", auto_adjust=True, progress=False)["Close"]

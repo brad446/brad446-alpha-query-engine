@@ -12,6 +12,7 @@ import json, re, sys, time
 from datetime import datetime
 from pathlib import Path
 import requests, pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 BASE = Path(__file__).resolve().parent; OUT = BASE / "web" / "data" / "earnings_universe.json"
 N = int(sys.argv[sys.argv.index("--n") + 1]) if "--n" in sys.argv else 400
 BAD = re.compile(r"\b(zones|exchangeable|subordinated|preferred|warrants?|units?|rights?|notes? due|debentures?|depositary shares? representing .*preferred|% |trust preferred)\b", re.I)

@@ -20,6 +20,7 @@ from pathlib import Path
 warnings.filterwarnings("ignore")
 D = Path(r"C:/Users/bsul/Documents/weighted_ad"); sys.path.insert(0, str(D))
 import pandas as pd, numpy as np, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 ap = argparse.ArgumentParser(); ap.add_argument("--time", required=True); ap.add_argument("--dry", action="store_true"); ap.add_argument("--no-rebuild", action="store_true")
 a = ap.parse_args()
 NAV, FLOOR, CAP = 1250000, 0.035, 0.075

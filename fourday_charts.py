@@ -11,6 +11,7 @@ import sys
 from datetime import date
 from pathlib import Path
 import numpy as np, pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 import matplotlib.pyplot as plt, matplotlib.dates as mdates
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch

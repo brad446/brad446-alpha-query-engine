@@ -45,6 +45,7 @@ XA_START, FAC_START = "2013", "2016"              # dispersion baselines (match 
 def fetch():
     """Daily total-return-adjusted close for all tickers, chunked (robust vs yfinance batch drops)."""
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     frames = {}
     for i in range(0, len(TICKERS), 8):
         chunk = TICKERS[i:i + 8]

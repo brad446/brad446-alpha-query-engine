@@ -14,6 +14,7 @@ warnings.filterwarnings("ignore")
 D = Path(r"C:/Users/bsul/Documents/weighted_ad"); sys.path.insert(0, str(D))
 from order_log import append_order
 import pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 ap = argparse.ArgumentParser(); ap.add_argument("--ids", required=True); ap.add_argument("--time", required=True); ap.add_argument("--why", default="desk exit (Brad)"); ap.add_argument("--no-rebuild", action="store_true"); ap.add_argument("--ibkr", action="store_true")   # --ibkr: fill at the IBKR live two-sided MID at run time (Brad 2026-10-12: use IBKR)   # slot sits just before a :00/:30 hourly pass -> let that pass rebuild/deploy
 a = ap.parse_args()
 LOG = D / "close_at.log"

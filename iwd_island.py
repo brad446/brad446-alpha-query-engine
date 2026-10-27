@@ -39,6 +39,7 @@ recent = {}
 asof = None
 try:
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     d = yf.download("IWD", start="2026-04-01", progress=False, auto_adjust=False)
     d.columns = [c[0] if isinstance(c, tuple) else c for c in d.columns]
     C = d["Close"]; asof = C.index[-1]

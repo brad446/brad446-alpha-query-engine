@@ -105,6 +105,7 @@ def fetch_live_iv(spec, spot, asof, target_days=30):
         return None
     try:
         import yfinance as yf
+        import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
         t = yf.Ticker(spec)
         exps = list(t.options or [])
         if not exps:

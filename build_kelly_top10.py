@@ -8,6 +8,7 @@
 # Reads board_ranked.json. Writes _kelly_top10.json. No orders placed.
 import json
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 NAV=1_000_000; K=25; LOSS_REF=3.0; MCAP=8.0; TOPN=10
 b=json.load(open("web/data/board_ranked.json",encoding="utf-8"))

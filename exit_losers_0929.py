@@ -5,6 +5,7 @@ at the 12:14 print (Brad moved it from 11:43, which had passed) - only those STI
 import json, subprocess, sys, time
 from pathlib import Path
 import pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 D = Path(__file__).parent; T = "12:14"; DAY = "2026-09-29"
 IDS = ["d24_vz_t15", "d24_adp_t15", "d24_schw_t15", "d24_duk_t15"]
 if pd.Timestamp.now(tz="America/New_York").strftime("%Y-%m-%d") != DAY: print("not today - nothing done"); sys.exit(0)

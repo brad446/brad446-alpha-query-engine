@@ -4,6 +4,7 @@
 import json
 from datetime import datetime
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 from order_log import append_order
 
 TS=datetime.now().strftime("%Y-%m-%d %H:%M"); TODAY=datetime.now().strftime("%Y-%m-%d")

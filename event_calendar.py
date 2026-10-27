@@ -32,6 +32,7 @@ def load():
 
 def refresh(symbols):
     import yfinance as yf, warnings
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     warnings.filterwarnings("ignore")
     ev = load(); today = date.today().isoformat(); n = 0
     for s in sorted(set(symbols)):

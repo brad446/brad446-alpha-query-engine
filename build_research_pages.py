@@ -31,6 +31,7 @@ from export_dashboard import (export_html_macro_correlation_aq,
 def fetch_macro_prices(period: str = "2y") -> pd.DataFrame:
     """Daily adjusted closes for the macro-correlation universe (via yfinance)."""
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     tickers = ["SPY", "GLD", "TLT", "HYG", "IWM", "UUP", "USO", "XLF", "XLE"]
     try:
         raw = yf.download(tickers, period=period, auto_adjust=True,

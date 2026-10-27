@@ -16,6 +16,7 @@ import argparse, json, math, subprocess, sys
 from datetime import datetime, date
 from pathlib import Path
 import numpy as np, pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 BASE = Path(__file__).resolve().parent; D = BASE / "web" / "data"; WF = D / "bounce_watch.json"; sys.path.insert(0, str(BASE))
 HOLD, EXPIRE, CORR = 10, 10, 0.7
 ap = argparse.ArgumentParser(); ap.add_argument("--arm", action="store_true"); ap.add_argument("--check", action="store_true"); ap.add_argument("--dry", action="store_true"); a = ap.parse_args()

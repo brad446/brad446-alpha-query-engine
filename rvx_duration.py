@@ -41,6 +41,7 @@ if rvx is None or not len(rvx):
     raise SystemExit("no RVX data")
 
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 iwm = yf.download("IWM", start="2005-01-01", progress=False, auto_adjust=True)["Close"]
 if hasattr(iwm, "columns"): iwm = iwm.iloc[:, 0]
 iwm = iwm.dropna()

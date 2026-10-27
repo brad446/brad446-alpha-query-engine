@@ -65,6 +65,7 @@ def gate():
 
 def prices(syms):
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     legs = sorted({l for s in syms for l in s.split("/")}); px = {}
     for k in range(0, len(legs), 40):
         chunk = legs[k:k + 40]

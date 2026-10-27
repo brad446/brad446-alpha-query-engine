@@ -41,6 +41,7 @@ def universe(name):
 
 def load_px(tickers):
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     have = pd.read_pickle(CACHE) if CACHE.exists() else {}
     # cache key = the day AND whether the session had closed when it was built: a cache built before 16:00 lacks today's bar,
     # so the nightly (after the close) must refetch (2026-10-20: a 15:xx build left the nightly judging Oct 19)

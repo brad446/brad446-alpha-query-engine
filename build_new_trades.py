@@ -3,6 +3,7 @@
 import sys, json
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 NAV = 500000; EXP = "2026-09-18"
 
 def leg(df, k):

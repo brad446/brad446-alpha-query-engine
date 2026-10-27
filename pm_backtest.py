@@ -29,6 +29,7 @@ from datetime import date, timedelta
 from math import gcd
 from pathlib import Path
 import pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 BASE = Path(__file__).resolve().parent; W = BASE / "web" / "data"; OUT = BASE / "backtest"; OUT.mkdir(exist_ok=True)
 NAV, R = 1_250_000.0, 0.04

@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from export_dashboard import _aq_chrome_header, _aq_chrome_footer, _build_research_nav_html, _fmt_stamp
 import synthetic_symbols as ss
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 ROOT = Path(__file__).parent; WEB = ROOT / "web"
 NAMES = ss.SYNTHETIC["AIRISK"]["members"]

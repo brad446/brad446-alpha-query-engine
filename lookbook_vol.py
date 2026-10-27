@@ -13,6 +13,7 @@ import json, math
 from datetime import date, datetime
 from pathlib import Path
 import numpy as np, pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 from scipy.stats import binomtest
 
 BASE = Path(__file__).resolve().parent; W = BASE / "web/data"; B = BASE / "backtest"

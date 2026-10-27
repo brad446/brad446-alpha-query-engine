@@ -9,6 +9,7 @@ import json, sys, argparse
 from datetime import datetime
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 from order_log import append_order
 
 ap = argparse.ArgumentParser(); ap.add_argument("--dry", action="store_true"); a = ap.parse_args()

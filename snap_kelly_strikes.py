@@ -12,6 +12,7 @@ import argparse, json, sys
 from datetime import datetime, date
 from pathlib import Path
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 from remark_options import price
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 

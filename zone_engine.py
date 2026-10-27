@@ -310,6 +310,7 @@ class Px:
 
 def opt_quote(tk, exp, right, strike):
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     try:
         ch = yf.Ticker(tk).option_chain(exp); df = ch.calls if right == "C" else ch.puts
         r = df.iloc[(df["strike"] - strike).abs().argsort()[:1]]

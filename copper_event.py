@@ -36,6 +36,7 @@ H = 26
 
 # ── Data ──────────────────────────────────────────────────────────────────────
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 df = yf.download("HG=F", period="max", interval="1d", progress=False, auto_adjust=True)
 if isinstance(df.columns, pd.MultiIndex):
     df.columns = [a for a, _ in df.columns]

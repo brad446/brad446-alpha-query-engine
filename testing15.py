@@ -96,6 +96,7 @@ legs = sorted({l for c in pool for l in SPL(c["sym"])})
 rets = {}
 try:
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     px = yf.download(legs, period="5mo", progress=False, auto_adjust=True, threads=True)["Close"]
     if isinstance(px, pd.Series): px = px.to_frame(legs[0])
     for c in pool:

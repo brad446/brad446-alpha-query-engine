@@ -117,6 +117,7 @@ for tk in ("MPC", "PSX", "FANG", "XLE"):
         K = float(next(l[1] for l in cc["legs"] if l[0] == "C"))
     else:                                                   # no covered call on the board (XLE): the engine's own rule - first listed strike >= max(q75, 1.01 x spot)
         import yfinance as yf
+        import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
         ks = sorted(yf.Ticker(tk).option_chain(exp).calls["strike"].astype(float))
         K = next(k for k in ks if k >= max(float(x["q"]["75"]), 1.01 * float(x["S0"])))
     q = kelly_q(it["win"], it["n"], it["med"])

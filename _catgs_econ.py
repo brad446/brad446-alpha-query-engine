@@ -1,4 +1,5 @@
 import sys, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 EXP = "2026-09-04"; NAV = 500000
 def leg(df, k):

@@ -58,6 +58,7 @@ if todo:
                 df = bars(p["contract"]) if p.get("contract") else None
                 if df is None:
                     import yfinance as yf
+                    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
                     df = yf.download(p["ticker"], period="3mo", progress=False, auto_adjust=False)
                     df.columns = [c[0] if isinstance(c, tuple) else c for c in df.columns]
                 if df is not None and len(df) > 21:

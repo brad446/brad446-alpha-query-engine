@@ -11,6 +11,7 @@ from datetime import date, datetime
 from pathlib import Path
 from statistics import NormalDist
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 N = NormalDist().cdf
 D = Path(__file__).resolve().parent / "web" / "data"

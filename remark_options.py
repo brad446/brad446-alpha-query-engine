@@ -18,6 +18,7 @@ import sys, json, argparse
 from pathlib import Path
 from datetime import datetime, timezone
 import pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 WEB = Path(__file__).parent / "web"

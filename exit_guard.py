@@ -292,6 +292,7 @@ for p in pos:
 def _session_close(tk, day):
     try:
         import yfinance as yf
+        import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
         h = yf.Ticker(tk).history(start=day, end=str(np.busday_offset(np.datetime64(day), 1, roll="forward")), auto_adjust=False)
         return float(h["Close"].iloc[-1]) if len(h) else None
     except Exception:

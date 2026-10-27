@@ -26,6 +26,7 @@ DD, MOVE = -0.30, 0.02      # drawdown threshold / reversal move
 
 print("Fetching PLTR...")
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 d = yf.download("PLTR", start="2020-09-30", progress=False, auto_adjust=True)
 d.columns = [c[0] if isinstance(c, tuple) else c for c in d.columns]
 df = d[["Open", "High", "Low", "Close"]].dropna()

@@ -14,6 +14,7 @@ import json, sys, warnings
 from datetime import datetime
 from pathlib import Path
 import numpy as np, pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 warnings.filterwarnings("ignore")
 D = Path(__file__).parent; RM = D / "research_macro"; sys.path.insert(0, str(RM))
 import fx_dollar_study as F

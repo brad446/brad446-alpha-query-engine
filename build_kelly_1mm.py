@@ -3,6 +3,7 @@
 # build_kelly.py. Splits each into the exec schedule: 50% MOC today, 25% @ 9:58,
 # 25% @ 10:58 tomorrow. Prints the tickets and writes _kelly_orders.json.
 import json, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 NAV = 1_000_000; K = 25; LOSS_REF = 3.0; MCAP = 8.0; LO, HI = 3.5, 7.5
 
 board = json.load(open("web/data/board_ranked.json", encoding="utf-8"))

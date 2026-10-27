@@ -124,6 +124,7 @@ if "ZT" not in TAKEN:
 # country spreads - ONE position each, valued fx_a*A - ratio2*fx_b*B in USD (FX fixed at plan build; the FX on the notional is not modelled)
 try:
     import yfinance as yf
+    import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
     EURUSD = round(float(yf.Ticker("EURUSD=X").fast_info["lastPrice"]), 4); GBPUSD = round(float(yf.Ticker("GBPUSD=X").fast_info["lastPrice"]), 4)
 except Exception:
     EURUSD, GBPUSD = 1.14, 1.33

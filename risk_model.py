@@ -11,6 +11,7 @@ from datetime import date, datetime
 from collections import OrderedDict, defaultdict
 from pathlib import Path
 import yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 from feeds import feed_of
 
 import vehicle as _veh                                    # LIVE desk (live/desk, NAV = IBKR net liquidation) or the frozen DEMO (vehicle.py)

@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 import pandas as pd, yfinance as yf
+import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 BASE = Path(__file__).resolve().parent; D = BASE / "web" / "data"; OUT = D / "earnings_calendar.json"; SD = D / "earn_sess"; sys.path.insert(0, str(BASE))
 
 def names():
