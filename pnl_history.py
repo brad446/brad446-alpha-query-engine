@@ -51,6 +51,15 @@ for k in fills:
     fills[k].sort(key=lambda o: o.get("ts", ""))
 exit_ts = {k: v[-1]["ts"] for k, v in fills.items()}
 
+# non-USD contracts (HSI / MHI in HKD): points stored before 2026-10-27 were in the contract currency - converted to USD once
+for pid, rec in H.items():
+    fx = float(spec.get(pid, {}).get("fx_usd") or 1)
+    if fx != 1 and not rec.get("usd"):
+        for v in rec.get("days", {}).values():
+            for f in ("pnl", "open", "rlz"):
+                if v.get(f) is not None: v[f] = round(v[f] * fx)
+        rec["usd"] = True
+
 # ── 1) live marks → today's point (and the final point for closed trades) ─────────────────────
 n_live = n_final = 0
 for p in live:
@@ -65,7 +74,8 @@ for p in live:
     rlz = round(p.get("realized") or 0)
     if p.get("closed"):
         xd = (exit_ts.get(pid) or TODAY)[:10]
-        if not rec.get("final"):
+        # a final is re-stamped when the ledger restates the realized (2026-10-27: grain / cotton fills were in cents - CTZ6 final +220,475 -> +2,180)
+        if not rec.get("final") or (rec["days"].get(xd) or {}).get("rlz") != rlz:
             # drop any provisional mark points after the exit day, stamp the final point on the exit day
             rec["days"] = {d: v for d, v in rec["days"].items() if d <= xd}
             rec["days"][xd] = {"pnl": rlz, "open": 0, "rlz": rlz, "qty": 0, "mark": None, "ts": (exit_ts.get(pid) or "")[11:16], "src": "final"}

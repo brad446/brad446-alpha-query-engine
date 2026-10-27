@@ -123,6 +123,32 @@ def main():
     F["fills"].sort(key=lambda g: g.get("time_utc") or ""); F["updated"] = now; jw("fills.json", F)
     first = {}
     for g in F["fills"]: first.setdefault(g["con_id"], (g.get("time_et") or "")[:10])
+    # ---- futures / FOP contract facts the P&L needs (cached by conId): IBKR quotes some contracts in a magnified unit - grains and softs
+    #      EXECUTE in cents (KEZ6 657.75) while the portfolio's avg cost / mark are in dollars (6.5775 x 5000) - so a fill price must be
+    #      divided by priceMagnifier before x multiplier. 2026-10-27: CTZ6 booked +220,475 (real ~+2,200), KEZ6 -71,269, ZWZ6 +32,987.
+    CT = jl("contracts.json", {})
+    need = {g["con_id"] for g in F["fills"] if g.get("sec_type") in ("FUT", "FOP")} | {i.contract.conId for i in port_items if i.contract.secType in ("FUT", "FOP")}
+    # bounded: ESZ6 / NQZ6 return no definition by conId (10 s each, then cached as failed for a day - live_desk's fallback table covers
+    # them: index futures quote in points, magnifier 1). An unbounded lookup here would stall every pass behind it.
+    ib.RequestTimeout = 10
+    for cid in sorted(c for c in need if str(c) not in CT or (CT[str(c)].get("failed") and CT[str(c)]["failed"][:10] < now[:10])):
+        try:
+            from ib_async import Contract
+            cd = ib.reqContractDetails(Contract(conId=cid))
+            if not cd: CT[str(cid)] = {"failed": now}
+            if cd:
+                d = cd[0]; CT[str(cid)] = {"local_symbol": d.contract.localSymbol, "symbol": d.contract.symbol, "exchange": d.contract.exchange,
+                                           "currency": d.contract.currency, "multiplier": d.contract.multiplier, "price_magnifier": int(d.priceMagnifier or 1),
+                                           "min_tick": num(d.minTick), "checked": now}
+        except Exception as e: CT[str(cid)] = {"failed": now}; print(f"live_sync: contract details {cid} failed - {str(e)[:80]}")
+    ib.RequestTimeout = 60
+    jw("contracts.json", CT)
+    # FX to USD for non-USD contracts (HSI / MHI in HKD): IBKR's own ExchangeRate account values (currency -> base USD)
+    fx = {}
+    try:
+        for v in ib.accountValues(acct):
+            if v.tag == "ExchangeRate" and v.currency not in ("BASE", "") and num(v.value): fx[v.currency] = num(v.value)
+    except Exception: pass
     # ---- positions with IBKR's marks ----
     tags = jl("tags.json", {})
     pos = []
@@ -173,7 +199,8 @@ def main():
            "cushion": summ.get("Cushion"), "pnl": pnl, "n_positions": len(pos), "fills_today_new": new,
            # every IBKR account value (buying_power.py: Reg T vs PM reconstruction): `summary` = account totals, `segments` = the same
            # tags split -S (US Securities) / -C (US Commodities) when the account-update feed answered
-           "summary": {k: v for k, v in summ.items() if v is not None}, "segments": segs}
+           "summary": {k: v for k, v in summ.items() if v is not None}, "segments": segs,
+           "fx": fx or (jl("account.json", {}).get("fx") or {})}
     jw("account.json", acc)
     N = jl("nav.json", {"go_live": GO_LIVE, "points": []})
     N["points"].append({"ts": now, "nlv": nlv, "cash": acc["cash"], "gross": acc["gross_position_value"], "maint": acc["maint_margin"], "excess": acc["excess_liquidity"],

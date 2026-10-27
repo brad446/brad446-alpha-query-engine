@@ -25,6 +25,10 @@ def jl(p, d):
 def jw(n, o): (DESK / n).write_text(json.dumps(o, indent=1, default=str), encoding="utf-8")
 def slug(s): return re.sub(r"[^a-z0-9]+", "_", str(s).lower()).strip("_")
 MON = "FGHJKMNQUVXZ"
+# IBKR priceMagnifier fallback (live/contracts.json from live_sync is the source): these roots EXECUTE in cents while IBKR's portfolio avg cost /
+# mark are in dollars x multiplier. FOP classes on the same roots (OZC OZW OZS OKE ...) likewise.
+_MAG100 = {"ZC", "ZW", "ZS", "KE", "ZL", "ZO", "ZR", "MWE", "XC", "XW", "XK", "CT", "KC", "SB", "OJ", "OZC", "OZW", "OZS", "OKE", "OZL"}
+_FX_FALLBACK = {"HKD": 1 / 7.78}                                 # HKD peg band - only when IBKR's ExchangeRate is not on file
 
 def leg_key(x):
     """one ledger row per contract: stocks by symbol, options / futures by local symbol"""
@@ -42,6 +46,14 @@ def build():
     F = jl(LIVE / "fills.json", {"fills": []})["fills"]; P = jl(LIVE / "positions.json", {"positions": []}); A = jl(LIVE / "account.json", {})
     N = jl(LIVE / "nav.json", {"points": []})["points"]; T = jl(LIVE / "tags.json", {})
     pos = {leg_key(p): p for p in P.get("positions", [])}
+    CT = jl(LIVE / "contracts.json", {}); FX = dict(_FX_FALLBACK, **(A.get("fx") or {}))
+    def mag_of(x):
+        c = CT.get(str(x.get("con_id"))) or {}
+        if c.get("price_magnifier"): return float(c["price_magnifier"])
+        return 100.0 if x.get("sec_type") in ("FUT", "FOP") and x.get("symbol") in _MAG100 else 1.0
+    def fx_of(x):
+        cur = x.get("currency") or "USD"
+        return 1.0 if cur in ("USD", "BASE") else float(FX.get(cur) or 1.0)
     by = defaultdict(list)
     for f in F:
         if f.get("sec_type") == "BAG": continue                      # the combo's own fill: its legs are reported separately
@@ -61,6 +73,9 @@ def build():
         fl = sorted(by.get(k, []), key=lambda g: g.get("time_et") or ""); p = pos.get(k) or {}
         ref = p or (fl[0] if fl else {})
         st = ref.get("sec_type"); mult = float(ref.get("multiplier") or 1) if st in ("OPT", "FOP", "FUT") else 1.0
+        # fill prices -> the portfolio's unit (cents -> dollars for grains / softs); P&L -> USD (HSI / MHI are HKD). 2026-10-27: without
+        # these the P&L book booked CTZ6 +220,475 and KEZ6 -71,269 (100x) and HSIV6 -10,082 HKD as dollars.
+        mag = mag_of(ref); fxr = fx_of(ref); fpx = lambda g: (g.get("price") or 0) / mag
         tag = T.get(str(ref.get("con_id"))) or T.get(k) or T.get(ref.get("symbol")) or {}
         qty = p.get("qty") or 0.0
         sgn = 1 if qty > 0 else -1 if qty < 0 else (1 if (fl and fl[0].get("side") == "BOT") else -1)
@@ -68,13 +83,13 @@ def build():
         if p and p.get("avg_cost") is not None: entry = p["avg_cost"] / (mult if st in ("OPT", "FOP", "FUT") else 1)
         else:
             op = [g for g in fl if (g.get("side") == "BOT") == (sgn > 0)]
-            q = sum(g.get("qty") or 0 for g in op); entry = sum((g.get("qty") or 0) * (g.get("price") or 0) for g in op) / q if q else None
+            q = sum(g.get("qty") or 0 for g in op); entry = sum((g.get("qty") or 0) * fpx(g) for g in op) / q if q else None
         # realized from the FILLS (average cost, net of commissions - IBKR's own method). Not IBKR's commission-report realizedPNL: under
         # the advisor login the master's execution reports 0 and the realized lands on the allocation, which IBKR can report late or never
         # (2026-10-23 CL calendar close: 0 on file vs IBKR's +1,349.96)
         comm = sum(g.get("commission") or 0 for g in fl); realized = 0.0; npos = 0.0; avg = 0.0; oq = oc = cq = cc = 0.0
         for g in fl:
-            q = (g.get("qty") or 0) * (1 if g.get("side") == "BOT" else -1); px = g.get("price") or 0; c = g.get("commission") or 0
+            q = (g.get("qty") or 0) * (1 if g.get("side") == "BOT" else -1); px = fpx(g); c = g.get("commission") or 0
             if npos == 0 or (npos > 0) == (q > 0):
                 avg = (avg * abs(npos) + px * abs(q)) / (abs(npos) + abs(q)); npos += q; oq += abs(q); oc += c
             else:
@@ -82,6 +97,7 @@ def build():
                 npos += q
                 if abs(q) > closed: npos, avg = q + (closed if q < 0 else -closed), px    # flipped through zero
         realized -= cc + (oc * cq / oq if oq else 0)
+        realized *= fxr; comm *= fxr                                    # contract currency -> USD (commissions are charged in it too)
         orig = max([abs(qty)] + [sum(g.get("qty") or 0 for g in fl if (g.get("side") == "BOT") == (sgn > 0))])
         structure = ("long_call" if sgn > 0 else "short_call") if (st in ("OPT", "FOP") and ref.get("right") == "C") else \
                     ("long_put" if sgn > 0 else "short_put") if st in ("OPT", "FOP") else ("long_equity" if sgn > 0 else "short_index")
@@ -91,7 +107,7 @@ def build():
                "con_id": ref.get("con_id"), "sec_type": st, "sym": f'{describe(ref)} {"long" if sgn > 0 else "short"} {abs(qty or orig):g}'
                + (" (covered)" if covered else "") + (f' - {tag["feed"]}' if tag.get("feed") else ""),
                "side": "Long" if sgn > 0 else "Short", "structure": structure, "premium_kind": "debit" if sgn > 0 else "credit",
-               "mult": mult, "entry_prem": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,
+               "mult": mult, "price_magnifier": mag, "currency": ref.get("currency") or "USD", "fx_usd": fxr, "entry_prem": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,
                "status": "filled", "closed": not qty, "realized": round(realized, 2), "commission": round(comm, 2), "orig_qty": orig,
                "feed": tag.get("feed"), "group": group, "pair_ladder": tag.get("pair"), "horizon_d": tag.get("horizon_d"),
                "exit_levels": tag.get("exit_levels"), "note": tag.get("note") or f"LIVE (IBKR {A.get('account', '')}). Untagged - add the research source to live/tags.json.",
@@ -114,15 +130,16 @@ def build():
                 spot = (und or {}).get("mark") or p.get("und_price")
             marks[rid] = {"entry": row["entry_prem"], "entry_dt": row["open_dt"], "mark": mk, "asof": P.get("updated", now)[:16] + " IBKR", "spot": spot,
                           "structure": structure, "premium_kind": row["premium_kind"], "detail": f'{"long" if sgn > 0 else "short"} {abs(qty):g} @ {mk}',
-                          "contracts": abs(qty), "mult": mult, "ibkr_unrealized": p.get("unrealized_pnl"), "ibkr_market_value": p.get("market_value")}
+                          "contracts": abs(qty), "mult": mult, "ibkr_unrealized": round(p["unrealized_pnl"] * fxr, 2) if p.get("unrealized_pnl") is not None else None,
+                          "ibkr_market_value": round(p["market_value"] * fxr, 2) if p.get("market_value") is not None else None}
         for g in fl:
             opening = (g.get("side") == "BOT") == (sgn > 0)
             act = ("buy" if g["side"] == "BOT" else "short") if opening else ("sell" if g["side"] == "SLD" else "cover")
             blotter.append({"ts": (g.get("time_et") or "")[:16], "date": (g.get("time_et") or "")[:10], "id": rid, "sym": row["sym"], "action": act,
-                            "side": row["side"], "qty": g.get("qty"), "unit": "ct" if st in ("OPT", "FOP", "FUT") else "sh", "px": g.get("price"),
+                            "side": row["side"], "qty": g.get("qty"), "unit": "ct" if st in ("OPT", "FOP", "FUT") else "sh", "px": round(fpx(g), 6),
                             "kind": {"OPT": "options", "FOP": "options", "FUT": "future"}.get(st, "equity"),
-                            "detail": f'IBKR fill {g.get("exchange", "")} · commission ${g.get("commission") or 0:,.2f}', "usd": round((g.get("qty") or 0) * (g.get("price") or 0) * mult, 2),
-                            "realized": g.get("realized_pnl") or None, "commission": g.get("commission"), "status": "filled", "exec_id": g.get("exec_id")})
+                            "detail": f'IBKR fill {g.get("exchange", "")} · commission ${g.get("commission") or 0:,.2f}', "usd": round((g.get("qty") or 0) * fpx(g) * mult * fxr, 2),
+                            "realized": round(g["realized_pnl"] * fxr, 2) if g.get("realized_pnl") else None, "commission": round((g.get("commission") or 0) * fxr, 4), "status": "filled", "exec_id": g.get("exec_id")})
     blotter.sort(key=lambda o: o["ts"])
     jw("option_positions.json", rows); jw("option_marks.json", marks); jw("order_log.json", blotter)
 
@@ -130,7 +147,7 @@ def build():
     nlv = A.get("nlv") or 0.0; live_items = []
     for r in rows:
         m = marks.get(r["id"], {}); q = (r.get("shares") or r.get("contracts") or 0); sg = 1 if r["side"] == "Long" else -1
-        opn = round((m["mark"] - r["entry_prem"]) * q * r["mult"] * sg, 2) if (m.get("mark") is not None and r["entry_prem"] is not None and q) else 0.0
+        opn = round((m["mark"] - r["entry_prem"]) * q * r["mult"] * sg * (r.get("fx_usd") or 1), 2) if (m.get("mark") is not None and r["entry_prem"] is not None and q) else 0.0
         pnl = round(opn + (r["realized"] or 0), 2)
         mv = abs(m.get("ibkr_market_value") or 0)
         live_items.append({"id": r["id"], "sym": r["sym"], "side": r["side"], "kind": "options" if r["sec_type"] in ("OPT", "FOP") else "index",
