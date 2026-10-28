@@ -30,10 +30,10 @@ FLAG = BASE / "IBKR_PRIMARY"
 _orig = getattr(yf.download, "_ibkr_orig", yf.download)
 _use = {"ibkr": {}, "yahoo": {}, "spliced": {}, "unadjusted_asked": {}}
 _IDX = None
-# FX stays on YAHOO until Brad decides (2026-10-28): IBKR dates an FX day by its NY 17:00 close, Yahoo stamps a midnight-London snapshot
-# one day later (IBKR Oct 26 = Yahoo Oct 27; daily-return corr 0.91 at a one-day shift, ~0 unshifted) - serving IBKR would move every
-# FX signal one session earlier. Set True only on his call.
-SERVE_FX = False
+# FX dating (2026-10-28): IBKR dates an FX day by its NY 17:00 close, Yahoo stamps a midnight-London snapshot one day later (IBKR Oct 26
+# = Yahoo Oct 27; daily-return corr ~0.9 at a one-day shift, ~0 unshifted). Brad chose IBKR's dating: FX signals land one session earlier
+# than on Yahoo. False = FX back on Yahoo.
+SERVE_FX = True                  # Brad 2026-10-28: "IBKR" - FX on IBKR's NY-close dating
 
 
 def active():

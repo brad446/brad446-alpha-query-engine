@@ -147,13 +147,21 @@ def check(n=None):
             try:
                 a = pd.read_pickle(STORE / f"{s}.pkl")["Close"]; b = y[s].dropna() if s in y else None
                 if b is None or not len(b): res[s] = {"note": "no Yahoo"}; continue
+                if s in FX: b = b.shift(-1).dropna()                # Yahoo stamps the NY close one day LATER (midnight-London snapshot)
                 j = a.index.intersection(b.index)
                 ra, rb = a[j].pct_change().dropna(), b[j].pct_change().dropna()
                 res[s] = {"n": len(j), "corr": round(float(ra.corr(rb)), 4), "days_off_0.5pct": round(float(((ra - rb).abs() > 0.005).mean() * 100), 2),
+                          "days_off_1pct": round(float(((ra - rb).abs() > 0.01).mean() * 100), 2),
                           "last_ratio": round(float(a[j].iloc[-1] / b[j].iloc[-1]), 4)}
+                if s in FX: res[s]["aligned"] = "Yahoo shifted one day (IBKR NY-close dating)"
             except Exception as ex: res[s] = {"note": str(ex)[:60]}
     # LEVEL too (2026-10-28): IBKR's CBOE yield indexes are yield x10 - returns matched perfectly while every level was 10x Yahoo's
-    bad = {s: r for s, r in res.items() if r.get("corr") is not None and (r["corr"] < 0.98 or r["days_off_0.5pct"] > 2 or abs(r["last_ratio"] - 1) > 0.01)}
+    # FX: the two snapshots are ~2h apart even after the one-day alignment (day one: corr 0.83-0.96, <= 2.5% of days > 1% apart, levels
+    # within 1.2%) - its own bar: corr >= 0.80, <= 3% of days > 1% apart, level within 2%
+    def _bad(s, r):
+        if s in FX: return r["corr"] < 0.80 or r["days_off_1pct"] > 3 or abs(r["last_ratio"] - 1) > 0.02
+        return r["corr"] < 0.98 or r["days_off_0.5pct"] > 2 or abs(r["last_ratio"] - 1) > 0.01
+    bad = {s: r for s, r in res.items() if r.get("corr") is not None and r["corr"] == r["corr"] and _bad(s, r)}
     (STORE / "_check.json").write_text(json.dumps({"asof": datetime.now().isoformat(timespec="minutes"), "n": len(res), "flagged": bad, "all": res}, indent=0), encoding="utf-8")
     print(f"ibkr_bars --check: {len(res)} symbols, {len(bad)} flagged (corr < 0.98 or > 2% of days > 0.5% apart): {', '.join(list(bad)[:20])}")
 
@@ -161,4 +169,5 @@ def check(n=None):
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     if "--check" in sys.argv: check()
+    elif "--fx" in sys.argv: build(sorted(FX))                         # after 17:05 ET - the IBKR FX day closes at 17:00 (ibkr_bars.ps1)
     else: build([x.upper() if not x.startswith("^") else x for x in a] or None)

@@ -56,5 +56,10 @@ foreach ($src in @("yahoo", "ibkr")) {
     }
 }
 Remove-Item Env:\AQ_IBKR_PRIMARY -ErrorAction SilentlyContinue
+# FX (Brad 2026-10-28: IBKR's NY-close dating): the IBKR FX day closes at 17:00 ET, after this pass starts - refresh FX after 17:05 so the
+# 18:30 nightly finds today's FX bar (a stale FX store makes ibkr_yf fall back to Yahoo for FX)
+$fxAt = (Get-Date).Date.AddHours(17).AddMinutes(6)
+if ((Get-Date) -lt $fxAt) { Start-Sleep -Seconds ([int][math]::Ceiling(($fxAt - (Get-Date)).TotalSeconds)) }
+Step 15 @("ibkr_bars.py", "--fx") "ibkr_bars --fx"
 & $py run_step.py 10 ibkr_compare.py *>> $log
 "-- ibkr_compare exit $LASTEXITCODE  *  DONE $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log
