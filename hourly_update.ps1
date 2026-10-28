@@ -7,6 +7,11 @@ $ErrorActionPreference = "Continue"
 $repo = "C:\Users\bsul\Documents\weighted_ad"
 $log  = Join-Path $repo "hourly_update.log"
 Set-Location $repo
+# 10-minute passes (2026-10-28): a pnl15.ps1 pass started at :20 / :50 may still be writing the ledgers - wait up to 4 minutes for it
+for ($i = 0; $i -lt 24; $i++) {
+    if (-not (Get-CimInstance Win32_Process -Filter "name='powershell.exe'" | Where-Object { $_.CommandLine -match "pnl15\.ps1" })) { break }
+    Start-Sleep -Seconds 10
+}
 "==================================================================" | Out-File -Append -Encoding utf8 $log
 "HOURLY mark  $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')" | Out-File -Append -Encoding utf8 $log
 # LIVE desk first (Brad 2026-10-22): IBKR account -> live/ -> live/desk ledger + book, so risk_model / pnl_history below run on fresh live data

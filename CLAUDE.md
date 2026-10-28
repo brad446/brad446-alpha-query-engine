@@ -88,8 +88,10 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **STEP WATCHDOG** (`run_step.py`, Brad 2026-10-09): every step of hourly_update / pnl15 / night_fut (8 min; deploys 10), run_daily (60 min via
   `set PY=... run_step.py 60`) and nky_add (50) runs under a hard time limit - a hung step's process tree is killed, logged to logs/watchdog.log,
   and the pass carries on (integrity 'Step watchdog' shows today's kills). Why: 2026-10-08 an untimed IBKR call froze the 10:30 pass until 18:14.
-- `AQI_PnL15` — `pnl15.ps1` at :15/:45 09:45–15:45 (Brad 2026-09-29): marks → exits → book → P&L → terminal only; skips while
-  hourly_update.ps1 runs. (AQI_SI01_Close moved to 13:52 to stay off the 13:45 pass.)
+- `AQI_PnL15` — `pnl15.ps1` EVERY 10 MINUTES 07:30–16:00 Mon–Fri (Brad 2026-10-28; was :15/:45 since 2026-09-29): live sync → marks → exits →
+  book → P&L → terminal only (3–7 min). Stands aside at the :00/:30 slots from 08:00 (hourly_update.ps1 owns them - so one update every
+  10 min), while hourly_update runs, and while its own previous pass runs. hourly_update waits up to 4 min for a running pnl15. One weekly
+  trigger with a 10-min repetition (backup of the old 13-trigger task: logs/AQI_PnL15_before_20261028.xml). (AQI_SI01_Close moved to 13:52 to stay off the 13:45 pass.)
 - `AQI_NightFutures` — `night_fut.ps1` every 30 min 18:30–07:30 (Brad 2026-10-04): Globex hours only (Sun 18:00 → Fri 17:00, skips the
   17:00 halt); marks futures + futures options on IBKR (FOP 1-min MIDPOINT tape replay catches peaks between passes), runs ladder_exec +
   exit_guard, rebuilds the book + terminal. No stock re-marks. Stands aside while hourly/pnl15/run_daily run; skips if TWS port 7496 is closed.
