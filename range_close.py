@@ -92,6 +92,16 @@ if COMMO:
     if _cf is None:
         sys.exit("commodities mode needs IBKR up (no futures returned).")
     H, L, C, O = _cf["High"].copy(), _cf["Low"].copy(), _cf["Close"].copy(), _cf["Open"].copy()
+    if not INTRADAY:
+        # drop a FORMING Globex bar (same rule as daily_testing --commodities, 2026-10-28): a run before the ~17:15 ET settle - the
+        # 06:30 morning refresh, a manual morning rebuild - otherwise reads tonight's half-formed session as a finished range-close day
+        _now = pd.Timestamp.now(); _settle = _now.normalize()                 # machine clock = ET
+        if (_now.hour, _now.minute) < (17, 15): _settle -= pd.Timedelta(days=1)
+        while _settle.weekday() >= 5: _settle -= pd.Timedelta(days=1)
+        _mask = C.index.normalize() <= _settle
+        if _mask.any() and not _mask.all():
+            print(f"dropped unsettled globex bar(s): {[str(d.date()) for d, m in zip(C.index, _mask) if not m]} -> settled close {C.index[_mask][-1].date()}")
+            H, L, C, O = H.loc[_mask], L.loc[_mask], C.loc[_mask], O.loc[_mask]
     tickers = list(C.columns)
     CLS = {t: CMDTY_SECTOR.get(t, "Commodity") for t in tickers}     # grp = sector
     asof = C.dropna(how="all").index[-1]
@@ -118,6 +128,12 @@ try:
         _sf, _smeta = _ibf.spreads_many(CAL_SPREAD_EXCH, _sy, duration="2 Y", per_anchor=3)
         if _sf is not None:
             sH, sL, sC, sO = _sf["High"], _sf["Low"], _sf["Close"], _sf["Open"]
+            if not INTRADAY:                                              # same forming-Globex-bar rule as the outrights (2026-10-28)
+                _now = pd.Timestamp.now(); _settle = _now.normalize()
+                if (_now.hour, _now.minute) < (17, 15): _settle -= pd.Timedelta(days=1)
+                while _settle.weekday() >= 5: _settle -= pd.Timedelta(days=1)
+                _m = sC.index.normalize() <= _settle
+                sH, sL, sC, sO = sH.loc[_m], sL.loc[_m], sC.loc[_m], sO.loc[_m]
             for k in sC.columns:
                 cser = sC[k].dropna()
                 if len(cser) < 2:
