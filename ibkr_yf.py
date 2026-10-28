@@ -17,7 +17,7 @@ next ibkr_bars.py run adds to the store):
 auto_adjust=False on a store symbol returns IBKR's adjusted close as both Close and Adj Close (logged as 'unadjusted_asked'); FX and indexes
 have no adjustments, so they are exact. Remove the IBKR_PRIMARY flag file to revert every script to Yahoo instantly.
 """
-import atexit, json, re, sys
+import atexit, json, os, re, sys
 from datetime import datetime, date, timedelta
 from pathlib import Path
 import pandas as pd
@@ -30,6 +30,13 @@ FLAG = BASE / "IBKR_PRIMARY"
 _orig = getattr(yf.download, "_ibkr_orig", yf.download)
 _use = {"ibkr": {}, "yahoo": {}, "spliced": {}, "unadjusted_asked": {}}
 _IDX = None
+
+
+def active():
+    """IBKR bars on? AQ_IBKR_PRIMARY=1 / 0 in the environment decides for THIS process only (ibkr_bars.ps1 comparison builds, 2026-10-28 -
+    the old way flipped the shared flag file and the 18:30 nightly ran on IBKR when the pass died mid-way); otherwise the IBKR_PRIMARY file."""
+    e = os.environ.get("AQ_IBKR_PRIMARY")
+    return e == "1" if e in ("0", "1") else FLAG.exists()
 
 
 def _idx():
@@ -118,7 +125,7 @@ def _yahoo(tickers, **kw):
 
 def download(tickers=None, start=None, end=None, period=None, interval="1d", auto_adjust=True, group_by="column", actions=False,
              multi_level_index=True, **kw):
-    if not FLAG.exists() or str(interval) not in ("1d",) or actions:
+    if not active() or str(interval) not in ("1d",) or actions:
         return _orig(tickers, start=start, end=end, period=period, interval=interval, auto_adjust=auto_adjust, group_by=group_by,
                      actions=actions, multi_level_index=multi_level_index, **kw)
     syms = tickers.replace(",", " ").split() if isinstance(tickers, str) else list(tickers)

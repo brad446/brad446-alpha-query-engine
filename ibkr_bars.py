@@ -27,7 +27,9 @@ FULL = "25 Y"
 INDEX = {"^GSPC": ("IND", "SPX", "CBOE"), "^SPX": ("IND", "SPX", "CBOE"), "^VIX": ("IND", "VIX", "CBOE"), "^NDX": ("IND", "NDX", "NASDAQ"),
          "^RUT": ("IND", "RUT", "RUSSELL"), "^OEX": ("IND", "OEX", "CBOE"), "^TNX": ("IND", "TNX", "CBOE"), "^IRX": ("IND", "IRX", "CBOE"),
          "^FVX": ("IND", "FVX", "CBOE"), "^TYX": ("IND", "TYX", "CBOE"), "^SOX": ("IND", "SOX", "NASDAQ"), "^VIX3M": ("IND", "VIX3M", "CBOE"),
-         "^VVIX": ("IND", "VVIX", "CBOE"), "^RVX": ("IND", "RVX", "CBOE"), "^DJI": ("IND", "INDU", "CME")}
+         "^VVIX": ("IND", "VVIX", "CBOE"), "^RVX": ("IND", "RVX", "CBOE"), "^DJI": ("IND", "INDU", "CME"),
+         "^VXN": ("IND", "VXN", "CBOE"), "^GVZ": ("IND", "GVZ", "CBOE"), "^OVX": ("IND", "OVX", "CBOE"), "^SKEW": ("IND", "SKEW", "CBOE"),
+         "^RUI": ("IND", "RUI", "RUSSELL")}     # ^MOVE (ICE BofA) has no IBKR index - stays on Yahoo
 FX = {"EURUSD=X", "USDJPY=X", "GBPUSD=X", "AUDUSD=X", "USDCAD=X", "USDCHF=X", "NZDUSD=X", "USDCNH=X", "USDMXN=X", "EURJPY=X", "EURGBP=X",
       "JPY=X", "CAD=X", "CHF=X", "CNH=X", "MXN=X"}
 SYM = {"BRK-B": "BRK B", "BRK.B": "BRK B", "BF-B": "BF B", "BF.B": "BF B"}
