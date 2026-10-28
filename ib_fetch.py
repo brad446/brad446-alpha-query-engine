@@ -57,16 +57,29 @@ def hist(ib, symbol, duration="1 Y", bar="1 day", what="ADJUSTED_LAST"):
     return df[["open", "high", "low", "close", "volume"]].rename(
         columns={"open": "Open", "high": "High", "low": "Low", "close": "Close", "volume": "Volume"})
 
-def hist_many(symbols, duration="1 Y", bar="1 day", port=None, pace=0.05, verbose=True):
+# TWS can stay CONNECTED while every contract lookup hangs (2026-10-28: SPY qualify timed out; ib_async's RequestTimeout defaults to 0 =
+# wait forever, so daily_testing / range_close hung in merge_tail until the watchdog killed them - 3 sessions of Daily Testing lost).
+# Every request in hist_many / futures_many now has a time limit, and STALL_N timeouts in a row abort the batch -> None (callers fall back).
+STALL_N = 5
+
+
+def hist_many(symbols, duration="1 Y", bar="1 day", port=None, pace=0.05, verbose=True, req_timeout=30):
     ib, p = connect(port)
+    ib.RequestTimeout = req_timeout
     if verbose: print(f"IBKR connected on port {p}")
-    frames, miss = {}, []
+    frames, miss = {}, []; stall = 0
     try:
         for i, s in enumerate(symbols, 1):
             try:
                 d = hist(ib, s, duration, bar)
                 if d is not None and len(d): frames[s] = d
                 else: miss.append(s)
+                stall = 0
+            except TimeoutError:
+                miss.append(s); stall += 1
+                if stall >= STALL_N:
+                    print(f"IBKR not answering ({stall} requests in a row timed out at {req_timeout}s) - batch skipped, caller falls back")
+                    return None
             except Exception:
                 miss.append(s)
             ib.sleep(pace)
@@ -216,13 +229,14 @@ def specifics_many(codes, exch_map=None, duration="1 D", bar="1 day", port=None,
     if verbose: print(f"IBKR specifics: {len(out)}/{len(codes)} fetched")
     return out
 
-def futures_many(roots, duration="1 Y", bar="1 day", port=None, exch_map=None, pace=0.08, verbose=True):
+def futures_many(roots, duration="1 Y", bar="1 day", port=None, exch_map=None, pace=0.08, verbose=True, req_timeout=90):
     """Continuous-futures OHLCV for a list of roots, in the same (field, ticker) MultiIndex
     shape as hist_many / yf.download. Roots with no exchange mapping or no data are skipped."""
     exch_map = exch_map or _CONT_EXCH
     ib, p = connect(port)
+    ib.RequestTimeout = req_timeout
     if verbose: print(f"IBKR (futures) connected on port {p}")
-    frames, miss = {}, []
+    frames, miss = {}, []; stall = 0
     try:
         for i, root in enumerate(roots, 1):
             e = exch_map.get(root)
@@ -232,6 +246,12 @@ def futures_many(roots, duration="1 Y", bar="1 day", port=None, exch_map=None, p
                 d = hist_cont(ib, root, e, duration, bar)
                 if d is not None and len(d): frames[root] = d
                 else: miss.append(root)
+                stall = 0
+            except TimeoutError:
+                miss.append(root); stall += 1
+                if stall >= STALL_N:
+                    print(f"IBKR futures not answering ({stall} requests in a row timed out at {req_timeout}s) - batch skipped")
+                    return None
             except Exception:
                 miss.append(root)
             ib.sleep(pace)

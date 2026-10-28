@@ -90,7 +90,7 @@ try:
     if ib_fetch.port_open():
         roots = list(ib_fetch._CONT_EXCH)
         print(f"Building commodity history for {len(roots)} futures via IBKR (15 Y)...")
-        cf = ib_fetch.futures_many(roots, duration="15 Y", verbose=True)
+        cf = ib_fetch.futures_many(roots, duration="15 Y", verbose=True, req_timeout=300)
         if cf is not None:
             cO, cH, cL, cC = cf["Open"], cf["High"], cf["Low"], cf["Close"]
             for t in cC.columns:
