@@ -40,7 +40,11 @@ def main():
     import ibkr_bars as B
     uni = B.universe(); idx = jl(STORE / "_index.json", {}) or {}; chk = jl(STORE / "_check.json", {}) or {}
     stored = sum(1 for s in uni if s in idx); cover = stored / len(uni) * 100 if uni else 0
-    flagged = chk.get("flagged") or {}; n_chk = chk.get("n") or 0; bad_pct = len(flagged) / n_chk * 100 if n_chk else 100
+    flagged = chk.get("flagged") or {}; n_chk = chk.get("n") or 0
+    import ibkr_yf
+    if not ibkr_yf.SERVE_FX:                                         # FX is served from Yahoo (date convention, ibkr_yf.SERVE_FX) - not in the gate
+        n_chk -= sum(1 for s in (chk.get("all") or {}) if s.endswith("=X")); flagged = {s: r for s, r in flagged.items() if not s.endswith("=X")}
+    bad_pct = len(flagged) / n_chk * 100 if n_chk else 100
     feeds = {}
     for f, name in FEEDS.items():
         y, k = ideas(jl(CMP / "yahoo" / f)), ideas(jl(CMP / "ibkr" / f))

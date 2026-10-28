@@ -15,7 +15,7 @@ symbol the Yahoo shim (ibkr_yf.py) had to fall back on (_wanted.json). Futures (
 (ibkr_hist_export.py, roll-adjusted continuous). Client id 64, read-only.
 """
 import json, socket, sys, time
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from pathlib import Path
 import pandas as pd
 
@@ -29,10 +29,11 @@ INDEX = {"^GSPC": ("IND", "SPX", "CBOE"), "^SPX": ("IND", "SPX", "CBOE"), "^VIX"
          "^FVX": ("IND", "FVX", "CBOE"), "^TYX": ("IND", "TYX", "CBOE"), "^SOX": ("IND", "SOX", "NASDAQ"), "^VIX3M": ("IND", "VIX3M", "CBOE"),
          "^VVIX": ("IND", "VVIX", "CBOE"), "^RVX": ("IND", "RVX", "CBOE"), "^DJI": ("IND", "INDU", "CME"),
          "^VXN": ("IND", "VXN", "CBOE"), "^GVZ": ("IND", "GVZ", "CBOE"), "^OVX": ("IND", "OVX", "CBOE"), "^SKEW": ("IND", "SKEW", "CBOE"),
-         "^RUI": ("IND", "RUI", "RUSSELL")}     # ^MOVE (ICE BofA) has no IBKR index - stays on Yahoo
+         "^RUI": ("IND", "RUI", "RUSSELL"), "^RUA": ("IND", "RUA", "RUSSELL"), "^MID": ("IND", "MID", "CBOE")}     # ^MOVE (ICE BofA) has no IBKR index - stays on Yahoo
 FX = {"EURUSD=X", "USDJPY=X", "GBPUSD=X", "AUDUSD=X", "USDCAD=X", "USDCHF=X", "NZDUSD=X", "USDCNH=X", "USDMXN=X", "EURJPY=X", "EURGBP=X",
       "JPY=X", "CAD=X", "CHF=X", "CNH=X", "MXN=X"}
-SYM = {"BRK-B": "BRK B", "BRK.B": "BRK B", "BF-B": "BF B", "BF.B": "BF B"}
+YIELD10 = {"^IRX", "^FVX", "^TNX", "^TYX"}     # IBKR quotes these CBOE yield indexes x10 (TNX 49.95 = 4.995%) - stored /10 like Yahoo
+SYM = {"BRK-B": "BRK B", "BRK.B": "BRK B", "BRK-A": "BRK A", "BRK.A": "BRK A", "BF-B": "BF B", "BF.B": "BF B"}
 
 
 def jl(p, d=None):
@@ -77,7 +78,19 @@ def fetch(ib, sym, duration):
     df = util.df(bars)
     df.index = pd.DatetimeIndex(pd.to_datetime(df["date"]).dt.tz_localize(None)); df.index.name = "Date"
     df = df[["open", "high", "low", "close", "volume"]].rename(columns=str.title)
-    return df[df["Close"] > 0]
+    df = df[df["Close"] > 0]
+    df = df[~df.index.duplicated(keep="last")]                       # IBKR FX history repeats a few holiday dates (2005-12-27 ...)
+    if sym in YIELD10: df[["Open", "High", "Low", "Close"]] = df[["Open", "High", "Low", "Close"]] / 10.0
+    return df[df.index <= pd.Timestamp(_last_done(sym))]
+
+
+def _last_done(sym):
+    """the last FINISHED session: today only after the close (stocks / indexes 16:15 ET, FX 17:05 ET - the IBKR FX day ends 17:00),
+    so a daytime run never stores a forming bar as a day (2026-10-28: a 09:30 fill stored ^VIX's opening print as Oct 28)"""
+    n = datetime.now(); cut = (17, 5) if sym in FX else (16, 15)
+    d = n.date() if (n.hour, n.minute) >= cut else n.date() - timedelta(days=1)
+    while d.weekday() >= 5: d -= timedelta(days=1)
+    return d
 
 
 def build(only=None):
@@ -139,7 +152,8 @@ def check(n=None):
                 res[s] = {"n": len(j), "corr": round(float(ra.corr(rb)), 4), "days_off_0.5pct": round(float(((ra - rb).abs() > 0.005).mean() * 100), 2),
                           "last_ratio": round(float(a[j].iloc[-1] / b[j].iloc[-1]), 4)}
             except Exception as ex: res[s] = {"note": str(ex)[:60]}
-    bad = {s: r for s, r in res.items() if r.get("corr") is not None and (r["corr"] < 0.98 or r["days_off_0.5pct"] > 2)}
+    # LEVEL too (2026-10-28): IBKR's CBOE yield indexes are yield x10 - returns matched perfectly while every level was 10x Yahoo's
+    bad = {s: r for s, r in res.items() if r.get("corr") is not None and (r["corr"] < 0.98 or r["days_off_0.5pct"] > 2 or abs(r["last_ratio"] - 1) > 0.01)}
     (STORE / "_check.json").write_text(json.dumps({"asof": datetime.now().isoformat(timespec="minutes"), "n": len(res), "flagged": bad, "all": res}, indent=0), encoding="utf-8")
     print(f"ibkr_bars --check: {len(res)} symbols, {len(bad)} flagged (corr < 0.98 or > 2% of days > 0.5% apart): {', '.join(list(bad)[:20])}")
 

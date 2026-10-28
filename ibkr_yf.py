@@ -30,6 +30,10 @@ FLAG = BASE / "IBKR_PRIMARY"
 _orig = getattr(yf.download, "_ibkr_orig", yf.download)
 _use = {"ibkr": {}, "yahoo": {}, "spliced": {}, "unadjusted_asked": {}}
 _IDX = None
+# FX stays on YAHOO until Brad decides (2026-10-28): IBKR dates an FX day by its NY 17:00 close, Yahoo stamps a midnight-London snapshot
+# one day later (IBKR Oct 26 = Yahoo Oct 27; daily-return corr 0.91 at a one-day shift, ~0 unshifted) - serving IBKR would move every
+# FX signal one session earlier. Set True only on his call.
+SERVE_FX = False
 
 
 def active():
@@ -135,7 +139,7 @@ def download(tickers=None, start=None, end=None, period=None, interval="1d", aut
     last_ok = pd.Timestamp(_last_session()); idx = _idx(); who = Path(sys.argv[0]).name
     frames, missing, older = {}, [], {}
     for t in syms:
-        f = _frame_fut(t) if t.endswith("=F") else _frame_store(t)
+        f = None if (t.endswith("=X") and not SERVE_FX) else (_frame_fut(t) if t.endswith("=F") else _frame_store(t))
         fresh = f is not None and (f.index[-1] >= last_ok)
         if f is None or not fresh or needs_today:
             missing.append(t); continue
