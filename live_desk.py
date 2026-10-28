@@ -88,15 +88,21 @@ def build():
         # the advisor login the master's execution reports 0 and the realized lands on the allocation, which IBKR can report late or never
         # (2026-10-23 CL calendar close: 0 on file vs IBKR's +1,349.96)
         comm = sum(g.get("commission") or 0 for g in fl); realized = 0.0; npos = 0.0; avg = 0.0; oq = oc = cq = cc = 0.0
+        per = {}                                                        # exec_id -> (gross realized, qty closed, own commission, opening?) for the blotter
         for g in fl:
             q = (g.get("qty") or 0) * (1 if g.get("side") == "BOT" else -1); px = fpx(g); c = g.get("commission") or 0
             if npos == 0 or (npos > 0) == (q > 0):
                 avg = (avg * abs(npos) + px * abs(q)) / (abs(npos) + abs(q)); npos += q; oq += abs(q); oc += c
+                per[g.get("exec_id")] = (0.0, 0.0, c, True)
             else:
-                closed = min(abs(q), abs(npos)); realized += (px - avg) * closed * mult * (1 if npos > 0 else -1); cq += closed; cc += c
+                closed = min(abs(q), abs(npos)); gross = (px - avg) * closed * mult * (1 if npos > 0 else -1); realized += gross; cq += closed; cc += c
+                per[g.get("exec_id")] = (gross, closed, c, False)
                 npos += q
                 if abs(q) > closed: npos, avg = q + (closed if q < 0 else -closed), px    # flipped through zero
         realized -= cc + (oc * cq / oq if oq else 0)
+        # per-fill realized for the blotter = the same walk, so the fills add up to the trade (closing commission + the pro-rated opening
+        # commission). 2026-10-28: from 09:57 every fill came on the MASTER only, where IBKR reports realized 0 - the blotter showed none.
+        fill_rlz = {e: ((gr - c - (oc * cl / oq if oq else 0)) * fxr if not op else None, op) for e, (gr, cl, c, op) in per.items()}
         realized *= fxr; comm *= fxr                                    # contract currency -> USD (commissions are charged in it too)
         orig = max([abs(qty)] + [sum(g.get("qty") or 0 for g in fl if (g.get("side") == "BOT") == (sgn > 0))])
         structure = ("long_call" if sgn > 0 else "short_call") if (st in ("OPT", "FOP") and ref.get("right") == "C") else \
@@ -133,13 +139,14 @@ def build():
                           "contracts": abs(qty), "mult": mult, "ibkr_unrealized": round(p["unrealized_pnl"] * fxr, 2) if p.get("unrealized_pnl") is not None else None,
                           "ibkr_market_value": round(p["market_value"] * fxr, 2) if p.get("market_value") is not None else None}
         for g in fl:
-            opening = (g.get("side") == "BOT") == (sgn > 0)
+            frz, opening = fill_rlz.get(g.get("exec_id"), (None, (g.get("side") == "BOT") == (sgn > 0)))   # opening vs closing from the running position
             act = ("buy" if g["side"] == "BOT" else "short") if opening else ("sell" if g["side"] == "SLD" else "cover")
             blotter.append({"ts": (g.get("time_et") or "")[:16], "date": (g.get("time_et") or "")[:10], "id": rid, "sym": row["sym"], "action": act,
                             "side": row["side"], "qty": g.get("qty"), "unit": "ct" if st in ("OPT", "FOP", "FUT") else "sh", "px": round(fpx(g), 6),
                             "kind": {"OPT": "options", "FOP": "options", "FUT": "future"}.get(st, "equity"),
                             "detail": f'IBKR fill {g.get("exchange", "")} · commission ${g.get("commission") or 0:,.2f}', "usd": round((g.get("qty") or 0) * fpx(g) * mult * fxr, 2),
-                            "realized": round(g["realized_pnl"] * fxr, 2) if g.get("realized_pnl") else None, "commission": round((g.get("commission") or 0) * fxr, 4), "status": "filled", "exec_id": g.get("exec_id")})
+                            "realized": round(frz, 2) if frz is not None else None,
+                            "ibkr_realized": round(g["realized_pnl"] * fxr, 2) if g.get("realized_pnl") else None, "commission":round((g.get("commission") or 0) * fxr, 4), "status": "filled", "exec_id": g.get("exec_id")})
     blotter.sort(key=lambda o: o["ts"])
     jw("option_positions.json", rows); jw("option_marks.json", marks); jw("order_log.json", blotter)
 

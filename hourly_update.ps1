@@ -52,7 +52,7 @@ Set-Location $repo
 "-- ibkr_hist_export exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 & C:\Python314\python.exe run_step.py 4 qm_ingest.py *>> $log
 "-- qm_ingest exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
-& C:\Python314\python.exe run_step.py 8 build_radar_slate.py *>> $log
+# build_radar_slate.py retired 2026-10-28 (Brad: Radar removed from the terminal; Completed / Pending Orders tabs instead)
 & C:\Python314\python.exe run_step.py 8 integrity_check.py *>> $log
 & C:\Python314\python.exe run_step.py 8 macro_dials.py *>> $log
 # LIVE vehicle (Brad 2026-10-21): read-only sync of the IBKR account -> live/ (positions, fills, NLV); demo writers are frozen by vehicle.py

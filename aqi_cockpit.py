@@ -232,7 +232,7 @@ def attention_html(B, ctx):
     today_fills = [o for o in ctx["order_log"] if str(o.get("ts", ""))[:10] == B.today and o.get("action") in ("sell", "trim", "cut", "cover")]
     if today_fills:
         rl = sum((o.get("realized") or 0) for o in today_fills)
-        rows.append((2, 0, "note", "Fills today", f'{len(today_fills)} exit fill(s) today &middot; <a href="deployments.html">blotter &rarr;</a>', money(rl, True)))
+        rows.append((2, 0, "note", "Fills today", f'{len(today_fills)} exit fill(s) today &middot; <a href="orders_done.html">Completed Orders &rarr;</a>', money(rl, True)))
     for t in ((ctx.get("riskm") or {}).get("exp_", {}) or {}).get("themes", []):
         if t["theme"] != "Other" and t["gross_pct"] >= 20:
             rows.append((1, 7, "warn", "Concentration", f'<b>{esc(t["theme"])}</b> is {t["gross_pct"]}% of NAV', esc(", ".join(t["names"][:7]))))

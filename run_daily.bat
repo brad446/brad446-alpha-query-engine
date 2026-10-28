@@ -177,7 +177,7 @@ echo [%date% %time%] Deploy step done >> %LOG%
 :: -- Step 6: Terminal Radar - rebuild the slate off TONIGHT'S ideas (it was only rebuilt by the intraday chain, so the
 ::    Radar sat on the 16:00 slate until 08:00 next morning) and push the terminal.
 %PY% exit_suggest.py >> %LOG% 2>&1
-%PY% build_radar_slate.py >> %LOG% 2>&1
+rem build_radar_slate.py retired 2026-10-28 (Brad: Radar removed from the terminal; Completed / Pending Orders tabs instead)
 :: LIVE vehicle (Brad 2026-10-21): read-only IBKR account sync -> live/ before the terminal build
 %PY% live_sync.py >> %LOG% 2>&1
 %PY% live_desk.py >> %LOG% 2>&1

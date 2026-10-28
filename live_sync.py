@@ -29,6 +29,41 @@ def num(x):
     except Exception: return None
 def mask(a): a = str(a or ""); return (a[:1] + "*" * max(0, len(a) - 5) + a[-4:]) if len(a) > 5 else "****"
 
+def sync_orders(ib, now, F):
+    """live/orders.json - every WORKING order on the login (Brad 2026-10-28: Pending Orders tab). READ ONLY: reqAllOpenOrders lists the
+    orders Brad types into TWS too (client 0); nothing here places, modifies or cancels one. IBKR will not serve completed / cancelled
+    orders on this connection (reqCompletedOrders times out), so an order that drops off the list is judged by the fills: its permId
+    among the fills = 'filled', otherwise 'gone' (cancelled, expired or rejected - IBKR does not say which here)."""
+    O = jl("orders.json", {"orders": {}}); day = now[:10]
+    try:
+        ib.RequestTimeout = 30; live = ib.reqAllOpenOrders(); ib.sleep(1.0)
+    except Exception as e:
+        O.update(checked=now, ok=False, note=f"open orders not read: {type(e).__name__} {str(e)[:80]}"); jw("orders.json", O)
+        print("live_sync: open orders not read -", type(e).__name__); return
+    seen = set()
+    for t in live:
+        c, od, st = t.contract, t.order, t.orderStatus
+        k = str(od.permId or f"{od.clientId}-{od.orderId}"); seen.add(k)
+        r = O["orders"].setdefault(k, {"first_seen": now})
+        legs = [{"con_id": l.conId, "ratio": l.ratio, "action": l.action} for l in (c.comboLegs or [])]
+        r.update({"perm_id": od.permId, "con_id": c.conId, "symbol": c.symbol, "local_symbol": c.localSymbol, "sec_type": c.secType,
+                  "expiry": c.lastTradeDateOrContractMonth or None, "strike": num(c.strike) or None, "right": c.right or None, "multiplier": c.multiplier or None,
+                  "exchange": c.exchange, "currency": c.currency, "legs": legs, "action": od.action, "qty": num(od.totalQuantity), "type": od.orderType,
+                  "lmt": num(od.lmtPrice), "aux": num(od.auxPrice), "trail_pct": num(od.trailingPercent), "tif": od.tif, "gtd": od.goodTillDate or None,
+                  "outside_rth": bool(od.outsideRth), "parent_id": od.parentId or None, "oca": od.ocaGroup or None, "order_ref": od.orderRef or "",
+                  "acct": mask(od.account), "client_id": od.clientId, "status": st.status, "filled": num(st.filled), "remaining": num(st.remaining),
+                  "avg_fill": num(st.avgFillPrice), "last_seen": now, "state": "working"})
+    fperm = {g.get("perm_id") for g in F["fills"] + F["duplicates"]}
+    for k, r in O["orders"].items():
+        if k not in seen and r.get("state") == "working":
+            r["state"] = "filled" if r.get("perm_id") in fperm else "gone"; r["gone_at"] = now
+    # keep what is working + whatever was seen or ended today; older finished orders drop off (the fills ledger keeps the executions)
+    O["orders"] = {k: r for k, r in O["orders"].items() if r["state"] == "working" or (r.get("last_seen") or "")[:10] == day or (r.get("gone_at") or "")[:10] == day}
+    O.update(checked=now, ok=True, n_working=sum(1 for r in O["orders"].values() if r["state"] == "working"))
+    O.pop("note", None); jw("orders.json", O)
+    print(f"live_sync: {O['n_working']} working orders")
+
+
 def main():
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     port = ib_fetch.port_open()
@@ -206,6 +241,7 @@ def main():
     N["points"].append({"ts": now, "nlv": nlv, "cash": acc["cash"], "gross": acc["gross_position_value"], "maint": acc["maint_margin"], "excess": acc["excess_liquidity"],
                         "daily_pnl": (pnl or {}).get("daily"), "unrealized": (pnl or {}).get("unrealized"), "realized": (pnl or {}).get("realized")})
     jw("nav.json", N)
+    sync_orders(ib, now, F)
     ib.disconnect()
     print(f"live_sync: account {mask(acct)} NLV {nlv:,.0f} | {len(pos)} positions | {new} new fills ({len(F['fills'])} on file)" if nlv else
           f"live_sync: account {mask(acct)} | {len(pos)} positions | {new} new fills")

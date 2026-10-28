@@ -5,7 +5,7 @@ self-contained dark terminal into web_trading/. Deploy that folder to its own
 Pages project (aqi-trading). Internal desk — model/mechanical ledger.
 
 TWO tabs:
-  • index.html (Desk)  = dashboard dials + Deployments (today's orders, done/pending) + current book — NO P&L
+  • index.html (Desk)  = dashboard dials + today's order counts (-> Completed / Pending Orders tabs) + current book — NO P&L
   • pnl.html   (P&L)   = total/realized/open P&L hero + equity curve + open-P&L breakdown + transaction library
 """
 import json, sys, math
@@ -41,22 +41,6 @@ try:
     marks = json.loads((_VDIR / "option_marks.json").read_text(encoding="utf-8"))   # per-position entry/mark/spot (cockpit rail)
 except Exception:
     marks = {}
-try:
-    board = json.loads((BASE / "web" / "data" / "board_ranked.json").read_text(encoding="utf-8"))    # research board — radar candidates
-except Exception:
-    board = {"act": [], "watch": []}
-try:
-    slate = json.loads((BASE / "web" / "data" / "deployment_slate.json").read_text(encoding="utf-8"))  # staged tranche — pending deployment
-except Exception:
-    slate = None
-try:
-    rslate = json.loads((BASE / "web" / "data" / "radar_slate.json").read_text(encoding="utf-8"))  # Radar candidates from Daily Testing
-except Exception:
-    rslate = None
-try:
-    gapstand = json.loads((BASE / "web" / "data" / "gap_regime.json").read_text(encoding="utf-8")).get("standouts", [])[:14]  # Gap-Open Regime standouts
-except Exception:
-    gapstand = []
 try:
     riskm = json.loads((_VDIR / "risk_model.json").read_text(encoding="utf-8"))    # Trading Risk model (Grant)
 except Exception:
@@ -503,125 +487,6 @@ def exits_table():
             + sec("ladder", "Auto-ladder", "fires by itself")
             + sec("hedge", "Hedges", ""))
 
-# ── DESK: deployments — today's ORDER BLOTTER (every fill/add/trim/cut) ───────
-_ACT_COL = {"open": "#2ea043", "buy": "#2ea043", "add": "#2ea043", "sell": "#f85149",
-            "trim": "#d29922", "cut": "#f85149", "strike": "#388bfd", "roll": "#a371f7"}
-def _act_badge(a):
-    c = _ACT_COL.get(a, "#8b949e")
-    return f'<span class="badge" style="background:{c}22;color:{c};border:1px solid {c}66">{a.upper()}</span>'
-def _order_row(o):
-    sign = "+" if o["action"] in ("open", "buy", "add") else "−"
-    px = f'@ {o["px"]:,.2f}' if isinstance(o.get("px"), (int, float)) else ""
-    usd = f'${o["usd"]:,.0f}' if o.get("usd") is not None else "—"
-    rlz = o.get("realized")
-    rtd = (f'<td class="num {cls(rlz)}">{money(rlz, True)}</td>' if rlz is not None else '<td class="num dim">—</td>')
-    tm = o["ts"][5:] if len(o.get("ts", "")) > 10 else o.get("ts", "")   # MM-DD HH:MM (session can cross midnight)
-    det = f'<div class="fl" style="font-size:10px;color:#9aa7b8;margin-top:2px;min-width:0">{o["detail"]}</div>' if o.get("detail") else ""
-    return (f'<tr><td class="fl">{tm}</td><td>{_act_badge(o["action"])}</td>'
-            f'<td class="pos">{o["sym"]}{det}</td><td class="tag">{o.get("kind","")}</td>'
-            f'<td class="num">{sign}{o["qty"]} {o["unit"]} <span class="dim">{px}</span></td>'
-            f'<td class="num">{usd}</td>{rtd}</tr>')
-def _blotter_table(rows_html):
-    return ('<div class="tw"><table><thead><tr><th>Time</th><th>Action</th><th>Order</th><th>Type</th>'
-            f'<th>Qty</th><th>Notional</th><th>Realized</th></tr></thead><tbody>{rows_html}</tbody></table></div>')
-def deployments():
-    from datetime import timedelta
-    _now = datetime.now()                                        # settlement session = most recent 5pm ET → now
-    _cut = _now.replace(hour=17, minute=0, second=0, microsecond=0)
-    if _now < _cut: _cut -= timedelta(days=1)
-    CUTOFF = _cut.strftime("%Y-%m-%d %H:%M")
-    _sd = _cut + timedelta(days=1); _settle = _sd.strftime("%b ") + str(_sd.day)
-    session = sorted([o for o in order_log if o.get("ts", "") >= CUTOFF], key=lambda o: o["ts"], reverse=True)
-    _eq = lambda o: str(o.get("kind", "")).lower() not in ("future", "futures")      # futures notional (RBOB = $134k/ct) is not cash moved
-    bought = sum((o.get("usd") or 0) for o in session if o["action"] in ("open", "buy", "add") and _eq(o))
-    sold = sum((o.get("usd") or 0) for o in session if o["action"] in ("sell", "trim", "cut", "cover") and _eq(o))
-    nfut = sum(int(o.get("qty") or 0) for o in session if not _eq(o))
-    rlz = sum((o.get("realized") or 0) for o in session if o.get("realized") is not None)
-    anyrlz = any(o.get("realized") is not None for o in session)
-    summary = (f'<div class="dsum">'
-               f'<div class="dc"><span class="dl">Orders · {_settle} session</span><span class="dv">{len(session)}</span></div>'
-               f'<div class="dc"><span class="dl">Bought</span><span class="dv up">${bought:,.0f}</span></div>'
-               f'<div class="dc"><span class="dl">Sold / trimmed</span><span class="dv dn">${sold:,.0f}</span></div>'
-               f'<div class="dc"><span class="dl">Futures traded</span><span class="dv">{nfut} ct</span></div>'
-               f'<div class="dc"><span class="dl">Realized</span><span class="dv {cls(rlz) if anyrlz else "dim"}">{money(rlz, True) if anyrlz else "—"}</span></div>'
-               f'</div>')
-    working = [p for p in live if p.get("pending")]
-    working_html = ""
-    if working:
-        wrows = "".join(
-            f'<tr><td class="pos">{p["sym"]}</td><td class="{"lng" if p["side"]=="Long" else "sht"}">{p["side"]}</td>'
-            f'<td class="tag">{p["kind"]}</td><td class="num">{p["size"]}</td><td class="num">{p["entry"]}</td>'
-            f'<td><span class="badge pend">● WORKING</span></td></tr>' for p in working)
-        working_html = ('<div class="dsec">⏳ Working orders</div><div class="tw"><table><thead><tr><th>Order</th>'
-                        '<th>Side</th><th>Type</th><th>Size</th><th>Order price</th><th>Status</th></tr></thead>'
-                        f'<tbody>{wrows}</tbody></table></div>')
-    queued_html = (CK.working_html(_ctx) + (
-                   '<div class="dnote">⚙ <b>LIVE</b>: every order is placed by Brad in TWS. Each pass (every 15-30 min 08:00-16:00, the night futures '
-                   'pass and the nightly) reads the IBKR account read-only and posts every fill here with its venue and commission. Nothing here can place '
-                   'an order, and the house exit rules (ladder, exit guard, time rung, futures margin ladder, pair ladder) do NOT fire on live positions yet.</div>'
-                   if _veh0.demo_frozen() else
-                   '<div class="dnote">⚙ <b>Standing automation</b>, every half hour 08:00-16:00: marks &rarr; the 20-30-30-20 auto-ladder &rarr; exit guard '
-                   '(desk levels, buy-write units, the futures margin ladder replayed over the 1-min tape) &rarr; time exits &rarr; the ratio-pair ladder. '
-                   'Every fill posts to the blotter below the moment it happens.</div>'))
-    if session:
-        blotter = (f'<div class="dsec">Fills · {_settle} settlement session <span class="dim" style="font-weight:400">(since {CUTOFF} ET · prior-day trades excluded)</span></div>'
-                   + _blotter_table("".join(_order_row(o) for o in session)))
-    else:
-        blotter = (f'<div class="dsec">Fills · {_settle} session</div><div class="empty">No orders this settlement session yet — '
-                   'they post here as they execute.</div>')
-    return summary + working_html + queued_html + blotter
-
-# ── DESK: staged tranche — PENDING DEPLOYMENT (queued, not yet filled) ────────
-def _sidecol(s):
-    return "#3fb950" if s == "LONG" else ("#f85149" if s == "SHORT" else "#39c5cf")
-def pending_deployment():
-    if not slate or not slate.get("cash"):
-        return ""
-    t = slate["totals"]
-    hd = (f'<div class="dsum">'
-          f'<div class="dc"><span class="dl">Staged positions</span><span class="dv">{t["n"]}</span></div>'
-          f'<div class="dc"><span class="dl">Capital</span><span class="dv">${t["capital"]:,.0f}</span></div>'
-          f'<div class="dc"><span class="dl">Gross exposure</span><span class="dv">${t["gross"]:,.0f} <span class="dim" style="font-size:11px">({t["gross_lev"]}:1)</span></span></div>'
-          f'<div class="dc"><span class="dl">Risk at stops</span><span class="dv dn">${t["risk"]:,.0f}</span></div>'
-          f'</div>')
-    def _row(sym, side, typ, size, entry, win, med, dur, ticket, filled=False):
-        sc = _sidecol(side)
-        badge = ('<span class="badge" style="background:#2ea04322;color:#3fb950;border:1px solid #2ea04366">✓ FILLED</span>'
-                 if filled else '<span class="badge pend">● PENDING</span>')
-        return (f'<tr><td class="pos">{sym}<div class="fl" style="font-size:10px;color:#9aa7b8;margin-top:2px">{ticket}</div></td>'
-                f'<td style="color:{sc};font-weight:700">{side}</td><td class="tag">{typ}</td>'
-                f'<td class="num">${size:,.0f}</td><td class="num">{win}% · {med:+.1f}%</td>'
-                f'<td class="num dim">{dur}</td><td>{badge}</td></tr>')
-    head = ('<div class="tw"><table><thead><tr><th>Order</th><th>Side</th><th>Type</th>'
-            '<th>Size</th><th>Edge (win·med)</th><th>Hold</th><th>Status</th></tr></thead><tbody>')
-    cash_rows = "".join(_row(c["sym"], c["side"], ("PAIR" if c["kind"]=="pair" else "EQUITY"),
-                             c["alloc"], c.get("entry",""), c["win"], c["med"], c["dur"], c["ticket"])
-                        for c in slate["cash"])
-    filled = [f for f in slate["futures"] if f.get("status") == "filled"]
-    pend_fut = [f for f in slate["futures"] if f.get("status") != "filled"]
-    def _futrow(f):
-        fp = f.get("fill_px")
-        tk = (f'{f["side"]} {f["contracts"]} {f["sym"]} @ {fp:,.2f} — filled {f.get("fill_time","")}'
-              if f.get("status") == "filled" and fp else f["ticket"])
-        return _row(f"{f['sym']} · {f['name']}", f["side"], "FUTURE", f["margin"], f.get("entry",""),
-                    f["win"], f["med"], f["dur"], tk, filled=(f.get("status") == "filled"))
-    filled_tbl = (f'<div class="dsec">✓ Filled at the globex open · <span style="color:#3fb950">now live</span> '
-                  f'<span class="dim" style="font-weight:400">— provisional prices, pending broker prints</span></div>'
-                  f'{head}{"".join(_futrow(f) for f in filled)}</tbody></table></div>' if filled else "")
-    fut_pend_tbl = (f'<div class="dsec">Futures sleeve · commodities still pending (sessions not yet open)</div>'
-                    f'{head}{"".join(_futrow(f) for f in pend_fut)}</tbody></table></div>' if pend_fut else "")
-    cash_tbl = f'<div class="dsec">Cash sleeve · equities &amp; ratio spreads (pending — next session)</div>{head}{cash_rows}</tbody></table></div>'
-    nf = len(filled)
-    note = (f'<div class="dnote">🚀 <b>Staged tranche.</b> {t["n"]} positions sized to '
-            f'<b>${slate["target"]:,.0f}</b> (85% of the ${slate["book"]:,.0f} book @ {slate["leverage"]} margin-based leverage). '
-            f'<b style="color:#3fb950">{nf} commodity futures filled</b> at the 9pm globex open (CL/HO/PA long · SI/PL short — '
-            f'<b>provisional at Fri 8/28 settle, awaiting broker fills to true up</b>); the remaining futures + cash names are '
-            f'queued for their next session and drop into the blotter as they execute. '
-            f'Futures "Size" shows margin; gross exposure incl. the levered overlay is ${t["gross"]:,.0f}.</div>')
-    return (f'<div class="sec" style="margin-top:8px"><h2>🚀 Pending deployment · staged tranche</h2>'
-            f'<div class="d">A new tranche from the Daily-Testing + Spread-Lab scans — best-probability ideas that cleared a confirming forward edge.</div></div>'
-            + hd + filled_tbl + fut_pend_tbl + cash_tbl + note)
-
 # ── DESK: current book (positions & exposure — NO P&L) ───────────────────────
 def book_table():
     if not open_live:
@@ -937,8 +802,8 @@ def _demo_banner(active):
             '<a href="demo/index.html" style="color:#bff5e3">open the Demo archive &rarr;</a></div>')
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
-                       for a, t, h in [("live", "Live", "live.html"), ("desk", "Desk", "index.html"), ("deploy", "Deployments", "deployments.html"), ("exits", "Exits", "exits.html"), ("radar", "Radar", "radar.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html"), ("demo", "Demo archive", "demo/index.html")])
-    _sfx = {"live": " — Live", "pnl": " — P&L", "deploy": " — Deployments", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "radar": " — Radar", "risk": " — Risk", "brief": " — Risk Briefing", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
+                       for a, t, h in [("live", "Live", "live.html"), ("desk", "Desk", "index.html"), ("odone", "Completed Orders", "orders_done.html"), ("opend", "Pending Orders", "orders_pending.html"), ("exits", "Exits", "exits.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html"), ("demo", "Demo archive", "demo/index.html")])
+    _sfx = {"live": " — Live", "pnl": " — P&L", "odone": " — Completed Orders", "opend": " — Pending Orders", "exits": " — Exits", "completed": " — Completed", "historic": " — Historic", "risk": " — Risk", "brief": " — Risk Briefing", "zone": " — Auto Zone", "macro": " — Macro", "protocols": " — Protocols"}.get(active, "")
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
 <meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1079,42 +944,6 @@ for _q in BOOK.pairs: _held_pnl[_q["name"].upper()] = _q["pnl"]
 _open_by_feed = {}
 for _p in open_live:
     _f = feed_of(_spec.get(_p.get("id"), {}) or _p); _open_by_feed[_f] = _open_by_feed.get(_f, 0) + (_p.get("open_pnl", (_p.get("pnl") or 0) - (_p.get("realized") or 0)))
-# ── RADAR = the Daily-Testing candidate slate (web/data/radar_slate.json).
-#    Replaces the old board-driven radar entirely when the slate is present. ────
-if rslate:
-    radar_ensemble = rslate.get("ensemble", [])
-    radar_t15 = rslate.get("testing15", []); radar_t15m = rslate.get("testing15_meta", {}) or {}
-    radar_bt = rslate.get("best_trades", []); radar_bt_gen = rslate.get("best_trades_gen", "")
-    radar_singles  = rslate.get("singles", [])
-    radar_etfs     = rslate.get("etfs", [])
-    radar_commo    = rslate.get("commodities", [])
-    radar_ratios   = rslate.get("ratios", [])
-    radar_screener = rslate.get("screener", [])
-    radar_weekly   = rslate.get("weekly", [])
-    radar_wspreads = rslate.get("weekly_spreads", [])
-    radar_stretch  = rslate.get("stretch", [])
-    radar_stretch_watch = rslate.get("stretch_watch", [])
-    radar_stretch_asof  = rslate.get("stretch_asof", "")
-    radar_weekend  = rslate.get("week_end", "")
-    radar_gen      = rslate.get("generated", "Daily Testing")
-else:                                                          # fallback: research board (the_board.py)
-    radar_singles = []
-    for c in board.get("act", []):
-        inst = c.get("inst")
-        if not inst or inst in _held or c.get("cls") == "Ratio" or c.get("trade") != "long": continue
-        radar_singles.append({"sym": inst, "side": "LONG", "odds": c.get("w21", ""), "med": c.get("m21", ""), "dur": "", "basis": str(c.get("signal") or "")[:46]})
-    radar_singles = sorted(radar_singles, key=lambda r: -float(str(r["odds"] or 0)))[:8]
-    radar_bt = []; radar_bt_gen = ""; radar_t15 = []; radar_t15m = {}; radar_ensemble = []; radar_etfs = []; radar_commo = []; radar_ratios = []; radar_screener = []; radar_weekly = []; radar_wspreads = []; radar_stretch = []; radar_stretch_watch = []; radar_stretch_asof = ""; radar_weekend = ""; radar_gen = "research board"
-    for c in sorted([x for x in (board.get("act", []) + board.get("watch", [])) if x.get("cls") == "Ratio" and x.get("inst")], key=lambda c: -(c.get("score") or 0)):
-        inst = c.get("inst")
-        if inst in _held or inst in {"NQ=F/CL=F", "GC=F/^GSPC", "GC=F/^DJI"} or any(r["sym"] == inst for r in radar_ratios): continue
-        short = (c.get("trade") == "short")
-        try:
-            w = float(c.get("w21")); m = float(c.get("m21")); odds = round((100 - w) if short else w); med = round((-m) if short else m, 1)
-        except Exception: odds = c.get("w21", ""); med = c.get("m21", "")
-        radar_ratios.append({"sym": inst, "trade": ("Fade" if short else "Long"), "odds": odds, "med": med, "dur": "", "basis": str(c.get("signal") or "")[:46]})
-    radar_ratios = radar_ratios[:6]
-
 _JS_DIAL = r"""
 function kmoney(v){v=Math.round(v);return (v>=0?'+$':'-$')+Math.abs(v).toLocaleString();}
 function kpol(cx,cy,r,d){var a=(d-90)*Math.PI/180;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];}
@@ -1147,107 +976,17 @@ document.getElementById('kpos').innerHTML=POS.map(function(p){var sp=(typeof tpS
 _JS_ATTN = r"""
 document.getElementById('krail').innerHTML=RAIL.map(function(r){return '<div class="krrow '+r.u+'"><span class="krdot"></span><span class="krcat">'+r.cat+'</span><span class="krtxt">'+r.txt+'</span><span class="krval mono">'+r.val+'</span></div>';}).join('')||'<div class="krrow ok"><span class="krdot"></span><span class="krcat">Clear</span><span class="krtxt">Nothing approaching a decision right now.</span><span class="krval"></span></div>';
 """
-_JS_RADAR = r"""
-function edgeChip(r){if(r.edge==null||r.base==null)return '';var ec=r.edge>=8?'#22e06a':r.edge>=3?'#e3b341':'#8b98a8';
- return '<div class="rd" style="font-size:11px"><b style="color:'+ec+'">edge '+(r.edge>=0?'+':'')+r.edge+' pts</b> over '+r.base+'% base</div>';}
-function kdcard(r){var sc=r.side==='LONG'?'#22e06a':'#ff3b47';
- return '<div class="krc"><div class="rt"><span class="sym">'+r.sym+'</span><span class="odds">'+r.odds+'%</span></div>'
-  +'<div class="rd"><span style="color:'+sc+';font-weight:800">'+r.side+'</span> · '+(r.med>=0?'+':'')+r.med+'% median · '+r.dur+'</div>'
-  +edgeChip(r)+'<div class="rb"><b style="color:#39c5cf">&#9656;</b> '+r.basis+'</div></div>';}
-function krcard(r){return '<div class="krc rat"><div class="rt"><span class="sym">'+r.sym+'</span><span class="odds">'+r.odds+'%</span></div>'
-  +'<div class="rd"><span class="rdir long">'+r.trade+'</span> · '+(r.med>=0?'+':'')+r.med+'% median · '+r.dur+'</div>'
-  +edgeChip(r)+'<div class="rb"><b style="color:#39c5cf">&#9656;</b> '+r.basis+'</div></div>';}
-function kscard(r){var sc=r.dir==='buy'?'#22e06a':'#ff3b47';
- return '<div class="krc rat"><div class="rt"><span class="sym">'+r.sym+'</span><span class="odds" style="color:'+sc+'">Z '+(r.zc>0?'+':'')+r.zc+'</span></div>'
-  +'<div class="rd">65d '+(r.d65>0?'+':'')+r.d65+'% off trend</div>'
-  +'<div class="rb"><b style="color:#39c5cf">&#9656;</b> '+r.verdict+'</div></div>';}
-function kfill(id,arr,fn,empty){var el=document.getElementById(id);if(el)el.innerHTML=(arr&&arr.length?arr.map(fn).join(''):'<div class="empty">'+empty+'</div>');}
-function kbtleg(l,e){return l[0]==='stock'?((l[2]==='buy'?'buy':'short')+' stock @ '+Number(l[1]).toFixed(2)):((l[3]==='buy'?'buy':'sell')+' '+e.slice(5)+' '+l[1]+l[0]+' @ '+Number(l[2]).toFixed(2));}
-function kbtcard(r){var sc=r.dir==='long'?'#22e06a':'#ff3b47',gc=r.g>=10?'#22e06a':r.g>=4?'#e3b341':'#8b98a8';
- var stc=r.status==='deploy'?'#3fb950':(r.status==='held'?'#d4a24e':'#6b7686');
- var stb='<span style="font-size:9px;font-weight:800;letter-spacing:.05em;color:'+stc+';border:1px solid '+stc+';border-radius:8px;padding:0 6px;margin-left:5px">'+(r.status||'').toUpperCase()+'</span>';
- var why=r.reason?'<div class="rd" style="font-size:10.5px;color:'+(r.status==='deploy'?'#9aa7b8':'#e3b341')+'">'+r.reason+(r.conv?' (engine: '+r.raw_name+')':'')+'</div>':'';
- var sz=r.size?(r.size.shares!=null?(r.size.shares+' sh ~$'+Number(r.size.usd_notional).toLocaleString()):(r.size.contracts+' ct ~$'+Number(r.size.risk_usd).toLocaleString()+' at risk')):'';
- var und=r.defined?'':'<span style="background:#ff3b47;color:#fff;border-radius:8px;padding:0 6px;font-size:9.5px;font-weight:800;margin-left:5px">undefined risk</span>';
- return '<a href="https://alphaquery-research.pages.dev/best_trades.html" target="_blank" style="text-decoration:none;color:inherit;display:block"><div class="krc" style="border-left:2px solid #c792ea'+(r.status==='skip'?';opacity:.55':'')+'" title="'+r.legs.map(function(l){return kbtleg(l,r.exp)}).join(' | ')+'">'
-  +'<div class="rt"><span class="sym"><span style="color:#c792ea;font-weight:800">#'+r.rank+'</span> '+r.tk+' <span style="color:'+sc+';font-size:10px;font-weight:800">'+r.dir.toUpperCase()+'</span></span><span class="odds" style="color:#c792ea">'+r.g.toFixed(1)+'</span></div>'
-  +'<div class="rd" style="color:#e2e8f0;font-weight:700">'+r.name+stb+'</div>'+why
-  +'<div class="rd" style="font-size:10.5px;color:#8b98a8">'+r.legs.map(function(l){return kbtleg(l,r.exp)}).join(' &middot; ')+'</div>'
-  +'<div class="rd" style="font-size:11px"><b style="color:'+gc+'">POP '+Math.round(r.pop)+'%</b>  EV '+(r.ev_pct>=0?'+':'')+r.ev_pct+'% of risk  &middot; 5th pct '+Math.round(r.p5)+'%</div>'
-  +'<div class="rb"><b style="color:#c792ea">&#9656;</b> '+r.anchor+' &middot; edge '+(r.edge>=0?'+':'')+Math.round(r.edge)+'</div></div></a>';}
-function kt15card(r){var L=r.dir==='long',sc=L?'#22e06a':'#ff3b47',ec=r.edge>=12?'#22e06a':r.edge>=8?'#e3b341':'#8b98a8';
- var kk=r.k>1?'<span style="background:#f0b429;color:#241a00;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:800;margin-left:5px" title="'+r.buckets.join(' + ')+'">'+r.k+' buckets</span>':'';
- var rg=r.regime?'<span style="font-size:9.5px;font-weight:800;color:#a371f7;margin-left:5px">'+r.regime.theme+(r.regime.thin?' (thin)':'')+'</span>':'';
- var al=(r.also&&r.also.length)?'<div class="rd" style="font-size:10.5px;color:#8b98a8">one trade with: '+r.also.join(', ')+'</div>':'';
- return '<a href="'+r.href+'" target="_blank" style="text-decoration:none;color:inherit;display:block"><div class="krc" style="border-left:2px solid #f0b429" title="'+(r.measured||[]).join(' | ')+'"><div class="rt"><span class="sym"><span style="color:#f0b429;font-weight:800">#'+r.rank+'</span> '+r.sym+kk+'</span><span class="odds" style="color:#f0b429">'+r.score.toFixed(1)+'</span></div>'
-  +'<div class="rd"><span style="color:'+sc+';font-weight:800">'+r.dir.toUpperCase()+'</span>  '+(r.med>=0?'+':'')+r.med+'% median  '+(r.dur||'')+rg+'</div>'
-  +'<div class="rd" style="font-size:11px"><b style="color:'+ec+'">edge '+(r.edge>=0?'+':'')+r.edge+' pts</b>  '+r.win+'% win vs '+r.base+'% base  n'+r.n+'</div>'+al
-  +'<div class="rb"><b style="color:#f0b429">&#9656;</b> '+r.anchor+'</div></div></a>';}
-function kecard(r){var sc=r.side==='LONG'?'#22e06a':'#ff3b47';
- var ec=r.edge>=8?'#22e06a':r.edge>=3?'#e3b341':'#8b98a8';
- var cf=r.k>1?'<span style="background:#2fd4c4;color:#04211f;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:800;margin-left:5px">'+r.k+'×</span>':'';
- var srcs=(r.srcs&&r.srcs.length)?r.srcs.join(' · '):'';
- var op=r.href?'<a href="'+r.href+'" target="_blank" style="text-decoration:none;color:inherit;display:block">':'<div>';var cl=r.href?'</a>':'</div>';
- return op+'<div class="krc" style="border-left:2px solid #2fd4c4;cursor:pointer"><div class="rt"><span class="sym"><span style="color:#5fe0d4;font-weight:800">#'+r.rank+'</span> '+r.sym+cf+'</span><span class="odds" style="color:#5fe0d4">'+r.score.toFixed(1)+'</span></div>'
-  +'<div class="rd"><span style="color:'+sc+';font-weight:800">'+r.side+'</span> · '+(r.med>=0?'+':'')+r.med+'% median · '+r.dur+'</div>'
-  +'<div class="rd" style="font-size:11px"><b style="color:'+ec+'">edge '+(r.edge>=0?'+':'')+r.edge+' pts</b> · '+r.odds+'% win vs '+r.base+'% base</div>'
-  +'<div class="rb"><b style="color:#2fd4c4">&#9656;</b> '+srcs+' <span style="color:#5fe0d4">· regime study ↗</span></div></div>'+cl;}
-kfill('kr_bt',RS_BT,kbtcard,'No live board yet - the engine prices off live option quotes (runs 15:40 on trading days).');
-kfill('kr_t15',RS_T15,kt15card,'No idea cleared the Testing 15 bar this session.');
-kfill('kr_ensemble',RS_ENSEMBLE,kecard,'No ensemble ideas this session.');
-function kgapcard(r){var up=r.dir==='up';var dc=up?'#22e06a':'#ff3b47';
- var live=r.live?'<span style="background:#f0b429;color:#1a1200;border-radius:9px;padding:1px 6px;font-size:9px;font-weight:800;margin-left:5px">LIVE '+(r.last_gap>=0?'+':'')+r.last_gap+'%</span>':'';
- live+=(r.lens==='mirror')?'<span style="background:#2b3340;color:#9fb3c8;border-radius:9px;padding:1px 6px;font-size:9px;font-weight:800;margin-left:5px;letter-spacing:.03em">MIRROR</span>':'';
- var op=r.href?'<a href="'+r.href+'" target="_blank" style="text-decoration:none;color:inherit;display:block">':'<div>';var cl=r.href?'</a>':'</div>';
- return op+'<div class="krc" style="border-left:2px solid '+(r.live?'#f0b429':'#39c5cf')+';cursor:pointer'+(r.live?';background:#1c1a0f':'')+'"><div class="rt"><span class="sym">'+r.name+live+'</span><span class="odds" style="color:'+dc+'">'+r.win+'%</span></div>'
-  +'<div class="rd">gap '+(up?'+':'')+r.thr+'% · '+(up?'continues':'bounces')+' '+r.win+'% · <span style="color:'+(r.med>=0?"#22e06a":"#ff3b47")+'">'+(r.med>=0?'+':'')+r.med+'% med</span> · n'+r.n+'</div>'
-  +'<div class="rb"><b style="color:#39c5cf">&#9656;</b> '+r.glabel+' · since '+r.regime_lbl+' · <span style="color:#39c5cf">chart + brief ↗</span></div></div>'+cl;}
-kfill('kr_gapstand',RS_GAPSTAND,kgapcard,'No gap standouts cleared the pool this session.');
-kfill('kr_singles',RS_SINGLES,kdcard,'No single-name ideas this session.');
-kfill('kr_etfs',RS_ETFS,kdcard,'No ETF ideas cleared the edge this session.');
-kfill('kr_commo',RS_COMMO,kdcard,'No commodity ideas this session.');
-kfill('kr_ratios',RS_RATIOS,krcard,'No ratio spreads this session.');
-function kwcard(r){var sc=r.side==='LONG'?'#22e06a':'#ff3b47';
- return '<div class="krc" style="border-left:2px solid #a371f7"><div class="rt"><span class="sym">'+r.sym+'</span><span class="odds">'+r.odds+'%</span></div>'
-  +'<div class="rd"><span style="color:'+sc+';font-weight:800">'+r.side+'</span> · '+(r.med>=0?'+':'')+r.med+'% median · '+r.dur+'</div>'
-  +edgeChip(r)+'<div class="rb"><b style="color:#a371f7">&#9656;</b> '+r.basis+(r.struct?' · '+r.struct:'')+'</div></div>';}
-kfill('kr_screener',RS_SCREENER,kscard,'No screener extremes.');
-kfill('kr_weekly',RS_WEEKLY,kwcard,'No weekly ideas this week.');
-function kwscard(r){var sc=r.side==='LONG'?'#22e06a':'#ff3b47';
- return '<div class="krc" style="border-left:2px solid #f0883e"><div class="rt"><span class="sym">'+r.sym+'</span><span class="odds">'+r.odds+'%</span></div>'
-  +'<div class="rd"><span style="color:'+sc+';font-weight:800">'+r.side+'</span> · '+(r.med>=0?'+':'')+r.med+'% median · '+r.dur+' <span style="color:#8b98a8;font-size:10px;text-transform:uppercase">'+r.grp+'</span></div>'
-  +edgeChip(r)+'<div class="rb"><b style="color:#f0883e">&#9656;</b> '+r.basis+(r.struct?' · '+r.struct:'')+'</div></div>';}
-kfill('kr_wspreads',RS_WSPREADS,kwscard,'No weekly spread/commodity ideas this week.');
-function kxcard(r){var sc=r.revert==='LONG'?'#22e06a':'#ff3b47';var tc=r.tier==='extreme'?'#ff3b47':'#e3b341';
- return '<div class="krc" style="border-left:2px solid #e3b341"><div class="rt"><span class="sym">'+r.sym+'</span><span class="odds" style="color:'+tc+'">'+r.tier.toUpperCase()+'</span></div>'
-  +'<div class="rd"><span style="color:'+sc+';font-weight:800">'+r.revert+'</span> revert · held '+r.held+' · '+r.n+'/3 MAs</div>'
-  +'<div class="rb"><b style="color:#e3b341">&#9656;</b> '+r.ml+'</div>'
-  +'<div class="rb" style="color:#8b98a8;font-size:11px">'+r.align+'</div></div>';}
-kfill('kr_stretch',RS_STRETCH,kxcard,'No multi-MA stretch events in the book right now.');
-function kxwatch(r){return '<div class="krc" style="border-left:2px solid #3a4453;opacity:.9"><div class="rt"><span class="sym">'+r.sym+'</span><span class="odds" style="color:#8b98a8">'+r.top+'p</span></div>'
-  +'<div class="rb" style="color:#8b98a8"><b style="color:#8b98a8">&#9656;</b> watch · '+r.ml+'</div></div>';}
-kfill('kr_stretch_watch',RS_STRETCH_WATCH,kxwatch,'');
-"""
 desk_js = "<script>const DIALS=" + json.dumps(dials) + ";const POS=" + json.dumps(pos_dials) + ";" + _JS_DIAL + _JS_DESK + "</script>"
 attn_js = "<script>const RAIL=" + json.dumps(rail) + ";" + _JS_ATTN + "</script>"
-radar_js = ("<script>const RS_BT=" + json.dumps(radar_bt) + ";const RS_T15=" + json.dumps(radar_t15) + ";const RS_ENSEMBLE=" + json.dumps(radar_ensemble)
-            + ";const RS_GAPSTAND=" + json.dumps(gapstand)
-            + ";const RS_SINGLES=" + json.dumps(radar_singles)
-            + ";const RS_ETFS=" + json.dumps(radar_etfs)
-            + ";const RS_COMMO=" + json.dumps(radar_commo)
-            + ";const RS_RATIOS=" + json.dumps(radar_ratios)
-            + ";const RS_SCREENER=" + json.dumps(radar_screener)
-            + ";const RS_WEEKLY=" + json.dumps(radar_weekly)
-            + ";const RS_WSPREADS=" + json.dumps(radar_wspreads)
-            + ";const RS_STRETCH=" + json.dumps(radar_stretch)
-            + ";const RS_STRETCH_WATCH=" + json.dumps(radar_stretch_watch) + ";" + _JS_RADAR + "</script>")
 
-_deploy_banner = ("" if not slate else
-  f'<a href="deployments.html" style="display:block;text-decoration:none;margin-top:6px;background:linear-gradient(90deg,#12321f,#0d1117);'
-  f'border:1px solid #2ea04366;border-left:3px solid #2ea043;border-radius:9px;padding:11px 15px">'
-  f'<span style="color:#3fb950;font-weight:800;font-size:13px">🚀 {slate["totals"]["n"]} positions staged · pending deployment</span>'
-  f'<span style="color:#8b949e;font-size:12px"> — ${slate["totals"]["capital"]:,.0f} capital · ${slate["totals"]["gross"]:,.0f} gross ({slate["totals"]["gross_lev"]}:1) · '
-  f'queued from the Daily-Testing + Spread-Lab scans → <span style="color:#39c5cf">open Deployments →</span></span></a>')
+try:
+    _ord = json.loads((BASE / "live" / "orders.json").read_text(encoding="utf-8")); _nw = sum(1 for r in (_ord.get("orders") or {}).values() if r.get("state") == "working")
+except Exception:
+    _nw = None
+_nf = sum(1 for o in order_log if str(o.get("ts") or "").startswith(datetime.now().strftime("%Y-%m-%d")))
+_deploy_banner = (f'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><a href="orders_pending.html" style="text-decoration:none;border:1px solid #39c5cf66;border-left:3px solid #39c5cf;border-radius:9px;padding:9px 14px;color:#7fe0e8;font-weight:700;font-size:13px">'
+                  f'{"?" if _nw is None else _nw} working order{"" if _nw == 1 else "s"} &rarr; Pending Orders</a><a href="orders_done.html" style="text-decoration:none;border:1px solid #2ea04366;border-left:3px solid #2ea043;border-radius:9px;padding:9px 14px;color:#3fb950;font-weight:700;font-size:13px">'
+                  f'{_nf} fill{"" if _nf == 1 else "s"} today &rarr; Completed Orders</a></div>')
 desk_body = f"""
   {_deploy_banner}
   {CK.desk_html(BOOK, _ctx)}
@@ -1260,42 +999,11 @@ try:
     import qm_view as _QMV; _qm_block = _QMV.block()          # Query Machine briefs sent from the research site (Brad 2026-10-14)
 except Exception as _e:
     _qm_block = ""; print("qm_view skipped:", _e)
-radar_body = f"""
-  {_qm_block}
-  {CK.radar_table(rslate, gapstand, _held_pnl)}
-  <details class="more"><summary>Card view by feed <span>&middot; every feed's own section, as before</span></summary>
-  <div class="sec" style="margin-top:8px"><h2>📡 Radar · Daily Testing candidates</h2><div class="d">Fresh best-probability ideas from <b>{radar_gen}</b> — each cleared a confirming forward edge (win-rate &times; median over 5/10/21 sessions). Staged here for review; <b style="color:#9aa7b8">not deployed</b> until you give the go-ahead.</div></div>
-  <div class="sec" style="margin-top:14px;border-top:2px solid #c792ea;padding-top:13px"><h2 style="color:#c792ea">Best Trades &middot; {len(radar_bt)}<span style="display:inline-block;margin-left:10px;font-size:11px;font-weight:800;color:#f85149;border:1px solid #f85149;border-radius:20px;padding:1px 9px;vertical-align:middle">PAUSED ON THE DESK &middot; paper only (Auto Zone)</span></h2><div class="d"><b style="color:#c792ea">The trade-type engine.</b> Every idea that clears the Testing bar funnels in; for each single stock or ETF the engine prices every structure (stock, calls, puts, verticals, credit spreads, straddles, iron condors, covered calls and puts) off the <b>live option chain</b> against a scenario distribution (the stock&#39;s own return spread over the option&#39;s life, shifted by the signal&#39;s measured edge) and keeps the one with the best <b>Kelly growth</b> &mdash; risk-adjusted expectancy, not probability of profit alone. Score = growth; POP, EV on risk and the 5th-percentile outcome on the card. Hover for the legs; click for every structure tried. {("Board built " + radar_bt_gen + ". ") if radar_bt_gen else ""}<b style="color:#9aa7b8">Staged, not deployed.</b></div></div>
-  <div class="kradar" id="kr_bt"></div>
-  <div class="sec" style="margin-top:14px;border-top:2px solid #f0b429;padding-top:13px"><h2 style="color:#f0b429">Testing 15 &middot; {len(radar_t15)}<span style="display:inline-block;margin-left:10px;font-size:11px;font-weight:800;color:#f85149;border:1px solid #f85149;border-radius:20px;padding:1px 9px;vertical-align:middle">PAUSED ON THE DESK &middot; paper only (Auto Zone)</span></h2><div class="d"><b style="color:#f0b429">The 15 best ideas across every Testing bucket</b> ({radar_t15m.get("pooled", 0)} name/direction pairs pooled, {radar_t15m.get("eligible", 0)} cleared the bar). Ranked by <b>edge over base</b> &mdash; the evidence-weighted average across every bucket that measured one &mdash; shrunk for sample size, with a bonus when independent buckets agree. Only ideas with a <b>measured</b> base rate qualify (edge &ge; +5, n &ge; 15, positive median). Near-duplicates are <b>one trade</b> (60-day returns correlated &gt; 0.85: the siblings are listed on the card). Left off: direction conflicts ({", ".join(radar_t15m.get("conflicts") or []) or "none"}) and names already held the same way ({", ".join(radar_t15m.get("held") or []) or "none"}). Hover a card for each bucket&#39;s own read; click for its study. <b style="color:#9aa7b8">Staged, not deployed.</b></div></div>
-  <div class="kradar" id="kr_t15"></div>
-  <div class="sec" style="margin-top:14px;border-top:2px solid #39c5cf;padding-top:13px"><h2 style="color:#7fe0e8">🕳 Gap Standouts · {len(gapstand)}</h2><div class="d"><b style="color:#7fe0e8">Single-name gap setups that beat their pool.</b> From the <a href="https://alphaquery-research.pages.dev/gap_regime.html" target="_blank" style="color:#7fe0e8">Gap-Open Regime study</a> — names whose own forward path after a significant gap has a higher win rate than the pooled group (semi/AI/index since Oct 1 2025 · energy since Mar 1 2026). A <b style="color:#f0b429">LIVE</b> tag lights up when the name is actually gapping into its trigger today. Click any card for the clean chart + trade brief.</div></div>
-  <div class="kradar" id="kr_gapstand"></div>
-  <div class="sec" style="margin-top:14px;border-top:2px solid #a371f7;padding-top:13px"><h2 style="color:#c9a9ff">🗓 Weekly Ideas · week ending {radar_weekend} · {len(radar_weekly)}</h2><div class="d"><b style="color:#c9a9ff">New — weekly-bar signals.</b> The same reversal/trend family read on the <b>full weekly candle</b> (Mon open → Fri close, the week's high/low), not just Friday's session, with the edge measured on prior <b>weekly</b> analogs. A steadier, lower-noise read than the daily scan below.</div></div>
-  <div class="kradar" id="kr_weekly"></div>
-  <div class="sec" style="margin-top:14px;border-top:2px solid #f0883e;padding-top:13px"><h2 style="color:#f0b878">🧩 Weekly Spreads &amp; Commodities · {len(radar_wspreads)}</h2><div class="d"><b style="color:#f0b878">New — weekly-bar signals on futures &amp; ratio spreads.</b> The same weekly-candle reversal/trend family read on the 20 commodity futures and every <b>tradeable</b> A/B price ratio, edge measured on each line's own weekly analogs.</div></div>
-  <div class="kradar" id="kr_wspreads"></div>
-  <div class="sec" style="margin-top:14px;border-top:2px solid #e3b341;padding-top:13px"><h2 style="color:#f0c869">🧲 Stretch Extremes · held book · {len(radar_stretch)}</h2><div class="d"><b style="color:#f0c869">Mean-reversion on names we hold.</b> Positions where <b>&ge;2 of the 3 MAs</b> (21/65/200) sit at a stretch extreme over ~3y — an "event" has pushed price to the edge. <b style="color:#ff3b47">Extreme</b> = &ge;95th pct · <b style="color:#e3b341">building</b> = &ge;90th. The call fades the stretch (revert toward the MA). As of {radar_stretch_asof or "n/a"}.</div></div>
-  <div class="kradar" id="kr_stretch"></div>
-  <div class="sec" style="margin-top:4px"><div class="d" style="color:#8b98a8">Watch — held names with a single MA already at the ≥95th extreme, approaching the 2-of-3 gate:</div></div>
-  <div class="kradar" id="kr_stretch_watch"></div>
-  <div class="sec" style="margin-top:18px;border-top:1px solid #1c2430;padding-top:12px"><h2>📅 Daily candidates · {radar_weekend and "vs the weekly view above" or ""}</h2></div>
-  <div class="sec" style="margin-top:8px"><h2>Single-name stocks · {len(radar_singles)}</h2></div>
-  <div class="kradar" id="kr_singles"></div>
-  <div class="sec" style="margin-top:16px"><h2>Commodities · {len(radar_commo)}</h2></div>
-  <div class="kradar" id="kr_commo"></div>
-  <div class="sec" style="margin-top:16px"><h2>Spread screener · {len(radar_screener)}</h2><div class="d">Most stretched pairs by composite Z-score (distance from the 21/65/200-day means) — <b style="color:#22e06a">cheap → buy the ratio</b> / <b style="color:#ff3b47">rich → fade</b>.</div></div>
-  <div class="kradar" id="kr_screener"></div>
-  </details>
-  {radar_js}
-"""
 
-# ── DEPLOYMENTS (own tab): today's orders — done or pending ──────────────────
-deploy_body = f"""
-  {pending_deployment()}
-  <div class="sec" style="margin-top:8px"><h2>Deployments · order blotter</h2><div class="d">Every order — <b>fill · add · trim · cut</b> — timestamped as it executes, newest first. Working &amp; queued orders sit up top; each drops into the blotter the moment it fills. · {n_pend} working · <a href="index.html" style="color:#39c5cf;text-decoration:none">← Desk</a></div></div>
-  {deployments()}
-"""
+# ── ORDERS (Brad 2026-10-28): Radar and Deployments retired -> Completed Orders + Pending Orders for the day, from the IBKR record ──
+import orders_view as _OV
+orders_done_body = _OV.done_body()
+orders_pending_body = _OV.pending_body(_qm_block)
 
 # ── EXITS (own tab): the 20-30-30-20 ladder per position ─────────────────────
 exits_body = f"""
@@ -1593,8 +1301,10 @@ try:
     (OUT / "live.html").write_text(chrome("live", live_view.body()), encoding="utf-8")
 except Exception as _e:
     (OUT / "live.html").write_text(chrome("live", f'<div class="empty">Live view failed to build: {_e}</div>'), encoding="utf-8")
-(OUT / "radar.html").write_text(chrome("radar", radar_body), encoding="utf-8")
-(OUT / "deployments.html").write_text(chrome("deploy", deploy_body), encoding="utf-8")
+(OUT / "orders_done.html").write_text(chrome("odone", orders_done_body), encoding="utf-8")
+(OUT / "orders_pending.html").write_text(chrome("opend", orders_pending_body), encoding="utf-8")
+for _old, _new in (("radar.html", "orders_pending.html"), ("deployments.html", "orders_done.html")):     # retired tabs: old bookmarks land on the new ones
+    (OUT / _old).write_text(f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={_new}"><title>Moved</title><a href="{_new}">Moved to {_new}</a>', encoding="utf-8")
 (OUT / "exits.html").write_text(chrome("exits", exits_body), encoding="utf-8")
 (OUT / "pnl.html").write_text(chrome("pnl", pnl_body), encoding="utf-8")
 (OUT / "completed.html").write_text(chrome("completed", completed_body), encoding="utf-8")
@@ -1609,4 +1319,4 @@ try:                                                                   # MACRO d
     (OUT / "macro.html").write_text(chrome("macro", macro_view.body()), encoding="utf-8")
 except Exception as _me:
     print(f"macro tab skipped: {_me}")
-print(f"Saved: Desk + Deployments + Exits + P&L(today ${open_total:,}) + Completed(since go-live ${_aug_real:,.0f} · {len(closed_live)})  ·  {n_open} open + {len(closed_live)} closed · {len(live_curve)} curve pts")
+print(f"Saved: Desk + Completed/Pending Orders + Exits + P&L(today ${open_total:,}) + Completed(since go-live ${_aug_real:,.0f} · {len(closed_live)})  ·  {n_open} open + {len(closed_live)} closed · {len(live_curve)} curve pts")
