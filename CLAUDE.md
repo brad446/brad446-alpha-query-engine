@@ -32,6 +32,12 @@ Python pipelines in this folder.
   risk_brief_view.live_body() (the Oct 17 rules on live NLV / peak / brake / IBKR margin / regime; the demo evidence lives only in demo/risk_brief.html);
   P&L / Completed / Desk labels say 'since go-live Oct 22'; Historic -> demo/completed.html. Research pages (ideas, studies, market data) are not account
   data and are unaffected. OPEN: Auto Zone paper books (since 2026-09-25) and the Flash decision scorecard (demo decisions.db) - Brad to decide.
+- **ORDER TABS (Brad 2026-10-28)**: Radar and Deployments are GONE from the terminal (build_radar_slate off hourly + nightly; radar.html /
+  deployments.html redirect). `orders_view.py`: Completed Orders (orders_done.html - today's fills one row per IBKR permId, USD notional /
+  commission / realized from live/desk/order_log.json) + Pending Orders (orders_pending.html - live/orders.json from live_sync.sync_orders =
+  read-only reqAllOpenOrders incl. TWS-typed orders; role vs held position, positions with NO working stop, orders that stopped working
+  (filled vs 'gone' - IBKR won't serve completed orders on this connection), Query Machine briefs as 'briefs, not orders').
+  Blotter realized = the trade's own average-cost walk per fill (master-only fills report IBKR realized 0); IBKR's figure kept as ibkr_realized.
 - Not yet built for LIVE (next): house exit rules as ALERTS on live positions (ladder / time rung / ratchet / stops need each trade's research
   levels - tags), Kelly/Brier sizing against live NLV, the decision ledger + scorecard on live fills (N8 execution quality now measurable),
   deposits/withdrawals separated from P&L on the NAV curve.
