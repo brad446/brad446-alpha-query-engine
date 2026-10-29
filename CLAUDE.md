@@ -434,6 +434,18 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   DECIDED (Brad 2026-10-21): NO deep-history vendor - the spread engine stays RECENCY-focused ("since covid, the entire trading protocol has
   changed ... further back events do not hold water"). Every active window already starts 2021 or later.
 
+## QUERY MACHINE INTRADAY MODE (Brad 2026-10-29: "QQQ is lower by at least -1.3% after 3 hours of trading, show the rest of the session ... and a days forward")
+- `intraday_panel.py` (nightly after spread_export; TWS client id 71; incremental) -> web/data/intraday/<T>.json: IBKR 30-min RTH TRADES bars since 2020,
+  per session the price at every half-hour checkpoint 10:00..16:00 (close of the bar ending then), prior close, open, running high/low, + adjusted
+  closes +1/+2/+5/+10/+21 from the daily store. Panels: QQQ SPY IWM DIA SMH XLK XLF XLE TLT GLD (add tickers on the command line / INTRADAY list).
+- Worker: `qiIntent` (routed BEFORE the condition reader) reads "after N hours of trading" / "after the first hour" / "at 12:30" / "by 2:30pm" /
+  "at noon" + a move "down/lower/up ... X%" (+ "from the open"); times need a colon or am/pm so "falls by 3%" stays a daily question. `qiRun`:
+  checkpoint -> close truth test (house ENG rule) vs every full session, per-checkpoint medians, further low / best bounce after, days forward
+  from the close and from the entry (signals spaced > h), the QM_WIN regime windows, spaghetti paths, TODAY's live read off Yahoo 30-min (delayed).
+  Page: renderIntraday() in query_machine.py with its own re-run bar ({intraday:{ticker, at, side, pct, ref, start}}).
+- Day one: QQQ <= -1.3% at 12:30 -> finishes higher only 38% vs 55% (191 days, p < 0.001; holds in every regime window), median -0.22% into the
+  close; days forward = no edge (+1d 58% vs 56% ... +10d 59% vs 62%).
+
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol
   (kind: discretionary / generator / ranker / macro / lens / event; scripts; desk feed via feeds.feed_of; Auto Zone shadow book). Shows desk record

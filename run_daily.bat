@@ -78,6 +78,8 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% ibkr_hist_export.py >> %LOG% 2>&1
 :: Query Machine calendar spreads (Brad 2026-10-21): IBKR spread-combo history -> web/data/ibkr_spd/ (3-month refresh per spread; list in spread_watch.txt)
 %PY% spread_export.py >> %LOG% 2>&1
+:: Query Machine INTRADAY panels (Brad 2026-10-29): IBKR 30-min bars -> web/data/intraday/<T>.json, incremental (client id 71)
+%PY% intraday_panel.py >> %LOG% 2>&1
 %PY% fut_base.py >> %LOG% 2>&1
 :: stretch model - universe-wide MA-stretch reverts with measured odds (Auto Zone book, 2026-09-25)
 %PY% stretch_model.py >> %LOG% 2>&1
