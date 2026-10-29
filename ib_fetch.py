@@ -255,9 +255,19 @@ def futures_many(roots, duration="1 Y", bar="1 day", port=None, exch_map=None, p
             except Exception:
                 miss.append(root)
             ib.sleep(pace)
+        # one retry pass for the misses (2026-10-29 06:5x: CL NG RB HO timed out while IBKR was recovering from its overnight reset, the
+        # other 16 came back, and Daily Testing commodities published without the two energy ideas the nightly had)
+        retry, miss = [r for r in miss if exch_map.get(r)], [r for r in miss if not exch_map.get(r)]
+        for root in retry:
+            try:
+                ib.sleep(1.0); d = hist_cont(ib, root, exch_map[root], duration, bar)
+                if d is not None and len(d): frames[root] = d
+                else: miss.append(root)
+            except Exception:
+                miss.append(root)
     finally:
         ib.disconnect()
-    if verbose: print(f"IBKR futures: {len(frames)}/{len(roots)} fetched" + (f" · miss: {', '.join(miss)}" if miss else ""))
+    if verbose: print(f"IBKR futures: {len(frames)}/{len(roots)} fetched" + (f" · miss: {', '.join(miss)}" if miss else "") + (f" (retried {len(retry)})" if retry else ""))
     if not frames:
         return None
     frames = {s + "=F": v for s, v in frames.items()}    # namespace: futures roots (CL, HE…) collide with tickers (Colgate, Hawaiian El.)
