@@ -355,6 +355,10 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   pass/fail, 'does every piece matter?', 'the simpler idea carries the evidence' when a reduced version is tested and the extra condition adds
   nothing; `forming` = the period in progress judged as if it closed now. MISREAD GUARD: a question naming a calendar week/month/quarter with
   nothing periodic in the spec gets spec.warn at the top of the answer (the old reader silently tested a DAILY ATH close instead).
+- DROUGHT (Brad 2026-10-30: "SPY consecutive sessions without a -2% down day"): kind `drought` {side down|up|either, pct one-day move, n run
+  length (none = TODAY's run, resolved in qcRun + a note), ref reach = fires the day the run hits n (one per run) | break = the first big day after
+  n+}. Rolling panel = the run counter + the 5 longest runs; the answer states today's run vs every completed run and, while the session is
+  open, today's move so far (the count includes today's unfinished bar). Parity: SPY 336 completed runs, median 6, max 895 (= Python).
 - RULE (Brad 2026-10-15, DELL): 'if it doesnt pass the test, then no trade'. A brief that fails the truth test (edge < 5 pts or p >= 0.10)
   shows Kelly/Brier/Blend 0, a single 'No trade - fails the house test' line, and the send-to-desk button disabled. Same rule for chat requests.
 

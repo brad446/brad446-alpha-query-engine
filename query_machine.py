@@ -140,15 +140,15 @@ let MO = false;                                  // calendar-month / quarter que
 const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd' + (MO && k >= 21 && k % 21 === 0 ? ' (~' + (k / 21) + ' mo)' : '');
 const pvF = p => p == null ? '?' : p < 0.001 ? '<0.001' : (+p).toFixed(3);
 const KINDS = {ath:'New all-time high', atl:'New all-time low', new_high:'New N-day high', new_low:'New N-day low', ma_dist:'Distance from MA',
-  ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', cluster:'Big days within a window', period:'Calendar week / month / quarter move', period_high:'New high / low during a calendar week / month / quarter', peer_rsi:'Peer-relative RSI (Sector Compass)', ret_rank:'N-day return in its own top / bottom %', ytd_giveback:'Gives back % of its YTD gain', close_open:'Close vs its own open', earnings:'Earnings session (the report day)', weekday:'Weekday', month:'Month'};
+  ma_cross:'Crosses MA', move:'Close-to-close move', excursion:'Intraday low/high vs prior close', gap:'Gap at the open', day_range:'Close in day’s range', streak:'Streak of closes', cluster:'Big days within a window', period:'Calendar week / month / quarter move', period_high:'New high / low during a calendar week / month / quarter', drought:'Sessions without a big one-day move', peer_rsi:'Peer-relative RSI (Sector Compass)', ret_rank:'N-day return in its own top / bottom %', ytd_giveback:'Gives back % of its YTD gain', close_open:'Close vs its own open', earnings:'Earnings session (the report day)', weekday:'Weekday', month:'Month'};
 const FIELDS = {ath:[], atl:[], new_high:['n'], new_low:['n'], ma_dist:['n','side','pct'], ma_cross:['n','side'], move:['n','side','pct','unit'], excursion:['side','pct','unit'],
-  gap:['side','pct','max'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], period:['per','side','pct','unit','ref'], period_high:['per','side','n','ref'], peer_rsi:['n','side','pct','basis'], ret_rank:['n','side','pct'], ytd_giveback:['per','pct','gain'], close_open:['side','pct'], earnings:[], weekday:['days'], month:['days']};
-const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down'], cluster:['down','up'], period:['up','down'], period_high:['up','down'], peer_rsi:['above','below'], ret_rank:['bottom','top'], close_open:['below','above']};
-const SIDEL = {period_high:{up:'new high', down:'new low'}};
-const REFS = {period:[['prior',"vs the prior period's close"],['open',"vs the period's own open"]], period_high:[['none','any close'],['back','closes back below the old high (above the old low)']]};
+  gap:['side','pct','max'], day_range:['side','pct'], streak:['n','side'], cluster:['k','side','pct','unit','n','nonconsec'], period:['per','side','pct','unit','ref'], period_high:['per','side','n','ref'], drought:['n','side','pct','unit','ref'], peer_rsi:['n','side','pct','basis'], ret_rank:['n','side','pct'], ytd_giveback:['per','pct','gain'], close_open:['side','pct'], earnings:[], weekday:['days'], month:['days']};
+const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up','down'], excursion:['down','up'], gap:['up','down'], day_range:['top','bottom'], streak:['up','down'], cluster:['down','up'], period:['up','down'], period_high:['up','down'], drought:['down','up','either'], peer_rsi:['above','below'], ret_rank:['bottom','top'], close_open:['below','above']};
+const SIDEL = {period_high:{up:'new high', down:'new low'}, drought:{down:'down day', up:'up day', either:'move either way'}};
+const REFS = {period:[['prior',"vs the prior period's close"],['open',"vs the period's own open"]], period_high:[['none','any close'],['back','closes back below the old high (above the old low)']], drought:[['reach','the day the run reaches N'],['break','the first big day after N+']]};
 const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count', max:'max (optional)', gain:'min YTD gain %'};
 const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
-  'QQQ closes at a new all-time high on a Friday', 'QQQ makes a new all-time high during a calendar month and closes the month lower', 'SPY gaps down 2% while above its 200-day MA',
+  'QQQ closes at a new all-time high on a Friday', 'QQQ makes a new all-time high during a calendar month and closes the month lower', 'SPY consecutive sessions without a -2% down day', 'SPY gaps down 2% while above its 200-day MA',
   'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ is down at least 1.3% after 3 hours of trading - the rest of the session and days forward', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'QQQ has a week in Q3 or Q4 that takes back at least 20% of its YTD gains', 'AMAT gapped higher at least 3% but closed below the gap, still positive on the day', 'NVDA 3 down closes in a row while above its 50-day MA', 'Hedge 3,000 shares of SPCX into earnings - which upside calls or call structures to sell?', 'Crude Dec26/Mar27 spread (CLZ26-H27) falls at least $1.00 over 5 sessions', 'HOZ26-H27 heating oil spread is 10 cents above its 21-day MA', 'Any large cap that gaps down at least 3% on its earnings day and closes up at least 3%'];
 let R = null, CHW = 0, CHH = 21, busy = false;
 
@@ -175,8 +175,8 @@ function condRow(c){
       else if(f === 'ref'){ const s = document.createElement('select'); s.dataset.f = 'ref'; REFS[k].forEach(([v, l]) => s.append(new Option(l, v))); s.value = c.ref || REFS[k][0][0]; box.append(s); }
       else if(f === 'side'){ const s = document.createElement('select'); s.dataset.f = 'side'; SIDES[k].forEach(x => s.append(new Option((SIDEL[k] || {})[x] || x, x))); if(c.side && SIDES[k].includes(c.side)) s.value = c.side; box.append(s); }
       else if(f === 'days'){ const i = document.createElement('input'); i.dataset.f = 'days'; i.placeholder = k === 'weekday' ? '1-5, e.g. 5' : '1-12, e.g. 10'; i.value = (c.days || []).join(','); i.style.width = '110px'; box.append(i); }
-      else { const lb = document.createElement('label'); lb.textContent = (k === 'period_high' && f === 'n' ? 'lookback sessions (blank = all-time)' : k === 'period' && f === 'pct' ? 'by at least (0 = any)' : k === 'close_open' && f === 'pct' ? 'by at least % (0 = any)' : k === 'ytd_giveback' && f === 'pct' ? 'gives back %' : k === 'ret_rank' && f === 'n' ? 'return days' : k === 'ret_rank' && f === 'pct' ? 'tail %' : k === 'peer_rsi' && f === 'n' ? 'RSI days (10/21/65)' : k === 'peer_rsi' && f === 'pct' ? 'threshold' : k === 'cluster' && f === 'n' ? 'within sessions' : k === 'cluster' && f === 'pct' ? 'day move' : FLBL[f]) + ' '; const i = document.createElement('input'); i.type = 'number'; i.dataset.f = f; i.step = f === 'pct' ? '0.5' : '1';
-             i.value = f === 'max' ? (c.max != null ? c.max : '') : k === 'period_high' && f === 'n' ? (c.n || '') : c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : k === 'cluster' ? 5 : k === 'peer_rsi' ? 21 : k === 'ret_rank' ? 4 : 50) : k === 'peer_rsi' && f === 'pct' ? 95 : k === 'ret_rank' && f === 'pct' ? 3 : k === 'ytd_giveback' && f === 'pct' ? 20 : k === 'close_open' && f === 'pct' ? 0 : k === 'ytd_giveback' && f === 'gain' ? 10 : k === 'cluster' && f === 'pct' ? 1.5 : 2); lb.append(i); box.append(lb); }
+      else { const lb = document.createElement('label'); lb.textContent = (k === 'drought' && f === 'n' ? 'run of sessions (blank = today\'s run)' : k === 'drought' && f === 'pct' ? 'one-day move' : k === 'period_high' && f === 'n' ? 'lookback sessions (blank = all-time)' : k === 'period' && f === 'pct' ? 'by at least (0 = any)' : k === 'close_open' && f === 'pct' ? 'by at least % (0 = any)' : k === 'ytd_giveback' && f === 'pct' ? 'gives back %' : k === 'ret_rank' && f === 'n' ? 'return days' : k === 'ret_rank' && f === 'pct' ? 'tail %' : k === 'peer_rsi' && f === 'n' ? 'RSI days (10/21/65)' : k === 'peer_rsi' && f === 'pct' ? 'threshold' : k === 'cluster' && f === 'n' ? 'within sessions' : k === 'cluster' && f === 'pct' ? 'day move' : FLBL[f]) + ' '; const i = document.createElement('input'); i.type = 'number'; i.dataset.f = f; i.step = f === 'pct' ? '0.5' : '1';
+             i.value = f === 'max' ? (c.max != null ? c.max : '') : (k === 'period_high' || k === 'drought') && f === 'n' ? (c.n_today ? '' : c.n || '') : c[f] != null ? c[f] : (f === 'n' ? (k === 'move' ? 1 : k === 'cluster' ? 5 : k === 'peer_rsi' ? 21 : k === 'ret_rank' ? 4 : 50) : k === 'peer_rsi' && f === 'pct' ? 95 : k === 'ret_rank' && f === 'pct' ? 3 : k === 'ytd_giveback' && f === 'pct' ? 20 : k === 'close_open' && f === 'pct' ? 0 : k === 'ytd_giveback' && f === 'gain' ? 10 : k === 'cluster' && f === 'pct' ? 1.5 : 2); lb.append(i); box.append(lb); }
     }
     if(!['weekday','month'].includes(k)){ const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'lag'; cb.checked = !!c.lag; lb.append(cb, document.createTextNode(' prior session')); box.append(lb); }
   };
@@ -201,7 +201,7 @@ function readEditor(){
       else if(f === 'nonconsec'){ if(i.checked) o.nonconsec = 1; }
       else if(f === 'per') o.per = i.value;
       else if(f === 'basis') o.basis = i.value;
-      else if(f === 'ref'){ if(i.value === 'open' || i.value === 'back') o.ref = i.value; }
+      else if(f === 'ref'){ if(['open', 'back', 'break', 'reach'].includes(i.value)) o.ref = i.value; }
       else if(f === 'side') o.side = i.value;
       else if(f === 'unit'){ if(i.value === 'pts') o.unit = 'pts'; }
       else if(f === 'days') o.days = i.value.split(/[ ,]+/).map(Number).filter(Boolean);
@@ -589,6 +589,11 @@ function answerHtml(){
     if(simpler.length) s += `<p class="ans pass"><b>&#8594; The simpler idea carries the evidence:</b> ` + simpler.map(({p, z}) => `&ldquo;${esc(p.keep.join(' + '))}&rdquo; on its own is a tested edge at ${HL(z)}: ${fx(p.h[z])}, and adding &ldquo;${esc(p.drop)}&rdquo; does not improve it`).join('; ') +
       `. Test the simpler version as its own idea &mdash; the extra condition is decoration.</p>`;
   }
+  const rr = R.rolling;
+  if(rr && rr.unit === 'sess'){ const longer = rr.top.filter(x => x.len > rr.now).length;
+    s += `<p class="ans live"><b>Today:</b> ${esc(R.spec.ticker)} is <b>${rr.now} sessions</b> past its last ${esc(rr.mv)} (${esc(rr.last_big)}) &mdash; longer than ${rr.pctile.toFixed(0)}% of the ${rr.count} completed runs on record (median ${rr.median}, longest ${rr.max}). ${rr.now >= rr.max ? '<b>The longest run on record.</b>' : longer < 5 ? `Only ${longer} completed run${longer === 1 ? ' has' : 's have'} gone longer.` : ''}</p>`;
+    if(rr.unfinished && rr.today_move != null){ const tm = rr.today_move, hit = rr.big_side === 'up' ? tm >= rr.big_pct : rr.big_side === 'either' ? Math.abs(tm) >= rr.big_pct : tm <= -rr.big_pct;
+      s += `<p class="ans live"><b>Today's session is still open</b> (${esc(rr.today)}): ${pct(tm)} so far. ${hit ? `That is already a ${esc(rr.mv)} &mdash; <b>if it closes there, the run ends today</b> and the count above resets to 0 at the close.` : `A close ${rr.big_side === 'up' ? 'at +' + rr.big_pct + '% or better' : rr.big_side === 'either' ? 'beyond ' + rr.big_pct + '% either way' : 'at &minus;' + rr.big_pct + '% or worse'} would end the run today; the count above includes today's unfinished session.`}</p>`; } }
   if(fm){ const per = fm.per, lbl = fm.each.map(e => (e.on ? '&#10003; ' : '&#10007; ') + esc(e.label)).join(' &middot; ');
     if(R.now.on) s += `<p class="ans live"><b>Live: the ${per} that just ended qualifies</b> (${esc(R.now.date)}).</p>`;
     else s += `<p class="ans${fm.on ? ' live' : ''}"><b>This ${per} so far</b> (through ${esc(fm.date)}): ${fm.on ? '<b>qualifies if it closes this way</b>' : 'does not qualify yet'} &mdash; ${lbl}. A ${per} counts only once it is over.</p>`; }
@@ -654,7 +659,13 @@ function render(){
   });
   h += `</tbody></table></div><div class="note">Click a window to draw only its episodes. Recent windows share episodes with the longer ones. &#9650;/&#9660; = tested edge; with ? = untested lean.</div></div>`;
   // spaghetti
-  if(R.rolling){ const rr = R.rolling, u = rr.unit === 'pts' ? ' pts' : '%';
+  if(R.rolling && R.rolling.unit === 'sess'){ const rr = R.rolling;
+    h += `<div class="panel"><h2>${esc(rr.label)} &middot; every run</h2>
+      <div class="meta">Today <b>${rr.now}</b> sessions (last ${esc(rr.mv)}: ${esc(rr.last_big)}) &middot; longer than <b>${rr.pctile.toFixed(0)}%</b> of ${rr.count} completed runs &middot; median run ${rr.median} &middot; 95th pct ${rr.p95} &middot; ${rr.hit_share}% of runs reached ${rr.thr}</div>
+      <div class="tw" style="margin-top:6px"><table><thead><tr><th>Longest runs</th><th>Sessions</th><th>From</th><th>To</th><th>Ended by the big day on</th></tr></thead><tbody>` +
+      rr.top.map((x, i) => `<tr><td>#${i + 1}</td><td><b>${x.len}</b></td><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td>${esc(x.ended)}</td></tr>`).join('') + `</tbody></table></div>
+      <div id="rchart" class="chart" style="height:320px" role="img" aria-label="Run length over time"></div></div>`; }
+  else if(R.rolling){ const rr = R.rolling, u = rr.unit === 'pts' ? ' pts' : '%';
     h += `<div class="panel"><h2>${rr.label ? esc(rr.label) + ' history' : 'Rolling ' + rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return')}</h2>
       <div class="meta">${rr.per ? 'Last completed ' + rr.per + ' (' + esc(rr.now_date) + ')' : 'Today'} <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b>${rr.per && rr.to_date != null ? ' &middot; ' + rr.per + ' in progress so far ' + (rr.to_date > 0 ? '+' : '') + rr.to_date + u : ''} &middot; <b>${rr.pctile}th</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
         (${rr.side === 'down' ? 'at or below' : 'at or above'}) on ${rr.hit_share}% of ${rr.per ? rr.per + 's (' + rr.count + ')' : 'days'} &middot; 5th / 95th pct ${rr.p5}${u} / ${rr.p95}${u} &middot; range ${rr.min}${u} to ${rr.max}${u}</div>
@@ -702,13 +713,13 @@ function drawDay(){
 }
 function drawRolling(){
   const rr = R && R.rolling; if(!rr || !$('rchart') || !window.Plotly) return;
-  const u = rr.unit === 'pts' ? ' pts' : '%';
+  const u = rr.unit === 'pts' ? ' pts' : rr.unit === 'sess' ? ' sessions' : '%';
   Plotly.react('rchart', [
     {x: rr.d, y: rr.v, mode:'lines', line:{width:1.2, color:'#5F6E78'}, name: rr.label || (rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return')), hovertemplate:'%{x}<br>%{y:.2f}' + u + '<extra></extra>'},
     {x: [rr.d[0], rr.d[rr.d.length - 1]], y: [rr.thr, rr.thr], mode:'lines', line:{width:1.5, dash:'dash', color: rr.side === 'down' ? '#9C2F23' : '#0F6B5F'}, name:'threshold ' + rr.thr + u, hoverinfo:'skip'},
     {x: [rr.d[rr.d.length - 1]], y: [rr.now], mode:'markers', marker:{size:10, color:'#B7791F', line:{width:1.5, color:'#fff'}}, name:(rr.per ? 'last ' + rr.per + ' ' : 'today ') + rr.now + u}],
     {margin:{l:52, r:14, t:10, b:36}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'x',
-     xaxis:{gridcolor:'#EEF1F3', rangeslider:{visible:false}}, yaxis:{gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix: rr.unit === 'pts' ? '' : '%'},
+     xaxis:{gridcolor:'#EEF1F3', rangeslider:{visible:false}}, yaxis:{gridcolor:'#EEF1F3', zerolinecolor:'#9AA7B0', ticksuffix: rr.unit === 'pts' || rr.unit === 'sess' ? '' : '%', title: rr.unit === 'sess' ? 'sessions in the run' : ''},
      legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
 }
 function epsIn(w){ const st = (R.regimes[w] || {}).start || ''; return R.paths.eps.filter(e => !st || e.d >= st); }
