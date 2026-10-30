@@ -220,6 +220,7 @@ async function run(body){
   $('res').innerHTML = '<div class="busy">Running the full history…</div>'; $('go').disabled = $('rerun').disabled = true;
   try {
     const j = await post('/api/ask', body);
+    if(j.mode !== 'intraday') IR = null;
     if(j.parsed && j.parsed.ticker) fillEditor(j.parsed, j.reader, j.parsed.notes);
     if(j.error){ $('res').innerHTML = ''; showErr(j.error); return; }
     if(j.mode === 'hedge'){ showHedge(j); return; }
@@ -526,7 +527,9 @@ function renderIntraday(){
   h += `<div class="panel"><h2>Every signal day (most recent first${j.events.length >= 80 ? ', latest 80' : ''})</h2><div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th>Session</th><th>At ${esc(s.at)}</th><th>Rest of day</th><th>Low after</th><th>+1d</th><th>+5d</th><th>+10d</th></tr></thead><tbody>` +
     j.events.map(e => `<tr><td>${esc(e.d)}</td><td class="${cl(e.mv)}">${f(e.mv)}</td><td class="${cl(e.rest)}"><b>${f(e.rest)}</b></td><td class="neg">${f(e.lo)}</td><td class="${cl(e.f1)}">${f(e.f1)}</td><td class="${cl(e.f5)}">${f(e.f5)}</td><td class="${cl(e.f10)}">${f(e.f10)}</td></tr>`).join('') +
     `</tbody></table></div><div class="note">${esc(j.base_note)}</div></div>`;
+  h += `<div class="bact"><button type="button" id="imk">Create trading brief</button><button type="button" class="sec" id="irpt">Full report (PDF)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF</span></div>`;
   $('res').innerHTML = h;
+  $('imk').onclick = makeIntradayBrief; $('irpt').onclick = printReport;
   $('iGo').onclick = () => run({intraday: {ticker: $('iTk').value.trim().toUpperCase(), at: $('iAt').value, side: $('iSd').value, pct: Number($('iPc').value) || 0, ref: $('iRf').value, start: $('iSt').value || null}});
   if(window.Plotly){
     const P = j.paths, tr = P.ev.map(e => ({x: P.x, y: e.y, type: 'scatter', mode: 'lines', line: {color: 'rgba(178,34,34,.14)', width: 1}, hoverinfo: 'text', text: P.x.map((x, k) => `${e.d} ${x}: ${e.y[k] == null ? '' : e.y[k].toFixed(2)}%`), showlegend: false}));
@@ -537,12 +540,93 @@ function renderIntraday(){
       xaxis: {type: 'category'}, legend: {orientation: 'h', y: 1.02, yanchor: 'bottom', x: 1, xanchor: 'right'}}, {displaylogo: false, responsive: true});
   }
 }
+// ---- INTRADAY TRADING BRIEF (Brad 2026-10-30: "on the intraday build ... can we get a trading brief or full pdf available like we have for other
+// studies? Send it to the desk etc") - the daily brief's house rules: the best TESTED read among the rest of the session and the days forward;
+// a read that fails the test gets no size, no structure and no send (Brad 2026-10-15). Same payload shape, so qm_ingest / the terminal take it as is.
+function pickIntraday(){
+  const j = IR, cands = [{h: 0, x: j.close}].concat(j.fwd.map(x => ({h: x.h, x})));
+  let best = null;
+  for(const k of cands){ const x = k.x; if(!x || !x.n || x.up == null || x.bup == null) continue;
+    const edge = !!x.tested, sc = (edge ? 1e6 : 0) + Math.abs(x.up - x.bup) * Math.sqrt(x.n) - (edge ? x.p * 100 : 0);
+    if(!best || sc > best.sc) best = Object.assign({sc, edge}, k); }
+  return best;
+}
+function makeIntradayBrief(){
+  const j = IR, s = j.spec, pk = pickIntraday(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
+  const x = pk.x, h = pk.h, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none', passes = !!pk.edge;
+  const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
+  const sz = !passes ? {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'} : sizing(win, base, x.n, mv);
+  const usd = Math.round(sz.blend / 100 * NAV), tk = s.ticker, hl = h === 0 ? `${s.at} → close` : `+${h} session${h === 1 ? '' : 's'}`;
+  // same session: stop = the 90th-pct run-up (short) / 10th-pct further low (long) after the checkpoint, target = the 25th / 75th-pct rest of day.
+  // A multi-day hold has no daily paths in the intraday panel: house exits and the time stop.
+  const stop = h === 0 ? (long ? j.ext.low_p10 : j.ext.high_p90) : null, target = h === 0 ? (long ? x.p75 : x.p25) : null;
+  const recent = j.regimes.filter(g => ['Tariffs Apr 2025', 'Q4 2025', 'Iran War 2026'].includes(g.label) && g.n && g.up != null && g.bup != null);
+  const against = h === 0 && dir !== 'none' ? recent.filter(g => (long ? g.up - g.bup : g.bup - g.up) < 0) : [];
+  const td = j.today, live = !!(td && !td.pending && td.met), pc = v => v == null ? '&mdash;' : (+v).toFixed(0) + '%';
+  const ideas = [];
+  if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} signal days lean ${long ? 'up' : 'down'} (${pc(x.up)} vs ${pc(x.bup)} normal, p ${pvF(x.p)}), but a trade needs a gap of 5+ points AND p &lt; 0.10. Keep it as research.`);
+  else if(dir === 'none') ideas.push(`<b>No trade.</b> No difference from normal in the rest of the session or any day forward. Keep it as research.`);
+  else {
+    if(h === 0) ideas.push(`<b>Same-session ${long ? 'long' : 'short'} ${esc(tk)}</b>: ${long ? 'buy' : 'sell short'} once the ${esc(s.at)} print confirms the condition, flat at the close (market-on-close). ${sz.blend ? '$' + usd.toLocaleString() + ' (house band ' + sz.tier + ' ' + sz.blend + '% NAV from Blend ' + sz.blend_raw + '%)' : 'No house size (Blend 0) - any size is your override'}. Stop ${pct(stop, 1)} from the ${esc(s.at)} price (the ${long ? '10th-pct further low' : '90th-pct run-up'} after ${esc(s.at)}), target ${pct(target, 1)}. No options for a same-session hold.`);
+    else ideas.push(`<b>${esc(tk)} ${long ? 'long' : 'short'}</b> from the signal day's close, ${sz.blend ? '$' + usd.toLocaleString() + ' (house band ' + sz.tier + ' ' + sz.blend + '% NAV)' : 'no house size (Blend 0)'}, held ${h} session${h === 1 ? '' : 's'}: house ladder and exits, time stop ${h} sessions. Entering at the ${esc(s.at)} print instead: ${pc(x.entry_up)} up, median ${pct(x.entry_med)}.`);
+    ideas.push(`The checkpoint is judged on the ${esc(s.at)} half-hour bar; IBKR bars on this account are ~15 min delayed, so confirm on a live quote before acting.`);
+    if(sz.blend === 0) ideas.unshift(`<b>Blend 0 - placing this would OVERRIDE the sizing policy.</b> Kelly ${sz.kelly}% / Brier ${sz.brier}%. Only on your deliberate call, with the reason recorded.`);
+  }
+  const B = {v: 1, mode: 'intraday', created: new Date().toISOString(), question: $('q').value.trim() || j.desc, ticker: tk, kind: 'single', desc: j.desc, spec: s,
+    horizon: h, horizon_label: h === 0 ? s.at + ' to close' : '+' + h + 'd', direction: dir, verdict: x.read, tested: !!x.tested,
+    now: {on: live, date: td ? td.d : null, move: td && !td.pending ? td.mv : null},
+    stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, p25: x.p25, p75: x.p75, episodes: j.n.events},
+    sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h, exit: h === 0 ? 'market-on-close' : h + ' sessions'},
+    ext: j.ext, regimes: j.regimes.map(g => ({label: g.label, start: g.start, n: g.n, up: g.up, bup: g.bup, med: g.med, p: g.p, read: g.read})),
+    regime_flag: against.map(g => g.label), ideas: ideas.map(z => z.replace(/<[^>]+>/g, '')),
+    path: {x: j.paths.x, median: j.paths.med, normal: j.paths.bmed}};
+  window.QM_BRIEF = B;
+  const dl = dir === 'long' ? 'Long' : dir === 'short' ? 'Short' : 'No trade';
+  let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h === 0 ? 'same-session (' + esc(s.at) + ' to the close)' : h + '-session'} brief</h2><span class="dir ${dir}">${dl}${dir !== 'none' && !passes ? ' (lean)' : ''}</span>${vchip(x)}
+      <span class="meta" style="margin-left:auto">AlphaQuery Query Machine &middot; ${new Date().toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}</span></div>
+    <div class="meta"><b>Question:</b> ${esc(B.question)}<br><b>Tested as:</b> ${esc(j.desc)} &middot; ${live ? `<b>condition met today</b> (${esc(td.d)}, ${pct(td.mv)} at ${esc(s.at)})` : td && !td.pending ? 'not met today' : 'no checkpoint print yet today'}</div>
+    <div class="kp">
+      <div><span>Odds, ${esc(hl)}</span><b>${win.toFixed(0)}% vs ${base.toFixed(0)}%</b><span>${dir === 'short' ? 'down' : 'up'} vs normal &middot; n${x.n} &middot; p ${pvF(x.p)}</span></div>
+      <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 2)}</b><span>normal ${pct(x.bmed, 2)}</span></div>
+      <div><span>Range (25th / 75th)</span><b>${pct(x.p25, 2)} / ${pct(x.p75, 2)}</b><span>across ${x.n} signal days</span></div>
+      <div><span>Stop / target</span><b>${stop == null ? 'house' : pct(stop, 1)} / ${target == null ? 'house' : pct(target, 1)}</b><span>${h === 0 ? (long ? '10th-pct further low' : '90th-pct run-up') + ' / ' + (long ? '75th' : '25th') + '-pct close' : 'no intraday path past the day'}</span></div>
+      <div><span>Kelly / Brier / Blend</span><b>${sz.kelly}% / ${sz.brier}% / ${sz.blend}%</b><span>of NAV &middot; ${sz.blend ? '$' + usd.toLocaleString() : 'Blend 0'}</span></div>
+      <div><span>Exit</span><b>${h === 0 ? 'the close' : h + ' sessions'}</b><span>${h === 0 ? 'market-on-close' : 'time stop'} &middot; entry at the ${h === 0 ? esc(s.at) + ' print' : 'signal close'}</span></div>
+    </div>
+    ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(g => `${esc(g.label)} ${pc(g.up)} vs ${pc(g.bup)} (n${g.n})`).join(' &middot; ')}.</div>` : ''}
+    ${h === 0 ? '<div id="ibchart" class="chart" style="height:320px"></div>' : ''}
+    <h3 style="font-size:14px;margin:14px 0 4px">Trade ideas</h3><ul class="ideas">${ideas.map(z => `<li>${z}</li>`).join('')}</ul>
+    <h3 style="font-size:14px;margin:14px 0 4px">Rest of the session by regime window</h3><div class="tw"><table><thead><tr><th>Window</th><th>Days</th><th>Finished higher</th><th>Normal</th><th>Median</th><th>Read</th></tr></thead><tbody>` +
+    j.regimes.map(g => `<tr><td>${esc(g.label)}</td><td>${g.n}</td><td>${pc(g.up)}</td><td>${pc(g.bup)}</td><td class="${cl(g.med)}">${pct(g.med, 2)}</td><td>${vchip(g)}</td></tr>`).join('') +
+    `</tbody></table></div>
+    <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the signal-day odds; the desk books only on your instruction.</div>
+    <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Full report (PDF)</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
+    <div class="sent" id="sent"></div></div>`;
+  $('briefWrap').innerHTML = hh;
+  if(h === 0 && window.Plotly && $('ibchart')) Plotly.react('ibchart', [
+      {x: j.paths.x, y: j.paths.bmed, type: 'scatter', mode: 'lines', name: 'every day (median)', line: {color: '#9AA7B0', width: 2, dash: 'dot'}},
+      {x: j.paths.x, y: j.paths.med, type: 'scatter', mode: 'lines+markers', name: 'signal days (median)', line: {color: long ? '#0F6B5F' : '#9C2F23', width: 3}}].concat(
+      td && !td.pending && td.path ? [{x: j.paths.x, y: td.path, type: 'scatter', mode: 'lines+markers', name: 'today', line: {color: '#12303A', width: 3}}] : []),
+    {margin: {l: 52, r: 14, t: 10, b: 36}, paper_bgcolor: '#fff', plot_bgcolor: '#fff', yaxis: {title: `from the ${s.at} price`, ticksuffix: '%', gridcolor: '#EEF1F3', zerolinecolor: '#9AA7B0'},
+     xaxis: {type: 'category'}, legend: {orientation: 'h', y: 1.02, yanchor: 'bottom', x: 1, xanchor: 'right'}}, {displaylogo: false, responsive: true});
+  if(!passes){ $('send').disabled = true; $('send').title = 'Fails the house test - no trade'; }
+  $('prn').onclick = printReport;
+  $('dlj').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], {type:'application/json'})); a.download = `qm_brief_${tk.replace(/[^A-Z0-9]/g, '')}_${s.at.replace(':', '')}_${h}d.json`; a.click(); };
+  $('send').onclick = async () => {
+    $('send').disabled = true; $('sent').textContent = 'Sending…';
+    const r = await post('/api/brief', {brief: B}).catch(e => ({error: e.message}));
+    if(r.ok){ $('sent').innerHTML = `<b>Sent.</b> Brief <code>${esc(r.id)}</code> is queued for the desk; it appears on the trading terminal at the next hourly pass. Nothing is placed until you say so.`; }
+    else { $('send').disabled = false; $('sent').innerHTML = `<span class="neg">${esc(r.error || 'Not sent.')}</span>`; }
+  };
+  $('brief').scrollIntoView({behavior:'smooth', block:'start'});
+}
 // ---- FULL REPORT PDF (Brad 2026-10-22): the whole result - brief, every table, every chart incl. the forward paths of each occurrence ----
-const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart'];
+const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart', 'ichart', 'ibchart'];
 function rptHeader(){
   const q = $('q').value.trim(), now = new Date().toLocaleString('en-US', {dateStyle:'long', timeStyle:'short'});
   let what = '', meta = '';
   if(R){ what = R.desc; meta = `${esc(R.spec.ticker)} &middot; ${R.n.episodes} episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)} &middot; entry at the ${R.entry === 'open' ? 'signal-day open' : 'signal close'} &middot; ${esc(R.source)}`; }
+  else if(IR){ what = IR.desc; meta = `${esc(IR.spec.ticker)} &middot; ${IR.n.events} signal days out of ${IR.n.base.toLocaleString()} full sessions (${esc(IR.panel.first)} to ${esc(IR.panel.last)}) &middot; checkpoint ${esc(IR.spec.at)} ET vs ${IR.spec.ref === 'open' ? 'the open' : 'the prior close'} &middot; IBKR 30-min RTH bars; days forward from the adjusted daily store`; }
   else if(PR){ what = PR.desc; meta = `${PR.n.events} report days from ${PR.n.names} companies in ${PR.n.weeks} weeks &middot; ${PR.n.base.toLocaleString()} earnings sessions in the panel (${esc(PR.panel.first)} to ${esc(PR.panel.last)})`; }
   return `<div class="rpt-head"><h1>Query Machine report</h1>${q ? `<div class="q"><b>Question:</b> ${esc(q)}</div>` : ''}<div class="q"><b>Tested as:</b> ${esc(what)}</div>
     <div class="m">${meta}<br>Generated ${esc(now)} &middot; AlphaQuery research</div></div>`;
@@ -557,13 +641,14 @@ function rptLayout(on){
     else Plotly.relayout(el, {autosize: true, width: null}).then(() => Plotly.Plots.resize(el)); });
 }
 function printReport(){
-  if(!R && !PR) return;
+  if(!R && !PR && !IR) return;
   if(R && !$('brief')) makeBrief();                                  // the brief leads the report
+  else if(!R && IR && !$('brief')) makeIntradayBrief();
   $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter();
   rptLayout(true);
   setTimeout(() => window.print(), 450);
 }
-window.addEventListener('beforeprint', () => { if(R || PR){ if(R && !$('brief')) makeBrief(); $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter(); rptLayout(true); } });
+window.addEventListener('beforeprint', () => { if(R || PR || IR){ if(R && !$('brief')) makeBrief(); else if(!R && IR && !$('brief')) makeIntradayBrief(); $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter(); rptLayout(true); } });
 window.addEventListener('afterprint', () => rptLayout(false));
 const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${x.tested ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
 const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');

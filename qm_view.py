@@ -31,7 +31,7 @@ def block(limit=10):
         q = H.escape(b.get("question") or b.get("desc") or "")
         rows += (f'<tr title="{q}"><td style="white-space:nowrap">{H.escape((b.get("sent") or "")[:16])}</td>'
                  f'<td><b>{H.escape(b.get("ticker") or "")}</b><div style="color:#8b98a8;font-size:11px;max-width:420px">{H.escape(b.get("desc") or "")}</div></td>'
-                 f'<td style="color:{col};font-weight:800;text-transform:uppercase">{H.escape(dr)}</td><td>+{b.get("horizon")}d</td>'
+                 f'<td style="color:{col};font-weight:800;text-transform:uppercase">{H.escape(dr)}</td><td>{H.escape(b.get("horizon_label") or ("+" + str(b.get("horizon")) + "d"))}</td>'
                  f'<td>{(st.get("up") or 0):.0f}% vs {(st.get("base") or 0):.0f}% <span style="color:#8b98a8">n{st.get("n")}</span></td>'
                  f'<td>{_p(st.get("med"))}</td><td>{_p(rk.get("stop_pct"))} / {_p(rk.get("target_pct"))}</td>'
                  f'<td>{sz.get("kelly")} / {sz.get("brier")} / <b>{sz.get("blend")}</b>%</td><td>{H.escape(b.get("verdict") or "")}{flag}</td>'

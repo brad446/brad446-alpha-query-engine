@@ -359,6 +359,11 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   length (none = TODAY's run, resolved in qcRun + a note), ref reach = fires the day the run hits n (one per run) | break = the first big day after
   n+}. Rolling panel = the run counter + the 5 longest runs; the answer states today's run vs every completed run and, while the session is
   open, today's move so far (the count includes today's unfinished bar). Parity: SPY 336 completed runs, median 6, max 895 (= Python).
+- INTRADAY BRIEF + PDF (Brad 2026-10-30): intraday results get 'Create trading brief' / 'Full report (PDF)' (makeIntradayBrief, pickIntraday): the best
+  TESTED read among the rest of the session (h 0, entry at the checkpoint print, MOC exit, stop = 90th-pct run-up / 10th-pct further low after the
+  checkpoint, target = 25th / 75th-pct close) and the days forward (house exits, time stop); same payload as the daily brief + mode 'intraday' and
+  horizon_label ('12:30 to close', shown by qm_view on the terminal). Fails the test = no size, send disabled. Headless PDF check: Edge
+  --headless=new --print-to-pdf on query_machine.html?q=<intraday question> (6 pages for the QQQ 12:30 study).
 - RULE (Brad 2026-10-15, DELL): 'if it doesnt pass the test, then no trade'. A brief that fails the truth test (edge < 5 pts or p >= 0.10)
   shows Kelly/Brier/Blend 0, a single 'No trade - fails the house test' line, and the send-to-desk button disabled. Same rule for chat requests.
 
