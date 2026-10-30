@@ -637,7 +637,7 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "peer_rsi", "ret_rank", "ytd_giveback", "close_open", "earnings"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "period_high", "peer_rsi", "ret_rank", "ytd_giveback", "close_open", "earnings"];
 // EARNINGS DAY (Brad 2026-10-21, DHR: "finished up over 3% today after being down at least 3% on the opening ... on its earnings release day"):
 // the session is the FIRST to trade on a report (after-close report -> the next session; before-open -> that session). web/data/earn_sess/<T>.json,
 // written by earnings_export.py (2019+, top 400 + Range-Close + held + watch list). The baseline becomes every earnings session of the name.
@@ -686,6 +686,13 @@ function qcClean(b){
     if(kind === "period"){                         // Query Machine (2026-10-17): a CALENDAR week / month / quarter move, close to close
       o.per = sideOf(c.per, ["week", "month", "quarter"], "Calendar period"); o.side = sideOf(c.side, ["up", "down"], "Calendar period move");
       o.pct = Math.abs(num(c.pct, 0, 1e6, "The period move size")); if(c.unit === "pts") o.unit = "pts";
+      if(c.ref === "open") o.ref = "open";                         // 2026-10-30: vs the period's OWN first open ("closes the month below where it opened")
+    }
+    if(kind === "period_high"){                    // Query Machine (2026-10-30 Brad: "QQQ makes a new all time high during a calendar month and reverses to close lower on that month")
+      o.per = sideOf(c.per, ["week", "month", "quarter"], "Calendar period");
+      o.side = sideOf(c.side === "high" ? "up" : c.side === "low" ? "down" : c.side, ["up", "down"], "New high or low during the period");
+      if(c.n != null && c.n !== "" && +c.n > 0) o.n = int(c.n, 5, 2520, "The high/low lookback");     // none = all-time
+      if(c.ref === "back") o.ref = "back";                         // and the period closed back on the old side of the record (failed breakout / breakdown)
     }
     if(kind === "peer_rsi"){                       // Query Machine (2026-10-17): Sector Compass peer-relative RSI, by percentile or level
       o.n = int(c.n == null ? 21 : c.n, 10, 65, "The peer-RSI length"); if(![10, 21, 65].includes(o.n)) throw new Error("Peer RSI comes in 10, 21 or 65 days.");
@@ -719,7 +726,9 @@ function qcClean(b){
     if(late.length){ spec.entry = "close"; spec.entry_note = `Entry moved to the signal day's CLOSE: "${qcLabel(late[0])}" is only known at the close, so an open entry would trade on information the open did not have. Tick "prior session" on it to enter at the next open instead.`; } }
   if(spec.entry === "open" && spec.ticker.includes("/")) throw new Error("Entry at the open needs a single symbol (a ratio has only closes).");
   if(spec.entry === "open" && qmSpreadKey(spec.ticker)) throw new Error("Calendar spreads run on closes only - entry is at the signal close.");
-  const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : (spec.entry === "open" ? [0].concat(QL.HORIZONS) : QL.HORIZONS)).map(Number)
+  const perC = spec.conditions.find(x => x.kind === "period_high") || spec.conditions.find(x => x.kind === "period" && x.per !== "week");
+  const perH = perC ? { week: [5, 10, 21, 63], month: [5, 21, 63, 126, 252], quarter: [21, 63, 126, 252] }[perC.per] : null;   // ~1 wk, 1 / 3 / 6 / 12 months
+  const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : perH && spec.entry !== "open" ? perH : (spec.entry === "open" ? [0].concat(QL.HORIZONS) : QL.HORIZONS)).map(Number)
     .filter(h => Number.isInteger(h) && h >= (spec.entry === "open" ? 0 : 1) && h <= 252);
   spec.horizons = [...new Set(hz)].sort((a, c) => a - c).slice(0, 8);
   if(!spec.horizons.length) spec.horizons = QL.HORIZONS.slice();
@@ -752,8 +761,10 @@ function qcLabel0(c){
     case "streak": return `${c.n}+ ${c.side} closes in a row`;
     case "cluster": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct), o = c.k === 2 ? "2nd" : c.k === 3 ? "3rd" : c.k + "th";
       return `closes ${c.side} ${a} or more for the ${o} time within ${c.n} sessions${c.nonconsec ? " (the counted days not back-to-back)" : ""}`; }
-    case "period": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct);
-      return `closes a calendar ${c.per} ${c.side} ${a} or more (vs the prior ${c.per}'s last close)`; }
+    case "period": { const a = c.unit === "pts" ? (Math.round(c.pct * 1e4) / 1e4) + " pts" : p(c.pct), ref = c.ref === "open" ? `the ${c.per}'s own first open` : `the prior ${c.per}'s last close`;
+      return c.pct > 0 ? `closes a calendar ${c.per} ${c.side} ${a} or more (vs ${ref})` : `closes a calendar ${c.per} ${c.side === "up" ? "higher" : "lower"} (vs ${ref})`; }
+    case "period_high": { const rec = c.n ? (c.n === 252 ? "52-week" : c.n + "-session") : "all-time", hl = c.side === "down" ? "low" : "high";
+      return `trades to a new ${rec} ${hl} during a calendar ${c.per}` + (c.ref === "back" ? ` and closes the ${c.per} back ${c.side === "down" ? "above" : "below"} the old ${hl}` : ""); }
     case "peer_rsi": { const o = v => { const k = Math.round(v); return k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"); };
       return c.basis === "level" ? `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} ${c.pct}`
       : `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} the ${o(c.pct)} percentile of its ${c.basis === "pctile_full" ? "own full history (2008+)" : "history since 2021 (the Compass window)"}`; }
@@ -824,10 +835,35 @@ function qcMask(S, c){
   } else if(c.kind === "period"){
     // fires on the LAST session of each COMPLETED calendar week / month / quarter; move = that close vs the previous period's last close.
     // The current period counts only once it is over (the last bar is a period end when the next business day starts a new period).
-    const endIdx = qmPeriodEnds(d, c.per);
+    // ref open (2026-10-30): vs the period's own FIRST OPEN instead of the prior close. pct 0 = strictly higher / lower.
+    const endIdx = qmPeriodEnds(d, c.per, S.openEnd);
+    if(c.ref === "open" && !o) need("an open price");
     for(let k = 1; k < endIdx.length; k++){
-      const i = endIdx[k], j = endIdx[k - 1], r = c.unit === "pts" ? cl[i] - cl[j] : (cl[i] / cl[j] - 1) * 100;
-      m[i] = c.side === "up" ? +(r >= c.pct) : +(r <= -c.pct);
+      const i = endIdx[k], j = endIdx[k - 1], b0 = c.ref === "open" ? o[j + 1] : cl[j];
+      if(c.unit !== "pts" && !(b0 > 0)) continue;
+      const r = c.unit === "pts" ? cl[i] - b0 : (cl[i] / b0 - 1) * 100;
+      m[i] = c.side === "up" ? +(c.pct > 0 ? r >= c.pct : r > 0) : +(c.pct > 0 ? r <= -c.pct : r < 0);
+    }
+  } else if(c.kind === "period_high"){
+    // 2026-10-30: fires on the LAST session of each completed period whose intraday HIGH (LOW) beat every high (low) before the period began -
+    // all-time, or the n sessions before it. ref back = and the period's close finished back on the old side of that record (a failed breakout).
+    // A ratio has no highs / lows: its closes stand in. A bar whose high / low sits more than 25% from its close is a data suspect and is skipped.
+    const up = c.side !== "down", X = up ? (h || cl) : (l || cl), endIdx = qmPeriodEnds(d, c.per, S.openEnd), PT = c.unit === "pts" || S.pts;
+    const ok = i => { const v = X[i]; if(!Number.isFinite(v) || (!PT && !(v > 0))) return false; return PT || X === cl || Math.abs(v / cl[i] - 1) <= 0.25; };
+    const better = (a, b) => up ? a > b : a < b;
+    // a tie is not a new record: Yahoo's adjusted highs carry float noise (QQQ 2019-05-01 high 182.812994 vs 2019-04-29 182.812939 - the same
+    // print, flipping call to call), so the period must beat the old record by more than 0.001% (under a cent at $700) / 1e-9 points
+    const beats = (a, b) => PT ? (up ? a > b + 1e-9 : a < b - 1e-9) : (up ? a > b * (1 + 1e-5) : a < b * (1 - 1e-5));
+    let rec = null, pi = 0;
+    for(let k = 1; k < endIdx.length; k++){
+      const s = endIdx[k - 1] + 1, e = endIdx[k];
+      let old = null;
+      if(c.n){ if(s - c.n < 0) continue; for(let i = s - c.n; i < s; i++) if(ok(i) && (old == null || better(X[i], old))) old = X[i]; }
+      else { while(pi < s){ if(ok(pi) && (rec == null || better(X[pi], rec))) rec = X[pi]; pi++; } old = rec; }
+      if(old == null) continue;
+      let ext = null; for(let i = s; i <= e; i++) if(ok(i) && (ext == null || better(X[i], ext))) ext = X[i];
+      if(ext == null || !beats(ext, old)) continue;
+      m[e] = c.ref === "back" ? +(up ? cl[e] < old : cl[e] > old) : 1;
     }
   } else if(c.kind === "peer_rsi"){
     const pr = qmPeerAligned(S, c.n);
@@ -879,17 +915,17 @@ function qmPeriodKey(per){                        // calendar period id for an I
   if(per === "quarter") return d => d.slice(0, 4) + "-Q" + (Math.floor((+d.slice(5, 7) - 1) / 3) + 1);
   return d => { const t = new Date(d + "T00:00:00Z"), wd = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - wd); return t.toISOString().slice(0, 10); };
 }
-function qmPeriodEnds(d, per){                    // indexes of the last session of each COMPLETED period (the last bar counts once the next business day starts a new period)
+function qmPeriodEnds(d, per, openEnd){          // indexes of the last session of each COMPLETED period (the last bar counts once the next business day starts a new period; openEnd = count it anyway)
   const pk = qmPeriodKey(per), N = d.length, key = d.map(pk), out = [];
   for(let i = 0; i < N; i++){
     let end = i + 1 < N ? key[i + 1] !== key[i] : false;
     if(i === N - 1){ const nx = new Date(d[i] + "T00:00:00Z"); do { nx.setUTCDate(nx.getUTCDate() + 1); } while(nx.getUTCDay() === 0 || nx.getUTCDay() === 6);
-      end = pk(nx.toISOString().slice(0, 10)) !== key[i]; }
+      end = !!openEnd || pk(nx.toISOString().slice(0, 10)) !== key[i]; }
     if(end) out.push(i);
   }
   return out;
 }
-function qcWarm(c){ if(c.kind === "period") return { week: 6, month: 23, quarter: 66 }[c.per] || 6; if(c.kind === "ytd_giveback") return { day: 2, week: 6, month: 23 }[c.per] || 6; if(c.kind === "ret_rank") return (c.lag ? 1 : 0) + c.n + 503; return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : c.kind === "cluster" ? c.n + 1 : 1); }   // excursion: 1
+function qcWarm(c){ if(c.kind === "period_high") return (c.n || 252) + ({ week: 5, month: 21, quarter: 63 }[c.per] || 5); if(c.kind === "period") return { week: 6, month: 23, quarter: 66 }[c.per] || 6; if(c.kind === "ytd_giveback") return { day: 2, week: 6, month: 23 }[c.per] || 6; if(c.kind === "ret_rank") return (c.lag ? 1 : 0) + c.n + 503; return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : c.kind === "cluster" ? c.n + 1 : 1); }   // excursion: 1
 function qcMaskL(S, c){ const m = qcMask(S, c); if(!c.lag) return m; const o = new Uint8Array(m.length); for(let i = 1; i < m.length; i++) o[i] = m[i - 1]; return o; }
 const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021", "2021-11-01"], ["Apr 2023", "2023-04-01"], ["Oct 30 2023", "2023-10-30"],
                 ["Election 2024", "2024-11-05"], ["Tariffs Apr 2025", "2025-04-02"], ["Q4 2025", "2025-10-01"], ["Iran War 2026", "2026-03-01"]];
@@ -1258,6 +1294,35 @@ async function qcRun(spec, S0){
     truth[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null,
                  ...qmLean(n, diff, p, n ? median(fr) : null, base.length ? median(base) : null) };
   }
+  // WHAT EACH PIECE ADDS (2026-10-30 Brad: the Query Machine's job is keeping ideas that only LOOK like they work out of the P&L). With 2+
+  // conditions, re-run the same test with each one dropped: if the rest already shows the read, the dropped condition is decoration. 'add' =
+  // the full signal's hit rate against the reduced signal's (rough: the full set is a subset of the reduced one).
+  const parts = [];
+  const nonCal = spec.conditions.map((x, k) => k).filter(k => !CALK.includes(spec.conditions[k].kind));
+  if(spec.conditions.length >= 2 && nonCal.length >= 2) for(const k of nonCal){
+    const sk = new Uint8Array(N); for(let i = 0; i < N; i++) sk[i] = masks.every((m, j) => j === k || m[i]) ? 1 : 0;
+    const sd = win.filter(i => sk[i]), hh = {}, add = {};
+    for(const h of H){
+      const ev = []; let last = -1e9;
+      for(const i of sd) if(i - last > h){ if(i + h < N) ev.push(i); last = i; }
+      const fr = ev.map(i => fwd(i, h)), n = fr.length, ups = fr.filter(v => v > 0).length, tt = truth[h], bup = tt.bup;
+      const up = n ? ups / n * 100 : null, p = n && bup != null ? binomP(ups, n, bup / 100) : 1, diff = up == null || bup == null ? null : up - bup, r2 = v => v == null ? null : Math.round(v * 100) / 100;
+      hh[h] = { n, up: r2(up), bup, diff: r2(diff), p: Math.round(p * 1e4) / 1e4, med: n ? r2(median(fr)) : null, tested: diff != null && Math.abs(diff) >= ENG.EDGE_PTS && p < ENG.P_MAX };
+      const fu = tt.n ? Math.round(tt.up / 100 * tt.n) : 0, pa = tt.n && up != null ? binomP(fu, tt.n, Math.min(Math.max(up / 100, 1e-6), 1 - 1e-6)) : 1, da = tt.up == null || up == null ? null : tt.up - up;
+      add[h] = { d: r2(da), p: Math.round(pa * 1e4) / 1e4, real: da != null && Math.abs(da) >= ENG.EDGE_PTS && pa < ENG.P_MAX };
+    }
+    parts.push({ drop: qcLabel(spec.conditions[k]), keep: spec.conditions.filter((x, j) => j !== k).map(qcLabel), h: hh, add });
+  }
+  // THE PERIOD IN PROGRESS (2026-10-30): a calendar-period condition only fires once its week / month / quarter is over; judge the current one as
+  // if it closed at the latest print, so the page can say 'this month qualifies so far' (or which piece is missing)
+  let forming = null;
+  const pc0 = spec.conditions.find(x => x.kind === "period_high" || x.kind === "period");
+  if(pc0){
+    const S2 = Object.assign({}, S, { openEnd: true }), fm = spec.conditions.map(x => qcMaskL(S2, x)), ends = qmPeriodEnds(d, pc0.per);
+    const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), td = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
+    forming = { per: pc0.per, date: d[N - 1], ends_today: ends.length > 0 && ends[ends.length - 1] === N - 1, unfinished: et.getDay() >= 1 && et.getDay() <= 5 && et.getHours() < 16 && d[N - 1] === td,
+                on: fm.every(m => m[N - 1] === 1), each: spec.conditions.map((x, k) => ({ label: qcLabel(x), on: fm[k][N - 1] === 1 })) };
+  }
   let run = 0; for(let i = N - 1; i >= 0 && sig[i]; i--) run++;
   const step = Math.max(1, Math.ceil(win.length / 1500)), chart = { d: [], v: [], on: [] };
   for(let k = 0; k < win.length; k += step){ chart.d.push(d[win[k]]); chart.v.push(+c[win[k]].toPrecision(6)); }
@@ -1302,7 +1367,7 @@ async function qcRun(spec, S0){
              : calOn ? "Normal = sessions in the same months / weekdays the question names, not every session." : null,
     cols: { episodes: block(epW.map(e => e.i)), signal_days: block(sigDays), baseline: block(win.filter(i => cal[i])), full_history: block(epF.map(e => e.i)) },
     n: { episodes: epW.length, episodes_full: epF.length, signal_days: sigDays.length, sessions: win.length },
-    thin: epW.length < QL.THIN, truth,
+    thin: epW.length < QL.THIN, truth, parts, forming,
     episodes: epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, close: +c[e.i].toPrecision(6),
                               fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
     chart, marks: epW.map(e => d[e.i]),
@@ -1405,6 +1470,16 @@ function qmVol(c){ const N = c.length, k = Math.min(252, N - 1); let s = 0, s2 =
   for(let i = N - k; i < N; i++){ const r = Math.log(c[i] / c[i - 1]); s += r; s2 += r * r; }
   return Math.round(Math.sqrt(Math.max(0, (s2 - s * s / k) / (k - 1))) * Math.sqrt(252) * 1000) / 10; }
 
+// MISREAD GUARD (2026-10-30): the question names a calendar week / month / quarter but nothing tested is one (the reader kept "all-time high" as a
+// daily close and dropped "during a calendar month") -> say so at the top of the answer, never silently answer a different question
+function qmMissedPeriod(q, spec){
+  const lo = String(q || "").toLowerCase();
+  const m = lo.match(/\bcalendar\s+(week|month|quarter)\b|\b(?:during|on|for|within|inside|that|this|each)\s+(?:the\s+|that\s+|a\s+)?(week|month|quarter)\b|\b(monthly|weekly|quarterly)\b|\b(?:down|up|red|green)\s+(week|month|quarter)\b|\bintra[- ]?(week|month|quarter)\b|\b(week|month|quarter)s?\s+(?:that|which|when|where|with|in\s+which)\b/);
+  if(!m) return null;
+  if(spec.conditions.some(c => ["period", "period_high", "ytd_giveback", "month"].includes(c.kind) || (c.kind === "move" && [5, 21, 63].includes(c.n)))) return null;
+  const per = m[1] || m[2] || m[4] || m[5] || m[6] || { monthly: "month", weekly: "week", quarterly: "quarter" }[m[3]];
+  return `Your question mentions a calendar ${per}, but nothing tested below is a ${per}: it was read as "${spec.conditions.map(qcLabel).join(", and ")}". Change the conditions before trusting this answer.`;
+}
 // Rule-based reader: the fallback when no Claude key is set (or the API call fails). Covers the common phrasings;
 // anything it can't place is left out and said so, and the user can add it in the editable conditions.
 // futures / commodity / index names the rules reader should resolve (Claude reads these itself)
@@ -1533,6 +1608,45 @@ function qcParseRules(q){
     if(!base.featured && perSpec.per === "quarter") out.horizons = [21, 42, 63, 126, 252];
     if(!base.featured && perSpec.per === "month") out.horizons = [5, 10, 21, 42, 63, 126];
   }
+  // NEW HIGH / LOW INSIDE A CALENDAR PERIOD (2026-10-30 Brad: "What happens when QQQ makes a new All time high during a calendar month and reverses
+  // to close lower on that month?") - before this the reader kept "all-time high" as a DAILY close and silently dropped the month
+  { const PERW = "(?:during|in|within|inside|over|at\\s+some\\s+point\\s+(?:in|during))\\s+(?:the\\s+course\\s+of\\s+)?(?:a|an|the|that|this|any|one|each|its)?\\s*(?:single\\s+|given\\s+|same\\s+)?(?:calendar\\s+)?(week|month|quarter)\\b(?!\\s+of\\b)";
+    const REC = "(?:(?:new|fresh|record)\\s+)?(?:(all[- ]time|52[- ]week|fifty[- ]two[- ]week)\\s+|record\\s+)?(high|low)s?\\b|\\b(ath|atl)\\b";
+    let g = null, ph = lo.match(new RegExp("(?:" + REC + ")[^.;?]{0,24}?\\b" + PERW));
+    if(ph && /new|fresh|record|all[- ]time|52|fifty|ath|atl/.test(ph[0])) g = { rec: ph[1] || (ph[3] ? "all-time" : ""), hl: ph[2] || (ph[3] === "atl" ? "low" : "high"), per: ph[4] };
+    if(!g){ ph = lo.match(/\bintra[- ]?(week|month|quarter)\s+(?:new\s+|fresh\s+)?(all[- ]time\s+|52[- ]week\s+|record\s+)?(high|low)/);
+      if(ph) g = { rec: ph[2] || "", hl: ph[3], per: ph[1] }; }
+    if(!g){ ph = lo.match(/\b(week|month|quarter)s?\s+(?:that|which|when|where|with|in\s+which)\s+(?:it\s+|\w+\s+)?(?:makes?|made|hits?|sets?|prints?|printed|reach(?:es|ed)?|trades?\s+to|traded\s+to|tags?|tagged)\s+(?:an?\s+)?(?:new\s+|fresh\s+)?(all[- ]time\s+|52[- ]week\s+|record\s+)?(high|low)/);
+      if(ph) g = { rec: ph[2] || "", hl: ph[3], per: ph[1] }; }
+    if(g){
+      const n52 = /52|fifty/.test(g.rec), side = g.hl === "low" ? "down" : "up";
+      out.conditions = out.conditions.filter(c => !(["ath", "atl", "new_high", "new_low"].includes(c.kind) && ((c.kind === "ath" || c.kind === "new_high") === (side === "up"))));
+      const phc = { kind: "period_high", per: g.per, side };
+      if(n52) phc.n = 252;
+      const backRe = side === "up" ? /\b(?:back\s+)?(?:below|under)\s+(?:the|its|that)\s+(?:old|prior|previous|former|earlier)\s+(?:all[- ]time\s+|record\s+|52[- ]week\s+)?(?:high|peak|record)|back\s+below\s+(?:the|its)\s+(?:breakout|record|old\s+high|prior\s+high)/
+                                   : /\b(?:back\s+)?(?:above|over)\s+(?:the|its|that)\s+(?:old|prior|previous|former|earlier)\s+(?:all[- ]time\s+|record\s+|52[- ]week\s+)?(?:low|trough|record)/;
+      if(backRe.test(lo)) phc.ref = "back";
+      C(phc);
+      out.notes.push(`Read as: a calendar ${g.per} that TRADED to a new ${n52 ? "52-week" : "all-time"} ${g.hl} at some point (its intraday ${g.hl} beat every ${g.hl} before the ${g.per} began), judged on the ${g.per}'s last session; forward returns run from that close.` +
+        (phc.ref === "back" ? ` Plus: the ${g.per} closed back ${side === "up" ? "below" : "above"} the old ${g.hl} (a failed ${side === "up" ? "breakout" : "breakdown"}).` : "") + (g.rec ? "" : " A bare 'new high' is read as all-time; say '52-week' for that instead."));
+    }
+    // "closes the month lower", "close lower on that month", "finished the week in the red", "a down month", "closes the month below its open"
+    const PD = "(lower|down|negative|red|in\\s+the\\s+red|higher|up|positive|green|in\\s+the\\s+green)";
+    let cm = lo.match(new RegExp("\\b(?:clos|finish|end|settl)\\w*\\s+(?:out\\s+)?(?:the|that|this|its|a)\\s+(week|month|quarter)\\s+(?:out\\s+)?(?:on\\s+)?" + PD + "\\b"));
+    let cper = cm ? cm[1] : null, cdir = cm ? cm[2] : null;
+    if(!cm){ cm = lo.match(new RegExp("\\b(?:clos|finish|end|settl)\\w*\\s+" + PD + "\\s+(?:on|for|over|in)\\s+(?:the|that|this|its|a)\\s+(?:same\\s+)?(week|month|quarter)\\b")); if(cm){ cdir = cm[1]; cper = cm[2]; } }
+    if(!cm){ cm = lo.match(/\b(down|up|red|green|negative|positive|losing|winning)\s+(week|month|quarter)\b/); if(cm){ cdir = cm[1]; cper = cm[2]; } }
+    const openRef = /\b(?:below|under|above|over)\s+(?:its|the|that)\s+(?:(?:week|month|quarter)(?:'s|ly)?\s+|own\s+)?open(?:ing)?\b|\b(?:below|above)\s+where\s+it\s+opened\b/.exec(lo);
+    if(!cm && openRef && g){ cper = g.per; cdir = /below|under/.test(openRef[0]) ? "lower" : "higher"; cm = openRef; }
+    if(cm && !perSpec && !out.conditions.some(c => c.kind === "period")){
+      const per2 = cper || (g && g.per) || "month", side2 = /lower|down|negative|red|losing|below|under/.test(cdir) ? "down" : "up";
+      const pc2 = { kind: "period", per: per2, side: side2, pct: 0 };
+      if(openRef) pc2.ref = "open";
+      C(pc2);
+      out.notes.push(`Read as: the calendar ${per2} CLOSED ${side2 === "down" ? "lower" : "higher"} than ${pc2.ref === "open" ? "its own first open" : `the previous ${per2}'s last close (say 'below its open' to measure from the ${per2}'s own open instead)`}.`);
+    }
+    if((g || cm) && !base.featured) out.horizons = [];                // -> qcClean's calendar defaults: ~1 week, 1 / 3 / 6 / 12 months for a month
+  }
   // CLUSTER (2026-10-16): "2 down days of at least 1.5% in a rolling 5 day window, non consecutive"
   const NW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }, nw = x => NW[x] || +x;
   let clu = lo.match(/\b(\d{1,2}|two|three|four|five|six)\s+(?:(?:non[- ]?consecutive|separate|distinct)\s+)?(down|up|red|green|losing|winning|negative|positive)\s+(?:days?|sessions?|closes?)\s+(?:of\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|worse\s+than\s+)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|worse|better|greater)\s+)?(?:\w+\s+){0,2}?(?:in|within|over|during|inside|of)\s+(?:a\s+|the\s+(?:last|past)\s+|any\s+)?(?:rolling\s+)?(\d{1,2})[- ]?(?:day|session|trading[- ]day)s?/);
@@ -1641,13 +1755,14 @@ const QC_SCHEMA = {
   required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported", "entry"],
   properties: {
     ticker: { type: "string" },
-    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "max", "gain", "side", "days", "lag", "unit", "k", "nonconsec", "per", "basis"],
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "max", "gain", "side", "days", "lag", "unit", "k", "nonconsec", "per", "basis", "ref"],
       properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] }, lag: { type: "boolean" },
                     pct: { anyOf: [{ type: "number" }, { type: "null" }] }, max: { anyOf: [{ type: "number" }, { type: "null" }] }, gain: { anyOf: [{ type: "number" }, { type: "null" }] },
                     side: { type: "string", enum: ["above", "below", "up", "down", "top", "bottom", "none"] },
                     days: { type: "array", items: { type: "integer" } }, unit: { type: "string", enum: ["pct", "pts"] },
                     k: { anyOf: [{ type: "integer" }, { type: "null" }] }, nonconsec: { type: "boolean" },
-                    per: { type: "string", enum: ["day", "week", "month", "quarter", "none"] }, basis: { type: "string", enum: ["pctile", "pctile_full", "level", "none"] } } } },
+                    per: { type: "string", enum: ["day", "week", "month", "quarter", "none"] }, basis: { type: "string", enum: ["pctile", "pctile_full", "level", "none"] },
+                    ref: { type: "string", enum: ["prior", "open", "back", "none"] } } } },
     start: { anyOf: [{ type: "string" }, { type: "null" }] }, end: { anyOf: [{ type: "string" }, { type: "null" }] },
     horizons: { type: "array", items: { type: "integer" } }, featured: { anyOf: [{ type: "integer" }, { type: "null" }] },
     notes: { type: "array", items: { type: "string" } }, unsupported: { anyOf: [{ type: "string" }, { type: "null" }] },
@@ -1672,7 +1787,8 @@ const QC_SYSTEM = [
   "  close_open: the session's close vs its OWN open print: side below|above, pct = minimum distance in % (0 = simply below / above). \"gapped up 3% but closed below the gap, still positive on the day\" = gap up pct 3 AND close_open below pct 0 AND move n 1 up pct 0 (pct 0 = strictly positive). \"Closed below the gap\" means below the OPEN; \"filled the gap\" means back below the prior close (move n 1 down pct 0 after a gap up).",
   "  ytd_giveback: a calendar week (per week, the default), month (per month) or single session (per day) whose close gives back pct% or more of the year-to-date gain it started with (gain = previous period close vs the previous year's last close); gain = the minimum YTD gain going in, in % (default 10). \"weeks in Q3 or Q4 that take back at least 20% of YTD gains\" = ytd_giveback per week pct 20 gain 10 AND month days [7..12]. Use gain null and per none for every other kind (per stays as given for period).",
   "  ret_rank: an N-day close-to-close return ranked against the instrument's OWN history up to that day (the Four-Day Lookbook signal): n = return length in sessions (default 4), side bottom|top, pct = the tail in % (3 = bottom/top 3%). \"SMH 4-day return in its bottom 3%\" = ret_rank n 4 bottom pct 3; \"4-day return touches the 97th percentile\" = ret_rank n 4 top pct 3.",
-  "  period: a CALENDAR week / month / quarter move, close to close vs the previous period's last close: per week|month|quarter, side up|down, pct positive. It fires on the last session of each completed period. \"Rallied 5% or more in a calendar week\" = period per week, side up, pct 5. Use per \"none\" for every other kind. A rolling \"N sessions\" move stays kind move.",
+  "  period: a CALENDAR week / month / quarter move, close to close vs the previous period's last close: per week|month|quarter, side up|down, pct positive. It fires on the last session of each completed period. \"Rallied 5% or more in a calendar week\" = period per week, side up, pct 5. pct 0 = simply higher / lower (\"closes the month lower\" = side down, pct 0). ref prior (vs the previous period's last close, the default) or open (vs the period's own first open: \"closes the month below where it opened\"). Use per \"none\" for every other kind. A rolling \"N sessions\" move stays kind move.",
+  "  period_high: the calendar week / month / quarter TRADED to a new high (side up) or low (side down) at some point - its intraday high beat every high before the period began. n null = all-time; n = the lookback in sessions (a 52-week high = 252). Fires on the period's last session. ref back = and the period closed back below the old high (above the old low) - a failed breakout; otherwise ref none. \"QQQ makes a new all-time high during a calendar month and reverses to close lower on that month\" = period_high per month side up n null ref none AND period per month side down pct 0 ref prior. A DAILY new high (\"closes at a new all-time high\") stays ath / new_high. Use ref none for every kind except period and period_high.",
   "  cluster: k = how many big one-day moves, n = the rolling window in sessions, side up|down, pct = the one-day move size in % (positive), nonconsec true when the counted days must not be back-to-back. It fires on the day the k-th such move lands inside the window. \"2 down days of at least 1.5% in a rolling 5-day window, non consecutive\" = cluster k 2, n 5, side down, pct 1.5, nonconsec true. Use k null and nonconsec false for every other kind.",
   "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
   "  lag: true when a condition describes the state BEFORE the event day, so it is judged on the previous session (\"fell 5% while it was ALREADY below its 65-day MA\" = move n 1 down 5 with lag false, plus ma_dist n 65 below pct 0 with lag true). Otherwise false.",
@@ -2187,6 +2303,7 @@ export default {
           if(!parsed.ticker) return J({ error:"I couldn't find a ticker. Write it in capitals (PLTR) or as a ratio (KBWB/SPY).", parsed, reader }, 400);
           if(!parsed.conditions || !parsed.conditions.length) return J({ error:"I couldn't find a condition to test. Add one below, or rephrase.", parsed, reader }, 400);
           spec = qcClean(parsed);
+          const mw = qmMissedPeriod(q, spec); if(mw) spec.warn = mw;
         }
       } catch(e){ return J({ error:String(e.message || e), parsed, reader }, 400); }
       try { const R = spec.ticker === QE_TICKER ? await qePooled(spec) : await qcRun(spec); R.reader = reader; return J(R); }

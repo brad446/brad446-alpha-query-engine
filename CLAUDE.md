@@ -345,6 +345,16 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   "Send to the trading desk" -> POST /api/brief -> D1 `qm_briefs` -- DESK SESSIONS ONLY (master or env DESK_USERS); an advisor session gets 403
   (firewall). `qm_ingest.py` (hourly, after intake_run) pulls 'new' rows -> web/data/qm_briefs.json -> terminal Radar "Query Machine briefs"
   (`qm_view.py`). Staged only; Brad books in chat (feed "Query Machine"; protocol registry entry query_machine).
+- CALENDAR-PERIOD BARS (Brad 2026-10-30: "QQQ makes a new All time high during a calendar month and reverses to close lower on that month"):
+  condition `period_high` (per week|month|quarter, side up = new high / down = new low, n = lookback sessions or none = ALL-TIME, ref back =
+  the period closed back below the old high) fires on the period's last session; its intraday high must beat the old record by > 0.001%
+  (Yahoo adjusted highs carry float noise - QQQ May 2019 flipped call to call). `period` gained ref open (vs the period's own first open) and
+  pct 0 = strictly higher/lower. Month questions default to +5/21/63/126/252 (labelled ~1/3/6/12 mo). The rules reader reads 'new ATH during
+  the month', 'intra-month high', 'months where X hit an all-time high', 'closes the month lower / in the red / below its open / back below the old
+  high'. EVERY multi-condition answer now carries `parts` (each non-calendar condition dropped, same test re-run) -> page 'The answer' block:
+  pass/fail, 'does every piece matter?', 'the simpler idea carries the evidence' when a reduced version is tested and the extra condition adds
+  nothing; `forming` = the period in progress judged as if it closed now. MISREAD GUARD: a question naming a calendar week/month/quarter with
+  nothing periodic in the spec gets spec.warn at the top of the answer (the old reader silently tested a DAILY ATH close instead).
 - RULE (Brad 2026-10-15, DELL): 'if it doesnt pass the test, then no trade'. A brief that fails the truth test (edge < 5 pts or p >= 0.10)
   shows Kelly/Brier/Blend 0, a single 'No trade - fails the house test' line, and the send-to-desk button disabled. Same rule for chat requests.
 
