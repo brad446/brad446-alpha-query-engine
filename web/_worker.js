@@ -1267,7 +1267,11 @@ async function qcRun(spec, S0){
   const c = S.c, d = S.d, N = c.length;
   if(N < 60) throw new Error(`${spec.ticker}: only ${N} sessions of history.`);
   for(const x of spec.conditions) if(x.kind === "drought" && !x.n){        // no length given: test at TODAY's run (resolved before anything runs)
-    const now = qmDroughtCount(qmDroughtQ(S, x))[N - 1];
+    const cn = qmDroughtCount(qmDroughtQ(S, x));
+    // today's UNFINISHED session is itself a big day (it may not close there): test the run it would end, the count through yesterday
+    const et0 = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), td0 = et0.getFullYear() + "-" + String(et0.getMonth() + 1).padStart(2, "0") + "-" + String(et0.getDate()).padStart(2, "0");
+    const open0 = et0.getDay() >= 1 && et0.getDay() <= 5 && et0.getHours() < 16 && d[N - 1] === td0;
+    const now = cn[N - 1] === 0 && open0 && N > 1 && cn[N - 2] > 0 ? cn[N - 2] : cn[N - 1];
     if(!(now > 0)) throw new Error(`${spec.ticker}'s latest session is itself a ${x.pct}% ${x.side === "either" ? "move" : x.side + " day"} - give the run a length (for example 100 sessions).`);
     x.n = now; x.n_today = 1;
     (spec.notes = spec.notes || []).push(`No run length given, so it is tested at TODAY's run: ${now} sessions since the last ${x.pct}% ${x.side === "either" ? "move" : x.side + " day"} (change the number to test another length).`);
@@ -1455,19 +1459,21 @@ function qmRolling(spec, c, d){
   const dr = spec.conditions.find(x => x.kind === "drought");
   if(dr){                                                          // the run-length counter: today's run vs every completed run
     const N = c.length, q = qmDroughtQ({ c, pts: dr.unit === "pts" }, dr), cnt = qmDroughtCount(q), runs = [];
-    let st = -1; for(let i = 0; i < N; i++) if(q[i]){ if(st >= 0) runs.push({ len: i - st - 1, from: d[st + 1] || d[st], to: d[i - 1], ended: d[i] }); st = i; }
-    if(runs.length < 5) return null;
-    const lens = runs.map(r => r.len), sorted = Float64Array.from(lens).sort(), now = cnt[N - 1], r2 = x => Math.round(x * 10) / 10;
-    const step = Math.max(1, Math.ceil(N / 2500)), out = { d: [], v: [] };
-    for(let i = 0; i < N; i += step) if(cnt[i] >= 0){ out.d.push(d[i]); out.v.push(cnt[i]); }
-    if(out.d[out.d.length - 1] !== d[N - 1]){ out.d.push(d[N - 1]); out.v.push(now); }
-    const top = runs.slice().sort((a, b) => b.len - a.len).slice(0, 5);
-    const lastBig = st >= 0 ? d[st] : null, mv = dr.side === "either" ? `${dr.pct}% move` : `${dr.pct}% ${dr.side} day`;
-    // today's session still open: its move so far (a close past the threshold would end - or already counts as ending - the run)
     const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), td = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
     const unfinished = et.getDay() >= 1 && et.getDay() <= 5 && et.getHours() < 16 && d[N - 1] === td;
+    const endingToday = unfinished && q[N - 1] === 1;              // today's open session is a big day so far: the run is ending, not over
+    const lim = endingToday ? N - 1 : N;
+    let st = -1; for(let i = 0; i < lim; i++) if(q[i]){ if(st >= 0) runs.push({ len: i - st - 1, from: d[st + 1] || d[st], to: d[i - 1], ended: d[i] }); st = i; }
+    if(runs.length < 5) return null;
+    const lens = runs.map(r => r.len), sorted = Float64Array.from(lens).sort(), now = endingToday ? cnt[N - 2] : cnt[N - 1], r2 = x => Math.round(x * 10) / 10;
+    const step = Math.max(1, Math.ceil(N / 2500)), out = { d: [], v: [] };
+    for(let i = 0; i < lim; i += step) if(cnt[i] >= 0){ out.d.push(d[i]); out.v.push(cnt[i]); }
+    if(out.d[out.d.length - 1] !== d[lim - 1]){ out.d.push(d[lim - 1]); out.v.push(now); }
+    const top = runs.slice().sort((a, b) => b.len - a.len).slice(0, 5);
+    const lastBig = st >= 0 ? d[st] : null, mv = dr.side === "either" ? `${dr.pct}% move` : `${dr.pct}% ${dr.side} day`;
+    // today's session still open: its move so far (a close past the threshold would end the run)
     const tmove = N > 1 && c[N - 2] > 0 ? Math.round((dr.unit === "pts" ? c[N - 1] - c[N - 2] : (c[N - 1] / c[N - 2] - 1) * 100) * 100) / 100 : null;
-    return { n: dr.n, label: `Sessions since the last ${mv}`, unit: "sess", side: "up", thr: dr.n, now, last_big: lastBig, mv, unfinished, today_move: tmove, today: d[N - 1], big_side: dr.side, big_pct: dr.pct,
+    return { n: dr.n, label: `Sessions since the last ${mv}`, unit: "sess", side: "up", thr: dr.n, now, last_big: lastBig, mv, unfinished, ending_today: endingToday, today_move: tmove, today: d[N - 1], big_side: dr.side, big_pct: dr.pct,
              pctile: r2(sorted.filter(x => x < now).length / sorted.length * 100), min: sorted[0], max: sorted[sorted.length - 1],
              p5: sorted[Math.floor(0.05 * (sorted.length - 1))], p95: sorted[Math.floor(0.95 * (sorted.length - 1))], median: median(lens),
              hit_share: r2(lens.filter(x => x >= dr.n).length / lens.length * 100), count: runs.length, top, ...out };
