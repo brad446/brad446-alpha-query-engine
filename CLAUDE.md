@@ -364,6 +364,10 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   checkpoint, target = 25th / 75th-pct close) and the days forward (house exits, time stop); same payload as the daily brief + mode 'intraday' and
   horizon_label ('12:30 to close', shown by qm_view on the terminal). Fails the test = no size, send disabled. Headless PDF check: Edge
   --headless=new --print-to-pdf on query_machine.html?q=<intraday question> (6 pages for the QQQ 12:30 study).
+- TRADING DAY OF THE MONTH (Brad 2026-10-30, "QQQ closes at least -3% and its the last trading day of the month"): kind `tdom` {side last|first, n =
+  sessions from that end, 1 = the day itself}; a CALENDAR filter (CALK: normal = the same days in every month, no lag, open entry allowed);
+  qmMonthPos adds the weekdays left in the month in progress (holidays aside). Reader: 'last/first (N) trading day(s) of the month', 'month-end'.
+  Same day: SIGNED CLOSE rule - 'closes at least -3%', 'closes -3% or worse', 'closed +2%' (the sign = the side; before this they read nothing).
 - RULE (Brad 2026-10-15, DELL): 'if it doesnt pass the test, then no trade'. A brief that fails the truth test (edge < 5 pts or p >= 0.10)
   shows Kelly/Brier/Blend 0, a single 'No trade - fails the house test' line, and the send-to-desk button disabled. Same rule for chat requests.
 
