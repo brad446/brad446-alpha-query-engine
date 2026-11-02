@@ -43,6 +43,21 @@ def export(ib, sym, root, exch):
     # last padded bar (2026-10-14 probe: ZB/ZN real from Apr 2025, ES mid-2024, CL mid-2023; padding is interleaved for some roots)
     pad = df[(df["Volume"] <= 0) & (df["High"] <= df["Low"])]
     if len(pad): df = df[df.index > pad.index[-1]]
+    # SHORT FETCH (2026-11-02): IBKR served less than 30 Y (hist_cont stepped down) -> keep the file's older bars and splice the fresh ones on
+    # (the continuous series is NOT roll-adjusted: HO / LE / CL matched the old file to the cent on ~500 shared days), fresh bars win the overlap
+    req, srv = df.attrs.get("requested"), df.attrs.get("served")         # captured now: concat below drops attrs
+    short = bool(srv) and srv != req
+    spliced = 0
+    if short and (OUT / f"{sym}.json").exists():
+        try:
+            import pandas as pd
+            old = json.loads((OUT / f"{sym}.json").read_text(encoding="utf-8"))
+            od = pd.DataFrame({"Open": old["o"], "High": old["h"], "Low": old["l"], "Close": old["c"], "Volume": old["v"]}, index=pd.to_datetime(old["d"]))
+            od = od[od.index < df.index[0]]
+            spliced = len(od)
+            if spliced: df = pd.concat([od, df])
+        except Exception as e:
+            print(f"  {sym}: could not splice onto the old file ({str(e)[:60]})")
     if len(df) < 60:
         return None
     r = lambda x: float(f"{x:.6g}")
@@ -50,6 +65,7 @@ def export(ib, sym, root, exch):
            "built": datetime.now().strftime("%Y-%m-%d %H:%M"), "first": str(df.index[0].date()), "last": str(df.index[-1].date()),
            "d": [str(x.date()) for x in df.index], "o": [r(x) for x in df["Open"]], "h": [r(x) for x in df["High"]],
            "l": [r(x) for x in df["Low"]], "c": [r(x) for x in df["Close"]], "v": [int(x) for x in df["Volume"]]}
+    if short: rec["short_fetch"] = {"requested": req, "served": srv, "kept_old_bars": spliced}
     (OUT / f"{sym}.json").write_text(json.dumps(rec, separators=(",", ":")), encoding="utf-8")
     return rec
 
@@ -63,9 +79,18 @@ def main(only=None):
                 continue
             try:
                 rec = export(ib, sym, root, exch)
-                (ok if rec else bad).append(f"{sym} {rec['first']}..{rec['last']} ({len(rec['d'])})" if rec else sym)
+                (ok if rec else bad).append(f"{sym} {rec['first']}..{rec['last']} ({len(rec['d'])})" + (f" SHORT {rec['short_fetch']['served']} + {rec['short_fetch']['kept_old_bars']} old bars" if rec.get("short_fetch") else "") if rec else sym)
+                if not rec:
+                    try:
+                        import data_events; data_events.record("fetch_miss", "ibkr_hist_export", sym, "no usable bars - the file keeps its old data")
+                    except Exception:
+                        pass
             except Exception as e:
                 bad.append(f"{sym} ({str(e)[:50]})")
+                try:
+                    import data_events; data_events.record("fetch_failed", "ibkr_hist_export", sym, str(e)[:200])
+                except Exception:
+                    pass
     finally:
         ib.disconnect()
     idx = sorted(p.stem for p in OUT.glob("*=F.json"))

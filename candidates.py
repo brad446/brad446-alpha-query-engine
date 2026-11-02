@@ -57,7 +57,7 @@ def gate():
     try:
         d = json.loads((ROOT / "web" / "data" / "integrity.json").read_text(encoding="utf-8"))
         bad = [f"{c['name']}: {c['detail'][:120]}" for c in d["checks"]
-               if c["name"] in ("Feed contracts", "Nightly build", "Model files", "Testing Hub consistency") and c["status"] != "OK"]
+               if c["name"] in ("Feed contracts", "Nightly build", "Model files", "Testing Hub consistency", "Data quality") and c["status"] != "OK"]
         return ("degraded" if bad else "clean"), bad, d.get("generated")
     except Exception as e:
         return "degraded", [f"integrity.json unreadable ({e})"], None

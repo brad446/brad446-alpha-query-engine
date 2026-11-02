@@ -90,7 +90,12 @@ def build(syms):
             try:
                 df = bars(ib, s, start)
             except Exception as e:                                      # one hung / refused request must not drop the rest (2026-10-29 run died on one)
-                print(f"  {s}: fetch failed ({type(e).__name__}) - file kept as it is"); continue
+                print(f"  {s}: fetch failed ({type(e).__name__}) - file kept as it is")
+                try:
+                    import data_events; data_events.record("fetch_failed", "intraday_panel", s, f"{type(e).__name__} - the panel keeps its old sessions")
+                except Exception:
+                    pass
+                continue
             if df is None or not len(df): print(f"  {s}: no bars"); continue
             new = {r["d"]: r for r in panel(df, s)}
             if old:                                                     # keep the old rows the new fetch does not cover

@@ -33,6 +33,21 @@ def _suspect(sym):
     return any(t[i - 1] and abs(t[i] / t[i - 1] - 1) > 0.5 for i in range(1, len(t)))
 
 
+def _data_alert(sym):
+    """2026-11-02 (Brad: 'we need to have alerts for incorrect data'): integrity_check's Data quality check lists every symbol whose stored
+    data is stale, unfinished or suspect; an idea on one of them cannot be a TRADE until the data is fixed."""
+    try:
+        I = _load(Path(__file__).parent / "web" / "data" / "integrity.json", {}) or {}
+        for c in I.get("checks", []):
+            if c.get("name") == "Data quality":
+                for it in c.get("items", []):
+                    if it.get("sym") in (sym, sym.split("/")[0], (sym.split("/") + [""])[1]) and it.get("level") in ("WARN", "FAIL"):
+                        return it.get("what", "data problem")
+    except Exception:
+        pass
+    return None
+
+
 def _sess_after(d0, h):
     try: return str(np.busday_offset(np.datetime64(str(d0)[:10]), int(h), roll="forward"))
     except Exception: return ""
@@ -89,6 +104,8 @@ def build(held):
         conflict = [x for x in r["held"] if x["dir"] != r["dir"]]
         why = []
         if _suspect(r["sym"]): why.append("DATA SUSPECT - a >50% one-day move in the last 63 sessions (unadjusted corporate action?)")
+        _da = _data_alert(r["sym"])
+        if _da: why.append("DATA ALERT - " + _da)
         if r["blend"] <= 0: why.append(f"desk Blend 0 (Kelly f {r['kelly_f']:+.2f}: a {r['med']:+.2f}% median payoff is too small for a {r['win']:.0f}% win)")
         if r["events"]: why.append("earnings in the window: " + ", ".join(f"{e[2]} {e[0]}" for e in r["events"]))
         if conflict: why.append("CONFLICTS with the book: " + "; ".join(x["label"] for x in conflict))

@@ -301,6 +301,92 @@ except FileNotFoundError:
 except Exception as e:
     add("Idea engine parity", "WARN", f"could not read the parity file ({str(e)[:80]})")
 
+# 12) DATA QUALITY (Brad 2026-11-02: "we need to have alerts for incorrect data ... the IB is built to roll into front month, so the data
+#     should be clean"). The stored DATA, not the jobs: a series that stopped while its store moved on (HO=F / LE=F sat at Oct 20-21 for 12
+#     days while every other future reached Oct 30 - IBKR refused their long histories after the roll), an unfinished session stored as a
+#     day (a Sunday-night run stored CL=F's Nov 2 Globex bar), a one-day jump too big to be real, and every miss the fetchers logged
+#     (data_events.py). Peer-relative staleness (vs the newest file in the same store) is holiday-proof. Any problem on a symbol that is
+#     HELD live or a Flash primary TRADE is a FAIL. Machine-readable items -> candidates' data gate + primary_ideas (no TRADE on bad data).
+try:
+    import data_events
+    _items = []
+    def _it(sym, level, what):
+        if not any(x["sym"] == sym and x["what"] == what for x in _items): _items.append({"sym": sym, "level": level, "what": what})
+    def _bd(a, b):                                      # business days from a to b (a < b -> positive)
+        try: return int(np.busday_count(a, b))
+        except Exception: return 0
+    def _settled(h, m):                                 # the last session that has SETTLED: stocks 16:00, futures ~17:15 ET
+        d = NOW if (NOW.hour, NOW.minute) >= (h, m) else NOW - timedelta(days=1)
+        while d.weekday() >= 5: d -= timedelta(days=1)
+        return d.strftime("%Y-%m-%d")
+    _set_stk, _set_fut = _settled(16, 5), _settled(17, 15)
+    def _last_dates(folder, key, pattern="*.json", skip=("_index.json",)):
+        out = {}
+        for f in (DATA / folder).glob(pattern):
+            if f.name in skip or f.name.startswith("_"): continue
+            j = jl(f, {}) or {}
+            d = j.get(key) if isinstance(j, dict) else None
+            if isinstance(d, list) and d: out[f.stem] = (str(d[-1])[:10], j)
+        return out
+    def _earn_day(sym, last):                          # a big move on the name's own earnings session is real, not a data error (INTC -25.5% 2026-10-30)
+        try: return last in ((jl(DATA / "earn_sess" / f"{sym}.json", {}) or {}).get("sessions") or [])
+        except Exception: return False
+    def _store(label, folder, key, settled, jump_pct, close_key, live_ok=False):
+        L = _last_dates(folder, key)
+        if not L: return 0
+        top = max(v[0] for v in L.values())
+        if live_ok: top = min(top, settled)             # a forming bar on some roots (Globex overnight) must not make day-session roots (LE, HE) look behind
+        for s, (last, j) in L.items():
+            # live_ok: the Query Machine's futures store is exported hourly and carries the session still trading on purpose (qcRun leaves an
+            # unfinished bar out of every statistic) - only a bar BEYOND the next session is wrong there
+            if last > (str(np.busday_offset(np.datetime64(settled), 1, roll="forward")) if live_ok else settled):
+                _it(s, "FAIL", f"{label}: last bar {last} is a session still trading (last settled {settled}) - an unfinished bar stored as a day")
+            elif last < top:
+                n = _bd(last, top)
+                _it(s, "WARN" if n < 3 else "FAIL", f"{label}: stopped at {last}, {n} session{'s' if n != 1 else ''} behind the rest of the store ({top})")
+            cs = j.get(close_key) if close_key else None
+            if isinstance(cs, list) and len(cs) >= 2 and cs[-1] and cs[-2]:
+                try:
+                    mv = (float(cs[-1]) / float(cs[-2]) - 1) * 100
+                    if abs(mv) > jump_pct and not _earn_day(s, last): _it(s, "WARN", f"{label}: last bar moved {mv:+.1f}% ({last}) - check it is real before trading on it")
+                except Exception: pass
+        if _bd(top, settled) >= 2:
+            _it("(" + label + ")", "WARN", f"{label}: newest file is {top}, {_bd(top, settled)} sessions before the last settled session {settled} - the whole store is behind")
+        return len(L)
+    _n_fut = _store("IBKR futures history (Query Machine)", "ibkr_hist", "d", _set_fut, 12, "c", live_ok=True)
+    _n_rcs = _store("price history (rc_hist)", "rc_hist", "dates", _set_fut, 25, "c")
+    _n_int = _store("intraday panel", "intraday", "d", _set_stk, 15, "close")
+    # the IBKR daily bar store's own nightly verdict (ibkr_compare): coverage + symbols IBKR could not serve
+    _cmp = sorted((D / "cache" / "compare").glob("*/report.json"))
+    if _cmp:
+        _r = jl(_cmp[-1], {}) or {}
+        if (_r.get("coverage_pct") or 100) < 90: _it("(IBKR bar store)", "WARN", f"IBKR daily bar store covers {_r.get('coverage_pct')}% of the universe ({_cmp[-1].parent.name})")
+    # what the fetchers logged in the last 36 h (misses / failures; short histories were spliced and are listed as handled)
+    _ev = data_events.recent(36)
+    _short = sorted({e["sym"] for e in _ev if e["kind"] == "short_history"})
+    for e in _ev:
+        if e["kind"] in ("fetch_miss", "fetch_failed"):
+            _it(e["sym"], "WARN", f"{e['source']}: {e['kind'].replace('_', ' ')} at {e['at'][5:16]} - {e['detail']}")
+    # escalate: a problem on something HELD live or on a Flash primary TRADE is a FAIL
+    _held = set()
+    for _p in ((jl(D / "live" / "positions.json", {}) or {}).get("positions") or []):
+        _sy = str(_p.get("symbol") or "")
+        _held.add(_sy + "=F" if _p.get("sec_type") in ("FUT", "FOP") else _sy)
+    _prim = {x.get("sym") for x in ((jl(D / "candidates" / "flash_meta.json", {}) or {}).get("primary") or []) if x.get("tier") == "trade"}
+    for x in _items:
+        if x["level"] == "WARN" and (x["sym"] in _held or x["sym"] in _prim):
+            x["level"] = "FAIL"; x["what"] += " - " + ("HELD in the live account" if x["sym"] in _held else "a Flash primary TRADE idea")
+    _st = "FAIL" if any(x["level"] == "FAIL" for x in _items) else "WARN" if _items else "OK"
+    _syms = sorted({x["sym"] for x in _items})
+    checks.append({"name": "Data quality", "status": _st,
+                   "detail": ((f"{len(_items)} problem(s) on {len(_syms)} symbol(s): " + "; ".join(f"{x['sym']} {x['what']}" for x in _items[:6])
+                               + (" ..." if len(_items) > 6 else "")) if _items else
+                              f"stored data current and clean: {_n_fut} IBKR futures histories, {_n_rcs} price histories, {_n_int} intraday panels; no fetch misses in 36 h")
+                              + (f" | handled: IBKR served short continuous history for {', '.join(_short)} - spliced onto the older bars" if _short else ""),
+                   "items": _items})
+except Exception as e:
+    add("Data quality", "WARN", f"the data-quality check itself failed ({str(e)[:100]})")
+
 rank = {"OK": 0, "WARN": 1, "FAIL": 2}
 status = max((c["status"] for c in checks), key=lambda s: rank[s]) if checks else "OK"
 (DATA / "integrity.json").write_text(json.dumps({"generated": NOW.strftime("%Y-%m-%d %H:%M"), "status": status, "checks": checks}, indent=1), encoding="utf-8")

@@ -101,6 +101,7 @@ _CONT_EXCH = {                              # root -> exchange for the continuou
     "KC": "NYBOT", "SB": "NYBOT", "CT": "NYBOT", "CC": "NYBOT",          # softs
     "LE": "CME", "HE": "CME",                                            # meats
     "BTC": "CME", "MBT": "CME", "ETH": "CME", "MET": "CME"}              # CME crypto (BTC = 5 bitcoin, MBT micro = 0.1)
+KNOWN_NO_CONTFUT = {"BTC", "ETH"}        # IBKR has never served a CONTFUT for these roots here ('Unknown contract') - not an alert; MBT / MET work
 # DATED-CONTRACT universe (marking / replay / booking of specific months) = the commodity map above + rates, FX, Eurex, gilts.
 # Kept separate so build_rc_history.py, which loops _CONT_EXCH for its continuous-contract universe, is unchanged. (2026-09-24)
 _SPEC_EXCH = dict(_CONT_EXCH, **{
@@ -117,19 +118,47 @@ _TCLASS = {"EUR": "6E", "JPY": "6J", "GBP": "6B", "AUD": "6A", "CAD": "6C", "CHF
 # contract-code root -> IBKR SYMBOL where they differ (one IBKR symbol, several contract sizes): FDAXZ26 = DAX/FDAX, FCEV26 = CAC40/FCE
 _SYM = {"FDAX": "DAX", "FDXM": "DAX", "FDXS": "DAX", "FCE": "CAC40"}
 
+_DUR_STEPS = ["30 Y", "20 Y", "15 Y", "10 Y", "5 Y", "3 Y", "2 Y", "1 Y"]
+def _dur_years(d):
+    n, u = str(d).split()
+    return int(n) * {"Y": 1.0, "M": 1 / 12, "W": 1 / 52, "D": 1 / 365, "S": 1 / 31536000}.get(u, 1.0)
+
+LAST_SHORT = {}          # root -> (requested, served) for the latest futures_many / hist_cont calls that got LESS history than asked
+
 def hist_cont(ib, root, exch, duration="1 Y", bar="1 day", what="TRADES"):
+    """IBKR continuous front-month OHLCV. When IBKR refuses a LONG history it steps down (15 Y -> 10 Y -> ... -> 1 Y) and marks the
+    frame: df.attrs['served'] != df.attrs['requested']. Callers that keep deep history splice the short series onto what they hold.
+    Why (2026-11-01/02): right after the HO and LE October contracts expired, IBKR answered 'Unknown contract' (error 162) to any HO / LE
+    CONTFUT request longer than 2 Y - every other root still served 15 Y - so the nightly silently kept 12-day-old HO / LE histories."""
     from ib_async import ContFuture
     c = ContFuture(root, exch, currency="USD")
     if not ib.qualifyContracts(c):
         return None
+    served = duration
     bars = ib.reqHistoricalData(c, endDateTime="", durationStr=duration,
                                 barSizeSetting=bar, whatToShow=what, useRTH=False, formatDate=1)
+    if not bars and str(duration).endswith(" Y") and _dur_years(duration) > 1:
+        for dur in [x for x in _DUR_STEPS if _dur_years(x) < _dur_years(duration)]:
+            ib.sleep(0.5)
+            bars = ib.reqHistoricalData(c, endDateTime="", durationStr=dur,
+                                        barSizeSetting=bar, whatToShow=what, useRTH=False, formatDate=1)
+            if bars:
+                served = dur; break
     if not bars:
         return None
+    if served != duration:
+        LAST_SHORT[root] = (duration, served)
+        try:
+            import data_events
+            data_events.record("short_history", "ib_fetch.hist_cont", root + "=F", f"IBKR refused {duration} of continuous history; served {served} ({getattr(c, 'localSymbol', '')})")
+        except Exception:
+            pass
     df = util.df(bars)
     df.index = pd.DatetimeIndex(pd.to_datetime(df["date"]).dt.tz_localize(None))
-    return df[["open", "high", "low", "close", "volume"]].rename(
+    out = df[["open", "high", "low", "close", "volume"]].rename(
         columns={"open": "Open", "high": "High", "low": "Low", "close": "Close", "volume": "Volume"})
+    out.attrs["requested"], out.attrs["served"] = duration, served
+    return out
 
 _MONTH = {"F": "01", "G": "02", "H": "03", "J": "04", "K": "05", "M": "06",
           "N": "07", "Q": "08", "U": "09", "V": "10", "X": "11", "Z": "12"}
@@ -233,6 +262,7 @@ def futures_many(roots, duration="1 Y", bar="1 day", port=None, exch_map=None, p
     """Continuous-futures OHLCV for a list of roots, in the same (field, ticker) MultiIndex
     shape as hist_many / yf.download. Roots with no exchange mapping or no data are skipped."""
     exch_map = exch_map or _CONT_EXCH
+    LAST_SHORT.clear()                                   # per batch: which roots came back with less history than asked
     ib, p = connect(port)
     ib.RequestTimeout = req_timeout
     if verbose: print(f"IBKR (futures) connected on port {p}")
@@ -267,7 +297,14 @@ def futures_many(roots, duration="1 Y", bar="1 day", port=None, exch_map=None, p
                 miss.append(root)
     finally:
         ib.disconnect()
-    if verbose: print(f"IBKR futures: {len(frames)}/{len(roots)} fetched" + (f" · miss: {', '.join(miss)}" if miss else "") + (f" (retried {len(retry)})" if retry else ""))
+    if verbose: print(f"IBKR futures: {len(frames)}/{len(roots)} fetched" + (f" · miss: {', '.join(miss)}" if miss else "") + (f" (retried {len(retry)})" if retry else "")
+                      + (f" · SHORT history: {', '.join(f'{r} {LAST_SHORT[r][1]} of {LAST_SHORT[r][0]}' for r in frames if r in LAST_SHORT)}" if any(r in LAST_SHORT for r in frames) else ""))
+    try:
+        import data_events
+        for r in miss:
+            if r not in KNOWN_NO_CONTFUT: data_events.record("fetch_miss", "ib_fetch.futures_many", r + "=F", f"no continuous bars for {duration} (after a retry)")
+    except Exception:
+        pass
     if not frames:
         return None
     frames = {s + "=F": v for s, v in frames.items()}    # namespace: futures roots (CL, HE…) collide with tickers (Colgate, Hawaiian El.)

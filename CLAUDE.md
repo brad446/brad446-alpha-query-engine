@@ -105,6 +105,18 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - `AQ_Advisor_Midday` 12:30 (`midday_advisor.ps1`), `AQI_TradeTypes_1540` (`trade_types.py`), `AQ_Intraday_Triggers`
   (`intraday_run.bat`, ~every 30 min). One-shot tasks (`AQI_Day_*`, `AQI_BestTrades_*`, `AQI_BestIdeas_*`) carry a `-Day` guard.
 
+## DATA-QUALITY ALERTS (Brad 2026-11-02: "we need to have alerts for incorrect data ... the IB is built to roll into front month")
+- `data_events.py`: every fetcher logs misses / failures / short histories to logs/data_events.jsonl (ib_fetch.hist_cont + futures_many,
+  ibkr_hist_export, build_rc_history, intraday_panel). integrity_check 12 'Data quality' (every half-hour pass) checks the STORED data:
+  a series behind its own store (peer-relative = holiday-proof), an unfinished bar stored as a day (the Query Machine futures store may
+  carry ONE forming session by design), a last-bar jump (12% futures / 25% stocks / 15% intraday; skipped on the name's own earnings
+  session), the fetch misses of the last 36 h. HELD live or a Flash primary TRADE -> FAIL. Items (sym, level, what) feed the candidates
+  data gate and primary_ideas (an idea on a flagged symbol is WATCH 'DATA ALERT', never TRADE); the terminal badge shows the status.
+- IBKR CONTFUT quirk (2026-11-01/02): right after a root's front month expires IBKR may answer 'Unknown contract' (162) to any history longer
+  than ~2 Y (HO, LE, PL - other roots still serve 15 Y). hist_cont now steps down 30/20/15/10/5/3/2/1 Y and marks the frame (attrs
+  requested / served, ib_fetch.LAST_SHORT); ibkr_hist_export and build_rc_history SPLICE the short series onto the file's older bars
+  (the continuous series is NOT roll-adjusted: ~500 shared days matched to the cent). BTC / ETH = KNOWN_NO_CONTFUT (never served, no alert).
+
 ## Data sources — what to trust
 - **IBKR first** (`ib_fetch.py`; TWS on 7496). Stocks: `hist` (SMART). Dated futures: `hist_spec` / `_SPEC_EXCH`
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are

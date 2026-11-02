@@ -91,6 +91,11 @@ try:
         roots = list(ib_fetch._CONT_EXCH)
         print(f"Building commodity history for {len(roots)} futures via IBKR (15 Y)...")
         cf = ib_fetch.futures_many(roots, duration="15 Y", verbose=True, req_timeout=300)
+        if cf is None:
+            try:
+                import data_events; data_events.record("fetch_miss", "build_rc_history", "ALL futures", "IBKR futures batch returned nothing - every =F history kept its old data")
+            except Exception:
+                pass
         if cf is not None:
             cO, cH, cL, cC = cf["Open"], cf["High"], cf["Low"], cf["Close"]
             # drop a FORMING Globex bar (range_close / daily_testing rule): before the ~17:15 ET settle - or any time over a weekend -
@@ -105,11 +110,23 @@ try:
             for t in cC.columns:
                 rec = build_rec(t, pd.DataFrame({"o": cO[t], "h": cH[t], "l": cL[t], "c": cC[t]}))
                 if rec is None: empty.append(t); continue
+                # SHORT FETCH (2026-11-02): IBKR served less than 15 Y for this root -> keep the file's rows before the fresh ones (every derived
+                # field is row-local except the change from the prior close, which the fresh series already carries from its 2nd row)
+                if t.replace("=F", "") in ib_fetch.LAST_SHORT and (OUT / f"{t}.json").exists():
+                    old = json.loads((OUT / f"{t}.json").read_text(encoding="utf-8")); first = rec["dates"][0]
+                    k = sum(1 for d in old["dates"] if d < first)
+                    if k:
+                        for key in ("dates", "clr", "rng", "net", "hexc", "lexc", "ocl", "c"): rec[key] = old[key][:k] + rec[key]
+                        print(f"  {t}: IBKR served {ib_fetch.LAST_SHORT[t.replace('=F', '')][1]} only - kept {k} older rows from the existing file")
                 (OUT / f"{t}.json").write_text(json.dumps(rec, separators=(",", ":")), encoding="utf-8")
                 built += 1
                 tickers.append(t)                    # so it lands in the clickable index
     else:
         print("IBKR gateway not up — skipping commodity history (run with Desktop/Gateway logged in).")
+        try:
+            import data_events; data_events.record("fetch_miss", "build_rc_history", "ALL futures", "TWS API not up - the weekly rebuild skipped every =F history")
+        except Exception:
+            pass
 except Exception as _e:
     print("commodity history skipped:", _e)
 
