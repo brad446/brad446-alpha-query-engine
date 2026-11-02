@@ -93,6 +93,15 @@ try:
         cf = ib_fetch.futures_many(roots, duration="15 Y", verbose=True, req_timeout=300)
         if cf is not None:
             cO, cH, cL, cC = cf["Open"], cf["High"], cf["Low"], cf["Close"]
+            # drop a FORMING Globex bar (range_close / daily_testing rule): before the ~17:15 ET settle - or any time over a weekend -
+            # the newest bar is a session still trading (a Sunday-night run read CL=F's Nov 2 bar as a day, 2026-11-01)
+            _now = pd.Timestamp.now(); _settle = _now.normalize()                 # machine clock = ET
+            if (_now.hour, _now.minute) < (17, 15): _settle -= pd.Timedelta(days=1)
+            while _settle.weekday() >= 5: _settle -= pd.Timedelta(days=1)
+            _keep = cC.index.normalize() <= _settle
+            if not _keep.all():
+                print(f"dropped unsettled globex bar(s): {[str(d.date()) for d, k in zip(cC.index, _keep) if not k]}")
+                cO, cH, cL, cC = cO[_keep], cH[_keep], cL[_keep], cC[_keep]
             for t in cC.columns:
                 rec = build_rec(t, pd.DataFrame({"o": cO[t], "h": cH[t], "l": cL[t], "c": cC[t]}))
                 if rec is None: empty.append(t); continue
