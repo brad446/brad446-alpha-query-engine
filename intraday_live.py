@@ -114,6 +114,9 @@ def main(once=False):
             if once or (n.hour, n.minute) >= STOP or n.weekday() >= 5:
                 break
             ib.sleep(120)
+            n = datetime.now()                                          # re-check after the sleep: the 16:11 pass on 2026-11-02 ran after
+            if (n.hour, n.minute) >= STOP:                              # TWS lost its IBKR link post-close and logged 10 false fetch misses
+                break
     finally:
         ib.disconnect()
 
