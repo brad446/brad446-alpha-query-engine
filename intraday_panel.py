@@ -51,13 +51,15 @@ def panel(df, sym):
     df = df.copy(); df["day"] = df["ts"].dt.normalize(); df["end"] = (df["ts"] + pd.Timedelta(minutes=30)).dt.strftime("%H:%M")
     rows = []
     for d, g in df.groupby("day"):
-        g = g.sort_values("ts"); cp, hi, lo = {}, {}, {}; h, l = -1e18, 1e18
+        g = g.sort_values("ts"); cp, hi, lo, bh, bl = {}, {}, {}, {}, {}; h, l = -1e18, 1e18
         for _, r in g.iterrows():
             h, l = max(h, r["high"]), min(l, r["low"])
-            if r["end"] in CPS: cp[r["end"]], hi[r["end"]], lo[r["end"]] = float(r["close"]), float(h), float(l)
+            # hi/lo = RUNNING session high/low through the checkpoint; bh/bl = that half-hour BAR's own high/low (2026-11-02: the 'further low /
+            # best bounce after the checkpoint' must come from bars AFTER it - the running values carried the morning's extremes in)
+            if r["end"] in CPS: cp[r["end"]], hi[r["end"]], lo[r["end"]], bh[r["end"]], bl[r["end"]] = float(r["close"]), float(h), float(l), float(r["high"]), float(r["low"])
         last = g["end"].iloc[-1]
         rows.append({"d": str(d.date()), "o": float(g["open"].iloc[0]), "cp": [cp.get(t) for t in CPS], "hi": [hi.get(t) for t in CPS],
-                     "lo": [lo.get(t) for t in CPS], "close": float(g["close"].iloc[-1]), "last": last})
+                     "lo": [lo.get(t) for t in CPS], "bh": [bh.get(t) for t in CPS], "bl": [bl.get(t) for t in CPS], "close": float(g["close"].iloc[-1]), "last": last})
     for i, r in enumerate(rows): r["pc"] = rows[i - 1]["close"] if i else None
     rows = rows[1:]
     # days-forward from the adjusted daily store (IBKR ADJUSTED_LAST): close +N sessions over the session's own close, same basis
@@ -85,7 +87,7 @@ def build(syms):
     OUT.mkdir(parents=True, exist_ok=True)
     try:
         for s in syms:
-            t0 = time.time(); f = OUT / f"{s}.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+            t0 = time.time(); f = OUT / f"{s}.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() and not FULL else None
             start = (pd.Timestamp(old["d"][-1]) - pd.Timedelta(days=40)).strftime("%Y-%m-%d") if old else START
             try:
                 df = bars(ib, s, start)
@@ -106,7 +108,7 @@ def build(syms):
             now = datetime.now()
             if now.weekday() < 5 and (now.hour, now.minute) < (16, 5):  # today's session is still forming - not a finished day
                 rows = [r for r in rows if r["d"] != now.strftime("%Y-%m-%d")]
-            keys = ["d", "pc", "o", "cp", "hi", "lo", "close", "last", "f1", "f2", "f5", "f10", "f21"]
+            keys = ["d", "pc", "o", "cp", "hi", "lo", "bh", "bl", "close", "last", "f1", "f2", "f5", "f10", "f21"]
             col = {k: [r.get(k) for r in rows] for k in keys}
             col.update({"t": s, "cps": CPS, "asof": now.strftime("%Y-%m-%d %H:%M"), "source": "IBKR 30-min TRADES RTH (unadjusted); f* from the adjusted daily store"})
             f.write_text(json.dumps(col, separators=(",", ":")), encoding="utf-8")
@@ -115,5 +117,7 @@ def build(syms):
         ib.disconnect()
 
 
+FULL = "--full" in sys.argv                                              # rebuild every session from 2020 (needed once when a field is added)
+
 if __name__ == "__main__":
-    build([a.upper() for a in sys.argv[1:]] or INTRADAY)
+    build([a.upper() for a in sys.argv[1:] if not a.startswith("--")] or INTRADAY)

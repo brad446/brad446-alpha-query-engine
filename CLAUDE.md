@@ -492,6 +492,16 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   Page: renderIntraday() in query_machine.py with its own re-run bar ({intraday:{ticker, at, side, pct, ref, start}}).
 - Day one: QQQ <= -1.3% at 12:30 -> finishes higher only 38% vs 55% (191 days, p < 0.001; holds in every regime window), median -0.22% into the
   close; days forward = no edge (+1d 58% vs 56% ... +10d 59% vs 62%).
+- OFF THE SESSION HIGH / LOW (Brad 2026-11-02, "SMH is lower by at least -1.5% on the session through 3pm est and is also at least -3.5% lower than the
+  session high"): spec offhi / offlo = checkpoint price vs the RUNNING session high / low through the checkpoint; reader takes 'X% below / lower than /
+  off the session (day's) high', 'X% above the session low', and 'through / until 3pm' as a time. Re-run bar has both fields.
+- FIX 2026-11-02: 'further low / best bounce after the checkpoint' (and the intraday brief's stop / target) read the RUNNING hi/lo - the morning's
+  extremes leaked in. Panels now carry bh / bl (each half-hour BAR's own high / low; `intraday_panel.py --full` rebuilt them); old panels -> no read.
+  QQQ 12:30: best bounce median +1.51% -> +0.41%, 90th pct +2.69% -> +1.32% (the brief's stop was ~2x too wide); further low -0.73% -> -0.69%.
+- TODAY'S READ = IBKR (Brad 2026-11-02: "YHOO is too late"): `intraday_live.py` (task AQ_QI_Live weekdays 09:31 -> loops every 2 min to 16:10;
+  client 72; log logs/intraday_live.log) pulls each panel ticker's 1-min RTH bars and writes D1 table qi_live (t, d, asof, js) via wrangler --file;
+  qiToday reads D1 first, Yahoo 30-min only as a labelled fallback. The account has NO real-time US equity subscription: IBKR bars run ~15 min
+  behind (14:54 -> newest 14:39); every row stamps lag_min and the page says it. Brad is adding the subscription (Networks A/B/C) - real time then.
 
 ## Protocol registry & scorecard (terminal Protocols tab, Brad 2026-10-06)
 - `protocols.py` (built inside aqi_trading.py every pass) -> web/data/protocols.json + web_trading/protocols.html. REGISTRY = every testing protocol

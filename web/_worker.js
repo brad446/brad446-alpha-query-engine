@@ -1185,7 +1185,7 @@ function qiIntent(q){
   else if(/after\s+(?:the\s+)?first\s+(?:half[- ]hour|30\s*min)/.test(lo)) mins = 600;
   else if((m = lo.match(/(\d+)\s*min(?:ute)?s?\s+(?:into|after)\s+(?:the\s+)?(?:open|session|trading)/))) mins = 570 + +m[1];
   else if(/\b(?:at|by)\s+(?:noon|midday|lunch)|\bat\s+mid-?day\b|\bmidday\b/.test(lo)) mins = 720;
-  else if((m = lo.match(/\b(?:at|by|as of)\s+(\d{1,2})(?::(\d{2}))\s*(am|pm|a\.m\.|p\.m\.)?(?!\s*%)/) || lo.match(/\b(?:at|by|as of)\s+(\d{1,2})()\s*(am|pm|a\.m\.|p\.m\.)(?!\s*%)/))){
+  else if((m = lo.match(/\b(?:at|by|as of|through|thru|into|until|till)\s+(\d{1,2})(?::(\d{2}))\s*(am|pm|a\.m\.|p\.m\.)?(?!\s*%)/) || lo.match(/\b(?:at|by|as of|through|thru|into|until|till)\s+(\d{1,2})()\s*(am|pm|a\.m\.|p\.m\.)(?!\s*%)/))){
     let h = +m[1]; const mm = +(m[2] || 0), ap = (m[3] || "").replace(/\./g, "");
     if(ap === "pm" && h < 12) h += 12; if(!ap && h < 9) h += 12;
     mins = h * 60 + mm;
@@ -1194,27 +1194,53 @@ function qiIntent(q){
   mins = Math.floor(mins / 30) * 30;                                  // half-hour checkpoints: 12:45 reads as 12:30
   if(mins < 600 || mins > 930) return null;
   const at = String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
-  const mv = lo.match(/(lower|down|off|fallen|falling|fell|drop(?:ped|ping|s)?|declin\w*|loss|negative|higher|up|gain\w*|ris(?:en|ing)|rall\w*|positive)\b[^%\d-]{0,24}?(-?\d+(?:\.\d+)?)\s*%/)
-          || lo.match(/(-?\d+(?:\.\d+)?)\s*%\s*(lower|down|higher|up)/);
+  // DISTANCE FROM THE SESSION HIGH / LOW (2026-11-02 Brad: "SMH is lower by at least -1.5% on the session through 3pm est and is also at least
+  // -3.5% lower than the session high"): the checkpoint price vs the running high (low) of the session so far. Read and removed first, so the
+  // move reader below takes the day's change, not this phrase.
+  let lo2 = lo, offhi = null, offlo = null;
+  const HX = "(?:the\\s+|its\\s+|today'?s\\s+)?(?:session|day'?s?|intraday|daily|intra-?day)?\\s*";
+  const oh = lo2.match(new RegExp("(?:at\\s+least\\s+|more\\s+than\\s+|over\\s+)?-?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:or\\s+more\\s+)?(?:lower|below|off|under|down)\\s+(?:than\\s+|from\\s+)?" + HX + "highs?\\b"))
+          || lo2.match(new RegExp("(?:lower|below|off|under|down)\\s+(?:than\\s+|from\\s+)?" + HX + "highs?\\s+(?:by\\s+)?(?:at\\s+least\\s+|more\\s+than\\s+|over\\s+)?-?(\\d+(?:\\.\\d+)?)\\s*%"));
+  if(oh){ offhi = +oh[1]; lo2 = lo2.replace(oh[0], " "); }
+  const ol = lo2.match(new RegExp("(?:at\\s+least\\s+|more\\s+than\\s+|over\\s+)?\\+?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:or\\s+more\\s+)?(?:higher|above|off|over|up)\\s+(?:than\\s+|from\\s+)?" + HX + "lows?\\b"))
+          || lo2.match(new RegExp("(?:higher|above|off|over|up)\\s+(?:than\\s+|from\\s+)?" + HX + "lows?\\s+(?:by\\s+)?(?:at\\s+least\\s+|more\\s+than\\s+|over\\s+)?\\+?(\\d+(?:\\.\\d+)?)\\s*%"));
+  if(ol){ offlo = +ol[1]; lo2 = lo2.replace(ol[0], " "); }
+  const mv = lo2.match(/(lower|down|off|fallen|falling|fell|drop(?:ped|ping|s)?|declin\w*|loss|negative|higher|up|gain\w*|ris(?:en|ing)|rall\w*|positive)\b[^%\d-]{0,24}?(-?\d+(?:\.\d+)?)\s*%/)
+          || lo2.match(/(-?\d+(?:\.\d+)?)\s*%\s*(lower|down|higher|up)/);
   if(!mv) return null;
   let word, num;
   if(/^-?\d/.test(mv[1])){ num = +mv[1]; word = mv[2]; } else { word = mv[1]; num = +mv[2]; }
   const side = /lower|down|off|fall|fell|drop|declin|loss|negative/.test(word) || num < 0 ? "down" : "up";
   const tk = qmTicker(qlParse(q).ticker, lo);
-  return { ticker: tk, at, side, pct: Math.abs(num), ref: /from\s+(?:the\s+)?open|vs\.?\s+(?:the\s+)?open|below\s+(?:the\s+)?open|above\s+(?:the\s+)?open/.test(lo) ? "open" : "pc",
-           start: null };
+  return { ticker: tk, at, side, pct: Math.abs(num), ref: /from\s+(?:the\s+)?open|vs\.?\s+(?:the\s+)?open|below\s+(?:the\s+)?open|above\s+(?:the\s+)?open/.test(lo2) ? "open" : "pc",
+           start: null, offhi, offlo };
 }
 async function qiPanel(tk){
   const r = await QM_ENV.ASSETS.fetch(new Request(QM_ORIGIN + "/data/intraday/" + encodeURIComponent(tk) + ".json"));
   return r.ok ? await r.json() : null;
 }
-async function qiToday(tk){                                          // best effort: today's half-hour path from Yahoo (delayed), for the live read
+async function qiToday(tk){
+  // IBKR FIRST (2026-11-02 Brad: "we need to use IBKR for this - YHOO is too late for intraday usage"): intraday_live.py on the trading machine
+  // writes each panel ticker's 1-min IBKR read into D1 qi_live every 2 min during the session (src carries how many minutes behind it is).
+  // Yahoo 30-min is the fallback only when that row is missing or not today's, and says so.
+  try {
+    const db = QM_ENV && QM_ENV.CLIENTS_DB;
+    if(db && db.prepare){
+      const row = await db.prepare("SELECT js FROM qi_live WHERE t = ?1").bind(tk).first();
+      if(row && row.js){ const x = JSON.parse(row.js); if(x.d === qmTradeDate(Date.now())) return x; }
+    }
+  } catch(e){ /* table not created yet / D1 unbound -> Yahoo */ }
+  const y = await qiTodayYahoo(tk);
+  if(y) y.src = "Yahoo 30-min (delayed ~15 min) - the IBKR live feed (intraday_live.py) has no row for today";
+  return y;
+}
+async function qiTodayYahoo(tk){                                     // fallback: today's half-hour path from Yahoo (delayed)
   try {
     const r = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(tk) + "?range=5d&interval=30m",
       { headers:{ "User-Agent":"Mozilla/5.0" }, cf:{ cacheTtl:120, cacheEverything:true } });
     if(!r.ok) return null;
     const res = (await r.json()).chart.result[0], q = res.indicators.quote[0], today = qmTradeDate(Date.now()), pts = {};
-    let open = null, pc = res.meta.chartPreviousClose;
+    let open = null, pc = res.meta.chartPreviousClose, rh = null, rl = null; const hi = {}, lo = {};
     const days = {};
     res.timestamp.forEach((t, i) => { const d = qmTradeDate(t * 1000); (days[d] = days[d] || []).push(i); });
     const ds = Object.keys(days).sort(); if(!ds.includes(today)) return null;
@@ -1222,9 +1248,11 @@ async function qiToday(tk){                                          // best eff
     for(const i of days[today]){
       const et = new Date(res.timestamp[i] * 1000 + 30 * 60e3).toLocaleTimeString("en-US", { timeZone:"America/New_York", hour12:false, hour:"2-digit", minute:"2-digit" });
       if(open == null && q.open[i] != null) open = q.open[i];
-      if(q.close[i] != null && QI_CPS.includes(et)) pts[et] = q.close[i];
+      if(q.high[i] != null) rh = rh == null ? q.high[i] : Math.max(rh, q.high[i]);
+      if(q.low[i] != null) rl = rl == null ? q.low[i] : Math.min(rl, q.low[i]);
+      if(q.close[i] != null && QI_CPS.includes(et)){ pts[et] = q.close[i]; hi[et] = rh; lo[et] = rl; }
     }
-    return { d: today, pc, open, pts, src: "Yahoo 30-min (delayed ~15 min)" };
+    return { d: today, pc, open, pts, hi, lo, src: "Yahoo 30-min (delayed ~15 min)" };
   } catch(e){ return null; }
 }
 async function qiRun(spec){
@@ -1235,6 +1263,9 @@ async function qiRun(spec){
   const pct = (a, f) => a.length ? a.filter(f).length / a.length * 100 : null;
   const move = i => { const ref = spec.ref === "open" ? P.o[i] : P.pc[i], x = P.cp[i][k0]; return ref && x != null ? (x / ref - 1) * 100 : null; };
   const hit = v => v != null && (spec.side === "down" ? v <= -spec.pct : v >= spec.pct);
+  // off the session high / low at the checkpoint (running high / low from the open through the checkpoint bar)
+  const offH = i => P.hi[i][k0] && P.cp[i][k0] != null ? (P.cp[i][k0] / P.hi[i][k0] - 1) * 100 : null, offL = i => P.lo[i][k0] && P.cp[i][k0] != null ? (P.cp[i][k0] / P.lo[i][k0] - 1) * 100 : null;
+  const extraOK = i => (spec.offhi == null || (offH(i) != null && offH(i) <= -spec.offhi)) && (spec.offlo == null || (offL(i) != null && offL(i) >= spec.offlo));
   const full = i => P.last[i] === "16:00" && P.cp[i][k0] != null && P.cp[i][kc] != null;
   const win = (i, st) => !st || P.d[i] >= st;
   const restOf = i => (P.cp[i][kc] / P.cp[i][k0] - 1) * 100;
@@ -1247,13 +1278,17 @@ async function qiRun(spec){
              verdict: n < ENG.MIN_EP ? "Too few events" : (Math.abs(diff) < ENG.EDGE_PTS || p >= ENG.P_MAX) ? "No edge versus normal" : diff > 0 ? "Finishes higher than normal" : "Finishes lower than normal",
              ...qmLean(n, diff, p, n ? median(sx) : null, bx.length ? median(bx) : null) };
   };
-  const sel = st => { const s = [], b = []; for(let i = 0; i < N; i++){ if(!full(i) || !win(i, st)) continue; b.push(i); if(hit(move(i))) s.push(i); } return { s, b }; };
+  const sel = st => { const s = [], b = []; for(let i = 0; i < N; i++){ if(!full(i) || !win(i, st)) continue; b.push(i); if(hit(move(i)) && extraOK(i)) s.push(i); } return { s, b }; };
   const { s: sig, b: base } = sel(spec.start);
   const spaced = (ix, h) => { const o = []; let last = -1e9; for(const i of ix){ if(i - last > h){ o.push(i); last = i; } } return o; };
   const rest = P.cps.slice(k0 + 1).map((t, j) => { const k = k0 + 1 + j, f = i => (P.cp[i][k] / P.cp[i][k0] - 1) * 100; const x = test(sig, base, f); return { t, n: x.n, med: x.med, up: x.up, bmed: x.bmed, bup: x.bup }; });
   const close = test(sig, base, restOf);
-  const lowAfter = sig.map(i => (Math.min(...P.lo[i].slice(k0 + 1).filter(v => v != null)) / P.cp[i][k0] - 1) * 100);
-  const highAfter = sig.map(i => (Math.max(...P.hi[i].slice(k0 + 1).filter(v => v != null)) / P.cp[i][k0] - 1) * 100);
+  // AFTER the checkpoint = the half-hour BARS after it (bh / bl). FIX 2026-11-02: these read the RUNNING high / low (hi / lo), which carry the
+  // morning in - the 'best bounce' after a 12:30 drop was really the session high (the open), overstating it. Old panels without bars: no read.
+  const BAR = Array.isArray(P.bh) && Array.isArray(P.bl);
+  const aft = (A, i, f) => { const v = (A[i] || []).slice(k0 + 1).filter(x => x != null); return v.length ? (f(...v) / P.cp[i][k0] - 1) * 100 : null; };
+  const lowAfter = BAR ? sig.map(i => aft(P.bl, i, Math.min)).filter(v => v != null) : [];
+  const highAfter = BAR ? sig.map(i => aft(P.bh, i, Math.max)).filter(v => v != null) : [];
   const fwd = [1, 2, 5, 10].map(h => {
     const F = P["f" + h], s = spaced(sig, h).filter(i => F[i] != null), b = base.filter(i => F[i] != null);
     const x = test(s, b, i => F[i]), ent = s.map(i => ((1 + restOf(i) / 100) * (1 + F[i] / 100) - 1) * 100);
@@ -1270,15 +1305,19 @@ async function qiRun(spec){
   let today = null;
   if(T && T.pts[spec.at] != null){
     const ref = spec.ref === "open" ? T.open : T.pc, mv = (T.pts[spec.at] / ref - 1) * 100;
-    today = { d: T.d, mv: r2(mv), met: hit(mv), at_px: T.pts[spec.at], ref_px: ref, path: xs.map(t => T.pts[t] != null ? r2((T.pts[t] / T.pts[spec.at] - 1) * 100) : null), src: T.src };
+    const toh = T.hi && T.hi[spec.at] ? (T.pts[spec.at] / T.hi[spec.at] - 1) * 100 : null, tol = T.lo && T.lo[spec.at] ? (T.pts[spec.at] / T.lo[spec.at] - 1) * 100 : null;
+    const xok = (spec.offhi == null || (toh != null && toh <= -spec.offhi)) && (spec.offlo == null || (tol != null && tol >= spec.offlo));
+    today = { d: T.d, mv: r2(mv), off_hi: r2(toh), off_lo: r2(tol), met: hit(mv) && xok, at_px: T.pts[spec.at], ref_px: ref, path: xs.map(t => T.pts[t] != null ? r2((T.pts[t] / T.pts[spec.at] - 1) * 100) : null), src: T.src };
   } else if(T) today = { d: T.d, pending: true, src: T.src };
   const refTxt = spec.ref === "open" ? "the open" : "the prior close";
   return { mode: "intraday", ticker: spec.ticker, spec, built: P.asof, source: P.source,
-           desc: `${spec.ticker} ${spec.side === "down" ? "down" : "up"} at least ${spec.pct}% from ${refTxt} at ${spec.at} ET`,
+           desc: `${spec.ticker} ${spec.side === "down" ? "down" : "up"} at least ${spec.pct}% from ${refTxt} at ${spec.at} ET` +
+                 (spec.offhi != null ? `, and at least ${spec.offhi}% below its session high` : "") + (spec.offlo != null ? `, and at least ${spec.offlo}% above its session low` : ""),
            panel: { n: N, first: P.d[0], last: P.d[N - 1] }, n: { events: sig.length, base: base.length, recent30: sig.filter(i => i >= N - 30).length },
-           rest, close, ext: { low_med: r2(median(lowAfter)), low_p10: r2(pctile(lowAfter, 10)), high_med: r2(median(highAfter)), high_p90: r2(pctile(highAfter, 90)) },
+           rest, close, ext: BAR ? { low_med: r2(median(lowAfter)), low_p10: r2(pctile(lowAfter, 10)), high_med: r2(median(highAfter)), high_p90: r2(pctile(highAfter, 90)), from: "bars after the checkpoint" }
+                                : { low_med: null, low_p10: null, high_med: null, high_p90: null, from: "panel without bar highs / lows - rebuild with intraday_panel.py --full" },
            fwd, regimes, paths: { x: xs, ev: recent.slice(0, 60).map(i => ({ d: P.d[i], y: pathOf(i) })), med: medPath(sig), bmed: medPath(base) },
-           events: recent.slice(0, 80).map(i => ({ d: P.d[i], mv: r2(move(i)), rest: r2(restOf(i)), lo: r2((Math.min(...P.lo[i].slice(k0 + 1).filter(v => v != null)) / P.cp[i][k0] - 1) * 100),
+           events: recent.slice(0, 80).map(i => ({ d: P.d[i], mv: r2(move(i)), off_hi: r2(offH(i)), rest: r2(restOf(i)), lo: BAR ? r2(aft(P.bl, i, Math.min)) : null,
                                                   f1: P.f1[i], f5: P.f5[i], f10: P.f10[i] })),
            today, notes: [],
            base_note: `Normal = every full session ${spec.start ? "since " + spec.start : "in the panel"} (${base.length.toLocaleString()} sessions, ${P.d[0]} to ${P.d[N - 1]}), measured over the same window. ` +
@@ -2434,7 +2473,8 @@ export default {
         if(ii){
           if(!ii.ticker) return J({ error:"Name the ticker in capitals (e.g. QQQ down 1.3% after 3 hours of trading)." }, 400);
           const sp = { ticker: String(ii.ticker).toUpperCase().slice(0, 12), at: QI_CPS.includes(ii.at) ? ii.at : "12:30", side: ii.side === "up" ? "up" : "down",
-                       pct: Math.min(50, Math.max(0, +ii.pct || 0)), ref: ii.ref === "open" ? "open" : "pc", start: /^\d{4}-\d{2}-\d{2}$/.test(ii.start || "") ? ii.start : null };
+                       pct: Math.min(50, Math.max(0, +ii.pct || 0)), ref: ii.ref === "open" ? "open" : "pc", start: /^\d{4}-\d{2}-\d{2}$/.test(ii.start || "") ? ii.start : null,
+                       offhi: ii.offhi != null && ii.offhi !== "" && +ii.offhi > 0 ? Math.min(50, +ii.offhi) : null, offlo: ii.offlo != null && ii.offlo !== "" && +ii.offlo > 0 ? Math.min(50, +ii.offlo) : null };
           try { const R = await qiRun(sp); R.reader = b.intraday ? "edited" : "rules"; return J(R); }
           catch(e){ return J({ error:String(e.message || e), spec: sp }, 502); }
         }
