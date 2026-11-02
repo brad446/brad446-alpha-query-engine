@@ -23,6 +23,7 @@ from scipy.stats import binomtest
 
 D = Path(__file__).resolve().parent; sys.path.insert(0, str(D))
 import zone_engine as Z
+import tw_model as TWM                                      # house desk size (Brier only since 2026-11-02)
 
 MAS, ZLOOK, H, MIN_N, EDGE_PTS, P_MAX = [21, 65, 200], 756, 21, 10, 5.0, 0.10
 WINDOWS = [("All (2019+)", None), ("Nov-21", "2021-11-01"), ("Apr-23", "2023-04-01"), ("Oct-30-23", "2023-10-30"),
@@ -74,7 +75,7 @@ def size(win, base, n, med):
     kq, _ = Z.kelly_q(win, n, med)
     e = (win - base) / 100 * n / (n + 25); b = min(med, 8) / 3
     bq = 0.0 if (e <= 0 or b <= 0) else min(max(Z.BRIER_C * e * b, Z.BMIN), Z.BMAX)
-    return round(kq * 100, 2), round(bq * 100, 2), round((bq if bq > 0 else 0.0) * 100, 2)      # third = the desk size: BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
+    return round(kq * 100, 2), round(bq * 100, 2), round(TWM.blend_size(win, base, n, max(med, 0))["blend"] * 100, 2)   # desk size = house Brier band, no floor (2026-11-02)      # third = the desk size: BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
 
 
 RECENT = ["Oct-30-23", "Election-24", "Tariffs-25", "War-26"]
@@ -314,7 +315,7 @@ td.yours{border-left:2px solid #E8A838}
 <div class="kpis"><div class="kpi"><b>{lv.get("regime", "-")}</b><span>all ratios, {latest}: {lv.get("edge", 0):+.1f} pts (n{lv.get("n", 0)})</span></div>
 <div class="kpi"><b>{nst}</b><span>ratios stretched today</span></div>
 <div class="kpi"><b>{len(out["candidates"])}</b><span>regime-consistent candidates ({nadm} with n &ge; {MIN_N})</span></div>
-<div class="kpi"><b>{nbl}</b><span>admissible with a positive Blend</span></div></div>
+<div class="kpi"><b>{nbl}</b><span>admissible with a positive Brier size</span></div></div>
 <h2>1 &middot; Regime map: momentum edge vs base, by family and window</h2>
 <div class="tw"><table><thead><tr><th>Family</th>{"".join(f"<th>{w}</th>" for w in W)}<th>Your start</th></tr></thead><tbody>{regime}</tbody></table></div>
 <div class="note">Pooled across every stretch event of every ratio in the family (both sides). Pooled episodes are NOT independent - near-duplicate ratios stretch on the same days - so read the n and the p-values as optimistic: a direction, not a sized edge.</div>

@@ -8,7 +8,7 @@ Rules (pre-declared, dollar-direction terms, same features/despike/de-overlap as
   E3_surge          5d USD-direction change >= 95th pct AND z200 >= 1.5 (a sharp surge on an already stretched dollar)
 Trade = FADE (dollar weakens). Win = the USD-direction forward return is NEGATIVE. Base = that pair's own share of all days on
 which the dollar weakened over the same horizon (2004+). Horizons 5 / 10 / 21 sessions; de-overlapped (>= 5 sessions apart);
-since-2025 split; drift flag when the base is > 60%. Research only - sized separately by the Kelly + Brier Blend.
+since-2025 split; drift flag when the base is > 60%. Research only - sized by the house Brier rule (tw_model; Brier only since 2026-11-02).
 Out: research_macro/fx_exhaustion.json
 """
 import json, sys
@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np, pandas as pd
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent))
 import fx_dollar_study as F
+import tw_model as TWM                                      # house desk size (Brier only since 2026-11-02)
 
 RULES = {"E1_stretch_high": "new 65-session USD high AND >= 2.0 sd over the 200d AND 21d USD move >= 85th pct",
          "E2_stretch": ">= 1.5 sd over the 200d AND 21d USD move >= 85th pct",
@@ -64,8 +65,9 @@ def main():
             if h.get("n", 0) >= 10 and h.get("win") is not None:
                 x = {"sym": name, "dir": "short" if sign > 0 else "long", "h": 10, "win": h["win"], "n": h["n"], "med": h["med"], "base": h["base_win"]}
                 kq, kf = Z.kelly_q(x["win"], x["n"], x["med"]); bq, _, why = Z.brier_q({**x, "sym": "NONE"})
-                r["sizing_10d"] = {"kelly_f": round(kf, 3), "kelly_q": round(kq * 100, 2), "brier": round(bq * 100, 2),
-                                   "blend": round(bq * 100, 2) if bq > 0 else 0.0, "why": why}      # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
+                _hs = TWM.blend_size(x["win"], x["base"], x["n"], max(x["med"], 0))     # the house desk size: Brier only, no floor, house band (2026-11-02)
+                r["sizing_10d"] = {"kelly_f": round(kf, 3), "kelly_q": round(kq * 100, 2), "brier": round(_hs["brier"] * 100, 2),
+                                   "blend": round(_hs["blend"] * 100, 2), "why": why}      # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
             rows.append(r)
             if on_today: firing.append(r)
     out = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "rules": RULES,
@@ -80,7 +82,7 @@ def main():
         sz = r.get("sizing_10d", {})
         print(f"{tag} {r['id']:26} 10d n{s['n']:>3} fade win {s.get('win')} vs base {s['base_win']} (edge {s.get('edge')}) med {s.get('med')}% p10 {s.get('p10')}% "
               f"| 5d {r['full']['5d'].get('win')}/{r['full']['5d']['base_win']} 21d {r['full']['21d'].get('win')}/{r['full']['21d']['base_win']} "
-              f"| since-25 n{q.get('n')} {q.get('win')}/{q.get('base_win')} | Blend {sz.get('blend')}% (K {sz.get('kelly_q')} f {sz.get('kelly_f')}, B {sz.get('brier')})")
+              f"| since-25 n{q.get('n')} {q.get('win')}/{q.get('base_win')} | Brier size {sz.get('blend')}% (K {sz.get('kelly_q')} f {sz.get('kelly_f')}, B {sz.get('brier')})")
 
 if __name__ == "__main__":
     main()

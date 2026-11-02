@@ -20,6 +20,7 @@ D = Path(__file__).parent; RM = D / "research_macro"; sys.path.insert(0, str(RM)
 import fx_dollar_study as F
 sys.path.insert(0, str(D)); sys.argv = sys.argv[:1]
 import zone_engine as Z
+import tw_model as TWM                                      # house desk size (Brier only since 2026-11-02)
 OUT = D / "web/data/macro_dials.json"
 YIELDS = [("US 3m", "^IRX"), ("US 5y", "^FVX"), ("US 10y", "^TNX"), ("US 30y", "^TYX")]
 GLOBAL_KEYS = ["US 2y yield", "DE 2y yield", "DE 10y yield", "UK 10y yield", "JP 10y yield", "AU 10y yield", "US 2s10s", "US 10s30s", "DE 2s10s", "DE 10s30s",
@@ -40,7 +41,7 @@ def main():
             bl = 0.0
             if m10 is not None:
                 kq, kf = Z.kelly_q(i["win_pct"], i["n"], m10); bq, _, _w = Z.brier_q({"sym": "NONE", "dir": "long", "h": 10, "win": i["win_pct"], "n": i["n"], "med": m10, "base": i["base_win_pct"]})
-                bl = round(bq * 100, 2) if bq > 0 else 0.0                    # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
+                bl = round(TWM.blend_size(i["win_pct"], i["base_win_pct"], i["n"], max(m10, 0))["blend"] * 100, 2)   # house desk size: Brier only, no floor, house band                    # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
             strong.setdefault(i["instrument"], []).append({"rule": i["id"].split(":")[1], "win": i["win_pct"], "base": i["base_win_pct"], "n": i["n"],
                                                             "med10": m10, "regime": i.get("regime_flag", ""), "blend": bl})
     fade = {}

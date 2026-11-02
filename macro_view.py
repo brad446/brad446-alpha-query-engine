@@ -37,11 +37,11 @@ def chips(x):
     out = []
     for e in x.get("ext", []): out.append(f'<div class="mchip warn">{E(e)}</div>')
     for s in x.get("strength", []):
-        out.append(f'<div class="mchip">USD strength · {RULE_TXT.get(s["rule"], s["rule"])}: {s["win"]:.0f}% vs {s["base"]:.0f}% (n{s["n"]}) · Blend {s["blend"]:.1f}%</div>')
+        out.append(f'<div class="mchip">USD strength · {RULE_TXT.get(s["rule"], s["rule"])}: {s["win"]:.0f}% vs {s["base"]:.0f}% (n{s["n"]}) · Brier size {s["blend"]:.1f}%</div>')
     for f in x.get("fade", []):
         good = (f["win"] or 0) > (f["base"] or 0)
         out.append(f'<div class="mchip {"good" if good else "bad"}">Fade test · {RULE_TXT.get(f["rule"], f["rule"])}: {f["win"]:.0f}% vs {f["base"]:.0f}% 10d'
-                   f'{" · " + format(f["win21"], ".0f") + "% vs " + format(f["base21"], ".0f") + "% 21d" if f.get("win21") is not None else ""} (n{f["n"]}) · Blend {f["blend"]:.1f}%</div>')
+                   f'{" · " + format(f["win21"], ".0f") + "% vs " + format(f["base21"], ".0f") + "% 21d" if f.get("win21") is not None else ""} (n{f["n"]}) · Brier size {f["blend"]:.1f}%</div>')
     return "".join(out)
 
 def fx_card(x):
@@ -75,7 +75,7 @@ def body():
     head = (f'<div class="sec"><h2>Macro dials <span class="dim" style="font-size:12px;font-weight:600">· refreshed {E(d["generated"])} (every P&amp;L pass)</span></h2>'
             f'<div class="d">FX dials read the <b>dollar</b> in every pair (right = dollar strong), as its distance from the 200-day average in standard deviations; '
             f'the dollar is 1.5σ+ strong against <b>{usd_n} of {tot}</b> currencies. Each card shows what our dollar-strength study and the dollar-exhaustion fade test '
-            f'say today, win rate vs that pair\'s own base, with the Kelly + Brier Blend size.'
+            f'say today, win rate vs that pair\'s own base, with the house Brier size (Brier only since 2026-11-02).'
             + (' <b>The Blend is 0 on every FX idea firing today</b> (the medians are too small for Kelly) - nothing here is tradeable without a deliberate override.' if blends and max(blends) == 0 else "")
             + '</div></div>')
     out = [css, head]
