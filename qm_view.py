@@ -19,7 +19,7 @@ def block(limit=10):
         B = []
     head = ('<div class="sec" style="margin-top:4px;border-top:2px solid #56d364;padding-top:13px"><h2 style="color:#7ee787">&#10067; Query Machine briefs &middot; '
             f'{len(B)}</h2><div class="d">Briefs you built on the research site&#39;s <a href="{QM_URL}" target="_blank" style="color:#7ee787">Query Machine</a> and sent '
-            'to the desk. <b style="color:#9aa7b8">Staged, not deployed</b> &mdash; say the word in chat to book one (house sizing rules apply; a Blend of 0 is an override).</div></div>')
+            'to the desk. <b style="color:#9aa7b8">Staged, not deployed</b> &mdash; say the word in chat to book one (house sizing rules apply - Brier only since 2026-11-02; a Brier size of 0 is an override).</div></div>')
     if not B:
         return head + '<div class="d" style="color:#8b98a8;margin:6px 0 14px">No briefs sent yet.</div>'
     rows = ""
@@ -38,4 +38,4 @@ def block(limit=10):
                  f'<td style="color:#8b98a8">{H.escape(b.get("id") or "")}</td></tr>')
     return (head + '<div style="overflow-x:auto;margin:6px 0 16px"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
             '<thead><tr style="color:#8b98a8;text-align:left"><th>Sent</th><th>Brief</th><th>Side</th><th>Horizon</th><th>Odds</th><th>Median</th>'
-            '<th>Stop / target</th><th>K / B / Blend</th><th>Verdict</th><th>ID</th></tr></thead><tbody>' + rows + "</tbody></table></div>")
+            '<th>Stop / target</th><th>Kelly (ref) / Brier / size</th><th>Verdict</th><th>ID</th></tr></thead><tbody>' + rows + "</tbody></table></div>")

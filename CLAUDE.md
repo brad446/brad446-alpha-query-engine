@@ -156,7 +156,12 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   activate only once the PM account is live and verified (Risk Briefing tab, risk_brief_view.py; PDF = risk_report_pdf.py -> reports/).
 - Sizing (house Kelly inputs): `p* = (w·n+12.5)/(n+25)`, `b = min(med,8)/3`, `f = p* − (1−p*)/b`, `q = f/4`;
   options risk ≤ 0.75% NAV, rates b=1 with risk = DV01×10bp ≤ 0.75%.
-- **DESK SIZING = Kelly + Brier BLEND (Brad 2026-09-28: "remember to kelly/brier position size").** Every new desk trade shows house
+- **DESK SIZING = BRIER ONLY (Brad 2026-11-02: 'switch to Brier').** tw_model.blend_size / candidates.sizes / ratio_regime.size / macro_dials /
+  fx_exhaustion_study / Query Machine sizing(): the desk size (field still named `blend`) = house band on the Brier estimate alone; Kelly is computed
+  and shown for reference only. Evidence: Auto Zone twins Sep 25 - Oct 9 - Kelly-took/Brier-refused 118 trades -$298k (49% win), Brier-took/Blend-
+  refused 107 +$45k (58%), shared ideas sized alike. Unchanged: the house test gate, bands, caps. Auto Zone paper books keep their own arms.
+  Daily / Weekly Testing pages still show their own idea-level size (quarter-Kelly on 50% + edge). Review at 30 closed live trades.
+- (SUPERSEDED 2026-11-02) **DESK SIZING = Kelly + Brier BLEND (Brad 2026-09-28: "remember to kelly/brier position size").** Every new desk trade shows house
   Kelly, adapted Brier and the Blend (both must see an edge; size = their average, same caps). When the Blend is 0 say so and let
   Brad decide (he has chosen overrides: label them in the position note). Check the Brier base covers the sample's own period.
 - **No naked short options** (short put → bull put spread, naked short call → bear call spread); naked LONG calls/puts OK.

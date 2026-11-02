@@ -5,7 +5,7 @@
 Answers five questions, in order:
   1 CAN I TRUST TODAY'S DATA?   the data gate (nightly complete, TWS up, feed contracts, hub consistency)
   2 WHAT DO WE TRADE?           0-5 trade cards from candidates.py - every one passed the house procedures (re-test on its own history,
-                                TEF mandate, no earnings in the window, Kelly + Brier Blend, structure rules, exits set before entry)
+                                TEF mandate, no earnings in the window, Brier sizing (Brier only since 2026-11-02), structure rules, exits set before entry)
   3 WHAT ALMOST MADE IT?        the watch list, one line each with the reason it is not a trade
   4 WHAT DOES THIS DO TO MY BOOK?  per candidate: same name held (agrees / CONFLICTS), 60-session correlation >= 0.6 with a held position
                                 (adds to / offsets it); held names reporting in the next 10 sessions and their same-theme peers
@@ -180,7 +180,7 @@ def trade_card(r, book):
 <div class="tgrid">
 <div><b>Why: re-test on its own history ({r["horizon"]} sessions)</b>{f.get("win")}% vs {f.get("base")}% base · n={f.get("n")} · p={f.get("p")}<br><small>before 2023 {pre.get("win")}% · since 2023 {post.get("win")}%</small></div>
 <div><b>Signal</b>{r["retest"]["ma"]}-day MA {pct(r["retest"]["stretch"])} ({r["retest"]["pctile"]:.0f}th percentile) · typical move {pct(f.get("med"), 2)}</div>
-<div><b>Size (Kelly + Brier Blend)</b>{r["blend"]}% of NAV = ${cd.get("linear_usd", 0):,} <small>(Kelly {r["kelly"]}%, Brier {r["brier"]}%)</small></div>
+<div><b>Size (Brier)</b>{r["blend"]}% of NAV = ${cd.get("linear_usd", 0):,} <small>(Brier {r["brier"]}%; Kelly {r["kelly"]}% for reference)</small></div>
 <div><b>Expression</b>{E(cd.get("expression", ""))}</div>
 <div><b>Option alternative</b>{E(cd.get("option", ""))} · max risk ${cd.get("option_max_risk_usd", 0):,}</div>
 <div><b>Exits (set before entry)</b>ladder 20/30/30/20 at {lad} · hard stop {pct(cd.get("hard_stop_pct"))} · time exit {E(str(cd.get("time_exit", "")))}</div>
@@ -209,7 +209,7 @@ def section(o, book, mode):
             rows.append(f'<tr><td><a href="name_report.html?t={E(r["sym"])}"><b>{E(r["sym"])}</b></a></td><td>{E(r["dir"])}</td>'
                         f'<td>{f["win"]}% vs {f["base"]}%<small> n={f["n"]} · {r["horizon"]}d</small></td><td>{r["blend"]}%</td>'
                         f'<td class="wrap why">{E("; ".join(r["why"]))}</td><td class="wrap">{E(bk) or "—"}</td></tr>')
-        out.append('<div class="tw"><table><thead><tr><th>Name</th><th>Side</th><th>Re-test</th><th>Blend</th><th>Why it is not a trade</th><th>Book</th></tr></thead><tbody>'
+        out.append('<div class="tw"><table><thead><tr><th>Name</th><th>Side</th><th>Re-test</th><th>Brier size</th><th>Why it is not a trade</th><th>Book</th></tr></thead><tbody>'
                    + "".join(rows) + "</tbody></table></div>")
     else:
         out.append('<p class="none">Nothing on the watch list.</p>')

@@ -61,12 +61,16 @@ def house_size(blend_raw):
     return min(s, BAND_CAP)
 def tier_name(sz): return {0.0: "skip", .02: "probe", .04: "standard", .06: "full"}.get(round(sz, 2), f"{sz*100:.0f}%")
 def blend_size(win, base, n, med, nav=1_250_000):
-    """desk sizing (house band): kelly / brier (each capped 7.5%, no floor) / blend_raw = their average; blend = the TIER SIZE to trade (fraction of NAV, 0 = no trade)."""
+    """desk sizing (house band). BRIER ONLY since 2026-11-02 (Brad: 'switch to Brier'): blend_raw = the Brier estimate (edge over the name's base
+    x payoff, small-sample shrink, capped 7.5%), blend = its house-band TIER SIZE to trade (fraction of NAV, 0 = no trade). The field keeps the
+    name 'blend' because ~20 readers use it as 'the desk size'. kelly is still computed - for reference only, it no longer gates or sizes.
+    Why: Auto Zone twin books Sep 25 - Oct 9 - the 118 ideas Kelly took that Brier refused lost $298k (49% win); the 107 Brier took that the
+    Kelly+Brier Blend refused made $45k (58% win); on shared ideas the size made no difference."""
     p = (win / 100 * n + 12.5) / (n + 25); b = min(med, 8) / 3
     f = p - (1 - p) / b if b > 0 else -1
     kq = min(f / 4, .075) if f > 0 else 0.0
     e = (win - base) / 100 * n / (n + 25)
     bq = min(1.32 * e * b, .075) if e > 0 and b > 0 else 0.0
-    raw = (kq + bq) / 2 if kq > 0 and bq > 0 else 0.0
+    raw = bq if bq > 0 else 0.0                                      # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
     sz = house_size(raw)
     return dict(kelly=round(kq, 4), brier=round(bq, 4), blend_raw=round(raw, 4), blend=sz, tier=tier_name(sz), kelly_f=round(f, 3))

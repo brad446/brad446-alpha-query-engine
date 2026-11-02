@@ -4,7 +4,7 @@ bring these ideas to the forefront moving forward").
 Daily Testing (equities + commodities) and Range-Close completed reversals, all judged by the SAME house model (tw_model: time-weighted
 1/6/8/10 analogs + truth test edge >= +5 pts, p < 0.10 on the effective n). They skip the funnel's independent MA-stretch re-test (they
 carry their own test); the funnel stays below them on the Flash Report as a second opinion.
-TRADE = desk Blend > 0 + no earnings in the window + no conflict with the open book + not a data suspect; otherwise WATCH with the reason.
+TRADE = desk Brier size > 0 (Brier only since 2026-11-02; was the Kelly+Brier Blend) + no earnings in the window + no conflict with the open book + not a data suspect; otherwise WATCH with the reason.
 Research only - it places no trades.
 """
 import html, json, re
@@ -106,7 +106,7 @@ def build(held):
         if _suspect(r["sym"]): why.append("DATA SUSPECT - a >50% one-day move in the last 63 sessions (unadjusted corporate action?)")
         _da = _data_alert(r["sym"])
         if _da: why.append("DATA ALERT - " + _da)
-        if r["blend"] <= 0: why.append(f"desk Blend 0 (Kelly f {r['kelly_f']:+.2f}: a {r['med']:+.2f}% median payoff is too small for a {r['win']:.0f}% win)")
+        if r["blend"] <= 0: why.append(f"desk Brier size 0 (edge {r['win'] - r['base']:+.0f} pts over the base x a {r['med']:+.2f}% median payoff sizes under the 1% band)")
         if r["events"]: why.append("earnings in the window: " + ", ".join(f"{e[2]} {e[0]}" for e in r["events"]))
         if conflict: why.append("CONFLICTS with the book: " + "; ".join(x["label"] for x in conflict))
         r["why"] = why; r["tier"] = "trade" if not why else "watch"; r["srcs"] = [r["src"]]
@@ -203,7 +203,7 @@ def to_html(ideas, latest):
             f'<div class="pk"><div><i>Win vs base</i><b>{r["win"]:.0f}% vs {r["base"]:.0f}%</b><small>+{r["win"]-r["base"]:.0f} pts · p {pv}</small></div>'
             f'<div><i>Median move</i><b>{r["med"]:+.2f}%</b><small>in the trade\'s favour · {r["h"]} sessions</small></div>'
             f'<div><i>Analogs</i><b>{r["n"]}</b><small>effective n {r["neff"]:.0f} (weighted)</small></div>'
-            f'<div><i>Size (Blend)</i><b>{size}</b></div></div>'
+            f'<div><i>Size (Brier)</i><b>{size}</b></div></div>'
             f'<table class="pt"><tr><td>Structure</td><td><b>{E(r["struct"])}</b> {E(r["sdet"])}</td></tr>'
             f'<tr><td>Levels</td><td>ref {_fx(r["px"])} · target <b class="p">{_fx(r["target"])}</b> · thesis fails <b class="n">{_fx(r["fail"])}</b> · time exit <b>{E(r["t_exit"])}</b></td></tr>'
             f'<tr><td>Book</td><td>{E(held)}</td></tr>{why}</table>'
@@ -211,7 +211,7 @@ def to_html(ideas, latest):
     nt = sum(1 for r in ideas if r["tier"] == "trade")
     return (f'<p class="note" style="margin-top:0">Session {E(latest)} · {len(ideas)} idea{"s" if len(ideas) != 1 else ""} passed the house truth test on '
             f'time-weighted history (2026 ×10 · Tariffs→2025 ×8 · Apr 2023→Tariffs ×6 · earlier ×1; edge ≥ +5 pts, p &lt; 0.10 on the weighted sample) · '
-            f'<b>{nt} clear every desk rule</b> (Blend &gt; 0, no earnings in the window, no conflict with the book, clean data, one bet per correlated cluster: 60-session corr ≥ 0.7 or the same regime theme).</p>' + "".join(cards))
+            f'<b>{nt} clear every desk rule</b> (Brier size &gt; 0, no earnings in the window, no conflict with the book, clean data, one bet per correlated cluster: 60-session corr ≥ 0.7 or the same regime theme).</p>' + "".join(cards))
 
 
 CSS = """

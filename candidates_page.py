@@ -64,7 +64,7 @@ def section(o, title):
 <div class="tgrid">
 <div><b>Re-test ({r["horizon"]} sessions)</b>{f["win"]}% vs {f["base"]}% base · n={f["n"]} · p={f["p"]}<br><small>before 2023 {r["retest"]["h"][str(r["horizon"])]["pre2023"]["win"] if str(r["horizon"]) in r["retest"]["h"] else ""}% · since 2023 {r["retest"]["h"][str(r["horizon"])]["since2023"]["win"] if str(r["horizon"]) in r["retest"]["h"] else ""}%</small></div>
 <div><b>Signal</b>{r["retest"]["ma"]}-day MA {fmt_pct(r["retest"]["stretch"])} ({r["retest"]["pctile"]:.0f}th pct) · median move {fmt_pct(f["med"], 2)}</div>
-<div><b>Size</b>Kelly {r["kelly"]}% · Brier {r["brier"]}% · <b style="display:inline;font-size:13px;color:#14212B">Blend {r["blend"]}%</b> = ${cd.get("linear_usd", 0):,}</div>
+<div><b>Size</b>Brier {r["brier"]}% · Kelly {r["kelly"]}% (ref.) · <b style="display:inline;font-size:13px;color:#14212B">size {r["blend"]}%</b> = ${cd.get("linear_usd", 0):,}</div>
 <div><b>Expression</b>{e(cd.get("expression", ""))}</div>
 <div><b>Option alternative</b>{e(cd.get("option", ""))} · max risk ${cd.get("option_max_risk_usd", 0):,}</div>
 <div><b>Exits</b>ladder 20/30/30/20 at {lad} · hard stop {fmt_pct(cd.get("hard_stop_pct"))} · time exit {e(str(cd.get("time_exit", "")))}</div>
@@ -79,7 +79,7 @@ def section(o, title):
             rows.append(f'<tr><td>{e(r["sym"])}</td><td>{e(r["dir"])}</td><td>{f["win"]}% vs {f["base"]}%<small> n={f["n"]} · {r["horizon"]}d</small></td>'
                         f'<td>{r["blend"]}%</td><td class="wrap">{e(r["tef"])}</td><td class="wrap why">{e("; ".join(r["why"]))}</td></tr>')
         out.append('<h2>Watch list</h2><p class="note">Passed the independent re-test but missed at least one rule.</p><div class="tw"><table>'
-                   '<thead><tr><th>Name</th><th>Side</th><th>Re-test</th><th>Blend</th><th>TEF</th><th>Why it is not a trade</th></tr></thead><tbody>'
+                   '<thead><tr><th>Name</th><th>Side</th><th>Re-test</th><th>Brier size</th><th>TEF</th><th>Why it is not a trade</th></tr></thead><tbody>'
                    + "".join(rows) + "</tbody></table></div>")
     cuts = ", ".join(f"{e(k)} ({v})" for k, v in sorted(o.get("cut_reasons", {}).items(), key=lambda kv: -kv[1]))
     out.append(f'<p class="note">Cut: {cuts or "none"}. Generated {e(o["generated"])}.</p>')

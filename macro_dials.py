@@ -40,7 +40,7 @@ def main():
             bl = 0.0
             if m10 is not None:
                 kq, kf = Z.kelly_q(i["win_pct"], i["n"], m10); bq, _, _w = Z.brier_q({"sym": "NONE", "dir": "long", "h": 10, "win": i["win_pct"], "n": i["n"], "med": m10, "base": i["base_win_pct"]})
-                bl = round((kq + bq) / 2 * 100, 2) if kq > 0 and bq > 0 else 0.0
+                bl = round(bq * 100, 2) if bq > 0 else 0.0                    # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
             strong.setdefault(i["instrument"], []).append({"rule": i["id"].split(":")[1], "win": i["win_pct"], "base": i["base_win_pct"], "n": i["n"],
                                                             "med10": m10, "regime": i.get("regime_flag", ""), "blend": bl})
     fade = {}

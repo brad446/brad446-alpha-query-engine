@@ -65,7 +65,7 @@ def main():
                 x = {"sym": name, "dir": "short" if sign > 0 else "long", "h": 10, "win": h["win"], "n": h["n"], "med": h["med"], "base": h["base_win"]}
                 kq, kf = Z.kelly_q(x["win"], x["n"], x["med"]); bq, _, why = Z.brier_q({**x, "sym": "NONE"})
                 r["sizing_10d"] = {"kelly_f": round(kf, 3), "kelly_q": round(kq * 100, 2), "brier": round(bq * 100, 2),
-                                   "blend": round((kq + bq) / 2 * 100, 2) if kq > 0 and bq > 0 else 0.0, "why": why}
+                                   "blend": round(bq * 100, 2) if bq > 0 else 0.0, "why": why}      # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
             rows.append(r)
             if on_today: firing.append(r)
     out = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "rules": RULES,

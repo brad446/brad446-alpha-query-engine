@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-02|policy|sizing_brier_only|restate", ts="2026-11-02 09:00", kind="restate", position_id="", sym="ALL", dir="",
+         source="Sizing policy", who="brad", rule_says="desk size = house band on the Kelly+Brier Blend (both must see an edge; size = their average) since 2026-09-28",
+         decided="desk size = house band on BRIER ALONE (Kelly shown for reference only); house test, bands 2/4/6, 7% cap and 0.75% option risk unchanged", override=0,
+         why="Brad: 'switch to Brier' after the Auto Zone twin books (entries Sep 25 - Oct 9): ideas Kelly took that Brier refused lost $298k (118, 49% win); ideas Brier took that the Blend refused made $45k (107, 58% win); shared ideas sized alike. Review at 30 closed live trades."),
     dict(dec_id="2026-10-19|plan|snow_bcs|skip", ts="2026-10-19 08:40", kind="skip", position_id="d19_snow_1030_315_337p5_t15", sym="SNOW", dir="short",
          source="Testing 15", who="brad", rule_says="day plan 2026-10-19: 5 SNOW Oct30 315/337.5 bear calls at 09:58", decided="pulled; re-armed as sell-the-bounce (SNOW close >= 333.60 by Oct 30)", override=1,
          why="Four-Day Lookbook: SNOW washed out (-14.8%, 2nd pct); shorting single stocks at the washout close beat drift only 41-43% (bounce test 2026-10-19); Brad: 'Pull it, wait for bounce'"),

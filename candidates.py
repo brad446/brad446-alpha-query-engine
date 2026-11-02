@@ -141,7 +141,7 @@ def sizes(full, base):
     fk = p - (1 - p) / b; kq = min(fk / 4, .075) if fk > 0 else 0.0
     e = (full["win"] - base) / 100 * full["n"] / (full["n"] + 25)
     bq = min(1.32 * e * b, .075) if e > 0 else 0.0
-    raw = (kq + bq) / 2 if kq > 0 and bq > 0 else 0.0
+    raw = bq if bq > 0 else 0.0                                       # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
     return round(kq * 100, 2), round(bq * 100, 2), round(TWM_house_size(raw) * 100, 2)      # blend = the HOUSE BAND tier (tw_model, 2026-10-17)
 
 
@@ -293,4 +293,4 @@ if __name__ == "__main__":
     for r in o["candidates"][:14]:
         f = r["retest"]["h"][r["horizon"]]["full"] or {}
         print(f"  {r['tier'].upper():<5} {r['sym']:<10} {r['dir']:<5} fam{r['n_families']} ev{r['ev_edge']} {r['tef']:<26} re-test {r['horizon']}d "
-              f"{f.get('win')}% vs {f.get('base')}% n{f.get('n')} p={f.get('p')} | Blend {r['blend']}% | " + ("; ".join(r["why"]) or "clean"))
+              f"{f.get('win')}% vs {f.get('base')}% n{f.get('n')} p={f.get('p')} | Brier size {r['blend']}% | " + ("; ".join(r["why"]) or "clean"))

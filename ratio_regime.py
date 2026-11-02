@@ -74,7 +74,7 @@ def size(win, base, n, med):
     kq, _ = Z.kelly_q(win, n, med)
     e = (win - base) / 100 * n / (n + 25); b = min(med, 8) / 3
     bq = 0.0 if (e <= 0 or b <= 0) else min(max(Z.BRIER_C * e * b, Z.BMIN), Z.BMAX)
-    return round(kq * 100, 2), round(bq * 100, 2), round(((kq + bq) / 2 if kq > 0 and bq > 0 else 0.0) * 100, 2)
+    return round(kq * 100, 2), round(bq * 100, 2), round((bq if bq > 0 else 0.0) * 100, 2)      # third = the desk size: BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
 
 
 RECENT = ["Oct-30-23", "Election-24", "Tariffs-25", "War-26"]
