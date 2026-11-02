@@ -380,6 +380,13 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   sessions from that end, 1 = the day itself}; a CALENDAR filter (CALK: normal = the same days in every month, no lag, open entry allowed);
   qmMonthPos adds the weekdays left in the month in progress (holidays aside). Reader: 'last/first (N) trading day(s) of the month', 'month-end'.
   Same day: SIGNED CLOSE rule - 'closes at least -3%', 'closes -3% or worse', 'closed +2%' (the sign = the side; before this they read nothing).
+- SEASONAL WINDOWS + PRESIDENTIAL CYCLE (Brad 2026-11-02, "SPY returns over the first 10 days of November during a mid-term election year"):
+  kind `cycle` {days: [year % 4]: 0 election, 1 post, 2 midterm, 3 pre} - NOT a baseline filter (normal = the same window every year); tdom
+  gained `exact` (exactly the n-th session from that end). Reader: 'first N days of <Month>' = the previous month's last close (tdom last 1
+  exact + month) with horizon N featured; 'last N days of <Month>' = tdom last N+1 exact. A question made ONLY of calendar filters is compared
+  with EVERY session (its own slice would be the signal - it read 'no difference' by construction). Ticker reader: an explicit ^SYMBOL wins and
+  the S / P of 'S&P' are never tickers ('S&P 500 (^GSPC)' read as S before). Day one: ^GSPC 24 midterm Novembers since 1930 - first 10 days
+  67% vs 56% (p 0.41, lean); first 5 days 88% vs 68% (p 0.048, tested - one of 3 horizons); SPY since 1994 n8 75% vs 70%.
 - RULE (Brad 2026-10-15, DELL): 'if it doesnt pass the test, then no trade'. A brief that fails the truth test (edge < 5 pts or p >= 0.10)
   shows Kelly/Brier/Blend 0, a single 'No trade - fails the house test' line, and the send-to-desk button disabled. Same rule for chat requests.
 
