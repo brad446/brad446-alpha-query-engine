@@ -87,7 +87,10 @@ def build(syms):
         for s in syms:
             t0 = time.time(); f = OUT / f"{s}.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
             start = (pd.Timestamp(old["d"][-1]) - pd.Timedelta(days=40)).strftime("%Y-%m-%d") if old else START
-            df = bars(ib, s, start)
+            try:
+                df = bars(ib, s, start)
+            except Exception as e:                                      # one hung / refused request must not drop the rest (2026-10-29 run died on one)
+                print(f"  {s}: fetch failed ({type(e).__name__}) - file kept as it is"); continue
             if df is None or not len(df): print(f"  {s}: no bars"); continue
             new = {r["d"]: r for r in panel(df, s)}
             if old:                                                     # keep the old rows the new fetch does not cover
