@@ -434,7 +434,8 @@ def main():
                 "direction": ("LONG " if sign > 0 else "SHORT ") + name + " (USD strength)",
                 "vehicle": veh, "rule": "S1_seasonal_sep23_oct31",
                 "setup_rule": f"Calendar only: enter at the Sep-23 close (today), exit Oct-31 close (~{sb['window_sessions']} sessions), every year since 2004.",
-                "triggered_on": ["calendar"], "current_setup": current[name]["close"]["text"],
+                # live only INSIDE the Sep-23 .. Oct-31 window (2026-11-02: it stayed 'triggered' after the window closed and kept ranking)
+                "triggered_on": (["calendar"] if "09-23" <= __import__("datetime").date.today().strftime("%m-%d") <= "10-31" else []), "current_setup": current[name]["close"]["text"],
                 "n": sw["n"], "win_pct": sw["pct_positive"], "base_win_pct": sb["base_win"], "edge_pts": sb["edge_pts"],
                 "median_fwd_pct": {"window": sw["median_pct"]}, "base_median_fwd_pct": {"window": sb["base_median_pct"]},
                 "full_history": {"window": sw}, "regime": {"last_3_years_pct": last3},
@@ -455,7 +456,7 @@ def main():
     # ---------------- correlation clusters (60 sessions, USD-direction daily returns)
     R = pd.DataFrame(rets_for_corr).dropna(how="all").iloc[-61:]
     C = R.corr(min_periods=40)
-    passed = sorted([r for r in idea_rows if r["passes_gate"]], key=lambda r: -r["score"])
+    passed = sorted([r for r in idea_rows if r["passes_gate"] and r["triggered_on"]], key=lambda r: -r["score"])   # ranked = firing now (2026-11-02)
     leaders, cl_of = [], {}
     for r in passed:
         inst = r["instrument"]
