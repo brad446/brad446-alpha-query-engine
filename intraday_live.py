@@ -27,13 +27,18 @@ WRANGLER = Path(os.environ.get("APPDATA", r"C:\Users\bsul\AppData\Roaming")) / "
 NODE = shutil.which("node") or r"C:\Program Files\nodejs\node.exe"
 ENV = {**os.environ, "CI": "true", "WRANGLER_SEND_METRICS": "false", "NO_UPDATE_NOTIFIER": "1"}
 SQL = D / "logs" / "qi_live.sql"
+CONF = D / "logs" / "qi_live.wrangler.toml"
 DDL = "CREATE TABLE IF NOT EXISTS qi_live (t TEXT PRIMARY KEY, d TEXT, asof TEXT, js TEXT);"
 
 
 def d1_file(sql_text):
     """run a SQL file against the research site's D1 (same route as qm_ingest: node + wrangler.js, advisor toml, no rename)."""
     SQL.write_text(sql_text, encoding="utf-8")
-    args = [NODE, str(WRANGLER), "d1", "execute", "aqr-clients", "--remote", "--config", str(D / "wrangler.advisor.toml"), "--file", str(SQL), "-y"]
+    # its OWN copy of the D1 config: a research deploy renames wrangler.advisor.toml -> wrangler.toml for a minute (the toml dance), and the
+    # 15:00 / 15:03 passes on 2026-11-02 failed on the missing file. Refresh the copy whenever the original is there.
+    src = D / "wrangler.advisor.toml"
+    if src.exists(): CONF.write_bytes(src.read_bytes())
+    args = [NODE, str(WRANGLER), "d1", "execute", "aqr-clients", "--remote", "--config", str(CONF), "--file", str(SQL), "-y"]
     r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", env=ENV, cwd=str(D), timeout=120)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout)[-300:])
