@@ -90,7 +90,7 @@ CSS = r"""
 .qm .review .facts div{padding:9px 12px;border-right:1px solid var(--line)} .qm .review .facts div:last-child{border-right:0}
 .qm .review .facts b{display:block;font-size:18px;letter-spacing:-.01em;font-variant-numeric:tabular-nums} .qm .review .facts span{font-size:11px;color:var(--mut)}
 .qm .review .verdict{border-left:4px solid var(--mut);padding:2px 0 2px 12px} .qm .review .verdict.pass{border-color:var(--up)} .qm .review .verdict.fail{border-color:var(--dn)}
-.qm .review td:first-child{white-space:nowrap} .qm .review table{font-size:11.5px}
+.qm .review td:first-child, .qm .panel td:first-child{white-space:nowrap} .qm .review table{font-size:11.5px}
 .qm .review .disc{font-size:10.5px;color:var(--mut);line-height:1.5;border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
 .qm .review .draft{background:#FFF4E0;color:#7A5200;border-radius:6px;padding:4px 8px;font-weight:700;display:inline-block;margin-bottom:4px}
 /* FULL REPORT (Brad 2026-10-22: "make the trading brief a PDF of the entire look ... the tables, the chart with occurrences ... everything") */
@@ -646,7 +646,7 @@ function makeIntradayBrief(){
   $('brief').scrollIntoView({behavior:'smooth', block:'start'});
 }
 // ---- FULL REPORT PDF (Brad 2026-10-22): the whole result - brief, every table, every chart incl. the forward paths of each occurrence ----
-const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart', 'ichart', 'ibchart', 'rvchart', 'rvscat'];
+const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart', 'ichart', 'ibchart', 'rvchart', 'rvscat', 'qmscat'];
 function rptHeader(){
   const q = $('q').value.trim(), now = new Date().toLocaleString('en-US', {dateStyle:'long', timeStyle:'short'});
   let what = '', meta = '';
@@ -783,11 +783,12 @@ function render(){
   h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">${HL(k)}</button>`).join('')}</div>
     <div id="chart" class="chart" role="img" aria-label="Forward paths after each episode"></div>
     <div class="note">Thin lines = each episode in the selected window (green ended up, red ended down); gold = an episode still running; teal = median episode path; dashed = the instrument's normal (any-day) median path.</div></div>`;
+  h += extrasHtml();
   // episodes
   const eps = R.episodes.slice(-15).reverse(), epsAll = R.episodes.slice().reverse();
   const epRow = e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`;
-  h += `<div class="panel printonly"><h2>Every episode (${epsAll.length}, most recent first)</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
-    epsAll.map(epRow).join('') + `</tbody></table></div></div>`;
+  if(!QX) h += `<div class="panel printonly"><h2>Every episode (${epsAll.length}, most recent first)</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
+    epsAll.map(epRow).join('') + `</tbody></table></div></div>`;   // the measured table replaces it when episodes carry measurements
   h += `<div class="panel screenonly"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
     eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
   h += `<div class="bact"><button type="button" id="mk">Create trading brief</button><button type="button" class="sec" id="rpt">Full report (PDF)</button><button type="button" class="sec" id="rv">Study Review (client)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF &middot; or a reporter-style review for clients, no desk content</span></div>`;
@@ -796,7 +797,7 @@ function render(){
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
   $('mk').onclick = makeBrief; $('rpt').onclick = printReport; $('rv').onclick = makeReview;
   if($('pool')) $('pool').onclick = () => run({spec: Object.assign({}, R.spec, {ticker: 'EARN400'})});
-  drawChart('chart', CHH, CHW); drawRolling(); drawDay();
+  drawChart('chart', CHH, CHW); drawRolling(); drawDay(); drawExtras();
 }
 function drawDay(){
   const D = R && R.day; if(!D || !D.sig.n || !$('dchart') || !window.Plotly) return;
@@ -997,6 +998,65 @@ function drawScatter(id, X, sh, xl, xpct){
      xaxis:{title: xl, gridcolor:'#EEF1F3', zeroline:false, ticksuffix: xpct ? '%' : ''}, yaxis:{title: 'move over the next ' + sh + ' sessions', gridcolor:'#EEF1F3', zeroline:false, ticksuffix: sfx}},
     {displaylogo:false, responsive:true});
 }
+// the measured episodes, the historic-reference scatter (+ its plain-English read) and the calendar angle - shared by the client Study Review AND
+// every daily study's page + Full report PDF (Brad 2026-11-03: "with our full report pdf ... make that addition ... for each one going forward")
+function rvExtras(k){
+  const T = R.spec.ticker, H = R.spec.horizons, eps = R.episodes, last = eps[eps.length - 1], yr0 = (R.history.window_first || '').slice(0, 4);
+  // EACH EPISODE, MEASURED (Brad 2026-11-03: "the measurement table to include each move as a % total"): what qualified it, then what followed
+  const isY = eps.some(e => e.m && e.m.give != null), isP = eps.some(e => e.m && e.m.pr != null), mvE = eps.find(e => e.m && e.m.mv);
+  const per = (eps.find(e => e.m && e.m.per) || {m: {}}).m.per, perW = {month: "month's", week: "week's", quarter: "quarter's"}[per] || "period's";
+  const gv = v => v == null ? '&mdash;' : (+v).toFixed(1) + '%';
+  const mcols = isY ? [['YTD going in', e => e.m.ytd_in, pct], [`The ${perW} move`, e => e.m.pr, pct], ['YTD at the close', e => e.m.ytd_out, pct], ['Share of the YTD gain given back', e => e.m.give, gv]]
+    : isP ? [[`The ${perW} move`, e => e.m.pr, pct]] : mvE ? [[`${mvE.m.mv.n}-session move`, e => e.m.mv && e.m.mv.v, pct]] : [["The day's move", e => e.m && e.m.day, pct]];
+  const ept = `<div class="tw"><table><thead><tr><th>Episode</th>${mcols.map(c => `<th>${c[0]}</th>`).join('')}<th>Close</th>${H.map(z => `<th>+${z}d</th>`).join('')}</tr></thead><tbody>` +
+    eps.slice().reverse().map(e => `<tr><td><b>${EPL(e)}</b></td>${mcols.map(c => { const v = e.m ? c[1](e) : null; return `<td class="${c[2] === gv ? '' : cl(v)}">${c[2](v, 1)}</td>`; }).join('')}<td>${(+e.close).toFixed(2)}</td>` +
+      H.map(z => `<td class="${cl(e.fwd[z])}">${e.fwd[z] == null ? 'pending' : pct(e.fwd[z], 1)}</td>`).join('') + `</tr>`).join('') + `</tbody></table></div>`;
+  const X = isY ? e => e.m && e.m.give != null ? e.m.give : null : isP ? e => e.m && e.m.pr != null ? e.m.pr : null : mvE ? e => e.m && e.m.mv ? e.m.mv.v : null : e => e.m ? e.m.day : null;
+  const xl = isY ? 'share of the YTD gain given back' : isP ? `the ${perW} move` : mvE ? `${mvE.m.mv.n}-session move` : "the signal day's move";
+  const sh = H.includes(21) ? 21 : k, sd = eps.filter(e => X(e) != null && e.fwd[sh] != null), rr = CORR(sd.map(X), sd.map(e => e.fwd[sh]));
+  let sct = `Each dot is one completed episode: how big the ${esc(xl.replace(/^the /, ''))} was, against where ${esc(T)} stood ${HW(sh)} later.`;
+  const rs = sd.length >= 3 ? SPEAR(sd.map(X), sd.map(e => e.fwd[sh])) : null;
+  if(rr != null && rs != null){
+    // judged on the RANKED correlation; the measured one is shown too, and when they disagree the extreme episodes doing the work are named
+    sct += ` Across the ${NW(sd.length)} of them, the two are ${Math.abs(rs) < 0.2 ? 'barely related' : Math.abs(rs) < 0.5 ? 'loosely related' : 'clearly related'}` +
+      (Math.abs(rs) < 0.2 ? ': a larger value has not meant a better or worse result.' : `: larger values have tended to be followed by ${rs > 0 ? 'stronger' : 'weaker'} results.`) +
+      ` Ranked, the correlation is ${rs.toFixed(2)}; measured, ${rr.toFixed(2)}.`;
+    if(Math.abs(rr - rs) >= 0.2){ const mx = med(sd.map(X)), far = sd.slice().sort((a, b) => Math.abs(X(b) - mx) - Math.abs(X(a) - mx)).slice(0, 2);
+      sct += ` The gap between the two means a few extreme episodes carry the measured figure &mdash; here ${far.map(e => `${EPL(e)} (${(+X(e)).toFixed(1)}${isY || !PU ? '%' : ''})`).join(' and ')}.`; }
+    sct += sd.length < 30 ? ' With so few points, one or two episodes can make or break a correlation, and it says nothing about cause.' : ' A correlation says nothing about cause.'; }
+  // THE CALENDAR ANGLE (Brad 2026-11-03: "see if there is any calendar history around that"): which months the episodes fell in, how the latest
+  // episode's month and the month after it usually go, and what the month after each earlier episode did - all from the same completed-month history
+  let cal = [];
+  const MON = new Map(R.monthly || []), allM = [...MON.values()];
+  if(allM.length >= 24 && last){
+    const st = a => ({n: a.length, up: a.filter(v => v > 0).length / a.length * 100, med: med(a)});
+    const byM = {}; eps.forEach(e => { const m = +e.start.slice(5, 7); (byM[m] = byM[m] || []).push(e.start.slice(0, 4)); });
+    const ord = Object.keys(byM).map(Number).sort((a, b) => byM[b].length - byM[a].length || a - b);
+    cal.push(`By calendar month, the ${NW(eps.length)} episodes fell in ${ord.map(m => `${MNAME(m)} (${byM[m].join(', ')})`).join('; ')}.`);
+    const lm = +last.start.slice(5, 7), nm = lm % 12 + 1, sameM = [...MON].filter(([ym]) => +ym.slice(5, 7) === lm).map(r => r[1]), nextM = [...MON].filter(([ym]) => +ym.slice(5, 7) === nm).map(r => r[1]);
+    const A = st(allM), L = st(sameM), Nx = st(nextM), lym = last.start.slice(0, 7);
+    let s = `The latest episode came in ${MNAME(lm)}. Across ${L.n} ${MNAME(lm)}s since ${esc(yr0)}, ${esc(T)} rose in ${L.up.toFixed(0)}% (median ${pct(L.med, 1)}), against ${A.up.toFixed(0)}% for all ${A.n} months (median ${pct(A.med, 1)}).`;
+    if(per === 'month' && MON.has(lym)){ const v = MON.get(lym), worse = sameM.filter(z => z < v).length; s += ` ${MONL(lym)}'s ${pct(v, 1)} ranks ${worse === 0 ? 'as the weakest' : 'number ' + (worse + 1) + ' from the bottom'} of those ${L.n}.`; }
+    cal.push(s);
+    cal.push(`The month after it, ${MNAME(nm)}, has risen in ${Nx.up.toFixed(0)}% of ${Nx.n} years (median ${pct(Nx.med, 1)}).`);
+    if(per === 'month'){ const fol = eps.filter(e => MON.has(NEXTYM(e.start.slice(0, 7)))).map(e => [e, MON.get(NEXTYM(e.start.slice(0, 7)))]);
+      if(fol.length){ const F = st(fol.map(r => r[1])), same = fol.filter(([e]) => +e.start.slice(5, 7) === lm);
+        cal.push(`After the earlier episodes, ${esc(T)} rose in the following month after ${SHARE(F.up, fol.length)} (median ${pct(F.med, 1)}), against ${A.up.toFixed(0)}% of all months.` +
+          (same.length ? ` The ${MNAME(lm)} episodes before this one were followed by ${same.map(([e, v]) => `${MONL(NEXTYM(e.start.slice(0, 7)))} ${pct(v, 1)}`).join(', ')}.` : '')); } }
+    cal.push(`Calendar patterns are fragile: there is one ${MNAME(nm)} a year, so ${Nx.n} of them is a small sample, and none of these calendar figures is tested.`);
+  }
+  return {ept, X, xl, sh, sct, cal, xpct: isY || !PU};
+}
+let QX = null;
+function extrasHtml(){
+  const b = pickHorizon(); if(!b || !R.episodes.length || !R.episodes.some(e => e.m)){ QX = null; return ''; }
+  QX = rvExtras(b.h);
+  return `<div class="panel"><h2>Each episode, measured (${QX.ept ? R.episodes.length : 0}, most recent first)</h2>${QX.ept}
+    <h2 style="margin-top:14px">Historic reference: size of the move vs what followed</h2>
+    <div id="qmscat" class="chart" style="height:380px" role="img" aria-label="Each episode's measured move against its forward return"></div><div class="note">${QX.sct}</div>
+    ${QX.cal.length ? `<h2 style="margin-top:14px">The calendar angle</h2>${QX.cal.map(s => `<p class="ans">${s}</p>`).join('')}` : ''}</div>`;
+}
+const drawExtras = () => { if(R && QX) drawScatter('qmscat', QX.X, QX.sh, QX.xl, QX.xpct); };
 function makeReview(){
   const best = pickHorizon(); if(!best){ showErr('Not enough history to write a review.'); return; }
   const T = R.spec.ticker, H = R.spec.horizons, t = R.truth, eps = R.episodes;
@@ -1055,49 +1115,7 @@ function makeReview(){
     <div><span>Our test</span><b>${pass ? 'Passes' : 'Not significant'}</b><span>p ${pvF(x.p)} &middot; bar: p &lt; 0.10, 5+ pts</span></div></div>`;
   const tbl = `<div class="tw"><table><thead><tr><th>After</th><th>Finished higher</th><th>Normally</th><th>Median</th><th>Normal median</th><th>Episodes</th><th>Read</th></tr></thead><tbody>` +
     hs.map(z => { const y = t[z]; return `<tr><td><b>${HW(z)}</b></td><td><b>${y.up.toFixed(0)}%</b></td><td>${y.bup.toFixed(0)}%</td><td class="${cl(y.med)}">${pct(y.med, 1)}</td><td>${pct(y.bmed, 1)}</td><td>${y.n}</td><td>${RVREAD(y)}</td></tr>`; }).join('') + `</tbody></table></div>`;
-  // EACH EPISODE, MEASURED (Brad 2026-11-03: "the measurement table to include each move as a % total"): what qualified it, then what followed
-  const isY = eps.some(e => e.m && e.m.give != null), isP = eps.some(e => e.m && e.m.pr != null), mvE = eps.find(e => e.m && e.m.mv);
-  const per = (eps.find(e => e.m && e.m.per) || {m: {}}).m.per, perW = {month: "month's", week: "week's", quarter: "quarter's"}[per] || "period's";
-  const gv = v => v == null ? '&mdash;' : (+v).toFixed(1) + '%';
-  const mcols = isY ? [['YTD going in', e => e.m.ytd_in, pct], [`The ${perW} move`, e => e.m.pr, pct], ['YTD at the close', e => e.m.ytd_out, pct], ['Share of the YTD gain given back', e => e.m.give, gv]]
-    : isP ? [[`The ${perW} move`, e => e.m.pr, pct]] : mvE ? [[`${mvE.m.mv.n}-session move`, e => e.m.mv && e.m.mv.v, pct]] : [["The day's move", e => e.m && e.m.day, pct]];
-  const ept = `<div class="tw"><table><thead><tr><th>Episode</th>${mcols.map(c => `<th>${c[0]}</th>`).join('')}<th>Close</th>${H.map(z => `<th>+${z}d</th>`).join('')}</tr></thead><tbody>` +
-    eps.slice().reverse().map(e => `<tr><td><b>${EPL(e)}</b></td>${mcols.map(c => { const v = e.m ? c[1](e) : null; return `<td class="${c[2] === gv ? '' : cl(v)}">${c[2](v, 1)}</td>`; }).join('')}<td>${(+e.close).toFixed(2)}</td>` +
-      H.map(z => `<td class="${cl(e.fwd[z])}">${e.fwd[z] == null ? 'pending' : pct(e.fwd[z], 1)}</td>`).join('') + `</tr>`).join('') + `</tbody></table></div>`;
-  const X = isY ? e => e.m && e.m.give != null ? e.m.give : null : isP ? e => e.m && e.m.pr != null ? e.m.pr : null : mvE ? e => e.m && e.m.mv ? e.m.mv.v : null : e => e.m ? e.m.day : null;
-  const xl = isY ? 'share of the YTD gain given back' : isP ? `the ${perW} move` : mvE ? `${mvE.m.mv.n}-session move` : "the signal day's move";
-  const sh = H.includes(21) ? 21 : k, sd = eps.filter(e => X(e) != null && e.fwd[sh] != null), rr = CORR(sd.map(X), sd.map(e => e.fwd[sh]));
-  let sct = `Each dot is one completed episode: how big the ${esc(xl.replace(/^the /, ''))} was, against where ${esc(T)} stood ${HW(sh)} later.`;
-  const rs = sd.length >= 3 ? SPEAR(sd.map(X), sd.map(e => e.fwd[sh])) : null;
-  if(rr != null && rs != null){
-    // judged on the RANKED correlation; the measured one is shown too, and when they disagree the extreme episodes doing the work are named
-    sct += ` Across the ${NW(sd.length)} of them, the two are ${Math.abs(rs) < 0.2 ? 'barely related' : Math.abs(rs) < 0.5 ? 'loosely related' : 'clearly related'}` +
-      (Math.abs(rs) < 0.2 ? ': a larger value has not meant a better or worse result.' : `: larger values have tended to be followed by ${rs > 0 ? 'stronger' : 'weaker'} results.`) +
-      ` Ranked, the correlation is ${rs.toFixed(2)}; measured, ${rr.toFixed(2)}.`;
-    if(Math.abs(rr - rs) >= 0.2){ const mx = med(sd.map(X)), far = sd.slice().sort((a, b) => Math.abs(X(b) - mx) - Math.abs(X(a) - mx)).slice(0, 2);
-      sct += ` The gap between the two means a few extreme episodes carry the measured figure &mdash; here ${far.map(e => `${EPL(e)} (${(+X(e)).toFixed(1)}${isY || !PU ? '%' : ''})`).join(' and ')}.`; }
-    sct += ' With so few points, one or two episodes can make or break a correlation, and it says nothing about cause.'; }
-  // THE CALENDAR ANGLE (Brad 2026-11-03: "see if there is any calendar history around that"): which months the episodes fell in, how the latest
-  // episode's month and the month after it usually go, and what the month after each earlier episode did - all from the same completed-month history
-  let cal = [];
-  const MON = new Map(R.monthly || []), allM = [...MON.values()];
-  if(allM.length >= 24 && last){
-    const st = a => ({n: a.length, up: a.filter(v => v > 0).length / a.length * 100, med: med(a)});
-    const byM = {}; eps.forEach(e => { const m = +e.start.slice(5, 7); (byM[m] = byM[m] || []).push(e.start.slice(0, 4)); });
-    const ord = Object.keys(byM).map(Number).sort((a, b) => byM[b].length - byM[a].length || a - b);
-    cal.push(`By calendar month, the ${NW(eps.length)} episodes fell in ${ord.map(m => `${MNAME(m)} (${byM[m].join(', ')})`).join('; ')}.`);
-    const lm = +last.start.slice(5, 7), nm = lm % 12 + 1, sameM = [...MON].filter(([ym]) => +ym.slice(5, 7) === lm).map(r => r[1]), nextM = [...MON].filter(([ym]) => +ym.slice(5, 7) === nm).map(r => r[1]);
-    const A = st(allM), L = st(sameM), Nx = st(nextM), lym = last.start.slice(0, 7);
-    let s = `The latest episode came in ${MNAME(lm)}. Across ${L.n} ${MNAME(lm)}s since ${esc(yr0)}, ${esc(T)} rose in ${L.up.toFixed(0)}% (median ${pct(L.med, 1)}), against ${A.up.toFixed(0)}% for all ${A.n} months (median ${pct(A.med, 1)}).`;
-    if(per === 'month' && MON.has(lym)){ const v = MON.get(lym), worse = sameM.filter(z => z < v).length; s += ` ${MONL(lym)}'s ${pct(v, 1)} ranks ${worse === 0 ? 'as the weakest' : 'number ' + (worse + 1) + ' from the bottom'} of those ${L.n}.`; }
-    cal.push(s);
-    cal.push(`The month after it, ${MNAME(nm)}, has risen in ${Nx.up.toFixed(0)}% of ${Nx.n} years (median ${pct(Nx.med, 1)}).`);
-    if(per === 'month'){ const fol = eps.filter(e => MON.has(NEXTYM(e.start.slice(0, 7)))).map(e => [e, MON.get(NEXTYM(e.start.slice(0, 7)))]);
-      if(fol.length){ const F = st(fol.map(r => r[1])), same = fol.filter(([e]) => +e.start.slice(5, 7) === lm);
-        cal.push(`After the earlier episodes, ${esc(T)} rose in the following month after ${SHARE(F.up, fol.length)} (median ${pct(F.med, 1)}), against ${A.up.toFixed(0)}% of all months.` +
-          (same.length ? ` The ${MNAME(lm)} episodes before this one were followed by ${same.map(([e, v]) => `${MONL(NEXTYM(e.start.slice(0, 7)))} ${pct(v, 1)}`).join(', ')}.` : '')); } }
-    cal.push(`Calendar patterns are fragile: there is one ${MNAME(nm)} a year, so ${Nx.n} of them is a small sample, and none of these calendar figures is tested.`);
-  }
+  const {ept, X, xl, sh, sct, cal, xpct} = rvExtras(k);
   const ch = Math.min(Math.max(...H), R.paths.len);
   const disc = `${RV_DISCLOSURE_APPROVED ? '' : '<span class="draft">DRAFT DISCLOSURE &mdash; pending compliance review. Not for distribution until approved.</span><br>'}
     This review describes how ${esc(T)} has behaved in the past after a defined price condition. It is research, not a recommendation to buy, sell or hold any security,
@@ -1125,7 +1143,7 @@ function makeReview(){
     <div class="note">${sct}</div>
     <div class="disc">${disc}</div>
     <div class="bact"><button type="button" id="rvpdf">Download client PDF</button><button type="button" class="sec" id="rvx">Close</button></div></div>`;
-  RVDRAW = () => { drawChart('rvchart', ch, 0); drawScatter('rvscat', X, sh, xl, isY || !PU); if(CLIENT) rptLayout(true); }; RVDRAW();   // again once Plotly loads
+  RVDRAW = () => { drawChart('rvchart', ch, 0); drawScatter('rvscat', X, sh, xl, xpct); if(CLIENT) rptLayout(true); }; RVDRAW();   // again once Plotly loads
   $('rvpdf').onclick = () => { CLIENT = true; document.body.classList.add('qm-client'); rptLayout(true); setTimeout(() => window.print(), 450); };
   $('rvx').onclick = () => { $('reviewWrap').innerHTML = ''; };
   $('review').scrollIntoView({behavior:'smooth', block:'start'});
@@ -1137,7 +1155,7 @@ $('go').onclick = () => { const v = $('q').value.trim(); if(v.length < 3) return
 $('q').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('go').click(); });
 $('rerun').onclick = () => run({spec: readEditor()});
 $('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'down', pct:2}));
-const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } else if(PR && $('pchart')) renderPooled(); else if(IR && $('ichart')) renderIntraday(); if(RVDRAW) RVDRAW(); }; document.head.append(s);
+const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); drawExtras(); } else if(PR && $('pchart')) renderPooled(); else if(IR && $('ichart')) renderIntraday(); if(RVDRAW) RVDRAW(); }; document.head.append(s);
 const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
 })();
 """
