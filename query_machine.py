@@ -77,6 +77,22 @@ CSS = r"""
 .qm .rpt-head{border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px}
 .qm .rpt-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em} .qm .rpt-head .q{font-size:14px;margin:4px 0} .qm .rpt-head .m{font-size:11.5px;color:var(--mut);line-height:1.5}
 .qm .rpt-foot{font-size:10.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:6px;margin-top:10px;line-height:1.45}
+/* STUDY REVIEW (Brad 2026-11-03): the client edition - a reporter's write-up of the study, no desk content */
+.qm .review{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:16px 0}
+.qm .review .mast{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:7px}
+.qm .review .kick{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:16px 0 4px}
+.qm .review .kick .new{background:#FFF1D6;color:#8A5A00;border-radius:999px;padding:1px 8px;margin-left:6px;letter-spacing:.02em}
+.qm .review h1{font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+.qm .review .dek{font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.5;color:#33454D;margin:0 0 14px;max-width:68ch}
+.qm .review h3{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);margin:18px 0 4px}
+.qm .review p{font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.62;margin:6px 0;max-width:68ch}
+.qm .review .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.qm .review .facts div{padding:9px 12px;border-right:1px solid var(--line)} .qm .review .facts div:last-child{border-right:0}
+.qm .review .facts b{display:block;font-size:18px;letter-spacing:-.01em;font-variant-numeric:tabular-nums} .qm .review .facts span{font-size:11px;color:var(--mut)}
+.qm .review .verdict{border-left:4px solid var(--mut);padding:2px 0 2px 12px} .qm .review .verdict.pass{border-color:var(--up)} .qm .review .verdict.fail{border-color:var(--dn)}
+.qm .review td:first-child{white-space:nowrap} .qm .review table{font-size:11.5px}
+.qm .review .disc{font-size:10.5px;color:var(--mut);line-height:1.5;border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+.qm .review .draft{background:#FFF4E0;color:#7A5200;border-radius:6px;padding:4px 8px;font-weight:700;display:inline-block;margin-bottom:4px}
 /* FULL REPORT (Brad 2026-10-22: "make the trading brief a PDF of the entire look ... the tables, the chart with occurrences ... everything") */
 @media print{
   @page{size:letter;margin:11mm}
@@ -93,6 +109,9 @@ CSS = r"""
   .qm tr.rw.on td{background:none}
   .qm .chip{border:1px solid #c9d1d6;white-space:normal} .qm td .chip{font-size:9.5px;padding:1px 6px;line-height:1.3}
   .qm table{font-size:11px;width:100%} .qm .modebar, .qm .modebar-container{display:none!important}
+  /* client edition: the Study Review alone - no answer block, no brief, no desk numbers */
+  body.qm-client .qm > *:not(#reviewWrap){display:none!important}
+  .qm .review{border:0;padding:0;margin:0} .qm .review p, .qm .review .dek{max-width:none} .qm #rvchart{height:400px!important}
 }
 @media (max-width:640px){ .qm .askbar{flex-direction:column} .qm .askbar button{padding:10px} }
 """
@@ -124,6 +143,7 @@ BODY = r"""
 <div id="rptHead" class="printonly"></div>
 <div id="res"></div>
 <div id="briefWrap"></div>
+<div id="reviewWrap"></div>
 <div id="rptFoot" class="printonly"></div>
 </div>
 """
@@ -218,7 +238,7 @@ function readEditor(){
 
 // ---- run ----
 async function run(body){
-  if(busy) return; busy = true; showErr(''); $('briefWrap').innerHTML = '';
+  if(busy) return; busy = true; showErr(''); $('briefWrap').innerHTML = ''; $('reviewWrap').innerHTML = '';
   $('res').innerHTML = '<div class="busy">Running the full history…</div>'; $('go').disabled = $('rerun').disabled = true;
   try {
     const j = await post('/api/ask', body);
@@ -231,6 +251,7 @@ async function run(body){
     R = j; MO = (j.spec.conditions || []).some(c => (c.kind === 'period' || c.kind === 'period_high') && c.per !== 'week'); fillEditor(j.spec, j.reader, j.spec.notes);
     CHH = j.spec.featured || (j.spec.horizons.includes(21) ? 21 : j.spec.horizons[Math.floor(j.spec.horizons.length / 2)]); CHW = 0;
     render();
+    if(RVQ && !RVDONE){ RVDONE = true; if(RVQ === 'client'){ CLIENT = true; document.body.classList.add('qm-client'); } makeReview(); }
   } catch(e){ $('res').innerHTML = ''; showErr('Could not run: ' + e.message); }
   finally { busy = false; $('go').disabled = $('rerun').disabled = false; }
 }
@@ -625,7 +646,7 @@ function makeIntradayBrief(){
   $('brief').scrollIntoView({behavior:'smooth', block:'start'});
 }
 // ---- FULL REPORT PDF (Brad 2026-10-22): the whole result - brief, every table, every chart incl. the forward paths of each occurrence ----
-const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart', 'ichart', 'ibchart'];
+const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart', 'ichart', 'ibchart', 'rvchart', 'rvscat'];
 function rptHeader(){
   const q = $('q').value.trim(), now = new Date().toLocaleString('en-US', {dateStyle:'long', timeStyle:'short'});
   let what = '', meta = '';
@@ -652,8 +673,8 @@ function printReport(){
   rptLayout(true);
   setTimeout(() => window.print(), 450);
 }
-window.addEventListener('beforeprint', () => { if(R || PR || IR){ if(R && !$('brief')) makeBrief(); else if(!R && IR && !$('brief')) makeIntradayBrief(); $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter(); rptLayout(true); } });
-window.addEventListener('afterprint', () => rptLayout(false));
+window.addEventListener('beforeprint', () => { if(CLIENT){ rptLayout(true); return; } if(R || PR || IR){ if(R && !$('brief')) makeBrief(); else if(!R && IR && !$('brief')) makeIntradayBrief(); $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter(); rptLayout(true); } });
+window.addEventListener('afterprint', () => { rptLayout(false); if(CLIENT){ CLIENT = false; document.body.classList.remove('qm-client'); } });
 const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${x.tested ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
 const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');
 
@@ -769,11 +790,11 @@ function render(){
     epsAll.map(epRow).join('') + `</tbody></table></div></div>`;
   h += `<div class="panel screenonly"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
     eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
-  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button><button type="button" class="sec" id="rpt">Full report (PDF)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF</span></div>`;
+  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button><button type="button" class="sec" id="rpt">Full report (PDF)</button><button type="button" class="sec" id="rv">Study Review (client)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF &middot; or a reporter-style review for clients, no desk content</span></div>`;
   $('res').innerHTML = h;
   $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
-  $('mk').onclick = makeBrief; $('rpt').onclick = printReport;
+  $('mk').onclick = makeBrief; $('rpt').onclick = printReport; $('rv').onclick = makeReview;
   if($('pool')) $('pool').onclick = () => run({spec: Object.assign({}, R.spec, {ticker: 'EARN400'})});
   drawChart('chart', CHH, CHW); drawRolling(); drawDay();
 }
@@ -933,13 +954,190 @@ function makeBrief(){
   $('brief').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
+// ---- STUDY REVIEW (Brad 2026-11-03: "a reporter style take on the study that can be downloaded for the pdf distribution") ----
+// The client edition: the study told as a short news piece. Every figure comes from R (the same result as the page) - a fixed template, no free text,
+// so the same study always reads the same way. Observational language only ("was followed by", never "will"); no desk content at all - no size,
+// structure, stop, target, "trade" or desk verdict (Advisor firewall: research to clients, never AQI signals). A failed test still publishes:
+// "the popular idea doesn't hold up" is a story too.
+const RV_DISCLOSURE_APPROVED = false;            // flip to true once the CCO signs off the disclosure text (SEC Marketing Rule: hypothetical results)
+let CLIENT = false, RVDRAW = null, RVQ = new URLSearchParams(location.search).get('review'), RVDONE = false;   // ?review=client opens the client edition (link / headless PDF)
+const fmtD = s => { if(!s) return ''; const d = new Date(s + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); };
+const HW = k => k === 0 ? 'the same session' : k + ' sessions' + ({5:' (about a week)', 10:' (about two weeks)', 21:' (about a month)', 42:' (about two months)', 63:' (about three months)', 126:' (about six months)', 252:' (about a year)'}[k] || '');
+const NW = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || String(n);
+const CAP = s => s.charAt(0).toUpperCase() + s.slice(1);
+const SHARE = (u, n) => u >= 99.95 ? `all ${n}` : u <= 0.05 ? `none of the ${n}` : `${(+u).toFixed(0)}% of the ${n}`;
+const ONEIN = p => p == null ? 'an unknown share of the time' : p < 0.10 ? 'less than 1 time in 10' : p >= 0.5 ? 'about half the time or more' : `about 1 time in ${Math.round(1 / p)}`;
+const RVREAD = x => !x || !x.n || x.up == null ? '&mdash;' : x.tested ? (x.lean === 'down' ? 'Significant: lower' : 'Significant: higher') : Math.abs(x.diff || 0) < 5 ? 'In line with normal' : (x.diff > 0 ? 'Leans higher' : 'Leans lower') + ' (not significant)';
+// episode labels by what the question measured (Brad 2026-11-03: "put the name of the month the decline occurred")
+const MONL = (ym, short) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 15).toLocaleDateString('en-US', {month: short ? 'short' : 'long', year:'numeric'}); };
+const MNAME = m => new Date(2000, m - 1, 15).toLocaleDateString('en-US', {month:'long'});
+const EPL = (e, short) => { const p = e.m && e.m.per, s = e.start; if(p === 'month') return MONL(s.slice(0, 7), short); if(p === 'quarter') return 'Q' + (Math.floor((+s.slice(5, 7) - 1) / 3) + 1) + ' ' + s.slice(0, 4);
+  if(p === 'week') return (short ? 'Wk ' : 'Week to ') + fmtD(s); return fmtD(s); };
+const NEXTYM = ym => { let [y, m] = ym.split('-').map(Number); m++; if(m > 12){ m = 1; y++; } return y + '-' + String(m).padStart(2, '0'); };
+const CORR = (a, b) => { const n = a.length; if(n < 3) return null; const ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n;
+  let sab = 0, saa = 0, sbb = 0; for(let i = 0; i < n; i++){ sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; } return saa && sbb ? sab / Math.sqrt(saa * sbb) : null; };
+// ranked correlation (Spearman, ties averaged): a few extreme episodes cannot carry it the way they carry the measured one (QQQ 2026-11-03: Pearson
+// -0.82 rested on the 2000-01 give-backs of 126% and 284%; ranked it is -0.46)
+const RANKS = a => { const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), r = new Array(a.length);
+  for(let i = 0; i < o.length;){ let j = i; while(j + 1 < o.length && o[j + 1][0] === o[i][0]) j++; for(let q = i; q <= j; q++) r[o[q][1]] = (i + j) / 2 + 1; i = j + 1; } return r; };
+const SPEAR = (a, b) => CORR(RANKS(a), RANKS(b));
+// the historic reference scatter: what each episode measured (x) against what followed (y); an episode still playing out = a dashed line at its x
+function drawScatter(id, X, sh, xl, xpct){
+  if(!window.Plotly || !$(id)) return;
+  const done = R.episodes.filter(e => X(e) != null && e.fwd[sh] != null), open = R.episodes.filter(e => X(e) != null && e.fwd[sh] == null);
+  const ys = done.map(e => e.fwd[sh]), bm = (R.truth[sh] || {}).bmed, sfx = PU ? '' : '%';
+  const shapes = [{type:'line', xref:'paper', x0:0, x1:1, y0:0, y1:0, line:{color:'#9AA7B0', width:1}}], ann = [];
+  if(bm != null){ shapes.push({type:'line', xref:'paper', x0:0, x1:1, y0:bm, y1:bm, line:{color:'#5F6E78', width:1.2, dash:'dot'}});
+    ann.push({xref:'paper', x:1, y:bm, text:'normal median ' + (bm > 0 ? '+' : '') + bm.toFixed(1) + sfx, showarrow:false, xanchor:'right', yanchor:'bottom', font:{size:10, color:'#5F6E78'}}); }
+  open.forEach(e => { shapes.push({type:'line', yref:'paper', y0:0, y1:1, x0:X(e), x1:X(e), line:{color:'#B7791F', width:2, dash:'dash'}});
+    ann.push({x:X(e), yref:'paper', y:1, text:EPL(e, true) + ' (outcome pending)', showarrow:false, yanchor:'bottom', font:{size:10, color:'#8A5A00'}}); });
+  Plotly.react(id, [{x: done.map(X), y: ys, mode:'markers+text', type:'scatter', text: done.map(e => EPL(e, true)), textposition:'top center', textfont:{size:9, color:'#5F6E78'},
+      marker:{size:10, color: ys.map(v => v >= 0 ? '#0F6B5F' : '#9C2F23'), line:{width:1, color:'#fff'}}, hovertemplate:'%{text}<br>%{x:.1f}' + (xpct ? '%' : '') + '<br>+' + sh + 'd %{y:.2f}' + sfx + '<extra></extra>'}],
+    {margin:{l:56, r:16, t:30, b:48}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', showlegend:false, shapes, annotations: ann,
+     xaxis:{title: xl, gridcolor:'#EEF1F3', zeroline:false, ticksuffix: xpct ? '%' : ''}, yaxis:{title: 'move over the next ' + sh + ' sessions', gridcolor:'#EEF1F3', zeroline:false, ticksuffix: sfx}},
+    {displaylogo:false, responsive:true});
+}
+function makeReview(){
+  const best = pickHorizon(); if(!best){ showErr('Not enough history to write a review.'); return; }
+  const T = R.spec.ticker, H = R.spec.horizons, t = R.truth, eps = R.episodes;
+  const tested = H.filter(z => t[z] && t[z].tested), pass = tested.length > 0;
+  const k = pass ? (tested.includes(best.h) ? best.h : tested[0]) : best.h, x = t[k];
+  const last = eps[eps.length - 1], yr0 = (R.history.window_first || '').slice(0, 4);
+  const lastOpen = last && H.every(z => last.fwd[z] == null);
+  const recent = R.now.on || (last && (Date.parse(R.now.date) - Date.parse(last.start)) / 864e5 <= 35);
+  const normal = `any ${esc(T)} session in the same years${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}`;
+  // headline + dek
+  const head = pass ? `A pattern that has held up: ${esc(T)} has tended to finish ${x.lean === 'down' ? 'lower' : 'higher'} afterward` : 'The record shows no reliable edge';
+  const dek = `Each time ${esc(R.desc)}, we tracked what came next. ${CAP(NW(R.n.episodes))} episode${R.n.episodes === 1 ? '' : 's'} since ${esc(yr0)}.`;
+  // lede
+  let lede = `Since ${esc(yr0)}, this has happened ${NW(R.n.episodes)} time${R.n.episodes === 1 ? '' : 's'}${last ? ', most recently on ' + fmtD(last.start) : ''}.`;
+  if(R.now.on) lede += ` It is on again today (${fmtD(R.now.date)}).`;
+  if(lastOpen) lede += ` That latest episode is too recent to have an outcome yet, so the figures below rest on the earlier ${NW(x.n)} independent episode${x.n === 1 ? '' : 's'}.`;
+  // what followed: the featured horizon, then the arc across every horizon
+  let fol = `Over the next ${HW(k)}, ${esc(T)} finished higher after ${SHARE(x.up, x.n)} episodes, against ${x.bup.toFixed(0)}% for ${normal}. The typical (median) move was ${pct(x.med, 1)}, versus ${pct(x.bmed, 1)} normally.`;
+  const hs = H.filter(z => t[z] && t[z].n && t[z].up != null);
+  if(hs.length > 1){ const a = t[hs[0]], z = t[hs[hs.length - 1]];
+    const sa = Math.abs(a.diff) < 5 ? 0 : Math.sign(a.diff), sz = Math.abs(z.diff) < 5 ? 0 : Math.sign(z.diff);
+    if(sa !== sz) fol += ` The picture shifts with time: after ${HW(hs[0])} the episodes ran ${sa > 0 ? 'ahead of' : sa < 0 ? 'behind' : 'in line with'} normal (${a.up.toFixed(0)}% vs ${a.bup.toFixed(0)}%), and by ${HW(hs[hs.length - 1])} they were ${sz > 0 ? 'ahead of' : sz < 0 ? 'behind' : 'in line with'} it (${z.up.toFixed(0)}% vs ${z.bup.toFixed(0)}%).`;
+    else fol += ` The read is similar across horizons: from ${HW(hs[0])} to ${HW(hs[hs.length - 1])} the episodes ran ${sa > 0 ? 'ahead of' : sa < 0 ? 'behind' : 'in line with'} normal.`; }
+  // the test, in plain words
+  const ver = pass
+    ? `At ${HW(k)} the gap from normal is at least 5 percentage points and a difference that large would turn up by chance ${ONEIN(x.p)} (p ${pvF(x.p)}), which clears our bar for a tested result.${tested.length > 1 ? ' It also clears at ' + tested.filter(z => z !== k).map(HW).join(', ') + '.' : ''}`
+    : `None of the ${H.length} horizons clears our test, which asks for a gap of at least 5 percentage points from normal and less than a 1-in-10 chance that luck alone explains it. The strongest reading, at ${HW(k)}, would turn up by chance ${ONEIN(x.p)} (p ${pvF(x.p)}) with ${NW(x.n)} independent episodes. That is not evidence of an edge in either direction.`;
+  // what the record can't tell us
+  const cav = [`This is an observational study: it records what followed each episode, not why. It does not account for the market backdrop, the news, or anything else happening at the time.`];
+  if(x.n < 30) cav.push(`${CAP(NW(x.n))} independent episode${x.n === 1 ? '' : 's'} is a small sample. Each one moves the hit rate by about ${(100 / Math.max(x.n, 1)).toFixed(0)} percentage points, so a couple of outcomes going the other way would change the picture.`);
+  const dec = {}; eps.forEach(e => { const d = e.start.slice(0, 3) + '0s'; dec[d] = (dec[d] || 0) + 1; });
+  const decs = Object.keys(dec).sort();
+  if(decs.length > 1) cav.push(`The episodes are spread unevenly through time: ${decs.map(d => `${dec[d]} in the ${d}`).join(', ')}.`);
+  const dn = eps.filter(e => e.fwd[k] != null);
+  if(dn.length >= 6){ const m = Math.floor(dn.length / 2), A = dn.slice(0, m), B = dn.slice(m), up = a => a.filter(e => e.fwd[k] > 0).length / a.length * 100;
+    const ua = up(A), ub = up(B);
+    cav.push(`Splitting them in half: the ${NW(A.length)} earliest (${A[0].start.slice(0, 4)}&ndash;${A[A.length - 1].start.slice(0, 4)}) finished higher after ${HW(k)} ${ua.toFixed(0)}% of the time; the ${NW(B.length)} most recent (${B[0].start.slice(0, 4)}&ndash;${B[B.length - 1].start.slice(0, 4)}), ${ub.toFixed(0)}%.${Math.abs(ua - ub) >= 25 ? ' Different eras tell different stories, and the overall figure averages them.' : ''}`); }
+  let rg = null; R.regimes.forEach((g, gi) => { if(!gi) return; H.forEach(z => { const y = g.h[z], f = t[z]; if(!y || !y.n || y.n < 5 || !f || f.diff == null || y.diff == null) return;
+    const gap = y.diff - f.diff; if(!rg || Math.abs(gap) > Math.abs(rg.gap)) rg = {g, z, y, gap}; }); });
+  if(rg && Math.abs(rg.gap) >= 15) cav.push(`Recent history reads differently. In the &ldquo;${esc(rg.g.label)}&rdquo; window (episodes from ${fmtD(rg.g.start)} on), ${esc(T)} finished higher after ${HW(rg.z)} following ${SHARE(rg.y.up, rg.y.n)} episodes, against ${rg.y.bup.toFixed(0)}% normally${rg.y.tested ? ' &mdash; a tested result in that window on its own.' : '. That smaller sample is not significant on its own, and a window chosen after the fact flatters whatever it shows.'}`);
+  if(H.length > 1) cav.push(`We examine ${NW(H.length)} horizons. Looking at several raises the odds that one of them looks meaningful by luck.`);
+  // does every piece matter (multi-condition questions)
+  const parts = (R.parts || []).map(p => { const y = p.h[k], a = p.add[k]; if(!y || !y.n || y.up == null) return '';
+    return `Without &ldquo;${esc(p.drop)}&rdquo;, the rest of the setup alone finished higher after ${HW(k)} ${y.up.toFixed(0)}% of the time vs ${y.bup.toFixed(0)}% normally (${NW(y.n)} episodes). ${a && a.real ? 'Adding the condition back makes a measurable difference.' : 'Adding the condition back does not make a measurable difference &mdash; the simpler setup tells the same story.'}`; }).filter(Boolean);
+  // where things stand
+  let now = '';
+  if(R.now.on) now = `${esc(T)} meets the condition as of ${fmtD(R.now.date)}, closing at ${R.now.close}. What follows has not happened yet; the history above is the only guide, and it is the limited one described.`;
+  else if(lastOpen){ const sc = R.now.close / last.close * 100 - 100;
+    now = `The newest episode is still playing out. ${esc(T)} closed at ${last.close} on ${fmtD(last.start)}; as of ${fmtD(R.now.date)} it was at ${R.now.close}, ${pct(sc, 1)} since. Its outcome is not part of any figure in this review.`; }
+  else if(last) now = `${esc(T)} does not meet the condition as of ${fmtD(R.now.date)}. The last episode was ${fmtD(last.start)}.`;
+  const fm = R.forming; if(fm && !R.now.on) now += ` The ${esc(fm.per)} in progress (through ${fmtD(fm.date)}) ${fm.on ? 'would qualify if it closed this way' : 'does not qualify so far'}; a ${esc(fm.per)} counts only once it is over.`;
+  // the page
+  const facts = `<div class="facts"><div><span>Episodes</span><b>${R.n.episodes}</b><span>${esc(yr0)}&ndash;${esc((R.history.window_last || '').slice(0, 4))}</span></div>
+    <div><span>Higher after ${k} sessions</span><b>${x.up.toFixed(0)}%</b><span>vs ${x.bup.toFixed(0)}% normally</span></div>
+    <div><span>Median move</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>vs ${pct(x.bmed, 1)} normally</span></div>
+    <div><span>Our test</span><b>${pass ? 'Passes' : 'Not significant'}</b><span>p ${pvF(x.p)} &middot; bar: p &lt; 0.10, 5+ pts</span></div></div>`;
+  const tbl = `<div class="tw"><table><thead><tr><th>After</th><th>Finished higher</th><th>Normally</th><th>Median</th><th>Normal median</th><th>Episodes</th><th>Read</th></tr></thead><tbody>` +
+    hs.map(z => { const y = t[z]; return `<tr><td><b>${HW(z)}</b></td><td><b>${y.up.toFixed(0)}%</b></td><td>${y.bup.toFixed(0)}%</td><td class="${cl(y.med)}">${pct(y.med, 1)}</td><td>${pct(y.bmed, 1)}</td><td>${y.n}</td><td>${RVREAD(y)}</td></tr>`; }).join('') + `</tbody></table></div>`;
+  // EACH EPISODE, MEASURED (Brad 2026-11-03: "the measurement table to include each move as a % total"): what qualified it, then what followed
+  const isY = eps.some(e => e.m && e.m.give != null), isP = eps.some(e => e.m && e.m.pr != null), mvE = eps.find(e => e.m && e.m.mv);
+  const per = (eps.find(e => e.m && e.m.per) || {m: {}}).m.per, perW = {month: "month's", week: "week's", quarter: "quarter's"}[per] || "period's";
+  const gv = v => v == null ? '&mdash;' : (+v).toFixed(1) + '%';
+  const mcols = isY ? [['YTD going in', e => e.m.ytd_in, pct], [`The ${perW} move`, e => e.m.pr, pct], ['YTD at the close', e => e.m.ytd_out, pct], ['Share of the YTD gain given back', e => e.m.give, gv]]
+    : isP ? [[`The ${perW} move`, e => e.m.pr, pct]] : mvE ? [[`${mvE.m.mv.n}-session move`, e => e.m.mv && e.m.mv.v, pct]] : [["The day's move", e => e.m && e.m.day, pct]];
+  const ept = `<div class="tw"><table><thead><tr><th>Episode</th>${mcols.map(c => `<th>${c[0]}</th>`).join('')}<th>Close</th>${H.map(z => `<th>+${z}d</th>`).join('')}</tr></thead><tbody>` +
+    eps.slice().reverse().map(e => `<tr><td><b>${EPL(e)}</b></td>${mcols.map(c => { const v = e.m ? c[1](e) : null; return `<td class="${c[2] === gv ? '' : cl(v)}">${c[2](v, 1)}</td>`; }).join('')}<td>${(+e.close).toFixed(2)}</td>` +
+      H.map(z => `<td class="${cl(e.fwd[z])}">${e.fwd[z] == null ? 'pending' : pct(e.fwd[z], 1)}</td>`).join('') + `</tr>`).join('') + `</tbody></table></div>`;
+  const X = isY ? e => e.m && e.m.give != null ? e.m.give : null : isP ? e => e.m && e.m.pr != null ? e.m.pr : null : mvE ? e => e.m && e.m.mv ? e.m.mv.v : null : e => e.m ? e.m.day : null;
+  const xl = isY ? 'share of the YTD gain given back' : isP ? `the ${perW} move` : mvE ? `${mvE.m.mv.n}-session move` : "the signal day's move";
+  const sh = H.includes(21) ? 21 : k, sd = eps.filter(e => X(e) != null && e.fwd[sh] != null), rr = CORR(sd.map(X), sd.map(e => e.fwd[sh]));
+  let sct = `Each dot is one completed episode: how big the ${esc(xl.replace(/^the /, ''))} was, against where ${esc(T)} stood ${HW(sh)} later.`;
+  const rs = sd.length >= 3 ? SPEAR(sd.map(X), sd.map(e => e.fwd[sh])) : null;
+  if(rr != null && rs != null){
+    // judged on the RANKED correlation; the measured one is shown too, and when they disagree the extreme episodes doing the work are named
+    sct += ` Across the ${NW(sd.length)} of them, the two are ${Math.abs(rs) < 0.2 ? 'barely related' : Math.abs(rs) < 0.5 ? 'loosely related' : 'clearly related'}` +
+      (Math.abs(rs) < 0.2 ? ': a larger value has not meant a better or worse result.' : `: larger values have tended to be followed by ${rs > 0 ? 'stronger' : 'weaker'} results.`) +
+      ` Ranked, the correlation is ${rs.toFixed(2)}; measured, ${rr.toFixed(2)}.`;
+    if(Math.abs(rr - rs) >= 0.2){ const mx = med(sd.map(X)), far = sd.slice().sort((a, b) => Math.abs(X(b) - mx) - Math.abs(X(a) - mx)).slice(0, 2);
+      sct += ` The gap between the two means a few extreme episodes carry the measured figure &mdash; here ${far.map(e => `${EPL(e)} (${(+X(e)).toFixed(1)}${isY || !PU ? '%' : ''})`).join(' and ')}.`; }
+    sct += ' With so few points, one or two episodes can make or break a correlation, and it says nothing about cause.'; }
+  // THE CALENDAR ANGLE (Brad 2026-11-03: "see if there is any calendar history around that"): which months the episodes fell in, how the latest
+  // episode's month and the month after it usually go, and what the month after each earlier episode did - all from the same completed-month history
+  let cal = [];
+  const MON = new Map(R.monthly || []), allM = [...MON.values()];
+  if(allM.length >= 24 && last){
+    const st = a => ({n: a.length, up: a.filter(v => v > 0).length / a.length * 100, med: med(a)});
+    const byM = {}; eps.forEach(e => { const m = +e.start.slice(5, 7); (byM[m] = byM[m] || []).push(e.start.slice(0, 4)); });
+    const ord = Object.keys(byM).map(Number).sort((a, b) => byM[b].length - byM[a].length || a - b);
+    cal.push(`By calendar month, the ${NW(eps.length)} episodes fell in ${ord.map(m => `${MNAME(m)} (${byM[m].join(', ')})`).join('; ')}.`);
+    const lm = +last.start.slice(5, 7), nm = lm % 12 + 1, sameM = [...MON].filter(([ym]) => +ym.slice(5, 7) === lm).map(r => r[1]), nextM = [...MON].filter(([ym]) => +ym.slice(5, 7) === nm).map(r => r[1]);
+    const A = st(allM), L = st(sameM), Nx = st(nextM), lym = last.start.slice(0, 7);
+    let s = `The latest episode came in ${MNAME(lm)}. Across ${L.n} ${MNAME(lm)}s since ${esc(yr0)}, ${esc(T)} rose in ${L.up.toFixed(0)}% (median ${pct(L.med, 1)}), against ${A.up.toFixed(0)}% for all ${A.n} months (median ${pct(A.med, 1)}).`;
+    if(per === 'month' && MON.has(lym)){ const v = MON.get(lym), worse = sameM.filter(z => z < v).length; s += ` ${MONL(lym)}'s ${pct(v, 1)} ranks ${worse === 0 ? 'as the weakest' : 'number ' + (worse + 1) + ' from the bottom'} of those ${L.n}.`; }
+    cal.push(s);
+    cal.push(`The month after it, ${MNAME(nm)}, has risen in ${Nx.up.toFixed(0)}% of ${Nx.n} years (median ${pct(Nx.med, 1)}).`);
+    if(per === 'month'){ const fol = eps.filter(e => MON.has(NEXTYM(e.start.slice(0, 7)))).map(e => [e, MON.get(NEXTYM(e.start.slice(0, 7)))]);
+      if(fol.length){ const F = st(fol.map(r => r[1])), same = fol.filter(([e]) => +e.start.slice(5, 7) === lm);
+        cal.push(`After the earlier episodes, ${esc(T)} rose in the following month after ${SHARE(F.up, fol.length)} (median ${pct(F.med, 1)}), against ${A.up.toFixed(0)}% of all months.` +
+          (same.length ? ` The ${MNAME(lm)} episodes before this one were followed by ${same.map(([e, v]) => `${MONL(NEXTYM(e.start.slice(0, 7)))} ${pct(v, 1)}`).join(', ')}.` : '')); } }
+    cal.push(`Calendar patterns are fragile: there is one ${MNAME(nm)} a year, so ${Nx.n} of them is a small sample, and none of these calendar figures is tested.`);
+  }
+  const ch = Math.min(Math.max(...H), R.paths.len);
+  const disc = `${RV_DISCLOSURE_APPROVED ? '' : '<span class="draft">DRAFT DISCLOSURE &mdash; pending compliance review. Not for distribution until approved.</span><br>'}
+    This review describes how ${esc(T)} has behaved in the past after a defined price condition. It is research, not a recommendation to buy, sell or hold any security,
+    and it does not describe any account's actual trading. The results are hypothetical: they come from applying a rule to historical prices with the benefit of hindsight,
+    and they exclude fees, taxes and trading costs. Past performance does not guarantee future results. Small samples can produce results that look meaningful by chance,
+    and examining several horizons increases that risk. &ldquo;Normally&rdquo; means ${normal}. Episodes are qualifying sessions more than ${R.spec.gap || 10} sessions apart;
+    hit rates and medians use independent episodes. Data: ${esc(R.source)}, ${esc(R.history.window_first)} to ${esc(R.history.window_last)}. Prepared by AlphaQuery Research.`;
+  const asof = new Date().toLocaleDateString('en-US', {dateStyle:'long'});
+  $('reviewWrap').innerHTML = `<div class="review" id="review">
+    <div class="mast"><span>AlphaQuery Research &middot; Study Review</span><span>${esc(asof)}</span></div>
+    <div class="kick">${esc(T)}${recent && last ? `<span class="new">${R.now.on ? 'On today' : 'Latest: ' + fmtD(last.start)}</span>` : ''}</div>
+    <h1>${head}</h1><p class="dek">${dek}</p>${facts}
+    <p>${lede}</p>
+    <h3>What followed</h3><p>${fol}</p>
+    <h3>Does it pass our test?</h3><p class="verdict ${pass ? 'pass' : 'fail'}">${ver}</p>
+    <h3>What the record can't tell us</h3>${cav.map(s => `<p>${s}</p>`).join('')}
+    ${parts.length ? `<h3>Does every piece matter?</h3>${parts.map(s => `<p>${s}</p>`).join('')}` : ''}
+    ${now ? `<h3>Where things stand</h3><p>${now}</p>` : ''}
+    <h3>Every horizon</h3>${tbl}
+    <h3>Every episode, ${HW(ch)} forward</h3><div id="rvchart" class="chart" style="height:380px" role="img" aria-label="Forward path after each episode"></div>
+    <div class="note">Each thin line is one episode (green finished higher, red lower); the bold line is the median episode; the dashed line is ${esc(T)}'s normal path over the same span.</div>
+    ${cal.length ? `<h3>The calendar angle</h3>${cal.map(s => `<p>${s}</p>`).join('')}` : ''}
+    <h3>Each episode, measured</h3>${ept}
+    <h3>Historic reference: size of the move vs what followed</h3><div id="rvscat" class="chart" style="height:380px" role="img" aria-label="Scatter of each episode's measured move against its forward return"></div>
+    <div class="note">${sct}</div>
+    <div class="disc">${disc}</div>
+    <div class="bact"><button type="button" id="rvpdf">Download client PDF</button><button type="button" class="sec" id="rvx">Close</button></div></div>`;
+  RVDRAW = () => { drawChart('rvchart', ch, 0); drawScatter('rvscat', X, sh, xl, isY || !PU); if(CLIENT) rptLayout(true); }; RVDRAW();   // again once Plotly loads
+  $('rvpdf').onclick = () => { CLIENT = true; document.body.classList.add('qm-client'); rptLayout(true); setTimeout(() => window.print(), 450); };
+  $('rvx').onclick = () => { $('reviewWrap').innerHTML = ''; };
+  $('review').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
 // ---- start ----
 EXAMPLES.forEach(t => { const s = document.createElement('span'); s.textContent = t; s.tabIndex = 0; s.onclick = () => { $('q').value = t; run({q: t}); }; s.onkeydown = e => { if(e.key === 'Enter') s.click(); }; $('ex').append(s); });
 $('go').onclick = () => { const v = $('q').value.trim(); if(v.length < 3) return showErr('Ask a question.'); run({q: v}); };
 $('q').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('go').click(); });
 $('rerun').onclick = () => run({spec: readEditor()});
 $('addc').onclick = () => $('conds').append(condRow({kind:'move', n:1, side:'down', pct:2}));
-const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } else if(PR && $('pchart')) renderPooled(); else if(IR && $('ichart')) renderIntraday(); }; document.head.append(s);
+const s = document.createElement('script'); s.src = 'https://cdn.plot.ly/plotly-2.27.0.min.js'; s.onload = () => { if(R){ drawChart('chart', CHH, CHW); drawRolling(); } else if(PR && $('pchart')) renderPooled(); else if(IR && $('ichart')) renderIntraday(); if(RVDRAW) RVDRAW(); }; document.head.append(s);
 const qs = new URLSearchParams(location.search).get('q'); if(qs){ $('q').value = qs; run({q: qs}); }
 })();
 """

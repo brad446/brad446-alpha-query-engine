@@ -972,6 +972,31 @@ function qmPeriodKey(per){                        // calendar period id for an I
   if(per === "quarter") return d => d.slice(0, 4) + "-Q" + (Math.floor((+d.slice(5, 7) - 1) / 3) + 1);
   return d => { const t = new Date(d + "T00:00:00Z"), wd = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - wd); return t.toISOString().slice(0, 10); };
 }
+// STUDY REVIEW measurements (2026-11-03 Brad: "put the name of the month the decline occurred ... the measurement table to include each move as a
+// % total ... a scatter plot as a good historic ref point"): what each episode actually measured - the signal day's move, the calendar period's move
+// (and its label), the n-day move, and for a YTD giveback the gain going in, the YTD at the close and the share of the gain given back
+function qmMeasure(spec, c, d, i, PTS, PE){
+  const ch = (a, b) => b < 0 || !(PTS || c[b] > 0) ? null : PTS ? +(c[a] - c[b]).toFixed(4) : +((c[a] / c[b] - 1) * 100).toFixed(2);
+  const m = { day: i > 0 ? ch(i, i - 1) : null };
+  const pc = spec.conditions.find(x => ["period", "period_high", "ytd_giveback"].includes(x.kind) && x.per && x.per !== "day" && !x.lag);
+  let prev = null;
+  if(pc){ const ix = PE[pc.per] || (PE[pc.per] = qmPeriodEnds(d, pc.per, true)), k = ix.indexOf(i);
+    m.per = pc.per; if(k > 0){ prev = ix[k - 1]; m.pr = ch(i, prev); } }
+  const mv = spec.conditions.find(x => x.kind === "move" && x.n > 1 && !x.lag);
+  if(mv && i - mv.n >= 0) m.mv = { n: mv.n, v: ch(i, i - mv.n) };
+  const yg = spec.conditions.find(x => x.kind === "ytd_giveback" && !x.lag);
+  if(yg && !PTS){ const j = yg.per === "day" ? i - 1 : prev, yr = +d[i].slice(0, 4); let y = i; while(y >= 0 && +d[y].slice(0, 4) >= yr) y--;
+    if(j != null && j >= 0 && y >= 0 && c[y] > 0 && c[j] > c[y]){ const y0 = c[y];
+      m.ytd_in = +((c[j] / y0 - 1) * 100).toFixed(2); m.ytd_out = +((c[i] / y0 - 1) * 100).toFixed(2); m.give = +((c[j] - c[i]) / (c[j] - y0) * 100).toFixed(1); } }
+  return m;
+}
+// every COMPLETED calendar month in the window: [yyyy-mm, the month's move] - the calendar history the review reads (seasonality of the month and the next)
+function qmMonthly(c, d, i0, i1, PTS){
+  const ix = qmPeriodEnds(d, "month", false), out = [];
+  for(let k = 1; k < ix.length; k++){ const i = ix[k], j = ix[k - 1]; if(i < i0 || i > i1 || !(PTS || c[j] > 0)) continue;
+    out.push([d[i].slice(0, 7), PTS ? +(c[i] - c[j]).toFixed(4) : +((c[i] / c[j] - 1) * 100).toFixed(2)]); }
+  return out;
+}
 function qmPeriodEnds(d, per, openEnd){          // indexes of the last session of each COMPLETED period (the last bar counts once the next business day starts a new period; openEnd = count it anyway)
   const pk = qmPeriodKey(per), N = d.length, key = d.map(pk), out = [];
   for(let i = 0; i < N; i++){
@@ -1476,8 +1501,9 @@ async function qcRun(spec, S0){
     cols: { episodes: block(epW.map(e => e.i)), signal_days: block(sigDays), baseline: block(win.filter(i => cal[i])), full_history: block(epF.map(e => e.i)) },
     n: { episodes: epW.length, episodes_full: epF.length, signal_days: sigDays.length, sessions: win.length },
     thin: epW.length < QL.THIN, truth, parts, forming,
-    episodes: epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, close: +c[e.i].toPrecision(6),
-                              fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])) })),
+    episodes: (PE => epW.map(e => ({ start: d[e.i], end: d[e.endI], days: e.days, close: +c[e.i].toPrecision(6),
+                              fwd: Object.fromEntries(H.map(h => [h, fwd(e.i, h)])), m: qmMeasure(spec, c, d, e.i, PTS, PE) })))({}),
+    monthly: qmMonthly(c, d, i0, i1, PTS),
     chart, marks: epW.map(e => d[e.i]),
     regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap, O, cal, PTS),
     rolling: qmRolling(spec, c, d),
