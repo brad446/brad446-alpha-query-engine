@@ -768,6 +768,7 @@ function render(){
   // regimes
   h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>`;
   R.regimes.forEach((g, gi) => {
+    if(FOCUS && (g.start || '') < FOCUS.start) return;               // focus: windows that start before the choice are not shown
     h += `<tr class="rw ${gi === CHW ? 'on' : ''}" data-w="${gi}"><td><b>${esc(g.label)}</b>${gi && !FOCUS && g.start ? `<button type="button" class="fw" data-fw="${gi}" title="Re-run the whole study on this window alone and compare it with everything before it">Focus &#9656;</button>` : ''}<span class="s">${esc(g.from || g.start || '')}</span></td><td>${g.episodes}</td>` +
       H.map(k => { const x = g.h[k]; if(!x || !x.n) return '<td>&mdash;</td>';
         return `<td><b>${x.up.toFixed(0)}%</b> <span style="color:var(--mut)">vs ${x.bup == null ? '?' : x.bup.toFixed(0)}%</span> <span class="${cl(x.diff)}">${x.diff > 0 ? '+' : ''}${x.diff.toFixed(0)}</span><span class="s"><span class="${cl(x.med)}">med ${pct(x.med, 1)}</span> &middot; n${x.n} ${arrow(x)}</span></td>`; }).join('') + '</tr>';
@@ -945,7 +946,7 @@ function makeBrief(){
     <div id="bchart" class="chart" style="height:380px"></div>
     <h3 style="font-size:14px;margin:14px 0 4px">Best trade ideas</h3><ul class="ideas">${ideas.map(s => `<li>${s}</li>`).join('')}</ul>
     <h3 style="font-size:14px;margin:14px 0 4px">By regime window (${HL(h)})</h3><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th><th>Up %</th><th>Normal</th><th>Median</th><th>Read</th></tr></thead><tbody>` +
-    R.regimes.map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
+    R.regimes.filter(g => !FOCUS || (g.start || '') >= FOCUS.start).map(g => { const z = g.h[h]; return z && z.n ? `<tr><td>${esc(g.label)}</td><td>${g.episodes}</td><td>${z.up.toFixed(0)}%</td><td>${z.bup.toFixed(0)}%</td><td class="${cl(z.med)}">${pct(z.med, 1)}</td><td>${vchip(z)}</td></tr>` : `<tr><td>${esc(g.label)}</td><td>0</td><td colspan="4">&mdash;</td></tr>`; }).join('') +
     `</tbody></table></div>
     <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the independent-episode odds; the desk prices structures on the live chain and books only on your instruction.</div>
     <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Full report (PDF)</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
@@ -1077,7 +1078,7 @@ function makeReview(){
   // headline + dek
   const head = pass ? `A pattern that has held up: ${esc(T)} has tended to finish ${x.lean === 'down' ? 'lower' : 'higher'} afterward` : 'The record shows no reliable edge';
   const dek = `Each time ${esc(R.desc)}, we tracked what came next. ${CAP(NW(R.n.episodes))} episode${R.n.episodes === 1 ? '' : 's'} since ${esc(yr0)}.` +
-    (FOCUS ? ` This review covers only the ${esc(FOCUS.label)} period (from ${fmtD(FOCUS.start)}) and compares it with everything before it.` : '');
+    (FOCUS ? ` This review covers only the ${esc(FOCUS.label)} period: the episodes from ${fmtD(FOCUS.start)} on, each judged against that period's own normal.` : '');
   // lede
   let lede = `Since ${esc(yr0)}, this has happened ${NW(R.n.episodes)} time${R.n.episodes === 1 ? '' : 's'}${last ? ', most recently on ' + fmtD(last.start) : ''}.`;
   if(R.now.on) lede += ` It is on again today (${fmtD(R.now.date)}).`;
@@ -1103,7 +1104,7 @@ function makeReview(){
   if(dn.length >= 6){ const m = Math.floor(dn.length / 2), A = dn.slice(0, m), B = dn.slice(m), up = a => a.filter(e => e.fwd[k] > 0).length / a.length * 100;
     const ua = up(A), ub = up(B);
     cav.push(`Splitting them in half: the ${NW(A.length)} earliest (${A[0].start.slice(0, 4)}&ndash;${A[A.length - 1].start.slice(0, 4)}) finished higher after ${HW(k)} ${ua.toFixed(0)}% of the time; the ${NW(B.length)} most recent (${B[0].start.slice(0, 4)}&ndash;${B[B.length - 1].start.slice(0, 4)}), ${ub.toFixed(0)}%.${Math.abs(ua - ub) >= 25 ? ' Different eras tell different stories, and the overall figure averages them.' : ''}`); }
-  let rg = null; R.regimes.forEach((g, gi) => { if(!gi) return; H.forEach(z => { const y = g.h[z], f = t[z]; if(!y || !y.n || y.n < 5 || !f || f.diff == null || y.diff == null) return;
+  let rg = null; R.regimes.forEach((g, gi) => { if(!gi || (FOCUS && !((g.start || '') > FOCUS.start))) return; H.forEach(z => { const y = g.h[z], f = t[z]; if(!y || !y.n || y.n < 5 || !f || f.diff == null || y.diff == null) return;
     const gap = y.diff - f.diff; if(!rg || Math.abs(gap) > Math.abs(rg.gap)) rg = {g, z, y, gap}; }); });
   if(rg && Math.abs(rg.gap) >= 15) cav.push(`Recent history reads differently. In the &ldquo;${esc(rg.g.label)}&rdquo; window (episodes from ${fmtD(rg.g.start)} on), ${esc(T)} finished higher after ${HW(rg.z)} following ${SHARE(rg.y.up, rg.y.n)} episodes, against ${rg.y.bup.toFixed(0)}% normally${rg.y.tested ? ' &mdash; a tested result in that window on its own.' : '. That smaller sample is not significant on its own, and a window chosen after the fact flatters whatever it shows.'}`);
   if(H.length > 1) cav.push(`We examine ${NW(H.length)} horizons. Looking at several raises the odds that one of them looks meaningful by luck.`);
@@ -1140,7 +1141,6 @@ function makeReview(){
     <p>${lede}</p>
     <h3>What followed</h3><p>${fol}</p>
     <h3>Does it pass our test?</h3><p class="verdict ${pass ? 'pass' : 'fail'}">${ver}</p>
-    ${FOCUS && OLDR ? `<h3>Recent vs older</h3>${compareHtml(true)}` : ''}
     <h3>What the record can't tell us</h3>${cav.map(s => `<p>${s}</p>`).join('')}
     ${parts.length ? `<h3>Does every piece matter?</h3>${parts.map(s => `<p>${s}</p>`).join('')}` : ''}
     ${now ? `<h3>Where things stand</h3><p>${now}</p>` : ''}
@@ -1178,7 +1178,7 @@ async function focusWindow(gi){
     const [a, o] = await Promise.all([post('/api/ask', {spec: Object.assign({}, sp, {start: g.start, end: null})}),
                                       post('/api/ask', {spec: Object.assign({}, sp, {start: null, end: DAYB(g.start)})})]);
     if(a.error) throw new Error(a.error); if(o.error) throw new Error('the older period: ' + o.error);
-    FULLR = base; OLDR = o; R = a; FOCUS = {label: g.label, start: g.start}; CHW = 0; render();
+    FULLR = base; OLDR = o; R = a; FOCUS = {label: g.label, start: g.start}; CHW = Math.max(0, R.regimes.findIndex(x => x.start === g.start)); render();
   } catch(e){ const fb = $('fbusy'); if(fb) fb.remove(); showErr('Could not run that window: ' + e.message); }
   finally { busy = false; }
 }
