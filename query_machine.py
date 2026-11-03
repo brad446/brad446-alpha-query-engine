@@ -59,6 +59,8 @@ CSS = r"""
 .qm .err{background:#F8E4E1;color:var(--dn);border-radius:10px;padding:10px 14px;margin:10px 0}
 .qm .ans{font-size:14px;margin:9px 0;line-height:1.55;max-width:100ch} .qm .ans.pass{border-left:4px solid var(--up);padding-left:11px} .qm .ans.fail{border-left:4px solid var(--dn);padding-left:11px}
 .qm .ans.live{background:#FFF1D6;border-radius:8px;padding:7px 11px} .qm .ans .s{color:var(--mut);font-size:12px}
+.qm button.fw{padding:1px 8px;font-size:11px;margin-left:8px;background:#EEF3F5;color:var(--ink);font-weight:700}
+.qm .focus{background:#E6F3F1;border:1px solid #BFE0DA;border-radius:10px;padding:9px 13px;margin:8px 0;font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .qm .warn{background:#FFF4E0;color:#7A5200;border-radius:10px;padding:9px 13px;margin:8px 0;font-size:13px}
 .qm .busy{color:var(--mut);font-size:13px;padding:10px 2px}
 /* brief */
@@ -109,6 +111,7 @@ CSS = r"""
   .qm tr.rw.on td{background:none}
   .qm .chip{border:1px solid #c9d1d6;white-space:normal} .qm td .chip{font-size:9.5px;padding:1px 6px;line-height:1.3}
   .qm table{font-size:11px;width:100%} .qm .modebar, .qm .modebar-container{display:none!important}
+  .qm button.fw, .qm .focus button{display:none!important}
   /* client edition: the Study Review alone - no answer block, no brief, no desk numbers */
   body.qm-client .qm > *:not(#reviewWrap){display:none!important}
   .qm .review{border:0;padding:0;margin:0} .qm .review p, .qm .review .dek{max-width:none} .qm #rvchart{height:400px!important}
@@ -238,7 +241,7 @@ function readEditor(){
 
 // ---- run ----
 async function run(body){
-  if(busy) return; busy = true; showErr(''); $('briefWrap').innerHTML = ''; $('reviewWrap').innerHTML = '';
+  if(busy) return; busy = true; showErr(''); $('briefWrap').innerHTML = ''; $('reviewWrap').innerHTML = ''; FOCUS = FULLR = OLDR = null;
   $('res').innerHTML = '<div class="busy">Running the full history…</div>'; $('go').disabled = $('rerun').disabled = true;
   try {
     const j = await post('/api/ask', body);
@@ -251,6 +254,7 @@ async function run(body){
     R = j; MO = (j.spec.conditions || []).some(c => (c.kind === 'period' || c.kind === 'period_high') && c.per !== 'week'); fillEditor(j.spec, j.reader, j.spec.notes);
     CHH = j.spec.featured || (j.spec.horizons.includes(21) ? 21 : j.spec.horizons[Math.floor(j.spec.horizons.length / 2)]); CHW = 0;
     render();
+    if(WINQ && !WDONE){ WDONE = true; const gi = R.regimes.findIndex(g => g.start === WINQ); if(gi > 0){ busy = false; await focusWindow(gi); busy = true; } }
     if(RVQ && !RVDONE){ RVDONE = true; if(RVQ === 'client'){ CLIENT = true; document.body.classList.add('qm-client'); } makeReview(); }
   } catch(e){ $('res').innerHTML = ''; showErr('Could not run: ' + e.message); }
   finally { busy = false; $('go').disabled = $('rerun').disabled = false; }
@@ -653,6 +657,7 @@ function rptHeader(){
   if(R){ what = R.desc; meta = `${esc(R.spec.ticker)} &middot; ${R.n.episodes} episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)} &middot; entry at the ${R.entry === 'open' ? 'signal-day open' : 'signal close'} &middot; ${esc(R.source)}`; }
   else if(IR){ what = IR.desc; meta = `${esc(IR.spec.ticker)} &middot; ${IR.n.events} signal days out of ${IR.n.base.toLocaleString()} full sessions (${esc(IR.panel.first)} to ${esc(IR.panel.last)}) &middot; checkpoint ${esc(IR.spec.at)} ET vs ${IR.spec.ref === 'open' ? 'the open' : 'the prior close'} &middot; IBKR 30-min RTH bars; days forward from the adjusted daily store`; }
   else if(PR){ what = PR.desc; meta = `${PR.n.events} report days from ${PR.n.names} companies in ${PR.n.weeks} weeks &middot; ${PR.n.base.toLocaleString()} earnings sessions in the panel (${esc(PR.panel.first)} to ${esc(PR.panel.last)})`; }
+  if(R && FOCUS) meta += `<br><b>Focus window: ${esc(FOCUS.label)}</b> (from ${esc(FOCUS.start)}) &mdash; every figure uses that window alone; compared with everything before it (${esc(OLDR.history.window_first)} to ${esc(OLDR.history.window_last)})`;
   return `<div class="rpt-head"><h1>Query Machine report</h1>${q ? `<div class="q"><b>Question:</b> ${esc(q)}</div>` : ''}<div class="q"><b>Tested as:</b> ${esc(what)}</div>
     <div class="m">${meta}<br>Generated ${esc(now)} &middot; AlphaQuery research</div></div>`;
 }
@@ -722,7 +727,7 @@ function partsHtml(){
 function render(){
   const H = R.spec.horizons, t = R.truth; PU = R.units === 'pts' ? R.unit : null;
   const live = R.now.on ? `<span class="chip live">Live today &middot; ${esc(R.now.date)}${R.now.run_days > 1 ? ' (' + R.now.run_days + ' sessions running)' : ''}</span>` : `<span class="chip no">Not on today (${esc(R.now.date)})</span>`;
-  let h = answerHtml() + `<div class="panel"><div class="desc">${esc(R.desc)}</div>
+  let h = focusHtml() + answerHtml() + `<div class="panel"><div class="desc">${esc(R.desc)}</div>
     <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
       &middot; ${R.kind === 'spread' ? 'calendar spread' : R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; ${R.kind === 'spread' ? 'daily move (1 sd) ' + R.vol + ' ' + esc(R.unit) : 'realized vol ' + R.vol + '%'} &middot; <b>entry at the ${R.entry === 'open' ? "signal day's OPEN" : "signal close"}</b> &middot; ${esc(R.source)}</div>
     ${R.peer_now ? `<div class="note"><b>Peer-relative RSI today</b> (Sector Compass, ${esc(R.peer_now.basket)}, ${R.peer_now.n_peers} peers): ` + [10, 21, 65].map(k => { const x = R.peer_now.q[k], cp = (R.peer_now.compass || {})[k]; return x ? `${k}-day <b>${(+x.v).toFixed(0)}</b> &middot; ${x.pct == null ? 'n/a' : x.pct} pct since 2021 (Compass ${cp ? cp.pct : '?'}) &middot; ${x.pct_full == null ? 'n/a' : x.pct_full} pct full history` : ''; }).join(' &middot; ') + `</div>` : ''}
@@ -763,11 +768,11 @@ function render(){
   // regimes
   h += `<div class="panel"><h2>Every regime window</h2><div class="tw"><table><thead><tr><th>Window</th><th>Episodes</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>`;
   R.regimes.forEach((g, gi) => {
-    h += `<tr class="rw ${gi === CHW ? 'on' : ''}" data-w="${gi}"><td><b>${esc(g.label)}</b><span class="s">${esc(g.from || g.start || '')}</span></td><td>${g.episodes}</td>` +
+    h += `<tr class="rw ${gi === CHW ? 'on' : ''}" data-w="${gi}"><td><b>${esc(g.label)}</b>${gi && !FOCUS && g.start ? `<button type="button" class="fw" data-fw="${gi}" title="Re-run the whole study on this window alone and compare it with everything before it">Focus &#9656;</button>` : ''}<span class="s">${esc(g.from || g.start || '')}</span></td><td>${g.episodes}</td>` +
       H.map(k => { const x = g.h[k]; if(!x || !x.n) return '<td>&mdash;</td>';
         return `<td><b>${x.up.toFixed(0)}%</b> <span style="color:var(--mut)">vs ${x.bup == null ? '?' : x.bup.toFixed(0)}%</span> <span class="${cl(x.diff)}">${x.diff > 0 ? '+' : ''}${x.diff.toFixed(0)}</span><span class="s"><span class="${cl(x.med)}">med ${pct(x.med, 1)}</span> &middot; n${x.n} ${arrow(x)}</span></td>`; }).join('') + '</tr>';
   });
-  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes. Recent windows share episodes with the longer ones. &#9650;/&#9660; = tested edge; with ? = untested lean.</div></div>`;
+  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes; <b>Focus &#9656;</b> re-runs the whole study on that window alone and compares it with everything before it. Recent windows share episodes with the longer ones. &#9650;/&#9660; = tested edge; with ? = untested lean.</div></div>`;
   // spaghetti
   if(R.rolling && R.rolling.unit === 'sess'){ const rr = R.rolling;
     h += `<div class="panel"><h2>${esc(rr.label)} &middot; every run</h2>
@@ -796,6 +801,8 @@ function render(){
   $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
   $('mk').onclick = makeBrief; $('rpt').onclick = printReport; $('rv').onclick = makeReview;
+  $('res').querySelectorAll('button.fw').forEach(x => x.onclick = ev => { ev.stopPropagation(); focusWindow(+x.dataset.fw); });
+  if($('unf')) $('unf').onclick = unfocus;
   if($('pool')) $('pool').onclick = () => run({spec: Object.assign({}, R.spec, {ticker: 'EARN400'})});
   drawChart('chart', CHH, CHW); drawRolling(); drawDay(); drawExtras();
 }
@@ -913,6 +920,7 @@ function makeBrief(){
     if(sz.blend === 0) ideas.unshift(`<b>Brier size 0 - placing this would OVERRIDE the sizing policy.</b> Brier ${sz.brier}% (Kelly ${sz.kelly}%, reference only). Only on your deliberate call, with the reason recorded.`);
   }
   const B = {v:1, created: new Date().toISOString(), question: $('q').value.trim() || R.spec.q || R.desc, ticker: tk, kind, desc: R.desc, spec: R.spec,
+    focus: FOCUS ? {label: FOCUS.label, start: FOCUS.start} : null,
     horizon: h, direction: dir, verdict: x.read, tested: !!x.tested, now: R.now, vol,
     stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes},
     sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h},
@@ -924,7 +932,7 @@ function makeBrief(){
   const dl = dir === 'long' ? 'Long' : dir === 'short' ? 'Short' : 'No trade';
   let hh = `<div class="brief" id="brief"><div class="bh"><h2>${esc(tk)} &middot; ${h === 0 ? 'same-day (open to close)' : h + '-session'} brief</h2><span class="dir ${dir}">${dl}${dir !== 'none' && !pk.edge ? ' (lean)' : ''}</span>${vchip(x)}
       <span class="meta" style="margin-left:auto">AlphaQuery Query Machine &middot; ${new Date().toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}</span></div>
-    <div class="meta"><b>Question:</b> ${esc(B.question)}<br><b>Tested as:</b> ${esc(R.desc)} &middot; ${R.now.on ? '<b>live today</b>' : 'not on today'}</div>
+    <div class="meta"><b>Question:</b> ${esc(B.question)}<br><b>Tested as:</b> ${esc(R.desc)} &middot; ${R.now.on ? '<b>live today</b>' : 'not on today'}${FOCUS ? ' &middot; <b>focus window ' + esc(FOCUS.label) + '</b> (odds and size from that window alone)' : ''}</div>
     <div class="kp">
       <div><span>Odds after ${h} sessions</span><b>${win.toFixed(0)}% vs ${base.toFixed(0)}%</b><span>${dir === 'short' ? 'down' : 'up'} vs normal &middot; n${x.n} &middot; p ${x.p}</span></div>
       <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>normal ${pct(x.bmed, 1)} &middot; mean ${pct(e.mean, 1)}</span></div>
@@ -1068,7 +1076,8 @@ function makeReview(){
   const normal = `any ${esc(T)} session in the same years${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}`;
   // headline + dek
   const head = pass ? `A pattern that has held up: ${esc(T)} has tended to finish ${x.lean === 'down' ? 'lower' : 'higher'} afterward` : 'The record shows no reliable edge';
-  const dek = `Each time ${esc(R.desc)}, we tracked what came next. ${CAP(NW(R.n.episodes))} episode${R.n.episodes === 1 ? '' : 's'} since ${esc(yr0)}.`;
+  const dek = `Each time ${esc(R.desc)}, we tracked what came next. ${CAP(NW(R.n.episodes))} episode${R.n.episodes === 1 ? '' : 's'} since ${esc(yr0)}.` +
+    (FOCUS ? ` This review covers only the ${esc(FOCUS.label)} period (from ${fmtD(FOCUS.start)}) and compares it with everything before it.` : '');
   // lede
   let lede = `Since ${esc(yr0)}, this has happened ${NW(R.n.episodes)} time${R.n.episodes === 1 ? '' : 's'}${last ? ', most recently on ' + fmtD(last.start) : ''}.`;
   if(R.now.on) lede += ` It is on again today (${fmtD(R.now.date)}).`;
@@ -1131,6 +1140,7 @@ function makeReview(){
     <p>${lede}</p>
     <h3>What followed</h3><p>${fol}</p>
     <h3>Does it pass our test?</h3><p class="verdict ${pass ? 'pass' : 'fail'}">${ver}</p>
+    ${FOCUS && OLDR ? `<h3>Recent vs older</h3>${compareHtml(true)}` : ''}
     <h3>What the record can't tell us</h3>${cav.map(s => `<p>${s}</p>`).join('')}
     ${parts.length ? `<h3>Does every piece matter?</h3>${parts.map(s => `<p>${s}</p>`).join('')}` : ''}
     ${now ? `<h3>Where things stand</h3><p>${now}</p>` : ''}
@@ -1147,6 +1157,60 @@ function makeReview(){
   $('rvpdf').onclick = () => { CLIENT = true; document.body.classList.add('qm-client'); rptLayout(true); setTimeout(() => window.print(), 450); };
   $('rvx').onclick = () => { $('reviewWrap').innerHTML = ''; };
   $('review').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---- RECENCY FOCUS (Brad 2026-11-03: "if I click on the time frame showing Oct 30 2023, then lets only extrapolate that period of time and events; we
+// could run it against the previous data to show net differentials ... My focus is recency vs the older studies") ----
+// Focus = the same spec re-run with start = the window's start (signals, base, episodes, regimes of THAT period - warm-ups still use the full history,
+// so nothing is look-ahead) AND with end = the day before (everything older). Each period is judged against ITS OWN normal, so a stronger market drift
+// in recent years never counts as an edge; the change in edge is then tested (two-proportion, approximate) - a recent window that merely looks better
+// is not evidence until the gap is unlikely by chance at those sample sizes.
+let FOCUS = null, FULLR = null, OLDR = null, WDONE = false;
+const WINQ = new URLSearchParams(location.search).get('win');
+const DAYB = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+const PHI = z => { const u = 1 / (1 + 0.2316419 * Math.abs(z)), f = 0.3989423 * Math.exp(-z * z / 2) * u * (0.3193815 + u * (-0.3565638 + u * (1.781478 + u * (-1.821256 + u * 1.330274)))); return z > 0 ? 1 - f : f; };
+async function focusWindow(gi){
+  const base = FULLR || R, g = base && base.regimes[gi]; if(!g || !g.start || busy) return;
+  busy = true; showErr(''); $('briefWrap').innerHTML = ''; $('reviewWrap').innerHTML = '';
+  $('res').insertAdjacentHTML('afterbegin', `<div class="busy" id="fbusy">Running ${esc(g.label)} on its own, and everything before it&hellip;</div>`);
+  try {
+    const sp = Object.assign({}, base.spec); delete sp.warn; delete sp.notes;
+    const [a, o] = await Promise.all([post('/api/ask', {spec: Object.assign({}, sp, {start: g.start, end: null})}),
+                                      post('/api/ask', {spec: Object.assign({}, sp, {start: null, end: DAYB(g.start)})})]);
+    if(a.error) throw new Error(a.error); if(o.error) throw new Error('the older period: ' + o.error);
+    FULLR = base; OLDR = o; R = a; FOCUS = {label: g.label, start: g.start}; CHW = 0; render();
+  } catch(e){ const fb = $('fbusy'); if(fb) fb.remove(); showErr('Could not run that window: ' + e.message); }
+  finally { busy = false; }
+}
+function unfocus(){ if(!FULLR) return; R = FULLR; FULLR = OLDR = FOCUS = null; CHW = 0; $('briefWrap').innerHTML = ''; $('reviewWrap').innerHTML = ''; render(); }
+function focusHtml(){
+  if(!FOCUS || !OLDR) return '';
+  return `<div class="focus"><span><b>Focus: ${esc(FOCUS.label)}</b> &mdash; every number on this page now uses only the episodes and sessions from ${fmtD(FOCUS.start)} on, judged against that period's own normal.</span><button type="button" class="sec" id="unf">Back to full history</button></div>` +
+    `<div class="panel"><h2>Recent vs older &middot; ${esc(FOCUS.label)} vs everything before it</h2>${compareHtml(false)}</div>`;
+}
+function compareHtml(client){
+  if(!FOCUS || !OLDR) return '';
+  const H = R.spec.horizons, A = OLDR.truth, B = R.truth, y0 = (OLDR.history.window_first || '').slice(0, 4), y1 = (OLDR.history.window_last || '').slice(0, 4), lab = esc(FOCUS.label);
+  const rows = H.map(k => { const a = A[k], b = B[k]; if(!a || !b || !a.n || !b.n || a.up == null || b.up == null) return null;
+    const ea = a.up - a.bup, eb = b.up - b.bup, d = eb - ea, pa = a.up / 100, pb = b.up / 100;
+    const se = Math.sqrt(pa * (1 - pa) / a.n + pb * (1 - pb) / b.n) * 100, pz = se > 0 ? Math.min(1, 2 * (1 - PHI(Math.abs(d) / se))) : null;
+    const ma = a.med != null && a.bmed != null ? a.med - a.bmed : null, mb = b.med != null && b.bmed != null ? b.med - b.bmed : null;
+    return {k, a, b, ea, eb, d, pz, ma, mb}; }).filter(Boolean);
+  if(!rows.length) return `<p class="ans">Not enough completed episodes in one of the two periods to compare.</p>`;
+  const HX = client ? HW : HL, test = client ? 'our test' : 'the house test';
+  const tb = rows.filter(r => r.b.tested).map(r => HX(r.k)), ta = rows.filter(r => r.a.tested).map(r => HX(r.k));
+  const big = rows.slice().sort((x, z) => Math.abs(z.d) - Math.abs(x.d))[0], sig = rows.filter(r => r.pz != null && r.pz < 0.10);
+  const ed = v => v == null ? '&mdash;' : `<span class="${cl(v)}">${v > 0 ? '+' : ''}${(+v).toFixed(1)} pts</span>`, mdx = v => v == null ? '&mdash;' : `<span class="${cl(v)}">${pct(v, 1)}</span>`;
+  let s = `<p class="ans ${tb.length ? 'pass' : 'fail'}"><b>${lab} on its own ${tb.length ? 'passes ' + test + ' at ' + tb.join(', ') : 'does not pass ' + test + ' at any horizon'}</b> (${R.n.episodes} episode${R.n.episodes === 1 ? '' : 's'}, against its own normal). ` +
+    `Before it (${esc(y0)}&ndash;${esc(y1)}, ${OLDR.n.episodes} episodes): ${ta.length ? 'passes at ' + ta.join(', ') : 'does not pass at any horizon'}.</p>`;
+  s += `<p class="ans"><b>Biggest change:</b> at ${HX(big.k)} the edge over normal went from ${ed(big.ea)} before to ${ed(big.eb)} in ${lab} &mdash; ${ed(big.d)} net. ` +
+    (big.pz == null ? '' : `A change that size between samples of ${big.a.n} and ${big.b.n} episodes would turn up by chance ${ONEIN(big.pz)} (p ${pvF(big.pz)}). `) +
+    (sig.length ? `<b>That is evidence the pattern has changed</b>${sig.length > 1 || sig[0].k !== big.k ? ' (at ' + sig.map(r => HX(r.k)).join(', ') + ')' : ''}.` : 'Not enough evidence that the pattern has really changed &mdash; the recent sample may simply be noisy.') + `</p>`;
+  s += `<div class="tw"><table><thead><tr><th>After</th><th>Before: higher vs normal</th><th>Edge</th><th>${lab}: higher vs normal</th><th>Edge</th><th>Net change</th><th>Median vs normal (before &rarr; recent)</th><th>p (change)</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td><b>${HX(r.k)}</b></td><td>${r.a.up.toFixed(0)}% vs ${r.a.bup.toFixed(0)}%<span class="s">n${r.a.n}${r.a.tested ? ' &middot; tested' : ''}</span></td><td>${ed(r.ea)}</td>` +
+      `<td>${r.b.up.toFixed(0)}% vs ${r.b.bup.toFixed(0)}%<span class="s">n${r.b.n}${r.b.tested ? ' &middot; tested' : ''}</span></td><td>${ed(r.eb)}</td><td><b>${ed(r.d)}</b></td><td>${mdx(r.ma)} &rarr; ${mdx(r.mb)}</td><td>${pvF(r.pz)}</td></tr>`).join('') + `</tbody></table></div>`;
+  s += `<div class="note">Edge = how much more often the move finished higher than in an ordinary session OF THE SAME PERIOD, so a stronger market drift in recent years is not counted as an edge. Net change = recent edge minus older edge; p tests that change (two-proportion, approximate, treating each period's normal as known). The windows are preset stop points, but comparing several and keeping the one that differs most raises the odds of a false difference.</div>`;
+  return s;
 }
 
 // ---- start ----
