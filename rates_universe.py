@@ -81,6 +81,14 @@ try:
 except Exception as e:
     print("IBKR Eurex skipped:", str(e)[:80])
 
+# drop a FORMING session (build_rc_history rule): CBOT Globex and Eurex open the next day's session in the US evening, so a run before ~17:15 ET
+# (or over a weekend) reads a bar still trading as a day - the 00:22 run on 2026-11-04 stored Nov 4 bars for ZB/ZN/ZF/ZT/GBL/GBM/GBS/GBX
+_now = pd.Timestamp.now(); _settle = _now.normalize()                      # machine clock = ET
+if (_now.hour, _now.minute) < (17, 15): _settle -= pd.Timedelta(days=1)
+while _settle.weekday() >= 5: _settle -= pd.Timedelta(days=1)
+for t in list(frames):
+    _df = frames[t]; _keep = _df.index.normalize() <= _settle
+    if not _keep.all(): print(f"  {t}: dropped unsettled bar(s) {[str(d.date()) for d, k in zip(_df.index, _keep) if not k]}"); frames[t] = _df[_keep]
 built = []
 for t, df in frames.items():
     rec = build_rec(t, df)
