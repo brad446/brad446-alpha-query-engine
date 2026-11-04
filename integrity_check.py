@@ -310,8 +310,8 @@ except Exception as e:
 try:
     import data_events
     _items = []
-    def _it(sym, level, what):
-        if not any(x["sym"] == sym and x["what"] == what for x in _items): _items.append({"sym": sym, "level": level, "what": what})
+    def _it(sym, level, what, kind="data"):
+        if not any(x["sym"] == sym and x["what"] == what for x in _items): _items.append({"sym": sym, "level": level, "what": what, "kind": kind})
     def _bd(a, b):                                      # business days from a to b (a < b -> positive)
         try: return int(np.busday_count(a, b))
         except Exception: return 0
@@ -331,7 +331,9 @@ try:
     def _earn_day(sym, last):                          # a big move on the name's own earnings session is real, not a data error (INTC -25.5% 2026-10-30)
         try: return last in ((jl(DATA / "earn_sess" / f"{sym}.json", {}) or {}).get("sessions") or [])
         except Exception: return False
-    def _store(label, folder, key, settled, jump_pct, close_key, live_ok=False):
+    def _store(label, folder, key, settled, jump_pct, close_key, live_ok=False, lag_ok=0):
+        # lag_ok = sessions a file may trail the store BY DESIGN: rc_hist mixes daily futures files with WEEKLY stock / ETF rebuilds (build_rc_history
+        # skips < 6 days), so on 2026-11-04 every stock read '3 sessions behind' and the Flash gate turned all 12 primary ideas into WATCH - a false block
         L = _last_dates(folder, key)
         if not L: return 0
         top = max(v[0] for v in L.values())
@@ -341,9 +343,9 @@ try:
             # unfinished bar out of every statistic) - only a bar BEYOND the next session is wrong there
             if last > (str(np.busday_offset(np.datetime64(settled), 1, roll="forward")) if live_ok else settled):
                 _it(s, "FAIL", f"{label}: last bar {last} is a session still trading (last settled {settled}) - an unfinished bar stored as a day")
-            elif last < top:
+            elif last < top and _bd(last, top) > lag_ok:
                 n = _bd(last, top)
-                _it(s, "WARN" if n < 3 else "FAIL", f"{label}: stopped at {last}, {n} session{'s' if n != 1 else ''} behind the rest of the store ({top})")
+                _it(s, "WARN" if n < lag_ok + 3 else "FAIL", f"{label}: stopped at {last}, {n} session{'s' if n != 1 else ''} behind the rest of the store ({top})")
             cs = j.get(close_key) if close_key else None
             if isinstance(cs, list) and len(cs) >= 2 and cs[-1] and cs[-2]:
                 try:
@@ -354,7 +356,7 @@ try:
             _it("(" + label + ")", "WARN", f"{label}: newest file is {top}, {_bd(top, settled)} sessions before the last settled session {settled} - the whole store is behind")
         return len(L)
     _n_fut = _store("IBKR futures history (Query Machine)", "ibkr_hist", "d", _set_fut, 12, "c", live_ok=True)
-    _n_rcs = _store("price history (rc_hist)", "rc_hist", "dates", _set_fut, 25, "c")
+    _n_rcs = _store("price history (rc_hist)", "rc_hist", "dates", _set_fut, 25, "c", lag_ok=6)   # weekly rebuild + a holiday
     _n_int = _store("intraday panel", "intraday", "d", _set_stk, 15, "close")
     # the IBKR daily bar store's own nightly verdict (ibkr_compare): coverage + symbols IBKR could not serve
     _cmp = sorted((D / "cache" / "compare").glob("*/report.json"))
@@ -366,7 +368,9 @@ try:
     _short = sorted({e["sym"] for e in _ev if e["kind"] == "short_history"})
     for e in _ev:
         if e["kind"] in ("fetch_miss", "fetch_failed"):
-            _it(e["sym"], "WARN", f"{e['source']}: {e['kind'].replace('_', ' ')} at {e['at'][5:16]} - {e['detail']}")
+            # kind 'fetch': a missed fetch is shown but never gates an idea or escalates - the STORED-data checks above already say whether the
+            # series is actually stale (2026-11-04: last night's TWS outage misses kept HE=F / LE=F as WATCH after the 06:30 refresh had fresh bars)
+            _it(e["sym"], "WARN", f"{e['source']}: {e['kind'].replace('_', ' ')} at {e['at'][5:16]} - {e['detail']}", kind="fetch")
     # escalate: a problem on something HELD live or on a Flash primary TRADE is a FAIL
     _held = set()
     for _p in ((jl(D / "live" / "positions.json", {}) or {}).get("positions") or []):
@@ -374,7 +378,7 @@ try:
         _held.add(_sy + "=F" if _p.get("sec_type") in ("FUT", "FOP") else _sy)
     _prim = {x.get("sym") for x in ((jl(D / "candidates" / "flash_meta.json", {}) or {}).get("primary") or []) if x.get("tier") == "trade"}
     for x in _items:
-        if x["level"] == "WARN" and (x["sym"] in _held or x["sym"] in _prim):
+        if x["level"] == "WARN" and x.get("kind") != "fetch" and (x["sym"] in _held or x["sym"] in _prim):
             x["level"] = "FAIL"; x["what"] += " - " + ("HELD in the live account" if x["sym"] in _held else "a Flash primary TRADE idea")
     _st = "FAIL" if any(x["level"] == "FAIL" for x in _items) else "WARN" if _items else "OK"
     _syms = sorted({x["sym"] for x in _items})

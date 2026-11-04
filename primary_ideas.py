@@ -41,6 +41,7 @@ def _data_alert(sym):
         for c in I.get("checks", []):
             if c.get("name") == "Data quality":
                 for it in c.get("items", []):
+                    if it.get("kind") == "fetch": continue        # a missed fetch alone is not bad data (the stored-data checks decide)
                     if it.get("sym") in (sym, sym.split("/")[0], (sym.split("/") + [""])[1]) and it.get("level") in ("WARN", "FAIL"):
                         return it.get("what", "data problem")
     except Exception:
