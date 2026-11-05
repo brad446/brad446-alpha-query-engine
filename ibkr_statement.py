@@ -1,0 +1,131 @@
+"""ibkr_statement.py - IBKR Activity Statements as the LIVE ledger of record for the period they cover (Brad 2026-11-05: "recover the missing
+closing fills").
+
+Why: IBKR's API serves executions for TODAY only (reqExecutions / reqCompletedOrders), so any fill live_sync did not see that day is gone from the
+API for good - TWS down (2026-11-03 evening: the FGBL closes), overnight fills (PLF7 Oct 29 21:48), an opening fill never captured (MHIV6
+Oct 26 23:51), and trades with NO fill at all - option expiries (SKHY / USO Oct 30, code Ep) and assignments (MRVL Nov 3, code A). The
+Activity Statement (Client Portal > Performance & Reports > Statements > Activity, CSV, account U****7361) lists every one of them, at IBKR's
+own prices.
+
+How it is used (live_desk.build): for each statement file in live/import/*.csv, its Trades rows are the record up to the statement's LAST trade
+time (CUT); live_sync's API fills are used only AFTER the cut. Statement rows are per ORDER (partial executions summed at the order's average
+price) - not merged with the API's per-execution fills, so nothing is counted twice. Each statement row becomes a fill-shaped record:
+exec_id 'stmt:<conid>:<time>:<qty>', source 'IBKR statement', commission = -Comm/Fee (contract currency), perm_id borrowed from the API fill at
+the same conid + second when one exists (keeps combo legs grouped).
+
+    python ibkr_statement.py            summary: files, cut, rows, and the trades the API record was missing
+"""
+import csv, json
+from pathlib import Path
+
+D = Path(__file__).parent
+IMPORT = D / "live" / "import"
+SEC = {"Stocks": "STK", "Equity and Index Options": "OPT", "Futures": "FUT", "Options On Futures": "FOP"}
+
+
+def _num(s):
+    try: return float(str(s).replace(",", ""))
+    except Exception: return None
+
+
+def _occ(und, expiry, right, strike):
+    """OCC local symbol the API uses for US equity options: 'USO   261028C00164000'"""
+    return f"{und:<6}{expiry[2:8]}{right}{int(round(strike * 1000)):08d}"
+
+
+def load(api_fills=None):
+    """-> (cut 'YYYY-MM-DD HH:MM:SS' or None, [fill-shaped rows]) from every statement CSV in live/import (later files win on overlap)"""
+    files = sorted(IMPORT.glob("*.csv")) if IMPORT.exists() else []
+    if not files: return None, []
+    by_cid = {}
+    for f in api_fills or []:
+        if f.get("con_id"): by_cid.setdefault(f["con_id"], f)
+    perm_at = {(f.get("con_id"), (f.get("time_et") or "")[:19]): f.get("perm_id") for f in api_fills or [] if f.get("sec_type") != "BAG"}
+    # the statement prices in the PORTFOLIO unit (KEZ6 6.5775 $/bu), the API in the EXCHANGE unit (657.75 c/bu) and live_desk divides by IBKR's
+    # priceMagnifier - so statement prices are put back into exchange units (2026-11-05: grains / cotton / cattle / the ZC option came out 100x small)
+    try: CT = json.load(open(D / "live" / "contracts.json", encoding="utf-8"))
+    except Exception: CT = {}
+    mag = lambda cid: float((CT.get(str(cid)) or {}).get("price_magnifier") or 1)
+    out, seen, cut = [], set(), None
+    for path in files:
+        rows = list(csv.reader(open(path, encoding="utf-8-sig")))
+        if not any(r[:3] == ["Statement", "Data", "Title"] and "Activity" in (r[3] if len(r) > 3 else "") for r in rows):
+            continue                                                     # not an Activity Statement
+        fi, h = {}, None                                                 # each asset class has its OWN header row just above its data rows
+        for r in rows:
+            if not r or r[0] != "Financial Instrument Information": continue
+            if r[1] == "Header": h = r
+            elif r[1] == "Data" and h:
+                rec = {h[i]: r[i] for i in range(2, min(len(h), len(r)))}
+                fi[(r[2], r[3])] = rec                                    # by Symbol (stocks, futures: what the Trades rows use)
+                if rec.get("Description"): fi.setdefault((r[2], rec["Description"]), rec)   # options: Trades rows use the Description
+        for r in rows:
+            if not r or r[0] != "Trades" or r[1] != "Data" or r[2] != "Order": continue
+            cat, cur, sym, dt, qty, px, comm, rpl, code = r[3], r[4], r[5], r[6], _num(r[7]), _num(r[8]), _num(r[11]), _num(r[13]), r[15]
+            st = SEC.get(cat)
+            if not st or qty is None or px is None: continue
+            t = dt.replace(", ", " ")[:19]
+            meta = fi.get((cat, sym), {})
+            cid = int(_num(meta.get("Conid")) or 0) or None
+            api = by_cid.get(cid) or {}
+            und = meta.get("Underlying") or sym.split()[0]
+            exp = api.get("expiry")
+            if not exp and meta.get("Expiry"):
+                m, d_, y = meta["Expiry"].split("/"); exp = f"{y}{int(m):02d}{int(d_):02d}"
+            right = api.get("right") or ((meta.get("Type") or "")[:1] if st in ("OPT", "FOP") else None)
+            strike = api.get("strike") if api.get("strike") is not None else (_num(meta.get("Strike")) if st in ("OPT", "FOP") else None)
+            loc = api.get("local_symbol") or (_occ(und, exp, right, strike) if st == "OPT" and exp and right and strike else sym)
+            key = (cid or sym, t, qty, px)
+            if key in seen: continue
+            seen.add(key)
+            cut = max(cut or t, t)
+            out.append({"exec_id": f"stmt:{cid or sym}:{t}:{qty:g}", "perm_id": perm_at.get((cid, t)), "order_ref": None, "time_utc": None,
+                        "time_et": t, "con_id": cid, "symbol": api.get("symbol") or und, "local_symbol": loc, "sec_type": st,
+                        "exchange": api.get("exchange") or meta.get("Listing Exch"), "currency": cur, "expiry": exp, "strike": strike,
+                        "right": right, "multiplier": api.get("multiplier") or (meta.get("Multiplier") or "1").replace(",", ""),
+                        "side": "BOT" if qty > 0 else "SLD", "qty": abs(qty), "price": px * mag(cid), "avg_price": px * mag(cid), "cum_qty": abs(qty),
+                        "commission": -(comm or 0.0), "realized_pnl": rpl, "liquidation": None, "code": code,
+                        "source": f"IBKR statement {path.name}"})
+    return cut, out
+
+
+def dedupe_alloc(fs):
+    """the advisor login reports ONE execution twice: on the master (F...) and on the allocation to the trading account (U...), under DIFFERENT
+    perm ids and often minutes apart (TAN 2026-11-04: master 21:45 13+100+8, allocation 22:00 121 - both were stored, the buy counted twice).
+    A master order whose total qty, side, contract and average price match an allocation order within 90 minutes after it is dropped; a master
+    order with no allocation yet (IBKR can report it late or never) is kept."""
+    def groups(acct0):
+        g = {}
+        for f in fs:
+            if (f.get("acct") or "")[:1] != acct0 or f.get("sec_type") == "BAG": continue
+            k = (f.get("perm_id"), f.get("con_id"), f.get("side"))
+            x = g.setdefault(k, {"q": 0.0, "pq": 0.0, "t": f.get("time_et") or "", "ids": []})
+            x["q"] += f.get("qty") or 0; x["pq"] += (f.get("qty") or 0) * (f.get("price") or 0); x["t"] = min(x["t"], f.get("time_et") or ""); x["ids"].append(f.get("exec_id"))
+        return g
+    from datetime import datetime as _dt
+    ts = lambda s: _dt.strptime(s[:19], "%Y-%m-%d %H:%M:%S")
+    M, U, drop, used = groups("F"), groups("U"), set(), set()
+    for (pm, cid, side), m in M.items():
+        for ku, u in U.items():
+            if ku in used or ku[1] != cid or ku[2] != side or abs(u["q"] - m["q"]) > 1e-9: continue
+            if abs(u["pq"] / u["q"] - m["pq"] / m["q"]) > 1e-4: continue
+            dt = (ts(u["t"]) - ts(m["t"])).total_seconds()
+            if -60 <= dt <= 5400: drop.update(m["ids"]); used.add(ku); break
+    return [f for f in fs if f.get("exec_id") not in drop]
+
+
+def merged(api_fills):
+    """the fills live_desk uses: statement rows up to the cut + the API's fills after it (API only when no statement is on file)"""
+    cut, st = load(api_fills)
+    if not cut: return api_fills, None
+    return st + dedupe_alloc([f for f in api_fills if (f.get("time_et") or "") > cut]), cut
+
+
+if __name__ == "__main__":
+    api = json.load(open(D / "live" / "fills.json", encoding="utf-8"))["fills"]
+    cut, st = load(api)
+    print(f"statement rows: {len(st)} | record up to {cut} | API fills after the cut: {sum(1 for f in api if (f.get('time_et') or '') > (cut or ''))}")
+    api_keys = {(f.get("con_id"), (f.get("time_et") or "")[:19]) for f in api}
+    miss = [f for f in st if (f["con_id"], f["time_et"]) not in api_keys]
+    print(f"statement orders with NO API fill at that conid + second: {len(miss)}")
+    for f in miss: print(f"   {f['time_et']} {f['local_symbol']:24s} {f['side']} {f['qty']:g} @ {f['price']} {f['currency']}  code {f['code']}")

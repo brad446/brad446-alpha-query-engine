@@ -54,6 +54,8 @@ def describe(x):
 
 def build():
     F = jl(LIVE / "fills.json", {"fills": []})["fills"]; P = jl(LIVE / "positions.json", {"positions": []}); A = jl(LIVE / "account.json", {})
+    # 2026-11-05: IBKR Activity Statements (live/import/*.csv) are the record up to their last trade; the API fills only after it (ibkr_statement.py)
+    import ibkr_statement; F, STMT_CUT = ibkr_statement.merged(F)
     N = jl(LIVE / "nav.json", {"points": []})["points"]; T = jl(LIVE / "tags.json", {})
     pos = {leg_key(p): p for p in P.get("positions", [])}
     CT = jl(LIVE / "contracts.json", {}); FX = dict(_FX_FALLBACK, **(A.get("fx") or {}))
@@ -161,7 +163,7 @@ def build():
             blotter.append({"ts": (g.get("time_et") or "")[:16], "date": (g.get("time_et") or "")[:10], "id": rid, "sym": row["sym"], "action": act,
                             "side": row["side"], "qty": g.get("qty"), "unit": "ct" if st in ("OPT", "FOP", "FUT") else "sh", "px": round(fpx(g), 6),
                             "kind": {"OPT": "options", "FOP": "options", "FUT": "future"}.get(st, "equity"),
-                            "detail": f'IBKR fill {g.get("exchange", "")} · commission ${(g.get("commission") or 0) * fxr:,.2f}' + (f' ({g.get("commission") or 0:,.2f} {ref.get("currency")})' if fxr != 1 else ''), "usd": round((g.get("qty") or 0) * fpx(g) * mult * fxr, 2),
+                            "detail": f'{"IBKR statement" if g.get("source") else "IBKR fill"} {g.get("exchange") or ""}{(" · " + g["code"]) if g.get("code") and g["code"] not in ("O", "C") else ""} · commission ${(g.get("commission") or 0) * fxr:,.2f}' + (f' ({g.get("commission") or 0:,.2f} {ref.get("currency")})' if fxr != 1 else ''), "usd": round((g.get("qty") or 0) * fpx(g) * mult * fxr, 2),
                             "realized": round(frz, 2) if frz is not None else None,
                             "ibkr_realized": round(g["realized_pnl"] * fxr, 2) if g.get("realized_pnl") else None, "commission":round((g.get("commission") or 0) * fxr, 4), "status": "filled", "exec_id": g.get("exec_id")})
     blotter.sort(key=lambda o: o["ts"])
@@ -204,6 +206,7 @@ def build():
     chk = sum(x["open_pnl"] for x in opn); ib_u = (A.get("pnl") or {}).get("unrealized")
     print(f"live_desk: {len(rows)} ledger rows ({len(opn)} open, {len(closed)} closed), {len(blotter)} fills | NAV {nlv:,.0f} | open P&L {chk:,.0f}"
           + (f" vs IBKR unrealized {ib_u:,.0f}" if ib_u is not None else ""))
+    print(f"live_desk: record = IBKR statement up to {STMT_CUT}, API fills after" if STMT_CUT else "live_desk: record = API fills only (no statement in live/import)")
     if FX_MISS: print(f"live_desk: WARNING no USD rate for {sorted(FX_MISS)} - those rows stay in their contract currency (fx_missing on the row)")
 
 if __name__ == "__main__":
