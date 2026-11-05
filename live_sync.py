@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 BASE = Path(__file__).resolve().parent; sys.path.insert(0, str(BASE))
 import ib_fetch                                                  # sets up the asyncio loop ib_async needs
-from ib_async import IB
+from ib_async import IB, Forex
 
 LIVE = BASE / "live"; LIVE.mkdir(exist_ok=True)
 GO_LIVE = "2026-10-22"
@@ -184,6 +184,22 @@ def main():
         for v in ib.accountValues(acct):
             if v.tag == "ExchangeRate" and v.currency not in ("BASE", "") and num(v.value): fx[v.currency] = num(v.value)
     except Exception: pass
+    # 2026-11-05 (Brad: 'the Nikkei and HSI trades into USD'): IBKR served NO ExchangeRate values, so live_desk ran HKD on a fixed 1/7.78 peg and
+    # JPY (N225M on OSE) + EUR (GBL on Eurex) at 1.0 - the Nikkei's realized +JPY 102,574 was booked as +$102,574. Every currency in the fills or
+    # positions gets IBKR's IDEALPRO midpoint (USD per unit of the currency); the source + bar time are kept in account.json fx_src.
+    fx_src = {c: "IBKR ExchangeRate (account values)" for c in fx}
+    _need = {f.get("currency") for f in (jl("fills.json", {"fills": []}).get("fills") or [])} | {it.contract.currency for it in port_items}
+    for cur in sorted(c for c in _need if c and c not in ("USD", "BASE") and c not in fx):
+        for pair, inv in ((cur + "USD", False), ("USD" + cur, True)):
+            try:
+                fc = Forex(pair)
+                if not ib.qualifyContracts(fc): continue
+                bars = ib.reqHistoricalData(fc, endDateTime="", durationStr="3 D", barSizeSetting="1 hour", whatToShow="MIDPOINT", useRTH=False, formatDate=1)
+                if bars and bars[-1].close:
+                    fx[cur] = round(1 / bars[-1].close if inv else bars[-1].close, 8); fx_src[cur] = f"IBKR IDEALPRO {pair} midpoint {bars[-1].date}"; break
+            except Exception as e:
+                print(f"live_sync: FX {pair} failed - {str(e)[:80]}")
+        if cur not in fx: print(f"live_sync: WARNING no USD rate for {cur} - its P&L cannot be converted")
     # ---- positions with IBKR's marks ----
     tags = jl("tags.json", {})
     pos = []
@@ -235,7 +251,7 @@ def main():
            # every IBKR account value (buying_power.py: Reg T vs PM reconstruction): `summary` = account totals, `segments` = the same
            # tags split -S (US Securities) / -C (US Commodities) when the account-update feed answered
            "summary": {k: v for k, v in summ.items() if v is not None}, "segments": segs,
-           "fx": fx or (jl("account.json", {}).get("fx") or {})}
+           "fx": fx or (jl("account.json", {}).get("fx") or {}), "fx_src": fx_src if fx else (jl("account.json", {}).get("fx_src") or {})}
     jw("account.json", acc)
     N = jl("nav.json", {"go_live": GO_LIVE, "points": []})
     N["points"].append({"ts": now, "nlv": nlv, "cash": acc["cash"], "gross": acc["gross_position_value"], "maint": acc["maint_margin"], "excess": acc["excess_liquidity"],

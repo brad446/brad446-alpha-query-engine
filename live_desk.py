@@ -30,6 +30,12 @@ MON = "FGHJKMNQUVXZ"
 _MAG100 = {"ZC", "ZW", "ZS", "KE", "ZL", "ZO", "ZR", "MWE", "XC", "XW", "XK", "CT", "KC", "SB", "OJ", "OZC", "OZW", "OZS", "OKE", "OZL"}
 _FX_FALLBACK = {"HKD": 1 / 7.78}                                 # HKD peg band - only when IBKR's ExchangeRate is not on file
 
+_CCY = {"USD": "$", "JPY": "¥", "HKD": "HK$", "EUR": "€", "GBP": "£", "CAD": "C$", "AUD": "A$"}
+def _px(v, cur):
+    """a PRICE in the contract's own currency (N225M points are yen, HSI points HKD) - P&L figures stay USD (2026-11-05)"""
+    if v is None: return ""
+    return f'{_CCY.get(cur or "USD", (cur or "") + " ")}{v:,.2f}'
+
 def leg_key(x):
     """one ledger row per contract: stocks by symbol, options / futures by local symbol"""
     return x.get("local_symbol") or x.get("symbol")
@@ -39,7 +45,11 @@ def describe(x):
     if st in ("OPT", "FOP"):
         e = x.get("expiry") or ""; ed = datetime.strptime(e[:8], "%Y%m%d").strftime("%b%d") if len(e) >= 8 else e
         return f'{x["symbol"]} {ed} {x.get("strike") or ""}{(x.get("right") or "").lower()}'
-    if st == "FUT": return x.get("local_symbol") or x["symbol"]
+    if st == "FUT":
+        ls = x.get("local_symbol") or ""
+        if ls.isdigit() and len(x.get("expiry") or "") >= 6:            # OSE codes contracts by number (161120019 = N225M Dec 2026)
+            return f'{x["symbol"]} {datetime.strptime(x["expiry"][:6], "%Y%m"):%b%y}'
+        return ls or x["symbol"]
     return x["symbol"]
 
 def build():
@@ -51,9 +61,12 @@ def build():
         c = CT.get(str(x.get("con_id"))) or {}
         if c.get("price_magnifier"): return float(c["price_magnifier"])
         return 100.0 if x.get("sec_type") in ("FUT", "FOP") and x.get("symbol") in _MAG100 else 1.0
+    FX_MISS = set()
     def fx_of(x):
         cur = x.get("currency") or "USD"
-        return 1.0 if cur in ("USD", "BASE") else float(FX.get(cur) or 1.0)
+        if cur in ("USD", "BASE"): return 1.0
+        if FX.get(cur): return float(FX[cur])
+        FX_MISS.add(cur); return 1.0                                     # flagged below and on the row - never silently treated as dollars
     by = defaultdict(list)
     for f in F:
         if f.get("sec_type") == "BAG": continue                      # the combo's own fill: its legs are reported separately
@@ -109,11 +122,11 @@ def build():
                     ("long_put" if sgn > 0 else "short_put") if st in ("OPT", "FOP") else ("long_equity" if sgn > 0 else "short_index")
         rid = "L_" + slug(k); group = tag.get("group") or auto_group.get(k)
         covered = structure == "short_call" and any(pos.get(x, {}).get("symbol") == ref.get("symbol") and pos[x].get("sec_type") == "STK" and (pos[x].get("qty") or 0) > 0 for x in pos)
-        row = {"id": rid, "vehicle": "live", "ticker": ref.get("symbol") if st != "FUT" else (ref.get("local_symbol") or ref.get("symbol")),
+        row = {"id": rid, "vehicle": "live", "ticker": ref.get("symbol") if st != "FUT" else describe(ref),
                "con_id": ref.get("con_id"), "sec_type": st, "sym": f'{describe(ref)} {"long" if sgn > 0 else "short"} {abs(qty or orig):g}'
                + (" (covered)" if covered else "") + (f' - {tag["feed"]}' if tag.get("feed") else ""),
                "side": "Long" if sgn > 0 else "Short", "structure": structure, "premium_kind": "debit" if sgn > 0 else "credit",
-               "mult": mult, "price_magnifier": mag, "currency": ref.get("currency") or "USD", "fx_usd": fxr, "entry_prem": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,
+               "mult": mult, "price_magnifier": mag, "currency": ref.get("currency") or "USD", "fx_usd": fxr, "fx_missing": (ref.get("currency") or "USD") in FX_MISS, "entry_prem": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,
                "status": "filled", "closed": not qty, "realized": round(realized, 2), "commission": round(comm, 2), "orig_qty": orig,
                "feed": tag.get("feed"), "group": group, "pair_ladder": tag.get("pair"), "horizon_d": tag.get("horizon_d"),
                "exit_levels": tag.get("exit_levels"), "note": tag.get("note") or f"LIVE (IBKR {A.get('account', '')}). Untagged - add the research source to live/tags.json.",
@@ -144,7 +157,7 @@ def build():
             blotter.append({"ts": (g.get("time_et") or "")[:16], "date": (g.get("time_et") or "")[:10], "id": rid, "sym": row["sym"], "action": act,
                             "side": row["side"], "qty": g.get("qty"), "unit": "ct" if st in ("OPT", "FOP", "FUT") else "sh", "px": round(fpx(g), 6),
                             "kind": {"OPT": "options", "FOP": "options", "FUT": "future"}.get(st, "equity"),
-                            "detail": f'IBKR fill {g.get("exchange", "")} · commission ${g.get("commission") or 0:,.2f}', "usd": round((g.get("qty") or 0) * fpx(g) * mult * fxr, 2),
+                            "detail": f'IBKR fill {g.get("exchange", "")} · commission ${(g.get("commission") or 0) * fxr:,.2f}' + (f' ({g.get("commission") or 0:,.2f} {ref.get("currency")})' if fxr != 1 else ''), "usd": round((g.get("qty") or 0) * fpx(g) * mult * fxr, 2),
                             "realized": round(frz, 2) if frz is not None else None,
                             "ibkr_realized": round(g["realized_pnl"] * fxr, 2) if g.get("realized_pnl") else None, "commission":round((g.get("commission") or 0) * fxr, 4), "status": "filled", "exec_id": g.get("exec_id")})
     blotter.sort(key=lambda o: o["ts"])
@@ -159,7 +172,7 @@ def build():
         mv = abs(m.get("ibkr_market_value") or 0)
         live_items.append({"id": r["id"], "sym": r["sym"], "side": r["side"], "kind": "options" if r["sec_type"] in ("OPT", "FOP") else "index",
                            "size": "closed" if r["closed"] else (f"{mv / nlv * 100:.1f}%" if nlv and mv else ""),
-                           "entry": f'${r["entry_prem"]:,.2f}' if r["entry_prem"] is not None else "", "mark": f'${m["mark"]:,.2f}' if m.get("mark") is not None else "",
+                           "entry": _px(r["entry_prem"], r.get("currency")), "mark": _px(m.get("mark"), r.get("currency")),
                            "open_pct": 0 if r["closed"] else 100, "pnl": pnl, "open_pnl": opn, "realized": r["realized"],
                            "fills": [{"pct": 100, "kind": "open", "px": r["entry_prem"], "dt": r["open_dt"]}], "since": r["open_dt"] or "", "manual": False,
                            "closed": r["closed"], "tp_fired": [], "cl_fired": [], "pending": False, "note": r["note"], "group": r["group"], "feed": r["feed"]})
@@ -187,6 +200,7 @@ def build():
     chk = sum(x["open_pnl"] for x in opn); ib_u = (A.get("pnl") or {}).get("unrealized")
     print(f"live_desk: {len(rows)} ledger rows ({len(opn)} open, {len(closed)} closed), {len(blotter)} fills | NAV {nlv:,.0f} | open P&L {chk:,.0f}"
           + (f" vs IBKR unrealized {ib_u:,.0f}" if ib_u is not None else ""))
+    if FX_MISS: print(f"live_desk: WARNING no USD rate for {sorted(FX_MISS)} - those rows stay in their contract currency (fx_missing on the row)")
 
 if __name__ == "__main__":
     build()
