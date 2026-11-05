@@ -113,6 +113,9 @@ def build():
                 npos += q
                 if abs(q) > closed: npos, avg = q + (closed if q < 0 else -closed), px    # flipped through zero
         realized -= cc + (oc * cq / oq if oq else 0)
+        # FILLS vs IBKR (2026-11-05): when the fills on file don't net to IBKR's position, a close (or open) never reached the record - TWS down,
+        # an overnight fill past IBKR's 'today' window, or an expiry cash settlement (no fill). The row's realized is then INCOMPLETE: say so.
+        gap = round(npos - (qty or 0), 6) if fl else 0.0
         # per-fill realized for the blotter = the same walk, so the fills add up to the trade (closing commission + the pro-rated opening
         # commission). 2026-10-28: from 09:57 every fill came on the MASTER only, where IBKR reports realized 0 - the blotter showed none.
         fill_rlz = {e: ((gr - c - (oc * cl / oq if oq else 0)) * fxr if not op else None, op) for e, (gr, cl, c, op) in per.items()}
@@ -124,9 +127,10 @@ def build():
         covered = structure == "short_call" and any(pos.get(x, {}).get("symbol") == ref.get("symbol") and pos[x].get("sec_type") == "STK" and (pos[x].get("qty") or 0) > 0 for x in pos)
         row = {"id": rid, "vehicle": "live", "ticker": ref.get("symbol") if st != "FUT" else describe(ref),
                "con_id": ref.get("con_id"), "sec_type": st, "sym": f'{describe(ref)} {"long" if sgn > 0 else "short"} {abs(qty or orig):g}'
-               + (" (covered)" if covered else "") + (f' - {tag["feed"]}' if tag.get("feed") else ""),
+               + (" (covered)" if covered else "") + (f' - {tag["feed"]}' if tag.get("feed") else "") + (f' ⚠ close not on file ({abs(gap):g})' if gap else ""),
                "side": "Long" if sgn > 0 else "Short", "structure": structure, "premium_kind": "debit" if sgn > 0 else "credit",
                "mult": mult, "price_magnifier": mag, "currency": ref.get("currency") or "USD", "fx_usd": fxr, "fx_missing": (ref.get("currency") or "USD") in FX_MISS, "entry_prem": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,
+               "fills_gap": gap, "realized_incomplete": bool(gap),
                "status": "filled", "closed": not qty, "realized": round(realized, 2), "commission": round(comm, 2), "orig_qty": orig,
                "feed": tag.get("feed"), "group": group, "pair_ladder": tag.get("pair"), "horizon_d": tag.get("horizon_d"),
                "exit_levels": tag.get("exit_levels"), "note": tag.get("note") or f"LIVE (IBKR {A.get('account', '')}). Untagged - add the research source to live/tags.json.",

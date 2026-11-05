@@ -380,6 +380,18 @@ try:
     for x in _items:
         if x["level"] == "WARN" and x.get("kind") != "fetch" and (x["sym"] in _held or x["sym"] in _prim):
             x["level"] = "FAIL"; x["what"] += " - " + ("HELD in the live account" if x["sym"] in _held else "a Flash primary TRADE idea")
+    # LIVE LEDGER vs IBKR (2026-11-05): a desk row whose fills do not net to IBKR's position is missing a fill (TWS down, an overnight fill past
+    # IBKR's one-day execution window, an expiry / assignment / cash settlement) - its realized P&L on the Desk / P&L tabs is incomplete
+    try:
+        _lr = jl(D / "live" / "desk" / "option_positions.json", []) or []
+        _lr = _lr if isinstance(_lr, list) else (_lr.get("positions") or [])
+        _gaps = [r for r in _lr if r.get("fills_gap")]
+        checks.append({"name": "Live ledger vs IBKR", "status": "FAIL" if _gaps else "OK",
+                       "detail": (f"{len(_gaps)} trade(s) whose fills on file do not net to IBKR's position - realized P&L incomplete until the IBKR statement fills them in: "
+                                  + "; ".join(f"{r.get('ticker')} {r.get('fills_gap'):+g}" for r in _gaps[:12]) + (" ..." if len(_gaps) > 12 else ""))
+                                 if _gaps else f"every live trade's fills net to IBKR's position ({len(_lr)} rows)"})
+    except Exception as e:
+        checks.append({"name": "Live ledger vs IBKR", "status": "WARN", "detail": f"could not check: {e}"})
     _st = "FAIL" if any(x["level"] == "FAIL" for x in _items) else "WARN" if _items else "OK"
     _syms = sorted({x["sym"] for x in _items})
     checks.append({"name": "Data quality", "status": _st,
