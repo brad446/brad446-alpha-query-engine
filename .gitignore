@@ -45,3 +45,6 @@ web/data/zone/*
 
 # npm (worker bundle deps)
 node_modules/
+
+# IBKR Flex Web Service token + query id (Brad creates it; never commit)
+live/.flex*
