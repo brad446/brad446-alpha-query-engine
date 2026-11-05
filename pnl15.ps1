@@ -1,34 +1,41 @@
-# AQI Trading - 10-minute pass (Brad 2026-10-28: "updates every 10 minutes ... 7:30am to 4pm"; was the 15-minute pass of 2026-09-29).
-# Task AQI_PnL15 fires every 10 min 07:30-16:00 Mon-Fri; the :00 / :30 slots from 08:00 belong to hourly_update.ps1 (the full pass), so this one
-# stands aside there -> one update every 10 minutes. Also skips while another copy of itself is still running.
-# Marks -> exits -> book -> P&L -> terminal. No studies, no Auto Zone, no research deploy (the half-hour pass does those).
-# Skips itself if a half-hour pass (hourly_update.ps1) is still running, so two writers never touch the ledgers at once.
-# STEP WATCHDOG (2026-10-09): every step runs through run_step.py with a hard time limit (minutes) - a hung step is killed
-# (whole process tree), logged to logs\watchdog.log, and the pass carries on. A hung IBKR call froze the 10:30 pass until 18:14 on 2026-10-08.
+# AQI Trading - THE terminal update, every 10 minutes 07:30-16:00 Mon-Fri (task AQI_PnL15).
+# 2026-11-05 (Brad: "move the updated times to 10 minutes for PNL etc into AQI Trading"): this pass is now the ONLY writer of the live P&L
+# chain and the ONLY terminal deploy, at EVERY slot including :00 / :30. Before, it stood aside at :00 / :30 and whenever hourly_update.ps1
+# was running (15-35 min), and the terminal only refreshed at the END of the half-hour pass - the real cadence was 20-60 minutes.
+# hourly_update.ps1 keeps the research work only; nothing here and there writes the same files.
+# Dropped: the frozen DEMO writers (remark_options, mark_*, sa_mark, ladder_exec, exit_guard, time_rung, tripwires, live_protocol) - they print
+# why and exit while DEMO_FROZEN exists; if the demo is ever unfrozen, put them back (logs\ps1_backup\pnl15_before_20261105.ps1).
+# STEP WATCHDOG: every step runs through run_step.py with a hard time limit; a hung step's process tree is killed and the pass carries on.
 $ErrorActionPreference = "Continue"
 $repo = "C:\Users\bsul\Documents\weighted_ad"
 $log  = Join-Path $repo "pnl15.log"
 Set-Location $repo
-$env:PYTHONIOENCODING = "ascii:replace"
-$busy = Get-CimInstance Win32_Process -Filter "name='powershell.exe'" | Where-Object { $_.CommandLine -match "hourly_update\.ps1" }
-if ($busy) { "PNL15 $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') skipped - hourly_update.ps1 still running" | Out-File -Append -Encoding utf8 $log; exit 0 }
-$now = Get-Date
-if ($now.Hour -ge 8 -and $now.Hour -le 16 -and ($now.Minute % 30) -lt 3) { "PNL15 $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') skipped - :00/:30 slot belongs to hourly_update.ps1" | Out-File -Append -Encoding utf8 $log; exit 0 }
 $self = Get-CimInstance Win32_Process -Filter "name='powershell.exe'" | Where-Object { $_.CommandLine -match "pnl15\.ps1" -and $_.ProcessId -ne $PID }
 if ($self) { "PNL15 $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') skipped - the previous 10-minute pass is still running" | Out-File -Append -Encoding utf8 $log; exit 0 }
 "==================================================================" | Out-File -Append -Encoding utf8 $log
 "PNL15 $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')" | Out-File -Append -Encoding utf8 $log
-foreach ($s in @("live_sync.py", "live_desk.py", "remark_options.py", "mark_futures_ibkr.py", "mark_fop_ibkr.py", "mark_ose_ibkr.py", "sa_mark.py", "ladder_exec.py", "exit_guard.py", "time_rung.py", "tripwires.py",
-                 "live_protocol.py", "risk_model.py", "pm_margin.py", "pnl_history.py", "integrity_check.py", "macro_dials.py", "live_sync.py", "live_desk.py", "aqi_trading.py")) {
+foreach ($s in @("live_sync.py", "live_desk.py", "risk_model.py", "pm_margin.py", "pnl_history.py", "integrity_check.py", "macro_dials.py", "aqi_trading.py")) {
+  $t0 = Get-Date
   & C:\Python314\python.exe run_step.py 8 $s *>> $log
-  "-- $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+  "-- $s exit $LASTEXITCODE ($([int]((Get-Date) - $t0).TotalSeconds)s)" | Out-File -Append -Encoding utf8 $log
 }
-if (Test-Path (Join-Path $repo "wrangler.toml")) {
+# one deploy at a time across the passes: the research deploy renames wrangler.advisor.toml -> wrangler.toml for its duration, and a terminal
+# deploy that starts inside that window would publish with the advisor config (it breaks the terminal access gate)
+$mx = New-Object System.Threading.Mutex($false, "Global\AQI_Pages_Deploy")
+$got = $false
+try { $got = $mx.WaitOne(240000) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+if (-not $got) {
+  "-- deploy SKIPPED: another Pages deploy held the lock for 4 minutes" | Out-File -Append -Encoding utf8 $log
+} elseif (Test-Path (Join-Path $repo "wrangler.toml")) {
   "-- deploy SKIPPED: wrangler.toml present (it breaks the terminal access gate)" | Out-File -Append -Encoding utf8 $log
+  $mx.ReleaseMutex()
 } else {
-  if (Test-Path (Join-Path $repo "web_trading\.netlify")) { Remove-Item -Recurse -Force (Join-Path $repo "web_trading\.netlify") }
-  $env:CI = "true"; $env:WRANGLER_SEND_METRICS = "false"; $env:NO_UPDATE_NOTIFIER = "1"
-  & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
-  "-- deploy (trading) exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+  try {
+    if (Test-Path (Join-Path $repo "web_trading\.netlify")) { Remove-Item -Recurse -Force (Join-Path $repo "web_trading\.netlify") }
+    $env:CI = "true"; $env:WRANGLER_SEND_METRICS = "false"; $env:NO_UPDATE_NOTIFIER = "1"
+    $t0 = Get-Date
+    & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
+    "-- deploy (trading) exit $LASTEXITCODE ($([int]((Get-Date) - $t0).TotalSeconds)s)" | Out-File -Append -Encoding utf8 $log
+  } finally { $mx.ReleaseMutex() }
 }
 "-- PNL15 DONE $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log

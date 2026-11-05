@@ -28,9 +28,13 @@ $npx = "C:\Program Files\nodejs\npx.cmd"
 # 4) deploy (activate the advisor D1 toml for the deploy, restore after)
 $adv  = Join-Path $repo "wrangler.advisor.toml"
 $live = Join-Path $repo "wrangler.toml"
+$mx = New-Object System.Threading.Mutex($false, "Global\AQI_Pages_Deploy")   # shared deploy lock (2026-11-05) - see pnl15.ps1
+$got = $false; try { $got = $mx.WaitOne(300000) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+try {
 $moved = $false
 if ((Test-Path $adv) -and -not (Test-Path $live)) { Move-Item -Force $adv $live; $moved = $true }
 & $npx wrangler pages deploy web --project-name=alphaquery-research --branch=main --commit-dirty=true *>> $log 2>&1
 $dx = $LASTEXITCODE
 if ($moved -and (Test-Path $live)) { Move-Item -Force $live $adv }
+} finally { if ($got) { $mx.ReleaseMutex() } }
 "-- deploy exit $dx  DONE $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log

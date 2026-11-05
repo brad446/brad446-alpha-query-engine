@@ -11,6 +11,9 @@ Add-Content $log ("[" + (Get-Date -Format "yyyy-MM-dd HH:mm:ss") + "] refresh st
 & $PY build_bt_plan.py    >> $log 2>&1
 & $PY build_radar_slate.py >> $log 2>&1
 & $PY aqi_trading.py      >> $log 2>&1
+$mx = New-Object System.Threading.Mutex($false, "Global\AQI_Pages_Deploy")   # shared deploy lock (2026-11-05) - see pnl15.ps1
+$got = $false; try { $got = $mx.WaitOne(300000) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+try {
 if (Test-Path "web_trading\.netlify") { Remove-Item -Recurse -Force "web_trading\.netlify" }
 if (Test-Path "web\.netlify") { Remove-Item -Recurse -Force "web\.netlify" }
 & $WR pages deploy web_trading --project-name=aqi-trading --branch=main --commit-dirty=true >> $log 2>&1
@@ -19,4 +22,5 @@ $adv = "wrangler.advisor.toml"; $live = "wrangler.toml"
 if (Test-Path $adv) { Move-Item -Force $adv $live }
 & $WR pages deploy web --project-name=alphaquery-research --branch=main --commit-dirty=true >> $log 2>&1
 if (Test-Path $live) { Move-Item -Force $live $adv }
+} finally { if ($got) { $mx.ReleaseMutex() } }
 Add-Content $log ("[" + (Get-Date -Format "yyyy-MM-dd HH:mm:ss") + "] refresh done")
