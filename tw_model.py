@@ -74,3 +74,56 @@ def blend_size(win, base, n, med, nav=1_250_000):
     raw = bq if bq > 0 else 0.0                                      # BRIER ONLY (Brad 2026-11-02, 'switch to Brier'): the desk size = the house band on Brier alone; Kelly is shown for reference only
     sz = house_size(raw)
     return dict(kelly=round(kq, 4), brier=round(bq, 4), blend_raw=round(raw, 4), blend=sz, tier=tier_name(sz), kelly_f=round(f, 3))
+
+
+# RECENCY FOCUS (Brad 2026-11-05, "apply the recency focus" to every feed - the Query Machine's Focus > button, Nov 3): the idea's own
+# episodes split at FOCUS_START (Brad's Oct 30 2023 stop point) into RECENT and OLDER, each judged UNWEIGHTED against ITS OWN period's
+# normal (every session of that period), so recent bull drift is never counted as edge. Net change = recent edge - older edge, tested
+# two-proportion (approximate, each period's normal treated as known) - same arithmetic as query_machine.py compareHtml. Display only:
+# the house test above still decides pass / size.
+FOCUS_START, FOCUS_LABEL = "2023-10-30", "Oct 30 2023"
+FOCUS_MIN_N = 5
+
+
+def focus(ev, base, sg, start=FOCUS_START):
+    """ev / base = [(date, % move)] for the signal's episodes and for every session (same horizon); sg = +1 long / -1 short.
+    -> dict(recent={n, win, base, edge, med, tested, p}, older={...}, change, p_change, read) or None."""
+    def side(rows, brows):
+        if not rows or not brows: return None
+        n = len(rows); win = sum(1 for _, v in rows if v * sg > 0) / n * 100
+        bw = sum(1 for _, v in brows if v * sg > 0) / len(brows) * 100
+        ok, edge, p = truth(win, bw, n)
+        fav = sorted(v * sg for _, v in rows)
+        return dict(n=n, win=round(win), base=round(bw), edge=edge, med=round(fav[n // 2] if n % 2 else (fav[n // 2 - 1] + fav[n // 2]) / 2, 2),
+                    tested=bool(ok), p=round(p, 3))
+    s = str(start)[:10]
+    R = side([x for x in ev if str(x[0])[:10] >= s], [x for x in base if str(x[0])[:10] >= s])
+    O = side([x for x in ev if str(x[0])[:10] < s], [x for x in base if str(x[0])[:10] < s])
+    if R is None and O is None: return None
+    out = dict(start=s, label=FOCUS_LABEL if s == FOCUS_START else s, recent=R, older=O, change=None, p_change=None)
+    if R and O:
+        d = R["edge"] - O["edge"]; out["change"] = d
+        if min(R["n"], O["n"]) >= FOCUS_MIN_N:            # a change is only TESTED with 5+ episodes on each side (n1 at 100% has no variance)
+            pa, pb = (O["win"] / 100 * O["n"] + 1) / (O["n"] + 2), (R["win"] / 100 * R["n"] + 1) / (R["n"] + 2)   # Agresti-adjusted for the s.e.
+            se = math.sqrt(pa * (1 - pa) / O["n"] + pb * (1 - pb) / R["n"]) * 100
+            out["p_change"] = round(min(1.0, math.erfc(abs(d) / se / math.sqrt(2))), 3) if se > 0 else None
+    if not R: out["read"] = "no episodes since " + out["label"]
+    elif R["tested"]: out["read"] = "recent passes on its own"
+    elif R["edge"] >= EDGE_MIN: out["read"] = "recent agrees (untested)"
+    elif R["edge"] <= -EDGE_MIN: out["read"] = "recent disagrees"
+    else: out["read"] = "recent shows no edge"
+    if out["p_change"] is not None and out["p_change"] < P_MAX:
+        out["read"] += " - pattern changed (p " + f"{out['p_change']:.2f})"
+    return out
+
+
+def focus_txt(f):
+    """one-line plain read for cards / briefs."""
+    if not f: return ""
+    R, O = f.get("recent"), f.get("older")
+    s = f"Since {f['label']}: "
+    s += (f"{R['win']}% vs {R['base']}% normal ({R['edge']:+d} pts, n{R['n']})" if R else "no episodes")
+    if O: s += f" | before: {O['win']}% vs {O['base']}% ({O['edge']:+d} pts, n{O['n']})"
+    if f.get("change") is not None:
+        s += f" | net {f['change']:+d} pts" + (f" (p {f['p_change']:.2f})" if f.get("p_change") is not None else " (too few episodes to test the change)")
+    return s + " - " + f["read"]

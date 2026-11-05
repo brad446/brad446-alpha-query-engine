@@ -251,6 +251,16 @@ def _rd_base(t, h, ds):
             v = None
         _RD_BASE[k] = v
     return _RD_BASE[k]
+_RD_ROWS = {}
+def _rd_rows(t, h):
+    """[(date, % move over h sessions)] for every session of the name (rc_hist closes) - the per-period normals of the recency focus."""
+    if (t, h) not in _RD_ROWS:
+        try:
+            d = json.loads((WEB / "data" / "rc_hist" / f"{t}.json").read_text(encoding="utf-8")); c, dts = d["c"], d["dates"]
+            _RD_ROWS[(t, h)] = [(dts[i], (c[i + h] / c[i] - 1) * 100) for i in range(len(c) - h)]
+        except Exception:
+            _RD_ROWS[(t, h)] = []
+    return _RD_ROWS[(t, h)]
 def _rd_score(occ, dr, t=None):
     """the daily RANK (Brad 2026-10-13): the TIME-WEIGHTED forward edge of identical completed reversals in the name's own history,
     best of 5/10/21 sessions, vs the name's weighted base; PASSES the house truth test (edge >= +5 pts, p < 0.10 on effective n).
@@ -266,7 +276,8 @@ def _rd_score(occ, dr, t=None):
         bfw = bs[0] if bs else 50.0
         ok, edge, pv = TWM.truth(favw, bfw, neff)
         rec = dict(h=h, n21=len(vals), favw=round(favw), favm=round(favm, 2), base=round(bfw), edge=edge, neff=round(neff, 1),
-                   pval=round(pv, 3), p25=round(p25, 1), p75=round(p75, 1), passed=bool(ok and favm >= 0.3))
+                   pval=round(pv, 3), p25=round(p25, 1), p75=round(p75, 1), passed=bool(ok and favm >= 0.3),
+                   focus=TWM.focus([(o[0], o[col]) for o in rows], _rd_rows(t, h), ds) if t else None)   # recency focus (Brad 2026-11-05)
         if first is None or h == 21: first = rec
         if rec["passed"]:
             rec["score"] = round(abs(favm) * edge / 10, 2)
@@ -387,7 +398,7 @@ def _rc_candidate_strict(x):
                 signal=f'Completed reversal {"from the low" if direction=="long" else "from the high"} · clr {x["clr"]} · net {x["net"]:+.1f}% · rng {x["rng"]:.1f}% · rank #{x["rank"]}' + _btxt,
                 n=x["n21"], m21=round(m21, 2), w21=round(w21), m5=None, w5=None, h=x["h"], base=x["base"], edge=x["edge"],
                 neff=x["neff"], pval=x["pval"], p25=x.get("p25"), p75=x.get("p75"), model="time-weighted 1/6/8/10 + truth test",
-                escore=x["score"], px=None, vol=None, href="range_close.html", fresh=True, source="rangeclose")
+                escore=x["score"], px=None, vol=None, href="range_close.html", fresh=True, source="rangeclose", focus=x.get("focus"))
 if not COMMO:      # only the equities page feeds the Board / STORM candidate pool — now the RANKED completed reversals
     _rc_cands = [c for c in (_rc_candidate_strict(x) for x in REVDAY) if c]
     _px = {r["t"]: round(r["close"], 2) for r in fresh}
@@ -953,7 +964,7 @@ function rdRender(){
   rows.forEach(r=>{r._e=(r.blend&&RDSINCE==='all')?{n:r.n21,favw:r.favw,favm:r.favm}:rdEdge(r.occ||[],r.dir);r._sc=sc(r._e);});
   rows.sort((a,b)=>(b._sc-a._sc)||(Math.abs(b.exc)-Math.abs(a.exc)));
   const cw=v=>v==null?'#8A97A0':(v>0?'#1B7A43':'#B22222');
-  let h='<div style="overflow-x:auto"><table class="sct" style="min-width:700px"><thead><tr><th>Rank</th><th style="text-align:left">Name</th><th style="text-align:left">Dir</th><th>Tested</th><th>Close-in-range</th><th>Net</th><th>Range%</th><th>Fwd win 10d</th><th>Fwd med 21d</th><th>n</th><th>Edge score</th></tr></thead><tbody>';
+  let h='<div style="overflow-x:auto"><table class="sct" style="min-width:700px"><thead><tr><th>Rank</th><th style="text-align:left">Name</th><th style="text-align:left">Dir</th><th>Tested</th><th>Close-in-range</th><th>Net</th><th>Range%</th><th>Fwd win 10d</th><th>Fwd med 21d</th><th>n</th><th>Edge score</th><th title="since Oct 30 2023 on its own, against that period's normal (display only)">Since Oct 2023</th></tr></thead><tbody>';
   rows.forEach((r,i)=>{const e=r._e;const dc=r.dir==='bull'?'#1B7A43':'#B22222';const thin=(e.n||0)<8;
     const clk=(typeof RC_AVAIL!=='undefined'&&RC_AVAIL.has(r.t));
     h+='<tr'+(clk?' class="sigrow" title="click \\u2192 forward-return study" onclick="openRC(\\''+r.t+'\\',\\'rd\\',\\''+r.dir+'\\')"':'')+'><td class="rk">'+(i+1)+'</td><td class="tk"><b>'+r.t+'</b> <span style="font-size:9px;color:#6B7A8A">'+r.cls+'</span>'+(r.blend?' <span title="'+r.blend.label+': in the regime '+(r.blend.reg.n?(r.blend.reg.win.toFixed(0)+'% / '+(r.blend.reg.med>0?'+':'')+r.blend.reg.med+'% (n'+r.blend.reg.n+')'):'no analogs yet')+' blended with all-history '+r.blend.all.win.toFixed(0)+'% (n'+r.blend.all.n+'), regime weight '+Math.round(r.blend.lam*100)+'% - click for the regime chart" onclick="event.stopPropagation();rgOpenIdea(&#39;'+(r.blend.theme||'')+'&#39;,&#39;'+r.t+'&#39;,&#39;'+r.dir+'&#39;)" style="cursor:pointer;font-size:8.5px;font-weight:800;color:#fff;background:#B45309;border-radius:8px;padding:1px 6px;margin-left:3px">'+r.blend.short+(r.blend.thin?' · thin':'')+'</span>':'')+'</td>'+
@@ -963,7 +974,8 @@ function rdRender(){
       '<td>'+(e.favw==null?'\\u2014':e.favw+'%')+'</td>'+
       '<td style="color:'+cw(e.favm)+';font-weight:600">'+(e.favm==null?'\\u2014':(e.favm>0?'+':'')+e.favm+'%')+'</td>'+
       '<td>'+e.n+(thin?' <span style="font-size:9px;color:#B45309;font-weight:800">thin</span>':'')+'</td>'+
-      '<td style="font-weight:800;color:'+(r._sc>0?'#1B7A43':'#8A97A0')+'">'+(r._sc<=-99?'\\u2014':r._sc.toFixed(2))+'</td></tr>';});
+      '<td style="font-weight:800;color:'+(r._sc>0?'#1B7A43':'#8A97A0')+'">'+(r._sc<=-99?'\\u2014':r._sc.toFixed(2))+'</td>'+
+      '<td title="'+((r.focus&&r.focus.read)||'')+'" style="font-size:11px;color:'+(!r.focus||!r.focus.recent?'#8A97A0':(r.focus.recent.edge>=5?'#1B7A43':(r.focus.recent.edge<=-5?'#B22222':'#6B7A8A')))+'">'+(r.focus&&r.focus.recent?(r.focus.recent.win+'% vs '+r.focus.recent.base+'% \\u00b7 n'+r.focus.recent.n+(r.focus.recent.tested?' \\u2713':'')):'\\u2014')+'</td></tr>';});
   body.innerHTML=h+'</tbody></table></div>';
 }
 document.addEventListener('DOMContentLoaded',rdRender);

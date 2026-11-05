@@ -64,7 +64,7 @@ def _rows():
             rows.append(dict(src=src, page=page, asof=a, sym=i["t"], dir=i["dir"], win=i.get("favw_x", i["favw"]), base=i["base_favw"],
                              n=i["n"], neff=i.get("neff") or i["n"], pval=i.get("pval"), med=i["favm"], h=i["h"], px=i["px"],
                              p25=i.get("p25"), p75=i.get("p75"), struct=i.get("struct", ""),
-                             sdet=re.sub(r"<[^>]+>", "", html.unescape(i.get("sdet", ""))), signal=i.get("lead", "")))
+                             sdet=re.sub(r"<[^>]+>", "", html.unescape(i.get("sdet", ""))), signal=i.get("lead", ""), focus=i.get("focus")))
     fp = WEB / "data" / "cand_rangeclose.json"
     rc = _load(fp) or []
     rc_asof = ""
@@ -78,7 +78,7 @@ def _rows():
                          win=c["w21"] if L else 100 - c["w21"], base=c["base"], n=c["n"], neff=c.get("neff") or c["n"], pval=c.get("pval"),
                          med=c["m21"] if L else -c["m21"], h=c.get("h") or 21, px=c.get("px"), p25=c.get("p25"), p75=c.get("p75"),
                          struct="Long stock" if L else "Short stock (or a wide put spread)", sdet="",
-                         signal=str(c.get("signal", "")).split(" · ")[0]))
+                         signal=str(c.get("signal", "")).split(" · ")[0], focus=c.get("focus")))
     return [r for r in rows if r.get("base") is not None and r.get("px")]
 
 
@@ -207,7 +207,9 @@ def to_html(ideas, latest):
             f'<div><i>Size (Brier)</i><b>{size}</b></div></div>'
             f'<table class="pt"><tr><td>Structure</td><td><b>{E(r["struct"])}</b> {E(r["sdet"])}</td></tr>'
             f'<tr><td>Levels</td><td>ref {_fx(r["px"])} · target <b class="p">{_fx(r["target"])}</b> · thesis fails <b class="n">{_fx(r["fail"])}</b> · time exit <b>{E(r["t_exit"])}</b></td></tr>'
-            f'<tr><td>Book</td><td>{E(held)}</td></tr>{why}</table>'
+            f'<tr><td>Book</td><td>{E(held)}</td></tr>{why}'
+            + (f'<tr><td>Recent</td><td>{E(TWM.focus_txt(r["focus"]))} <span class="dim">(each period vs its own normal; display only)</span></td></tr>' if r.get("focus") else "")
+            + '</table>'
             f'<div class="links"><a href="name_report.html?t={E(r["sym"])}">Name Report →</a><a href="{r["page"]}">Source page →</a></div></div>')
     nt = sum(1 for r in ideas if r["tier"] == "trade")
     return (f'<p class="note" style="margin-top:0">Session {E(latest)} · {len(ideas)} idea{"s" if len(ideas) != 1 else ""} passed the house truth test on '

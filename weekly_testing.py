@@ -9,6 +9,7 @@ Thresholds are scaled ~2× the daily ones (a week ranges wider than a day). Read
 scan_rangeclose OHLC cache. Run after build_rc_history / daily_testing in the nightly.
 """
 import sys, json, math
+import tw_model as TWM                   # recency focus (Brad 2026-11-05)
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -128,7 +129,8 @@ def study(cw, hw, lw, ow, cat, inst=None):
         jj = [i for i in range(len(vals) - k) if vals[i] > 0 and np.isfinite(vals[i + k])]   # unconditional base, same weights
         if not jj:
             continue
-        bfm, bfw, _, _, _ = wstats([(vals[i + k] / vals[i] - 1) * 100 for i in jj], [tw(dts[i]) for i in jj], sgn)
+        _bv = [(vals[i + k] / vals[i] - 1) * 100 for i in jj]
+        bfm, bfw, _, _, _ = wstats(_bv, [tw(dts[i]) for i in jj], sgn)
         # Brad 2026-10-12 - the house truth test on the WEIGHTED sample: edge >= +5 pts over this name's weighted weekly base AND
         # p < 0.10 (one-sided, normal approx on the effective n). The n_eff shrink is INTENDED (recency = regime capture).
         _z = (favw - bfw) / 100 / math.sqrt(max(bfw / 100 * (1 - bfw / 100), 1e-9) / neff)
@@ -141,7 +143,8 @@ def study(cw, hw, lw, ow, cat, inst=None):
                     "neff": round(neff, 1), "pval": round(_p, 3), "dur": DUR[k], "esc": round(esc, 2),
                     "p25": round(float(p25), 1), "p75": round(float(p75), 1),
                     "base_favw": round(bfw), "base_favm": round(bfm, 2),
-                    "uw_favw": round(uw), "uw_favm": round(um, 2), "blend": None}
+                    "uw_favw": round(uw), "uw_favm": round(um, 2), "blend": None,
+                    "focus": TWM.focus(list(zip([dts[i] for i in ii], raw_)), list(zip([dts[i] for i in jj], _bv)), sgn)}   # recency focus (2026-11-05)
     if best is None:
         return None
     paths = []                                                            # forward-path matrix for the chart (direction-adjusted)
@@ -179,7 +182,9 @@ def build_brief_weekly(t, direction, cls, lead, b, struct, week_lbl, size):
       f'<p style="font-size:12.5px;color:#6b665a"><b>Time-weighted model</b> ({TW_LABEL}). Passes the truth test: edge &ge; +{EDGE_MIN} pts '
       f'and p &lt; {P_MAX:.2f} on the effective n. Unweighted, all history: {b.get("uw_favw")}% win / '
       f'{"+" if (b.get("uw_favm") or 0)>=0 else ""}{b.get("uw_favm")}% median &mdash; the weighting moves the read {"+" if dw>=0 else ""}{dw:.0f} pts.</p>'
-      f'<div class="brfk">The trade</div>'
+      + (f'<div class="brfk">Recent vs older</div><p>{TWM.focus_txt(b.get("focus"))}.</p>'
+         f'<p style="font-size:12.5px;color:#6b665a">Each period judged against its own weekly normal (recent drift is not counted as edge); display only &mdash; the time-weighted test above decides.</p>' if b.get("focus") else "")
+      + f'<div class="brfk">The trade</div>'
       f'<p><b>{struct}</b> &mdash; expected hold <b>{b["dur"]}</b>, &frac14;-Kelly <b>{size}%</b> NAV (sized on 50% + edge, capped). '
       f'Target ~{"+" if favm>=0 else ""}{favm}%; if price moves <b>{adverse:+.1f}%</b> '
       f'(its typical adverse tail) the thesis is failing &mdash; re-evaluate / stop.</p>'
@@ -232,7 +237,7 @@ for t in tickers:
                   "esc": best_idea["esc"], "rank": best_idea["esc"], "struct": struct,
                   "struct_l": struct_l, "struct_s": struct_s,
                   "p25": best_idea["p25"], "p75": best_idea["p75"],
-                  "base_favw": best_idea["base_favw"], "base_favm": best_idea["base_favm"], "blend": None,
+                  "base_favw": best_idea["base_favw"], "base_favm": best_idea["base_favm"], "blend": None, "focus": best_idea.get("focus"),
                   "edge": best_idea["favw"] - best_idea["base_favw"], "neff": best_idea["neff"], "pval": best_idea["pval"],
                   "favw_x": best_idea["favw_x"], "uw_favw": best_idea["uw_favw"], "uw_favm": best_idea["uw_favm"],
                   "sdet": f"Weekly {''.join(ch for ch in lbl if ord(ch)<128).strip().lower()} on the {week_end.strftime('%b %d')} week; "

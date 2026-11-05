@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
+import tw_model as TWM                   # recency focus (Brad 2026-11-05): recent vs older split of the winning horizon
 from regime_blend import regime_for, blend, pack   # THEME regime defaults (energy Mar-2026 · memory/semis Aug-2025): adaptive blend with all history (Brad 2026-09-18)
 def _regline(best, sym="", dirw=""):
     """one sentence for the brief when the stats are regime-blended (energy names)."""
@@ -258,7 +259,8 @@ def study(t, cat, direction):
             best = dict(h=h, favm=favm, favw=favw, n=len(vals), neff=round(neff, 1), pval=round(_p, 3), esc=esc,
                         p25=round(float(p25), 1), p75=round(float(p75), 1),
                         base_favm=round(bfm, 2), base_favw=round(bfw),
-                        uw_favw=round(uw), uw_favm=round(um, 2), blend=None)
+                        uw_favw=round(uw), uw_favm=round(um, 2), blend=None,
+                        focus=TWM.focus(list(zip([dts[i] for i in idx], vals)), list(zip(dts[:N - h], allv)), _sg))
     return best
 
 PATHS = [1, 3, 5, 10, 15, 21]                          # forward horizons for the interactive chart
@@ -392,7 +394,9 @@ def build_brief(t, direction, cls, cats, lead, best, struct, sdet, size, g):
         + f'</p>{reg}</div>'
         f'<div class="bsec"><div class="brfk">The setup</div>'
         f'<p>Closed <b>{"+" if g["net"] >= 0 else ""}{g["net"]:.1f}%</b>, {rev:.1f} points off the session {"low" if L else "high"}, settling in the <b>{where}</b> of its range. {thesis}</p></div>'
-        f'<div class="bsec"><div class="brfk">The evidence</div>'
+        + (f'<div class="bsec"><div class="brfk">Recent vs older</div><p>{TWM.focus_txt(best.get("focus"))}.</p>'
+           f'<p class="dim">Each period judged against its own normal (recent drift is not counted as edge); display only &mdash; the time-weighted test above decides.</p></div>' if best.get("focus") else "")
+        + f'<div class="bsec"><div class="brfk">The evidence</div>'
         f'<p>The middle half of past outcomes ran <b>{p25:+.1f}%</b> to <b>{p75:+.1f}%</b> (price move) &mdash; read the spread, not only the median.'
         + (' <b>Small sample</b> (n&lt;20): treat it as directional, not precise.' if n < 20 else "") + '</p></div>'
         f'<div class="bsec"><div class="brfk">TEF checklist</div><ul class="bchk">'
@@ -425,7 +429,7 @@ for (t, direction), g in groups.items():
                       n=best["n"], h=best["h"], dur=DUR[best["h"]], esc=round(best["esc"], 2),
                       base_favw=best["base_favw"], base_favm=best["base_favm"], neff=best.get("neff"), favw_x=round(best["favw"], 2), pval=best.get("pval"), p25=best.get("p25"), p75=best.get("p75"),
                       edge=round(best["favw"] - best["base_favw"]),   # win-rate lift over the unconditional base
-                      blend=best.get("blend"),                          # energy war-regime blend detail (None for non-energy)
+                      blend=best.get("blend"), focus=best.get("focus"),  # focus = recent vs older (tw_model.focus); blend = energy war-regime blend detail (None for non-energy)
                       rank=round(rank, 2), conf=conf, struct=struct, sdet=sdet, size=sz,
                       d50=round(g["d50"], 1), vol=(round(g["vol21"], 1) if g["vol21"] else None),
                       key=f"{t}|{direction}", ckey=best_key, brief=brief))
