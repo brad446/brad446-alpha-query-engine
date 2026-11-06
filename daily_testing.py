@@ -1,11 +1,12 @@
 """
 daily_testing.py — Daily Testing tab
 ====================================
-TWO TESTS ONLY (Brad 2026-11-05: "lets test only for extreme daily moves and ma stretch"):
-  - EXTREME DAILY MOVE: the session's close-to-close move in the top/bottom 5% of the name's own history (expanding, causal).
-  - MA STRETCH: distance from the 5 / 21 / 65 / 200-day SMA in the top/bottom 5% of its own history (the MA Stretch Lab spec).
-Each signal is tested BOTH ways (fade and continuation) on the name's own past EPISODES at 5/10/21 sessions, on the time-weighted
-model and the house truth test. Hammers, stars, Reversal Day, Open & Go and the 2%/5% screen are retired from this page (git history).
+TWO SIGNALS, LONG ONLY (Brad 2026-11-06: "narrow it to the 21-day and 200-day lows"): the distance from the 21-day or 200-day SMA
+in the bottom 5% of the name's own history (expanding, causal; the MA Stretch Lab spec), tested as a long on its own past EPISODES at
+5/10/21 sessions, on the time-weighted model and the house truth test. Why these two: on Nov 5 2026, of the 20 extreme-move and
+MA-stretch groups tested (both ways), only these beat random dates clearly (21d low 15.2% of tests pass vs 9.0% random; 200d low 18.7%
+vs 11.0%; all groups 8.3% vs 9.1%). Best of 20 on the same history, so still unproven until the forward record says otherwise.
+Everything else (candle setups, extreme days, 5d/65d stretches, highs, shorts) is retired from this page (git history).
 Output as before: ranked ideas with direction, duration, expected move, structure and a quarter-Kelly size hint.
 
 Reads: the shared scan_rangeclose OHLC cache (+ IBKR fresh tail) and web/data/rc_hist/*.json.
@@ -135,17 +136,14 @@ print(f"computed {len(rows)} names, {len(fresh)} fresh on {asof.date()}")
 
 # ── THE TWO TESTS (Brad 2026-11-05) ─────────────────────────────────────────────
 EXT_HI, EXT_LO = 95, 5        # top / bottom 5% of the instrument's own history (same bar as the MA Stretch Lab)
-MAS = (5, 21, 65, 200)        # the Lab's four legs
+MAS = (21, 200)               # the two legs Brad kept 2026-11-06
 MINHIST = 504                 # sessions of history before a percentile counts (the Lab's rule)
 GAP = 10                      # same-side flags within 10 sessions are ONE episode (the Lab's rule) (a run of flagged days is not many samples)
 FRESH = 3                     # a live signal must still be flagged and its episode must have begun in the last 3 sessions
 SUSPECT = 50                  # a one-day move > 50% is a data suspect (split / spin-off), never a signal; the Lab's guard
-_DIRS = ("long", "short")
-SIGNALS = {"ext_up": "⚡ Extreme up day", "ext_dn": "⚡ Extreme down day"}
-for _m in MAS:
-    SIGNALS[f"st{_m}_hi"] = f"📏 {_m}d stretched high"
-    SIGNALS[f"st{_m}_lo"] = f"📏 {_m}d stretched low"
-# category "signal|direction" -> (label, direction): every signal is tested both ways, fade and continuation
+_DIRS = ("long",)              # long only: buy the stretched low
+SIGNALS = {f"st{_m}_lo": f"📏 {_m}d stretched low" for _m in MAS}
+# category "signal|direction" -> (label, direction)
 CATS = {f"{k}|{dr}": (lab, dr, None) for k, lab in SIGNALS.items() for dr in _DIRS}
 def _is_up(lab): return "up day" in lab or "high" in lab
 def _is_cont(lab, direction): return _is_up(lab) == (direction == "long")
@@ -179,13 +177,9 @@ def _hist(t):
                 s = pd.concat([s, new])
         mv = s.pct_change() * 100
         bad = mv.abs() > SUSPECT
-        base = {"ext": mv}
-        for m in MAS:
-            base[m] = (s / s.rolling(m).mean() - 1) * 100
+        base = {m: (s / s.rolling(m).mean() - 1) * 100 for m in MAS}
         rk = {k: x.expanding(min_periods=MINHIST).rank(pct=True) * 100 for k, x in base.items()}
-        cells = [("ext_up", "ext", True), ("ext_dn", "ext", False)]
-        for m in MAS:
-            cells += [(f"st{m}_hi", m, True), (f"st{m}_lo", m, False)]
+        cells = [(f"st{m}_lo", m, False) for m in MAS]
         ev, live = {}, {}
         N = len(s)
         for k, b, hi in cells:
@@ -194,8 +188,7 @@ def _hist(t):
             eps = _episodes(fl.values)
             ev[k] = eps
             if eps and fl.iloc[-1] and N - 1 - eps[-1] < FRESH:
-                live[k] = (f'{mv.iloc[-1]:+.1f}% on the day, the {q.iloc[-1]:.0f}th percentile of its own daily moves' if b == "ext"
-                           else f'{base[b].iloc[-1]:+.1f}% from its {b}-day average, the {q.iloc[-1]:.0f}th percentile of its own history')
+                live[k] = f'{base[b].iloc[-1]:+.1f}% from its {b}-day average, the {q.iloc[-1]:.0f}th percentile of its own history'
         d = dict(c=s.tolist(), dates=[x.strftime("%Y-%m-%d") for x in s.index], ev=ev, live=live, last=s.index[-1],
                  suspect=bool(bad.tail(63).any()))
     _RCH_CACHE[t] = d
@@ -334,10 +327,7 @@ def qkelly(favw, em):
     return round(min(max(0.25 * kelly * 100.0, 0.25), 3.0), 2)   # % NAV, floor 0.25 / cap 3
 
 def _thesis(lead, direction):
-    what = "a one-session extreme" if "Extreme" in lead else "a stretch from its moving average"
-    if _is_cont(lead, direction):
-        return f"This is {what} that, on this name, has tended to keep going rather than snap back."
-    return f"This is {what} that, on this name, has tended to snap back rather than keep going."
+    return "This is a stretch below its moving average that, on this name, has tended to snap back rather than keep going."
 
 def _sess_after(h):
     try: return _fmt_date(__import__("datetime").datetime.strptime(str(np.busday_offset(np.datetime64(str(asof)[:10]), int(h), roll="forward")), "%Y-%m-%d"))
@@ -512,13 +502,11 @@ for g in master:
         f'<td class="num">{g["d50"]:+.1f}%</td></tr>')
 
 _susp = f" (today: {', '.join(suspects)})" if suspects else ""
-_nhi = sum(1 for g in master if any(_is_up(c) for c in g["cats"]))
-_nlo = sum(1 for g in master if any(not _is_up(c) for c in g["cats"]))
 _topstat = (f'<div class="stat"><div class="k">Top idea</div><div class="v" style="color:{_DCOL[top[0]["dir"]]}">{top[0]["t"]}</div>'
             f'<div class="s">{top[0]["favw"]}% &middot; {"+" if top[0]["favm"]>=0 else ""}{top[0]["favm"]}% median</div></div>') if top else \
            '<div class="stat"><div class="k">Top idea</div><div class="v">&mdash;</div><div class="s">none</div></div>'
 strip = "".join([
-    f'<div class="stat"><div class="k">Live signals</div><div class="v">{len(master)}</div><div class="s">{_nhi} up/high &middot; {_nlo} down/low</div></div>',
+    f'<div class="stat"><div class="k">Live signals</div><div class="v">{len(master)}</div><div class="s">21-day or 200-day low</div></div>',
     f'<div class="stat"><div class="k">Ranked ideas</div><div class="v" style="color:{ACCENT}">{len(top)}</div><div class="s">confirmed forward edge</div></div>',
     _topstat,
     f'<div class="stat"><div class="k">Session</div><div class="v" style="font-size:19px">{ASOF_D}</div><div class="s">latest settled bar</div></div>',
@@ -656,14 +644,14 @@ function drawRegime(){
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeBrief();});
 </script>"""
 body = f"""
-{_aq_chrome_header(PAGE_TITLE, f"Extreme daily moves &amp; MA stretch &rarr; forward-probability ideas &middot; {len(top)} ranked &middot; {ASOF_D}")}
+{_aq_chrome_header(PAGE_TITLE, f"21-day &amp; 200-day stretched lows &rarr; forward-probability ideas &middot; {len(top)} ranked &middot; {ASOF_D}")}
 {_build_research_nav_html(NAV_GROUP, NAV_LABEL)}
 {CSS}
 <div class="wrap">
   <div class="intro">
     <h1>{H1}</h1>
-    <p>Two tests only across {UNIV}, latest bar: an <b>extreme daily move</b> (the session&rsquo;s close-to-close move in the top or bottom 5% of the name&rsquo;s own history) and an <b>MA stretch</b> (distance from the 5, 21, 65 or 200-day average in the top or bottom 5% of its own history). Each signal is tested both ways, fade and continuation, on that name&rsquo;s own past episodes at 5, 10 and 21 sessions.</p>
-    <div class="eg">Percentiles use only the data available on each day. Flags within 10 sessions of each other count as one episode. A live stretch must have begun in the last 3 sessions. A one-day move over 50% in the last 63 sessions is treated as a data suspect and skipped{_susp}. <b>Today: {N_TESTS[0]:,} tests run.</b> At p &lt; 0.10 roughly a tenth of them could clear by chance before the +5-point bar is applied, and the horizons overlap, so read each idea as a lead to check, not a finding.</div>
+    <p>One question across {UNIV}, latest bar: is the name stretched far below its <b>21-day</b> or <b>200-day</b> average (bottom 5% of its own history), and has buying that stretch paid on this name? Long only, tested on that name&rsquo;s own past episodes at 5, 10 and 21 sessions.</p>
+    <div class="eg">Percentiles use only the data available on each day. Flags within 10 sessions of each other count as one episode. A live stretch must have begun in the last 3 sessions. A one-day move over 50% in the last 63 sessions is treated as a data suspect and skipped{_susp}. <b>Today: {N_TESTS[0]:,} tests run.</b> About 1 in 10 clears on random dates, against about 1 in 6 on these signals, so some of today&rsquo;s ideas are chance. These two signals were picked as the best of 20 on this same history and are unproven going forward.</div>
   </div>
   <div class="strip">{strip}</div>
 
