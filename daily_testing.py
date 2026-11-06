@@ -1,14 +1,12 @@
 """
 daily_testing.py — Daily Testing tab
 ====================================
-Pools EVERY highlighted single-session reversal/trend candidate for the latest bar —
-hammers, shooting stars, strict Reversal-Day (bull/bear), Open & Go (bull/bear), plus a
-new intraday-reversal screen (closed >=2% in a direction AND >=5 points off the opposite
-extreme) — into one master list. Then it runs the forward-return probability study on each
-(from the name's own rc_hist), ranks the best up to 30 as trade ideas, and shows for each:
-direction, the horizon where the edge is strongest (duration), the expected move, a
-recommended trade structure (long / short / options / spreads, per the STORM playbook),
-and a quarter-Kelly size hint.
+TWO TESTS ONLY (Brad 2026-11-05: "lets test only for extreme daily moves and ma stretch"):
+  - EXTREME DAILY MOVE: the session's close-to-close move in the top/bottom 5% of the name's own history (expanding, causal).
+  - MA STRETCH: distance from the 5 / 21 / 65 / 200-day SMA in the top/bottom 5% of its own history (the MA Stretch Lab spec).
+Each signal is tested BOTH ways (fade and continuation) on the name's own past EPISODES at 5/10/21 sessions, on the time-weighted
+model and the house truth test. Hammers, stars, Reversal Day, Open & Go and the 2%/5% screen are retired from this page (git history).
+Output as before: ranked ideas with direction, duration, expected move, structure and a quarter-Kelly size hint.
 
 Reads: the shared scan_rangeclose OHLC cache (+ IBKR fresh tail) and web/data/rc_hist/*.json.
 Writes: web/daily_testing.html (PUBLIC, TRADING IDEAS nav).  Run after build_rc_history.py.
@@ -128,74 +126,78 @@ for t in tickers:
     d50 = (close / ma50 - 1) * 100 if ma50 else 0.0
     lr = np.diff(np.log(c.tail(63).values))
     vol21 = float(np.std(lr)) * 100 * np.sqrt(21) if len(lr) > 5 else None
-    bull = (-low_exc) * clr if (low_exc < 0 and clr >= 0.60) else 0.0     # hammer score
-    bear = (high_exc) * (1 - clr) if (high_exc > 0 and clr <= 0.40) else 0.0  # star score
     rows.append(dict(t=t, cls=CMDTY_NAME.get(t, CLS.get(t, "")), stale=(d != asof), close=close, o=o, h=h, l=l,
                      clr=clr, low_exc=low_exc, high_exc=high_exc, net=net, rngpct=rngpct,
-                     d50=d50, vol21=vol21, bull=bull, bear=bear))
+                     d50=d50, vol21=vol21))
 fresh = [r for r in rows if not r["stale"]]
 print(f"computed {len(rows)} names, {len(fresh)} fresh on {asof.date()}")
 
 
-# ── today's category detection (on the fresh latest bar) ───────────────────────
-def _og_dir(r):
-    rng = r["h"] - r["l"]
-    if rng <= 0 or r["o"] <= 0:
-        return None
-    olr = (r["o"] - r["l"]) / rng * 100
-    cfo = (r["close"] - r["o"]) / r["o"] * 100
-    if olr <= 5 and r["clr"] >= 0.90 and cfo >= 2.5:  return "bull"
-    if olr >= 95 and r["clr"] <= 0.10 and cfo <= -2.5: return "bear"
-    return None
+# ── THE TWO TESTS (Brad 2026-11-05) ─────────────────────────────────────────────
+EXT_HI, EXT_LO = 95, 5        # top / bottom 5% of the instrument's own history (same bar as the MA Stretch Lab)
+MAS = (5, 21, 65, 200)        # the Lab's four legs
+MINHIST = 504                 # sessions of history before a percentile counts (the Lab's rule)
+GAP = 10                      # same-side flags within 10 sessions are ONE episode (the Lab's rule) (a run of flagged days is not many samples)
+FRESH = 3                     # a live signal must still be flagged and its episode must have begun in the last 3 sessions
+SUSPECT = 50                  # a one-day move > 50% is a data suspect (split / spin-off), never a signal; the Lab's guard
+_DIRS = ("long", "short")
+SIGNALS = {"ext_up": "⚡ Extreme up day", "ext_dn": "⚡ Extreme down day"}
+for _m in MAS:
+    SIGNALS[f"st{_m}_hi"] = f"📏 {_m}d stretched high"
+    SIGNALS[f"st{_m}_lo"] = f"📏 {_m}d stretched low"
+# category "signal|direction" -> (label, direction): every signal is tested both ways, fade and continuation
+CATS = {f"{k}|{dr}": (lab, dr, None) for k, lab in SIGNALS.items() for dr in _DIRS}
+def _is_up(lab): return "up day" in lab or "high" in lab
+def _is_cont(lab, direction): return _is_up(lab) == (direction == "long")
 
-# category -> (label, direction, today-predicate)
-CATS = {
-    "hammer":     ("🔨 Hammer",        "long",  lambda r: r["bull"] > 0),
-    "star":       ("⭐ Star",          "short", lambda r: r["bear"] > 0),
-    "rd_bull":    ("🔁 Reversal Day",  "long",  lambda r: r["low_exc"] <= -2.5 and r["clr"] >= 0.90 and r["net"] > 0),
-    "rd_bear":    ("🔁 Reversal Day",  "short", lambda r: r["high_exc"] >= 2.5 and r["clr"] <= 0.10 and r["net"] < 0),
-    "og_bull":    ("🚀 Open & Go",     "long",  lambda r: _og_dir(r) == "bull"),
-    "og_bear":    ("🚀 Open & Go",     "short", lambda r: _og_dir(r) == "bear"),
-    "tf_bull":    ("↩ 2%/5% Reversal", "long",  lambda r: r["net"] >= 2 and (r["net"] - r["low_exc"]) >= 5),
-    "tf_bear":    ("↩ 2%/5% Reversal", "short", lambda r: r["net"] <= -2 and (r["high_exc"] - r["net"]) >= 5),
-}
-# hammers/stars capped to the highlighted boards (top-15 by score, like range_close)
-_ham = {r["t"] for r in sorted([r for r in fresh if r["bull"] > 0], key=lambda r: -r["bull"])[:15]}
-_star = {r["t"] for r in sorted([r for r in fresh if r["bear"] > 0], key=lambda r: -r["bear"])[:15]}
-
-
-# ── historical analog matchers (read rc_hist, return prior-setup forward paths) ─
-def _m_hammer(d, i, mr):  return d["rng"][i] >= mr and d["clr"][i] >= 60 and d["lexc"][i] <= -1.0
-def _m_star(d, i, mr):    return d["rng"][i] >= mr and d["clr"][i] <= 40 and d["hexc"][i] >= 1.0
-def _m_rdbull(d, i, mr):  return d["lexc"][i] <= -2.5 and d["clr"][i] >= 90 and d["net"][i] > 0
-def _m_rdbear(d, i, mr):  return d["hexc"][i] >= 2.5 and d["clr"][i] <= 10 and d["net"][i] < 0
-def _m_tfbull(d, i, mr):  return d["net"][i] >= 2 and (d["net"][i] - d["lexc"][i]) >= 5
-def _m_tfbear(d, i, mr):  return d["net"][i] <= -2 and (d["hexc"][i] - d["net"][i]) >= 5
-def _cfo(d, i):           # reconstruct close-off-open % from the compact rc_hist fields
-    cp = d["c"][i] / (1 + d["net"][i] / 100.0); rabs = d["rng"][i] / 100.0 * cp
-    if rabs <= 0: return None
-    lo = d["c"][i] - d["clr"][i] / 100.0 * rabs; o = lo + d["ocl"][i] / 100.0 * rabs
-    return None if o <= 0 else (d["c"][i] - o) / o * 100.0
-def _m_ogbull(d, i, mr):
-    cfo = _cfo(d, i); return d["ocl"][i] <= 5 and d["clr"][i] >= 90 and cfo is not None and cfo >= 2.5
-def _m_ogbear(d, i, mr):
-    cfo = _cfo(d, i); return d["ocl"][i] >= 95 and d["clr"][i] <= 10 and cfo is not None and cfo <= -2.5
-MATCH = {"hammer": _m_hammer, "star": _m_star, "rd_bull": _m_rdbull, "rd_bear": _m_rdbear,
-         "og_bull": _m_ogbull, "og_bear": _m_ogbear, "tf_bull": _m_tfbull, "tf_bear": _m_tfbear}
+def _episodes(flag):
+    """first index of each episode: a flag more than GAP sessions after the previous flag starts a new one."""
+    out, last = [], -10**9
+    for i, v in enumerate(flag):
+        if v:
+            if i - last > GAP: out.append(i)
+            last = i
+    return out
 
 _RCH_CACHE = {}
 def _hist(t):
+    """the name's closes (rc_hist, extended with the fresher scan closes, ratio-spliced) -> per-signal episodes + today's live signals."""
     if t in _RCH_CACHE:
         return _RCH_CACHE[t]
-    fp = RCH / f"{t}.json"
-    d = None
-    if fp.exists():
-        try:
-            d = json.loads(fp.read_text(encoding="utf-8"))
-            if len(d.get("c", [])) < 300:
-                d = None
-        except Exception:
-            d = None
+    fp = RCH / f"{t}.json"; d = None
+    try:
+        raw = json.loads(fp.read_text(encoding="utf-8")) if fp.exists() else None
+    except Exception:
+        raw = None
+    if raw and len(raw.get("c", [])) >= MINHIST:
+        s = pd.Series(raw["c"], index=pd.to_datetime(raw["dates"]), dtype=float)
+        if t in C.columns:
+            cc = C[t].dropna().copy(); cc.index = pd.DatetimeIndex(cc.index).normalize(); cc = cc[~cc.index.duplicated(keep="last")]
+            common = s.index.intersection(cc.index)
+            if len(common):
+                a = common[-1]; new = cc[cc.index > max(a, s.index[-1])] * (s[a] / cc[a])
+                s = pd.concat([s, new])
+        mv = s.pct_change() * 100
+        bad = mv.abs() > SUSPECT
+        base = {"ext": mv}
+        for m in MAS:
+            base[m] = (s / s.rolling(m).mean() - 1) * 100
+        rk = {k: x.expanding(min_periods=MINHIST).rank(pct=True) * 100 for k, x in base.items()}
+        cells = [("ext_up", "ext", True), ("ext_dn", "ext", False)]
+        for m in MAS:
+            cells += [(f"st{m}_hi", m, True), (f"st{m}_lo", m, False)]
+        ev, live = {}, {}
+        N = len(s)
+        for k, b, hi in cells:
+            q = rk[b]
+            fl = ((q >= EXT_HI) if hi else (q <= EXT_LO)) & ~bad
+            eps = _episodes(fl.values)
+            ev[k] = eps
+            if eps and fl.iloc[-1] and N - 1 - eps[-1] < FRESH:
+                live[k] = (f'{mv.iloc[-1]:+.1f}% on the day, the {q.iloc[-1]:.0f}th percentile of its own daily moves' if b == "ext"
+                           else f'{base[b].iloc[-1]:+.1f}% from its {b}-day average, the {q.iloc[-1]:.0f}th percentile of its own history')
+        d = dict(c=s.tolist(), dates=[x.strftime("%Y-%m-%d") for x in s.index], ev=ev, live=live, last=s.index[-1],
+                 suspect=bool(bad.tail(63).any()))
     _RCH_CACHE[t] = d
     return d
 
@@ -222,6 +224,7 @@ def wstats(vals, wts, sg):
     favw = sum(w for v, w in zip(fav, wts) if v > 0) / tot * 100
     return (wpct(fav, wts, .5), favw, wpct(vals, wts, .25), wpct(vals, wts, .75), tot * tot / sum(w * w for w in wts))
 
+N_TESTS = [0]                                     # every name x signal x direction x horizon actually tested today (shown on the page)
 def study(t, cat, direction):
     """Best-horizon forward-return study for this signal on this name's own history.
     Returns the winning horizon's win/median/edge PLUS the forward distribution
@@ -229,9 +232,8 @@ def study(t, cat, direction):
     d = _hist(t)
     if not d:
         return None
-    c = d["c"]; N = len(c); mr = float(np.median(d["rng"]))
-    match = MATCH[cat]
-    ev = [i for i in range(1, N - 1) if match(d, i, mr)]
+    c = d["c"]; N = len(c)
+    ev = d["ev"].get(cat.split("|")[0], [])
     if len(ev) < 15:
         return None
     best = None
@@ -242,6 +244,7 @@ def study(t, cat, direction):
         vals = [(c[i + h] / c[i] - 1) * 100 for i in idx]
         if len(vals) < 15:
             continue
+        N_TESTS[0] += 1
         wts = [tw(dts[i]) for i in idx]
         favm, favw, p25, p75, neff = wstats(vals, wts, _sg)
         uw = sum(1 for x in vals if x * _sg > 0) / len(vals) * 100; um = float(np.median(vals)) * _sg     # unweighted, for reference
@@ -270,40 +273,35 @@ def occ_paths(t, cat):
     d = _hist(t)
     if not d:
         return []
-    c = d["c"]; N = len(c); mr = float(np.median(d["rng"])); match = MATCH[cat]
+    c = d["c"]; N = len(c)
     rows = []
-    for i in range(1, N - 1):
-        if match(d, i, mr):
-            row = [d["dates"][i]]
-            for h in PATHS:
-                row.append(round((c[i + h] / c[i] - 1) * 100, 1) if i + h < N else None)
-            rows.append(row)
+    for i in d["ev"].get(cat.split("|")[0], []):
+        row = [d["dates"][i]]
+        for h in PATHS:
+            row.append(round((c[i + h] / c[i] - 1) * 100, 1) if i + h < N else None)
+        rows.append(row)
     return rows
 
 
-# ── assemble candidate groups (ticker+direction) with all category tags ────────
-groups = {}   # (t, dir) -> {t, dir, cls, close, d50, vol21, cats:set, net, ...}
+# ── assemble candidates: every live signal, tested both ways ───────────────────
+groups = {}   # (t, dir) -> {t, dir, cls, close, d50, vol21, cats:list, net, ...}
+suspects = []
 for r in fresh:
-    for cat, (lab, direction, pred) in CATS.items():
-        if cat == "hammer" and r["t"] not in _ham:   continue
-        if cat == "star" and r["t"] not in _star:     continue
-        try:
-            if not pred(r):
-                continue
-        except Exception:
-            continue
-        key = (r["t"], direction)
-        g = groups.setdefault(key, dict(t=r["t"], dir=direction, cls=r["cls"], close=r["close"],
-                                        d50=r["d50"], vol21=r["vol21"], net=r["net"],
-                                        low_exc=r["low_exc"], high_exc=r["high_exc"], clr=r["clr"],
-                                        cats=[]))
-        if lab not in g["cats"]:
-            g["cats"].append(lab)
-
-print(f"candidate groups: {len(groups)}")
+    d = _hist(r["t"])
+    if not d or d["last"].normalize() != pd.Timestamp(asof).normalize():
+        continue
+    if d["suspect"]:
+        if d["live"]: suspects.append(r["t"])
+        continue
+    for k, det in d["live"].items():
+        for direction in _DIRS:
+            g = groups.setdefault((r["t"], direction), dict(t=r["t"], dir=direction, cls=r["cls"], close=r["close"],
+                                  d50=r["d50"], vol21=r["vol21"], net=r["net"], cats=[], dets=[]))
+            g["cats"].append(SIGNALS[k]); g["dets"].append(det)
+print(f"names with a live signal: {len({t for t, _ in groups})}" + (f" | data suspects skipped: {suspects}" if suspects else ""))
 
 
-# ── run the study per group, keep the best-scoring signal + confluence bonus ───
+# ── run the study per group, keep the best-scoring signal ───
 def rec_structure(px, favm, favw, direction, favd50, vol21):
     em = abs(favm); L = direction == "long"
     overext = favd50 > 15
@@ -322,7 +320,7 @@ def rec_structure(px, favm, favw, direction, favd50, vol21):
         return ("Long stock", "Straight long; add on a pullback toward the 50-day. Moderate edge, no premium decay.")
     else:
         if overext: return ("Short call spread (bear call)",
-            f"Sell the {up(3):.2f} call, buy the {up(7):.2f} call (3&ndash;7% above spot). Already stretched down &mdash; sell upside premium, don&rsquo;t press a naked short.")
+            f"Sell the {up(3):.2f} call, buy the {up(7):.2f} call (3&ndash;7% above spot). It&rsquo;s {favd50:+.0f}% from its 50-day &mdash; sell the upside premium, don&rsquo;t press a naked short.")
         if strong: return ("Long put spread (bear put)",
             f"Buy ~ATM ({px:.2f}), sell ~{dn(em):.2f} (about the down-move wide). Big expected drop, risk = the debit.")
         if hi: return ("Short call spread (bear call)",
@@ -335,13 +333,11 @@ def qkelly(favw, em):
     kelly = max(0.0, pw - q / b) if b > 0 else 0.0
     return round(min(max(0.25 * kelly * 100.0, 0.25), 3.0), 2)   # % NAV, floor 0.25 / cap 3
 
-_THESIS = {
-    "🔨 Hammer": "it was slammed intraday then bought back hard into the close — intraday sellers got absorbed and buyers stepped in. That exhaustion signature is the tell.",
-    "⭐ Star": "it spiked intraday then got sold into the close — the rally was distributed rather than held. That is the shooting-star tell.",
-    "🔁 Reversal Day": "it moved sharply one way intraday, then fully reversed and settled pinned to the opposite extreme — a genuine same-session sentiment flip, not just a wick.",
-    "🚀 Open & Go": "it opened at one extreme and trended the whole range one way — a one-way conviction day, and momentum like this tends to carry.",
-    "↩ 2%/5% Reversal": "it closed decisively one way after reversing hard off the opposite intraday extreme — a sharp about-face in the tape.",
-}
+def _thesis(lead, direction):
+    what = "a one-session extreme" if "Extreme" in lead else "a stretch from its moving average"
+    if _is_cont(lead, direction):
+        return f"This is {what} that, on this name, has tended to keep going rather than snap back."
+    return f"This is {what} that, on this name, has tended to snap back rather than keep going."
 
 def _sess_after(h):
     try: return _fmt_date(__import__("datetime").datetime.strptime(str(np.busday_offset(np.datetime64(str(asof)[:10]), int(h), roll="forward")), "%Y-%m-%d"))
@@ -358,11 +354,9 @@ def build_brief(t, direction, cls, cats, lead, best, struct, sdet, size, g):
     edge_w = favw - bfavw; px = float(g["close"])
     tgt = px * (1 + favm / 100) if L else px * (1 - favm / 100)
     fail = px * (1 + adverse / 100)
-    rev = (g["net"] - g["low_exc"]) if L else (g["high_exc"] - g["net"])
-    clr = g["clr"] * 100; where = f'top {100 - clr:.0f}%' if clr >= 50 else f'bottom {max(clr, 1):.0f}%'
     fm = lambda v: f'{"+" if v >= 0 else ""}{v:.2f}%'
-    momentum = "Open" in lead
-    thesis = _THESIS.get(lead, ""); thesis = thesis[:1].upper() + thesis[1:]
+    momentum = _is_cont(lead, direction)
+    thesis = _thesis(lead, direction)
     tags = "".join(f'<span class="btag">{c}</span>' for c in cats)
     def kpi(k, v, s_, col=INK):
         return f'<div class="bk"><div class="bkk">{k}</div><div class="bkv" style="color:{col}">{v}</div><div class="bks">{s_}</div></div>'
@@ -389,11 +383,11 @@ def build_brief(t, direction, cls, cats, lead, best, struct, sdet, size, g):
         f'<div id="rgslot"></div>'
         f'<div class="bsec"><div class="brfk">Why it registers</div>'
         f'<p>{t} tripped a <b>{lead}</b> on {ASOF_D}. The call is {dirw} because <b>this name&rsquo;s own history at this setup leans {dirw}</b>: '
-        f'in {n} prior instances it {winw} <b>{favw}%</b> of the time over ~{h} sessions (base {bfavw}%), with a median move of <b>{fm(favm)}</b> in the trade&rsquo;s favor.'
-        + (f' It also tripped {len(cats)} signals at once &mdash; independent confirmation, not one screen.' if len(cats) > 1 else "")
+        f'in {n} prior episodes it {winw} <b>{favw}%</b> of the time over ~{h} sessions (base {bfavw}%), with a median move of <b>{fm(favm)}</b> in the trade&rsquo;s favor.'
+        + (f' It tripped {len(cats)} signals at once; these overlap, so read them as one setup, not separate confirmations.' if len(cats) > 1 else "")
         + f'</p>{reg}</div>'
         f'<div class="bsec"><div class="brfk">The setup</div>'
-        f'<p>Closed <b>{"+" if g["net"] >= 0 else ""}{g["net"]:.1f}%</b>, {rev:.1f} points off the session {"low" if L else "high"}, settling in the <b>{where}</b> of its range. {thesis}</p></div>'
+        f'<p>{"; ".join(g["dets"])}. {thesis}</p></div>'
         + (f'<div class="bsec"><div class="brfk">Recent vs older</div><p>{TWM.focus_txt(best.get("focus"))}.</p>'
            f'<p class="dim">Each period judged against its own normal (recent drift is not counted as edge); display only &mdash; the time-weighted test above decides.</p></div>' if best.get("focus") else "")
         + f'<div class="bsec"><div class="brfk">The evidence</div>'
@@ -401,7 +395,7 @@ def build_brief(t, direction, cls, cats, lead, best, struct, sdet, size, g):
         + (' <b>Small sample</b> (n&lt;20): treat it as directional, not precise.' if n < 20 else "") + '</p></div>'
         f'<div class="bsec"><div class="brfk">TEF checklist</div><ul class="bchk">'
         f'<li><b>Probability first</b> &mdash; {favw}% win vs {bfavw}% base ({"+" if edge_w >= 0 else ""}{edge_w:.0f} pts).</li>'
-        f'<li><b>Stress read</b> &mdash; {"a one-way conviction day: we ride the momentum history rewarded" if momentum else "a behavioral extreme: we fade the exhaustion on the side history rewarded"}.</li>'
+        f'<li><b>Stress read</b> &mdash; {"an extreme that has carried on this name: we go with it, as history rewarded" if momentum else "a behavioral extreme: we fade the exhaustion, as history rewarded"}.</li>'
         f'<li><b>Exit before entry</b> &mdash; target {tgt:,.2f}, thesis fails at {fail:,.2f}, time exit {_sess_after(h)}.</li>'
         f'<li><b>Risk budget</b> &mdash; ~{size}% NAV; the {struct.lower()} defines the downside.</li></ul></div>'
         f'<div class="brfcav">Base rates are odds, not promises &mdash; measured on {t}&rsquo;s own analogs since 2011. Regimes change. '
@@ -420,7 +414,7 @@ for (t, direction), g in groups.items():
     if not best:
         continue
     conf = len(g["cats"])
-    rank = best["esc"] * (1 + 0.15 * (conf - 1))
+    rank = best["esc"]                              # no confluence bonus: these signals overlap (an extreme day IS a 5d stretch), so they are not independent votes
     em = abs(best["favm"]); sz = qkelly(50 + best["favw"] - best["base_favw"], em)   # sized from the EDGE over base (coin flip + lift), not the raw win rate
     struct, sdet = rec_structure(g["close"], best["favm"], best["favw"], direction, g["d50"], g["vol21"])
     brief = build_brief(t, direction, g["cls"], g["cats"], best_cat, best, struct, sdet, sz, g)
@@ -434,7 +428,13 @@ for (t, direction), g in groups.items():
                       d50=round(g["d50"], 1), vol=(round(g["vol21"], 1) if g["vol21"] else None),
                       key=f"{t}|{direction}", ckey=best_key, brief=brief))
 ideas.sort(key=lambda x: -x["rank"])
+_seen = set(); _both = []; _kept = []          # a name both ways (say long at 5d, short at 21d) = keep the stronger read, one view per name
+for x in ideas:
+    if x["t"] in _seen: _both.append(x["t"]); continue
+    _seen.add(x["t"]); _kept.append(x)
+ideas = _kept
 top = ideas[:30]
+print(f"tests run: {N_TESTS[0]} | names passing both ways, stronger kept: {_both}")
 print(f"ideas with a confirming edge: {len(ideas)} · showing top {len(top)}")
 
 # per-idea forward-path files (lazy-loaded by the brief's chart + regime tester)
@@ -455,7 +455,11 @@ _slate_fn = "dt_ideas_commodities.json" if COMMO else "dt_ideas.json"
 print(f"wrote data/{_slate_fn} ({len(_slate)} ideas)")
 
 # master-list rows = every candidate group (whether or not it made the ranked ideas)
-master = sorted(groups.values(), key=lambda g: -abs(g["net"]))
+_mdir = {x["t"]: x["dir"] for x in ideas}
+_mseen = {}
+for g in groups.values():
+    _mseen.setdefault(g["t"], g)
+master = sorted(_mseen.values(), key=lambda g: -abs(g["net"]))
 
 
 # ── render ─────────────────────────────────────────────────────────────────────
@@ -498,23 +502,23 @@ if not _cards:
 
 _mrows = ""
 for g in master:
-    direction = g["dir"]; dc = _DCOL[direction]
-    revoff = (g["net"] - g["low_exc"]) if direction == "long" else (g["high_exc"] - g["net"])
+    res = _mdir.get(g["t"])
+    _res = (f'<span style="color:{_DCOL[res]};font-weight:700">{"Long" if res == "long" else "Short"}</span>' if res else '<span class="dim">no edge</span>')
     _mrows += (
         f'<tr><td class="tk"><b>{g["t"]}</b><span class="cl">{g["cls"]}</span></td>'
         f'<td>{_cat_tags(g["cats"])}</td>'
-        f'<td style="color:{dc};font-weight:700">{"Long" if direction=="long" else "Short"}</td>'
+        f'<td>{_res}</td>'
         f'<td class="num" style="color:{GRN if g["net"]>=0 else RED}">{"+" if g["net"]>=0 else ""}{g["net"]:.1f}%</td>'
-        f'<td class="num">{revoff:.1f}</td>'
-        f'<td class="num">{g["clr"]*100:.0f}</td></tr>')
+        f'<td class="num">{g["d50"]:+.1f}%</td></tr>')
 
-_nlong = sum(1 for g in groups.values() if g["dir"] == "long")
-_nshort = sum(1 for g in groups.values() if g["dir"] == "short")
+_susp = f" (today: {', '.join(suspects)})" if suspects else ""
+_nhi = sum(1 for g in master if any(_is_up(c) for c in g["cats"]))
+_nlo = sum(1 for g in master if any(not _is_up(c) for c in g["cats"]))
 _topstat = (f'<div class="stat"><div class="k">Top idea</div><div class="v" style="color:{_DCOL[top[0]["dir"]]}">{top[0]["t"]}</div>'
             f'<div class="s">{top[0]["favw"]}% &middot; {"+" if top[0]["favm"]>=0 else ""}{top[0]["favm"]}% median</div></div>') if top else \
            '<div class="stat"><div class="k">Top idea</div><div class="v">&mdash;</div><div class="s">none</div></div>'
 strip = "".join([
-    f'<div class="stat"><div class="k">Candidates</div><div class="v">{len(groups)}</div><div class="s">{_nlong} bull &middot; {_nshort} bear</div></div>',
+    f'<div class="stat"><div class="k">Live signals</div><div class="v">{len(master)}</div><div class="s">{_nhi} up/high &middot; {_nlo} down/low</div></div>',
     f'<div class="stat"><div class="k">Ranked ideas</div><div class="v" style="color:{ACCENT}">{len(top)}</div><div class="s">confirmed forward edge</div></div>',
     _topstat,
     f'<div class="stat"><div class="k">Session</div><div class="v" style="font-size:19px">{ASOF_D}</div><div class="s">latest settled bar</div></div>',
@@ -652,27 +656,27 @@ function drawRegime(){
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeBrief();});
 </script>"""
 body = f"""
-{_aq_chrome_header(PAGE_TITLE, f"Reversal &amp; trend candidates &rarr; forward-probability ideas &middot; {len(top)} ranked &middot; {ASOF_D}")}
+{_aq_chrome_header(PAGE_TITLE, f"Extreme daily moves &amp; MA stretch &rarr; forward-probability ideas &middot; {len(top)} ranked &middot; {ASOF_D}")}
 {_build_research_nav_html(NAV_GROUP, NAV_LABEL)}
 {CSS}
 <div class="wrap">
   <div class="intro">
     <h1>{H1}</h1>
-    <p>Every highlighted single-session signal across {UNIV} for the latest bar &mdash; <b>hammers</b> &amp; <b>shooting stars</b>, the strict <b>Reversal Day</b>, <b>Open &amp; Go</b>, and a new <b>2%/5% intraday-reversal</b> screen &mdash; pooled, then each run through its own forward-return study. The best probability results become ranked trade ideas with a direction, the horizon where the edge is strongest, a structure, and a quarter-Kelly size.</p>
-    <div class="eg">2%/5% screen &middot; <b>bull</b> = closed &ge;+2% <b>and</b> &ge;5 points off the session low (e.g. dumped &minus;3% intraday, closed +2%); <b>bear</b> = closed &le;&minus;2% <b>and</b> &ge;5 points off the high. Probability = that name&rsquo;s own history at the same setup (win-rate &amp; median forward move); the edge must confirm the trade&rsquo;s direction.</div>
+    <p>Two tests only across {UNIV}, latest bar: an <b>extreme daily move</b> (the session&rsquo;s close-to-close move in the top or bottom 5% of the name&rsquo;s own history) and an <b>MA stretch</b> (distance from the 5, 21, 65 or 200-day average in the top or bottom 5% of its own history). Each signal is tested both ways, fade and continuation, on that name&rsquo;s own past episodes at 5, 10 and 21 sessions.</p>
+    <div class="eg">Percentiles use only the data available on each day. Flags within 10 sessions of each other count as one episode. A live stretch must have begun in the last 3 sessions. A one-day move over 50% in the last 63 sessions is treated as a data suspect and skipped{_susp}. <b>Today: {N_TESTS[0]:,} tests run.</b> At p &lt; 0.10 roughly a tenth of them could clear by chance before the +5-point bar is applied, and the horizons overlap, so read each idea as a lead to check, not a finding.</div>
   </div>
   <div class="strip">{strip}</div>
 
   <div class="sec">
     <h2>🎯 Top trade ideas &middot; best probability first</h2>
-    <div class="sub">Every idea passes the truth test on <b>time-weighted</b> history (2026 &times;10 &middot; Tariffs&rarr;2025 &times;8 &middot; Apr 2023&rarr;Tariffs &times;6 &middot; earlier &times;1): a win-rate edge of <b>+5 pts or more</b> over the name&rsquo;s own weighted base, with <b>p &lt; 0.10</b> on the weighted sample. Ranked by edge &times; median move, with a confluence bonus when a name trips more than one signal. Structure follows the STORM playbook; size is quarter-Kelly, capped.</div>
+    <div class="sub">Every idea passes the truth test on <b>time-weighted</b> history (2026 &times;10 &middot; Tariffs&rarr;2025 &times;8 &middot; Apr 2023&rarr;Tariffs &times;6 &middot; earlier &times;1): a win-rate edge of <b>+5 pts or more</b> over the name&rsquo;s own weighted base, with <b>p &lt; 0.10</b> on the weighted sample. Ranked by edge &times; median move. One view per name. Structure follows the STORM playbook; size is quarter-Kelly, capped.</div>
     <div class="ideas">{_cards}</div>
   </div>
 
   <div class="sec">
     <h2>🧪 Master candidate list</h2>
-    <div class="sub">Every bull/bear candidate detected this session, whether or not it cleared a forward edge. &ldquo;Rev off&rdquo; = points recovered off the low (bull) or faded off the high (bear).</div>
-    <table class="ft"><thead><tr><th>Name</th><th>Signal(s)</th><th>Dir</th><th style="text-align:right">Net</th><th style="text-align:right">Rev off</th><th style="text-align:right">Close-in-range</th></tr></thead>
+    <div class="sub">Every name with a live signal this session, whether or not it cleared the test.</div>
+    <table class="ft"><thead><tr><th>Name</th><th>Signal(s)</th><th>Result</th><th style="text-align:right">Day</th><th style="text-align:right">vs 50-day</th></tr></thead>
     <tbody>{_mrows}</tbody></table>
     <div class="note">Forward studies use each name&rsquo;s own daily history (rc_hist, from 2011). Win-rate and median are measured at 5/10/21 sessions and the strongest horizon is shown as the duration. Probability-based research on historical analogs &mdash; not a recommendation; base rates are odds, not promises, and regimes change.</div>
   </div>

@@ -32,7 +32,7 @@ REGISTRY = [
     ("spread_lab", "Spread Lab (pairs)", "discretionary", ["ratio_regime.py"], "Spread Lab", None, "Ratio spreads from the Spread Lab z-scores; regime-tested fade vs momentum."),
     # ── universe-wide signal studies ──
     ("gap", "Gap Study", "generator", ["gap_regime.py"], "Gap Study", "gap", "Forward 60-min paths after significant gap opens, regime-split."),
-    ("daily_testing", "Daily Testing", "generator", ["daily_testing.py"], "Daily Testing", "dt", "Hammers / stars / reversal days -> forward-probability ideas."),
+    ("daily_testing", "Daily Testing", "generator", ["daily_testing.py"], "Daily Testing", "dt", "Extreme daily moves + MA stretch (Brad 2026-11-05; candle setups retired) -> forward-probability ideas."),
     ("weekly", "Weekly Ideas", "generator", ["weekly_testing.py"], "Weekly Ideas", "wk", "Weekly-bar setups on equities."),
     ("weekly_spreads", "Weekly Spreads", "generator", ["weekly_spreads.py"], None, "wks", "Weekly-bar setups on commodities and ratio spreads."),
     ("range_close", "Range-Close / Completed Reversals", "generator", ["range_close.py"], "Completed Reversals", "rc", "Close-in-range + intraday reversal, top 250 stocks + 75 ETFs."),

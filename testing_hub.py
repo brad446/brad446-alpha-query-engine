@@ -41,7 +41,7 @@ def dt_rows(rows):
     return [{"sym": r.get("t"), "dir": d_(r.get("dir")), "win": r.get("favw"), "base": r.get("base_favw"), "med": r.get("favm"), "n": r.get("n"),
              "lead": str(r.get("lead") or "").replace("?", "").strip(), "dur": r.get("dur") or (f"~{r.get('h')}d" if r.get("h") else ""), "blend": r.get("blend")} for r in rows if r.get("t")]
 
-j = load("dt_ideas.json", {}); add("dt", "Daily Testing · equities", "Candle & reversal setups on the top-250 stocks / 75 ETFs (hammers, stars, 2%/5% intraday reversals, open-&-go) → forward-probability studies with each name's own base rate.",
+j = load("dt_ideas.json", {}); add("dt", "Daily Testing · equities", "Extreme daily moves and MA stretch on the top-250 stocks / 75 ETFs → forward-probability studies with each name's own base rate.",
     "daily_testing.html", "dt_ideas.json", j.get("asof"), dt_rows(j.get("ideas", [])))
 j = load("dt_ideas_commodities.json", {}); add("dtc", "Daily Testing · commodities", "The same daily setups on the 20 commodity futures.",
     "daily_testing_commodities.html", "dt_ideas_commodities.json", j.get("asof"), dt_rows(j.get("ideas", [])))
