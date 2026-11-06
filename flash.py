@@ -305,6 +305,8 @@ document.getElementById('t-d').hidden=b.dataset.t!=='d';document.getElementById(
     (WEB / "flash.html").write_text(page, encoding="utf-8")
     (WEB / "candidates.html").write_text('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0; url=flash.html">'
                                          '<title>Flash Report</title></head><body><a href="flash.html">The Candidates page is now the Flash Report.</a></body></html>', encoding="utf-8")
+    # full idea rows for order_stage.py (local only, candidates/ is not published)
+    (ROOT / "candidates" / "primary_ideas.json").write_text(json.dumps({"asof": prim_asof, "ideas": [{k: r.get(k) for k in ("sym", "dir", "tier", "why", "blend", "struct", "asof", "px", "target", "fail", "h", "t_exit", "srcs", "signal", "win", "base", "held")} for r in prim]}, default=str), encoding="utf-8")
     (ROOT / "candidates" / "flash_meta.json").write_text(json.dumps({"asof": (d or {}).get("asof"), "verdict": verdict, "gate": g["status"], "alerts": alerts, "primary_asof": prim_asof,
                                                                      "primary": [{"sym": r["sym"], "dir": r["dir"], "tier": r["tier"], "src": " + ".join(r["srcs"]), "blend": r["blend"]} for r in prim],
                                                                      "url": "https://alphaquery-research.pages.dev/flash"}, indent=1), encoding="utf-8")

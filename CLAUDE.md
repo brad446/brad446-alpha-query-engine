@@ -9,7 +9,7 @@ Python pipelines in this folder.
   web/, the research site is public; only the gated terminal shows it): account.json, nav.json (curve), positions.json, fills.json (= the live
   ledger of record, de-duplicated by execId, append-only), tags.json (Brad's research-source tag per trade). Runs in hourly_update, pnl15,
   night_fut and run_daily before aqi_trading. Terminal tab **Live** (live_view.py) is first in the menu. NOTHING in this repo transmits an
-  order (only what-if requests in margin_whatif / fut_margin_probe, now frozen with the demo). Recommended: TWS 'Read-Only API' ON.
+  order (only what-if requests in margin_whatif / fut_margin_probe, now frozen with the demo). `order_stage.py` (Level 1, PAPER ONLY, client 81, Brad 2026-11-06) stages untransmitted brackets; no live switch. Recommended: TWS 'Read-Only API' ON.
   flash.held_book() = the live positions while the demo is frozen. Allocation engine stays in SHADOW (single proprietary account).
 - **DEMO** = the model ledger Aug -> Oct 21 2026 (mechanical fills, NAV base $1.25M), FROZEN at the Oct 21 2026 close (Brad's choice): open
   demo positions stay at their final marks - NO closing fills were booked. Snapshot demo/ (+ FROZEN.json hashes, a copy of the terminal) and git
@@ -42,6 +42,10 @@ Python pipelines in this folder.
 - Not yet built for LIVE (next): house exit rules as ALERTS on live positions (ladder / time rung / ratchet / stops need each trade's research
   levels - tags), Kelly/Brier sizing against live NLV, the decision ledger + scorecard on live fills (N8 execution quality now measurable),
   deposits/withdrawals separated from P&L on the NAV curve.
+
+## ORDER STAGING = LEVEL 1, PAPER ONLY (Brad 2026-11-06: 'yes build level 1, paper first')
+- `order_stage.py` (tests: `python tests_order_stage.py`, no TWS needed): Flash trade-tier ideas (candidates/primary_ideas.json, written by flash.py) -> bracket (limit at mid, GTC target + stop) placed in TWS UNTRANSMITTED; a person clicks Transmit. One placeOrder call, which refuses anything not marked untransmitted; any leg that reaches the market is cancelled and reported. Paper gates: port 7497/4002 before connecting, every managed account DU/DF after. NO live switch: live needs a code change + Brad's separate sign-off; Levels 2 (auto exits) and 3 (auto entries) not built.
+- v1 = US stocks/ETFs. Options + futures refused and listed; --as-stock = stock at the same notional (a different risk). Refused: watch tier, Brier 0, held (--allow-add), stale idea, no bid/ask, spread > 1%, quote > 5% from the idea, crossed levels. Caps: 7.5%/order, 40%/run, 10 tickets, -2% daily loss halt, STOP_ORDERS file. Stop = study fail level unless within 2% of entry (then house -6%): MUB/CVS fail levels sat 0.2-0.4% away. Journal live/paper_stage/. Limits I picked, not Brad: 40%, 10, -2%, 2%, 1%, 5%. Time exit is by hand. Paper test still owed: needs a paper TWS on 7497.
 
 ## The ethos (non-negotiable)
 - **"We do NOT manufacture an edge."** Every claim is tested; small samples are said to be small; episode counts, not day counts.
@@ -125,7 +129,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
   converted to ET inside `hist_spec`. ICE gilts are requested by conId. Futures marks are IBKR-only (no yfinance fallback).
 - **Client IDs** (collisions make a connect fail): 17 default · 31–33, 41–42 ad-hoc checks · 55 zone_engine · 76 fut_replay ·
-  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 34 spread_export · 35 live_sync (read-only, LIVE account) · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only) · 49 mark_ose_ibkr · 51 nky_add.
+  78 mark_futures spread sync · 79 tranche spread sync · 44 si_reclaim_watch · 34 spread_export · 35 live_sync (read-only, LIVE account) · 43 mark_fop_ibkr · 47 gap_regime (IBKR front-month gaps) · 48 margin_whatif (non-read-only: what-if orders only) · 81 order_stage (non-read-only, PAPER only) · 49 mark_ose_ibkr · 51 nky_add.
 - **Futures options** (asset_class `future_option` + `fop_class`, e.g. OZB): marked off IBKR two-sided mids by `mark_fop_ibkr.py` (every pass,
   after mark_futures_ibkr). yfinance has none. A leg without a two-sided quote keeps the old mark. First: ZB Nov20 103/105 cs (2026-10-01).
   `mult` = USD per quoted point; `fop_mult` = IBKR's multiplier when different (corn OZC: mult 50 = $/cent, fop_mult 5000 bu).
