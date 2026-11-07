@@ -200,10 +200,6 @@ def desk_html(B, ctx):
     X = (ctx.get("riskm") or {}).get("exp_", {}) or {}; C = (ctx.get("riskm") or {}).get("completed", {}) or {}
     nav = B.nav
     tiles = [
-        ("Open P&L", money(ctx["open_pnl"], True), f"{ctx['open_pnl']/nav*100:+.2f}% of NAV", ctx["open_pnl"]),
-        ("Today", money(ctx["day"], True), f"{ctx['day']/nav*100:+.2f}% of NAV", ctx["day"]),
-        ("Realized since Aug 3", money(ctx["realized"], True), "booked, open + closed trades", ctx["realized"]),
-        ("Banked", money(C.get("total"), True), f"{C.get('n', 0)} trades exited in full", C.get("total") or 0),
         ("Gross", f"{X.get('gross_pct', 0)}%", f"${X.get('gross', 0)/1000:,.0f}k &middot; margin for futures", None),
         ("Net", f"{X.get('net_pct', 0):+}%", f"long {X.get('long_pct', 0)}% &middot; short {X.get('short_pct', 0)}%", None),
         ("Largest theme", f"{(X.get('themes') or [{}])[0].get('gross_pct', 0)}%", esc((X.get("themes") or [{}])[0].get("theme", "")), None),

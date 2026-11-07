@@ -38,11 +38,7 @@ def body():
       Last sync {_e(A.get("checked") or "never")}. The Demo model ledger (frozen at the Oct 21, 2026 close) is on the other tabs.</div></div>
       <div class="chips" style="margin:6px 0 12px">{status}</div>
       <div class="hero" style="display:flex;flex-wrap:wrap;gap:22px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px">
-        <div class="hstat"><span class="s">Net liquidation</span><span class="v">{_m(nlv)}</span></div>
-        <div class="hstat"><span class="s">Today's P&amp;L</span><span class="v {_c(pnl.get('daily'))}">{_m(pnl.get('daily'), plus=True)}</span></div>
-        <div class="hstat"><span class="s">Unrealized</span><span class="v {_c(pnl.get('unrealized'))}">{_m(pnl.get('unrealized'), plus=True)}</span></div>
-        <div class="hstat"><span class="s">Realized (today)</span><span class="v {_c(pnl.get('realized'))}">{_m(pnl.get('realized'), plus=True)}</span></div>
-        <div class="hstat"><span class="s">NLV change since first sync</span><span class="v {_c(since)}">{_m(since, plus=True)}</span></div>
+        <div class="hstat"><span class="s">IBKR daily P&amp;L (as in TWS; resets overnight)</span><span class="v {_c(pnl.get('daily'))}">{_m(pnl.get('daily'), plus=True)}</span></div>
         <div class="hstat"><span class="s">Gross positions</span><span class="v">{_m(A.get('gross_position_value'))}</span></div>
         <div class="hstat"><span class="s">Maint. margin</span><span class="v">{_m(A.get('maint_margin'))}</span></div>
         <div class="hstat"><span class="s">Excess liquidity</span><span class="v">{_m(A.get('excess_liquidity'))}</span></div>

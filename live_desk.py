@@ -185,7 +185,8 @@ def build():
     opn = [x for x in live_items if not x["closed"]]
     mvs = {r["id"]: (marks.get(r["id"], {}).get("ibkr_market_value") or 0) for r in rows}
     lng = sum(v for v in mvs.values() if v > 0); sht = -sum(v for v in mvs.values() if v < 0)
-    pts = [p for p in N if p.get("nlv")]; base = pts[0]["nlv"] if pts else nlv
+    pts = [p for p in N if p.get("nlv")]; _anch = ibkr_statement.anchor()      # starting capital from the statement (first sync's NLV was $749,910 vs $750,000)
+    base = _anch["capital"] if _anch else (pts[0]["nlv"] if pts else nlv)
     curve = {"x": [p["ts"][:16] for p in pts], "y": [round(p["nlv"] - base, 2) for p in pts]}
     tot = round(nlv - base, 2) if pts else 0.0; ys = curve["y"] or [0]
     peak, mdd = -1e18, 0.0

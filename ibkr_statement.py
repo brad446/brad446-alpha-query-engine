@@ -28,6 +28,26 @@ def _num(s):
     except Exception: return None
 
 
+def anchor():
+    """{capital, carry, thru} from the Activity Statement that starts earliest (and, among those, ends latest): capital = Starting Value + net deposits,
+    carry = everything in Change in NAV that is neither trading (Mark-to-Market) nor Commissions - interest, accruals, dividends, fees, FX translation.
+    Later statements should start at go-live too, so a new file simply replaces the old one here."""
+    from datetime import datetime
+    best = None
+    for path in (sorted(IMPORT.glob("*.csv")) if IMPORT.exists() else []):
+        rows = list(csv.reader(open(path, encoding="utf-8-sig")))
+        per = next((r[3] for r in rows if r[:3] == ["Statement", "Data", "Period"]), None)
+        nav = {r[2]: _num(r[3]) for r in rows if len(r) > 3 and r[0] == "Change in NAV" and r[1] == "Data"}
+        if not per or " - " not in per or "Starting Value" not in nav: continue
+        a, b = [datetime.strptime(x.strip(), "%B %d, %Y") for x in per.split(" - ")]
+        if best is None or (a, -b.toordinal()) < (best[0], -best[1].toordinal()): best = (a, b, nav)
+    if not best: return None
+    a, b, nav = best
+    dep = sum(v or 0 for k, v in nav.items() if "Deposit" in k or "Withdrawal" in k)
+    carry = (nav.get("Ending Value") or 0) - (nav.get("Starting Value") or 0) - dep - (nav.get("Mark-to-Market") or 0) - (nav.get("Commissions") or 0)
+    return {"capital": (nav.get("Starting Value") or 0) + dep, "carry": round(carry, 2), "thru": f"{b:%b} {b.day}"}
+
+
 def _occ(und, expiry, right, strike):
     """OCC local symbol the API uses for US equity options: 'USO   261028C00164000'"""
     return f"{und:<6}{expiry[2:8]}{right}{int(round(strike * 1000)):08d}"

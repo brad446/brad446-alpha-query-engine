@@ -48,3 +48,6 @@ node_modules/
 
 # IBKR Flex Web Service token + query id (Brad creates it; never commit)
 live/.flex*
+
+# local design mockups on live account data (never deployed)
+mockups/

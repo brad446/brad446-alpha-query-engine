@@ -800,6 +800,8 @@ def _demo_banner(active):
     return ('<div style="background:#0c2a22;border-bottom:1px solid #1f6b55;color:#7ee2c0;padding:7px 18px;font-size:12.5px;font-weight:700">'
             'LIVE &middot; IBKR account (read-only sync) &middot; NAV = net liquidation. The demo model ledger (Aug - Oct 21, 2026) is archived: '
             '<a href="demo/index.html" style="color:#bff5e3">open the Demo archive &rarr;</a></div>')
+import book_numbers as BN
+_BN = BN.compute(); _BN_HTML = BN.strip_html(_BN)      # THE headline numbers, one calculation (Brad 2026-11-07) - every tab shows this same strip
 def chrome(active, body):
     navlinks = "".join(f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>'
                        for a, t, h in [("live", "Live", "live.html"), ("desk", "Desk", "index.html"), ("odone", "Completed Orders", "orders_done.html"), ("opend", "Pending Orders", "orders_pending.html"), ("exits", "Exits", "exits.html"), ("pnl", "P&amp;L", "pnl.html"), ("risk", "Risk", "risk.html"), ("brief", "Risk Briefing", "risk_brief.html"), ("completed", "Completed", "completed.html"), ("zone", "Auto Zone", "zone.html"), ("macro", "Macro", "macro.html"), ("protocols", "Protocols", "protocols.html"), ("demo", "Demo archive", "demo/index.html")])
@@ -807,13 +809,13 @@ def chrome(active, body):
     return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AQI · Trading{_sfx}</title>
 <meta http-equiv="refresh" content="60"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-{CSS}{PLC.CSS}</head><body>
+{CSS}{PLC.CSS}{BN.CSS}</head><body>
 <div class="top">
   <a href="index.html" class="brand">Alpha<span class="aq">Query</span> Intelligence <span class="t">· Trading</span></a>
   <div class="nav">{navlinks}</div>
-  <div class="asof">{_integrity_badge()}as of {asof}</div>
+  <div class="asof">{_integrity_badge()}</div>
 </div>
-{_demo_banner(active)}<div class="wrap">{body}</div>
+{_BN_HTML}{_demo_banner(active)}<div class="wrap">{body}</div>{BN.JS}
 {PLC.JS}
 <div class="foot"><b>AlphaQuery Intelligence · Trading</b> — internal desk terminal. {f"LIVE: IBKR account records (read-only sync), NAV = net liquidation ${NAVF:,.0f}." if _veh.demo_frozen() else f"Figures are a <b>mechanical / model ledger</b> on a ${NAVF:,.0f} NAV, not broker fills."} For internal use.</div>
 </body></html>"""
@@ -822,7 +824,7 @@ def chrome(active, body):
 NAVf = NAVF
 _open_pnl = sum(p.get("open_pnl", (p.get("pnl") or 0) - (p.get("realized") or 0)) for p in open_live)
 _prior = [pt for pt in live_curve if str(pt.get("t", ""))[:10] < TODAY]
-_day = (live_curve[-1]["pnl"] - (_prior[-1]["pnl"] if _prior else live_curve[0]["pnl"])) if live_curve else 0
+_day = _BN["today"] or 0                                               # one definition of Today (book_numbers)
 _net = st["net_pct"]; _gross = st.get("gross_pct", st["committed_pct"]); _dep = st["committed_pct"]; _dry = round(100 - _dep)
 _lp2, _sp2 = st["long_pct"], st["short_pct"]
 _lshare = round(_lp2 / (_lp2 + _sp2) * 100) if (_lp2 + _sp2) > 0 else 50
@@ -1016,13 +1018,13 @@ exits_body = f"""
 _lcx = [pt["t"] for pt in live_curve]; _lcy = [pt["pnl"] for pt in live_curve]
 pnl_body = f"""
   <div class="hero">
-    <div><div class="hl">P&amp;L · live book{" (open + realized)" if realized_total else ""}</div><div class="hv {cls(open_total)}">{money(open_total, True)}</div></div>
+    <div><div class="hl">P&amp;L · since go-live (IBKR net liquidation)</div><div class="hv {cls(_BN["since"] or 0)}">{money(_BN["since"], True)}</div></div>
     <div class="hstat"><span class="v">{n_open}</span><span class="s">open positions</span></div>
     <div class="hstat"><span class="v">{(riskm or {}).get("exp_", {}).get("gross_pct", 0)}%</span><span class="s">gross exposure (margin for futures)</span></div>
     <div class="hstat"><span class="v">${NAVF:,.0f}</span><span class="s">NAV</span></div>
     <div class="hstat"><span class="v" style="font-size:14px">since Oct 22, 2026</span><span class="s">LIVE account go-live · <a href="demo/index.html" style="color:#7aa2c8;text-decoration:none">Demo archive →</a></span></div>
   </div>
-  <div class="sec" style="margin-top:8px"><h2>The book vs SPY · since go-live Oct 22</h2><div class="d">Realized + open P&amp;L at each day's last mark, against SPY bought with the same ${NAVF:,.0f} on the first day. The gap is what the book earned beyond the market.</div></div>
+  <div class="sec" style="margin-top:8px"><h2>The book vs SPY · since go-live Oct 22</h2><div class="d">The account's change in net liquidation at each day's last sync, against SPY bought with about the same capital on the first day. The gap is what the book earned beyond the market.</div></div>
   <div class="panel">{CK.bench_svg(riskm, live_curve) or curve_svg(_lcx, _lcy)}</div>
   {CK.heatmap(riskm)}
   <div class="ksec"><h3>P&amp;L by research feed <span>which feeds pay &middot; banked = trades exited in full, open = still marked</span></h3>{CK.feed_table(riskm, _open_by_feed)}</div>
@@ -1319,4 +1321,4 @@ try:                                                                   # MACRO d
     (OUT / "macro.html").write_text(chrome("macro", macro_view.body()), encoding="utf-8")
 except Exception as _me:
     print(f"macro tab skipped: {_me}")
-print(f"Saved: Desk + Completed/Pending Orders + Exits + P&L(today ${open_total:,}) + Completed(since go-live ${_aug_real:,.0f} · {len(closed_live)})  ·  {n_open} open + {len(closed_live)} closed · {len(live_curve)} curve pts")
+print(f"Saved: Desk + Completed/Pending Orders + Exits + P&L(since go-live ${_BN["since"]:,.0f}, ledger open+realized ${open_total:,.0f}) + Completed(since go-live ${_aug_real:,.0f} · {len(closed_live)})  ·  {n_open} open + {len(closed_live)} closed · {len(live_curve)} curve pts")
