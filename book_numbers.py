@@ -51,10 +51,11 @@ def compute():
     since = (nlv - capital) if nlv is not None and capital is not None else None
     unrec = (since - unreal - realized - carry) if since is not None else None
     gaps = [r.get("ticker") or r.get("sym") for r in rows if r.get("fills_gap")]
+    later = _jl(LIVE / "desk" / "after_sync_fills.json", {}).get("fills", [])   # on IBKR's trade report but past the last sync: go in by themselves when TWS next syncs
     synced = now if pts else None                                       # the last sync that actually read a net liquidation
     return {"nlv": nlv, "capital": capital, "since": since, "today": today, "today_ref": ref["ts"][:16] if ref else None, "open": unreal, "realized": realized,
             "closed_realized": sum(r.get("realized") or 0 for r in rows if r.get("closed")), "carry": carry, "carry_thru": st["thru"] if st else None,
-            "unreconciled": unrec, "gaps": gaps, "synced": synced.strftime("%Y-%m-%d %H:%M:%S") if synced else None,
+            "unreconciled": unrec, "gaps": gaps, "later": later, "synced": synced.strftime("%Y-%m-%d %H:%M:%S") if synced else None,
             "synced_ts": int(synced.timestamp()) if synced else None, "connected": A.get("connected"), "ibkr_daily": (A.get("pnl") or {}).get("daily")}
 
 
@@ -113,6 +114,10 @@ def strip_html(n=None):
         names = ", ".join(sorted(set(str(g) for g in n["gaps"]))[:8])
         h += (f'<div class="bnn">{_m(abs(u), False)} of the account\'s change is not explained by the ledger'
               + (f': fills are missing on {names}. Add a new IBKR Activity Statement to live/import to close it.' if n["gaps"] else '. Check fees and FX on the IBKR statement.') + '</div>')
+    if n.get("later"):
+        names = ", ".join(sorted({x["desc"] for x in n["later"]}))
+        h += (f'<div class="bnn">{len(n["later"])} fills on the IBKR trade report came after the last sync ({names}). Positions and P&amp;L above are as of that sync; '
+              'these go in by themselves the next time TWS connects.</div>')
     return h
 
 

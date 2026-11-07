@@ -13,9 +13,17 @@ price) - not merged with the API's per-execution fills, so nothing is counted tw
 exec_id 'stmt:<conid>:<time>:<qty>', source 'IBKR statement', commission = -Comm/Fee (contract currency), perm_id borrowed from the API fill at
 the same conid + second when one exists (keeps combo legs grouped).
 
+Daily Trade Reports (Brad 2026-11-07: "the activity statement should be live or in the email"): IBKR emails brad@ a PDF every evening. The Activity
+Statements in that mail are the MASTER's (F***73092) and read $0.00 throughout - no trades, NAV or interest - but the Daily Trade Report itemizes every
+order allocated to U****7361 with IBKR's time, price and commission. Checked against the Oct 22-Nov 4 CSV: 94 of 94 overlapping orders identical. They
+carry no conid and no realized P/L, and NOT expiries, exercises or assignments (no Ep / Ex / A rows) and no interest, so a CSV or Flex statement is still
+needed for those. --import turns each PDF into live/import/tradereport_YYYYMMDD.csv so the half-hourly build needs no PDF library. Precedence: statement
+CSV, then report rows it does not contain, then API fills after the last report trade.
+
     python ibkr_statement.py            summary: files, cut, rows, and the trades the API record was missing
+    python ibkr_statement.py --import A.pdf [B.pdf ...]     normalize Daily Trade Report PDFs into live/import
 """
-import csv, json
+import csv, json, re, sys
 from pathlib import Path
 
 D = Path(__file__).parent
@@ -53,10 +61,67 @@ def _occ(und, expiry, right, strike):
     return f"{und:<6}{expiry[2:8]}{right}{int(round(strike * 1000)):08d}"
 
 
+_RPT_ROW = re.compile(r"^F\*\*\*\d+ (.+?) (\d{4}-\d\d-\d\d), (\d\d:\d\d:\d\d) \d{4}-\d\d-\d\d \S+ (BUY|SELL) (-?[\d,.]+) (?:([\d,.]+) )?(-?[\d,.]+) (-?[\d,.]+) (-?[\d,.]+)(?: (\S+))?(?: (\S+))?$")
+_RPT_NUM = re.compile(r"^[\d,]*\.?\d+$")
+_RPT_COLS = ["category", "currency", "symbol", "time", "qty", "price", "proceeds", "comm", "code"]
+_ORDER_TYPES = ("LMT", "MKT", "STP", "MOC", "LOC", "MIT", "TRAIL")
+
+
+def parse_report(pdf):
+    """Daily Trade Report PDF -> rows, from the master's (F) lines: the U line under each mirrors it with the sign reversed. Pages are rotated, so a printed
+    row shares its x coordinate. A price too long for its column wraps to the lines above and below the row (4,115.08333333 / 3)."""
+    import fitz
+    L = []
+    for page in fitz.open(pdf):
+        g = {}
+        for w in page.get_text("words"): g.setdefault(round(w[0] / 3), []).append(w)
+        L += [" ".join(w[4] for w in sorted(g[x], key=lambda w: -w[1])) for x in sorted(g)]
+    rows, cat, cur = [], None, None
+    for i, line in enumerate(L):
+        if line in SEC: cat = line; continue
+        if re.fullmatch(r"[A-Z]{3}", line): cur = line; continue
+        m = _RPT_ROW.match(line)
+        if not m:
+            if line.startswith("F***") and (" BUY " in line or " SELL " in line):
+                raise ValueError(f"unparsed trade row in {pdf}: {line[:120]}")
+            continue
+        sym, d, t, side, q, px, proceeds, comm, fee, a, b = m.groups()
+        code = b or (a if a and a not in _ORDER_TYPES else "") or ""
+        if px is None:
+            if not (_RPT_NUM.match(L[i - 1]) and _RPT_NUM.match(L[i + 1])): raise ValueError(f"no price on {line[:120]}")
+            px = L[i - 1] + L[i + 1]
+        if not cat or not cur: raise ValueError(f"no section heading above {line[:120]}")
+        rows.append({"category": cat, "currency": cur, "symbol": sym, "time": f"{d} {t}", "qty": _num(q), "price": _num(px), "proceeds": _num(proceeds),
+                     "comm": round((_num(comm) or 0) + (_num(fee) or 0), 6), "code": code})
+    return rows
+
+
+def import_reports(pdfs):
+    for pdf in pdfs:
+        pdf = Path(pdf); m = re.search(r"(\d{8})", pdf.name)
+        if not m: raise ValueError(f"no YYYYMMDD in {pdf.name}")
+        rows = parse_report(pdf)
+        IMPORT.mkdir(parents=True, exist_ok=True); out = IMPORT / f"tradereport_{m.group(1)}.csv"
+        with open(out, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, _RPT_COLS); w.writeheader(); w.writerows(rows)
+        print(f"{pdf.name}: {len(rows)} orders -> {out.name}")
+
+
+_MON = {m: f"{i + 1:02d}" for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
+
+
+def _parse_opt(sym):
+    """'MU 18DEC26 750 C' -> (und, '20261218', 750.0, 'C'); None when the expiry is not a full date (ZC DEC26 4.46 P)"""
+    m = re.fullmatch(r"(\S+) (\d\d)([A-Z]{3})(\d\d) ([\d.]+) ([CP])", sym)
+    if not m or m.group(3) not in _MON: return None
+    return m.group(1), f"20{m.group(4)}{_MON[m.group(3)]}{m.group(2)}", float(m.group(5)), m.group(6)
+
+
 def load(api_fills=None):
     """-> (cut 'YYYY-MM-DD HH:MM:SS' or None, [fill-shaped rows]) from every statement CSV in live/import (later files win on overlap)"""
-    files = sorted(IMPORT.glob("*.csv")) if IMPORT.exists() else []
-    if not files: return None, []
+    files = [p for p in (sorted(IMPORT.glob("*.csv")) if IMPORT.exists() else []) if not p.name.startswith("tradereport_")]
+    reports = sorted(IMPORT.glob("tradereport_*.csv")) if IMPORT.exists() else []
+    if not files and not reports: return None, []
     by_cid = {}
     for f in api_fills or []:
         if f.get("con_id"): by_cid.setdefault(f["con_id"], f)
@@ -67,6 +132,7 @@ def load(api_fills=None):
     except Exception: CT = {}
     mag = lambda cid: float((CT.get(str(cid)) or {}).get("price_magnifier") or 1)
     out, seen, cut = [], set(), None
+    known, raw = {}, set()                                               # statement symbol -> its contract's identity; (symbol, second, signed qty) already on file
     for path in files:
         rows = list(csv.reader(open(path, encoding="utf-8-sig")))
         if not any(r[:3] == ["Statement", "Data", "Title"] and "Activity" in (r[3] if len(r) > 3 else "") for r in rows):
@@ -99,6 +165,9 @@ def load(api_fills=None):
             if key in seen: continue
             seen.add(key)
             cut = max(cut or t, t)
+            raw.add((sym, t, round(qty, 6)))
+            known[sym] = {"con_id": cid, "symbol": api.get("symbol") or und, "local_symbol": loc, "exchange": api.get("exchange") or meta.get("Listing Exch"), "expiry": exp, "strike": strike,
+                          "right": right, "multiplier": api.get("multiplier") or (meta.get("Multiplier") or "1").replace(",", "")}
             out.append({"exec_id": f"stmt:{cid or sym}:{t}:{qty:g}", "perm_id": perm_at.get((cid, t)), "order_ref": None, "time_utc": None,
                         "time_et": t, "con_id": cid, "symbol": api.get("symbol") or und, "local_symbol": loc, "sec_type": st,
                         "exchange": api.get("exchange") or meta.get("Listing Exch"), "currency": cur, "expiry": exp, "strike": strike,
@@ -106,6 +175,36 @@ def load(api_fills=None):
                         "side": "BOT" if qty > 0 else "SLD", "qty": abs(qty), "price": px * mag(cid), "avg_price": px * mag(cid), "cum_qty": abs(qty),
                         "commission": -(comm or 0.0), "realized_pnl": rpl, "liquidation": None, "code": code,
                         "source": f"IBKR statement {path.name}"})
+    if reports:
+        api_loc = {f.get("local_symbol"): f for f in api_fills or [] if f.get("local_symbol") and f.get("sec_type") != "BAG"}
+        api_opt = {(f.get("symbol"), f.get("expiry"), float(f.get("strike") or 0), f.get("right")): f for f in api_fills or [] if f.get("sec_type") in ("OPT", "FOP")}
+        # an overnight fill the API never saw is still named by the position it opened (SI 09NOV26 51.5 P = M2SX6 P5150)
+        try: _held = json.load(open(D / "live" / "positions.json", encoding="utf-8")).get("positions", [])
+        except Exception: _held = []
+        for h in _held:
+            if h.get("sec_type") in ("OPT", "FOP"): api_opt.setdefault((h.get("symbol"), h.get("expiry"), float(h.get("strike") or 0), h.get("right")), h)
+            elif h.get("local_symbol"): api_loc.setdefault(h["local_symbol"], h)
+        for path in reports:
+            for r in csv.DictReader(open(path, encoding="utf-8")):
+                cat, sym, t, qty, px, cur = r["category"], r["symbol"], r["time"], float(r["qty"]), float(r["price"]), r["currency"]
+                if (sym, t, round(qty, 6)) in raw: continue             # also in a statement or an earlier report
+                raw.add((sym, t, round(qty, 6)))
+                st, po = SEC[cat], _parse_opt(sym)
+                ident = known.get(sym)
+                if not ident:
+                    a = api_opt.get(po) if po else api_loc.get(sym)
+                    if a: ident = {k: a.get(k) for k in ("con_id", "symbol", "local_symbol", "exchange", "expiry", "strike", "right", "multiplier")}
+                    elif po: ident = {"con_id": None, "symbol": po[0], "local_symbol": _occ(po[0], po[1], po[3], po[2]) if st == "OPT" else sym, "exchange": None, "expiry": po[1], "strike": po[2], "right": po[3], "multiplier": None}
+                    else: ident = {"con_id": None, "symbol": sym, "local_symbol": sym, "exchange": None, "expiry": None, "strike": None, "right": None, "multiplier": None}
+                    if not ident.get("multiplier"): ident["multiplier"] = f'{round(abs(float(r["proceeds"]) / (qty * px))):g}'    # the contract's own size, from IBKR's proceeds
+                    known[sym] = ident
+                cid = ident["con_id"]
+                cut = max(cut or t, t)
+                out.append({"exec_id": f"rpt:{cid or sym}:{t}:{qty:g}", "perm_id": perm_at.get((cid, t)), "order_ref": None, "time_utc": None, "time_et": t, "con_id": cid,
+                            "symbol": ident["symbol"], "local_symbol": ident["local_symbol"], "sec_type": st, "exchange": ident["exchange"], "currency": cur, "expiry": ident["expiry"],
+                            "strike": ident["strike"], "right": ident["right"], "multiplier": ident["multiplier"], "side": "BOT" if qty > 0 else "SLD", "qty": abs(qty),
+                            "price": px * mag(cid), "avg_price": px * mag(cid), "cum_qty": abs(qty), "commission": -float(r["comm"]), "realized_pnl": None, "liquidation": None,
+                            "code": r["code"], "source": f"IBKR trade report {path.name}"})
     return cut, out
 
 
@@ -142,6 +241,8 @@ def merged(api_fills):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--import"]:
+        import_reports(sys.argv[2:]); sys.exit(0)
     api = json.load(open(D / "live" / "fills.json", encoding="utf-8"))["fills"]
     cut, st = load(api)
     print(f"statement rows: {len(st)} | record up to {cut} | API fills after the cut: {sum(1 for f in api if (f.get('time_et') or '') > (cut or ''))}")
