@@ -1,4 +1,4 @@
-"""pm_margin.py -> web/data/pm_margin.json — the AQI book margined under IBKR PORTFOLIO MARGIN rules (Brad 2026-10-05:
+"""pm_margin.py -> <desk>/pm_margin.json (LIVE: live/desk, DEMO: web/data) — the AQI book margined under IBKR PORTFOLIO MARGIN rules (Brad 2026-10-05:
 "we are establishing an AQI account that will meet the criteria of dollars in the portfolio margin account").
 
 SECURITIES (stocks, ETFs, listed equity/ETF options) - IBKR's published PM method (TIMS, the OCC model), run here on our marks:
@@ -13,9 +13,12 @@ SECURITIES (stocks, ETFs, listed equity/ETF options) - IBKR's published PM metho
      Single stocks and other ETFs: no offsets outside their own class (IBKR: "offsets are only allowed within a class").
   4. IBKR house GLOBAL CONCENTRATION test: the 2 riskiest underlyings moved 30%, everything else 5%, both directions; if that
      loss is larger than the TIMS total it becomes the requirement.     5. Initial = 110% of maintenance.
-FUTURES and futures options are NOT portfolio-margin products: they stay on exchange SPAN / IBKR house margin, taken from IBKR's
-own what-if numbers (margin_whatif.json - futures margin does not depend on the securities margin type). A futures trade IBKR
+FUTURES and futures options are NOT portfolio-margin products: they stay on exchange SPAN / IBKR house margin. LIVE: IBKR's own commodities-segment
+requirement (account.json, whole segment - IBKR gives no per-contract split). DEMO: IBKR's what-if numbers (margin_whatif.json); a futures trade IBKR
 couldn't price falls back to the desk's margin estimate, labelled.
+NEVER A FALSE TOTAL (2026-11-07): a position the model cannot price goes in not_stressed with the reason, status = "incomplete", and every tot figure that
+depends on it is None - not $0. `partial` keeps what was priced, as a floor. This read $0 for two weeks while IBKR's real maintenance was $81k.
+LIVE also carries IBKR's own figures (`ibkr`, `vs_ibkr`): this model answers 'what would Portfolio Margin charge', IBKR's number is the requirement today.
 
 ASSUMPTIONS TO CONFIRM once the PM account is open (IBKR's what-if will then return the real PM figure for every trade):
   - which ETFs OCC classes as high-cap broad-based (SPY, IWF, IWD, RSP here) and the 90% within-group offset;
@@ -30,6 +33,11 @@ BASE = Path(__file__).resolve().parent
 import vehicle as _veh                                    # LIVE desk or frozen DEMO (vehicle.py)
 D = _veh.desk_dir()
 NAV, R = _veh.nav(1_250_000), 0.04
+LIVE_VEHICLE = _veh.demo_frozen()                 # the account's figures are read ONLY for the live desk, which never writes under web/ (the demo's desk is public web/data)
+IB_ACC = {}
+if LIVE_VEHICLE:
+    try: IB_ACC = json.loads((_veh.LIVE / "account.json").read_text(encoding="utf-8"))
+    except Exception: IB_ACC = {}
 INIT_X = 1.10                                     # IBKR: initial margin = 110% of maintenance
 OPT_MIN = 0.375                                   # $ x multiplier per option contract
 GROUP_OFFSET = 0.90                               # within a product group (IBKR: SPX vs OEX 90%)
@@ -74,39 +82,52 @@ def implied(legs, S, T, target):
 
 # ───────────────────────── the book: securities by class, futures from IBKR what-if ─────────────────────────
 pos = [p for p in json.loads((D / "option_positions.json").read_text(encoding="utf-8"))
-       if not p.get("closed") and not p.get("pending") and int(p.get("contracts") or p.get("shares") or 0) > 0]
+       if not p.get("closed") and not p.get("pending") and float(p.get("contracts") or p.get("shares") or 0) > 0]
 marks = json.loads((D / "option_marks.json").read_text(encoding="utf-8"))
 try: WI = json.loads((D / "margin_whatif.json").read_text(encoding="utf-8"))
 except Exception: WI = {"rows": [], "asof": None}
 wi_by_id = {i: r for r in WI["rows"] for i in r["ids"]}
 
-def qty(p): return int(p.get("contracts") or p.get("shares") or 0)
+def qty(p): return float(p.get("contracts") or p.get("shares") or 0)
 def is_short(p): return p.get("side") == "Short" or p.get("structure") in ("short_index", "short_call", "short_put")
 
 OPT_LEGS = {"long_call": [("strike", "C", 1)], "long_put": [("strike", "P", 1)], "short_call": [("strike", "C", -1)], "short_put": [("strike", "P", -1)],
             "call_spread": [("long_strike", "C", 1), ("short_strike", "C", -1)], "put_spread": [("long_strike", "P", 1), ("short_strike", "P", -1)],
             "bull_put_spread": [("short_strike", "P", -1), ("long_strike", "P", 1)], "bear_call_spread": [("short_strike", "C", -1), ("long_strike", "C", 1)]}
 
-sec, fut, notes = [], [], []                      # sec items: dict(id, und, spot, pnl(shock, ivmult) -> $)
+sec, fut, notes, not_stressed = [], [], [], []     # sec items: dict(id, und, spot, pnl(shock, ivmult) -> $)
+
+
+def skip(p, why, leg="sec"):
+    """a position the model cannot price: said on the record, and the totals it would be part of are withheld"""
+    not_stressed.append({"id": p["id"], "sym": p.get("sym") or p.get("ticker"), "leg": leg, "why": why})
+    print(f"  {p['id']}: {why} - not in the PM stress this pass")
+
+
 for p in pos:
     m = marks.get(p["id"]) or {}
-    if p.get("asset_class") in ("future", "future_option") or p.get("fop_class"):
+    if p.get("asset_class") in ("future", "future_option") or p.get("fop_class") or p.get("sec_type") in ("FUT", "FOP"):
         fut.append(p); continue
-    s = p.get("structure")
+    s = p.get("structure"); fx = float(p.get("fx_usd") or 1)
+    if p.get("fx_missing"): skip(p, f'no USD rate for {p.get("currency")}'); continue
     if s in ("long_equity", "short_index"):
+        if m.get("mark") is None and p.get("entry_prem") is None: skip(p, "no mark or entry price"); continue
         px = float(m.get("mark") or p.get("entry_prem")); n = qty(p) * (-1 if is_short(p) else 1)
         sec.append({"id": p["id"], "und": p["ticker"], "spot": px, "n_opt": 0, "mult": 1,
-                    "pnl": (lambda n, px: lambda sh, ivm: n * px * sh)(n, px)})
+                    "pnl": (lambda n, px, fx: lambda sh, ivm: n * px * sh * fx)(n, px, fx)})
     elif s in OPT_LEGS:
         if m.get("spot") is None or m.get("mark") is None:                        # no underlying/mark this pass: skip, say so (never crash the pass)
-            print(f"  {p['id']}: no spot/mark in option_marks - not in the PM stress this pass"); continue
-        S = float(m.get("spot")); mk = float(m.get("mark")); mult = float(p.get("mult") or 100)
+            skip(p, ("no underlying price" if m.get("mark") is not None else "no option mark") + (f' ({m["spot_src"]})' if m.get("spot_src") else "")); continue
+        if not p.get("expiry"): skip(p, "no expiry on the row"); continue
+        S = float(m.get("spot")); mk = float(m.get("mark")); mult = float(p.get("mult") or 100) * fx
         T = max((datetime.strptime(p["expiry"], "%Y-%m-%d").date() - date.today()).days, 0) / 365.0
         legs = [(float(p.get(k) or p.get("strike")), rt, sg) for k, rt, sg in OPT_LEGS[s]]
         # our mark is the debit to hold (debit) or the cost to close (credit): the structure's value per share is +mark / -mark
         hold = -1 if p.get("premium_kind") == "credit" or s.startswith("short") else 1
         lsign = [(K, rt, sg * hold) for K, rt, sg in legs]               # signs such that sum(sg*bs) = mark (positive)
         iv = implied(lsign, S, T, mk)
+        if abs(sum(sg * bs(S, K, T, iv, rt) for K, rt, sg in lsign) - mk) > max(0.01, 0.05 * mk):      # stale mark / spot mismatch: 30% IV stands in, so this name's vol shocks are soft
+            notes.append(f'{p["id"]}: mark {mk:g} not reachable at spot {S:g} - fallback 30% IV')
         n = qty(p) * hold                                                  # +contracts held long, -contracts held short
         v0 = sum(sg * bs(S, K, T, iv, rt) for K, rt, sg in lsign)
         def pnl(sh, ivm, S=S, T=T, iv=iv, lsign=lsign, v0=v0, n=n, mult=mult):
@@ -114,7 +135,7 @@ for p in pos:
             return n * mult * (v - v0)
         sec.append({"id": p["id"], "und": p["ticker"], "spot": S, "n_opt": qty(p) * len(legs), "mult": mult, "pnl": pnl, "iv": round(iv, 3)})
     else:
-        notes.append(f'{p["id"]}: structure {s} not modelled')
+        skip(p, f"structure {s} not modelled")
 
 
 def points(d, u):                                 # 10 equidistant points across the range, both ends included, plus 0
@@ -189,17 +210,50 @@ for r in WI["rows"]:
 
 fut_m = sum(r["pm_maint"] for r in rows if r["pm_maint"] is not None and not any(i["id"] in r["ids"] for i in sec))
 fut_i = sum(r["pm_init"] for r in rows if r["pm_init"] is not None and not any(i["id"] in r["ids"] for i in sec))
-maint = sec_maint + fut_m; init = sec_maint * INIT_X + fut_i
+# no what-if file (LIVE): one row per underlying for the by-trade views
+if not WI["rows"]:
+    for u, c in CV.items():
+        rows.append({"name": u, "ids": c["ids"], "pm_maint": round(c["req"]), "pm_init": round(c["req"] * INIT_X), "regt_maint": None, "basis": "Portfolio Margin (TIMS stress)", "saving": None})
+# futures + futures options: IBKR's own commodities-segment requirement (LIVE), else whatever the what-if rows priced; a contract nothing priced is said, not $0
+priced_fut = {i for r in rows if r["pm_maint"] is not None for i in r["ids"]}
+open_fut = [p for p in fut if p["id"] not in priced_fut]
+seg = (IB_ACC.get("segments") or {}); seg_c, seg_s = seg.get("C") or {}, seg.get("S") or {}
+if open_fut:
+    if seg_c.get("MaintMarginReq") is not None:
+        fut_m += seg_c["MaintMarginReq"]; fut_i += seg_c.get("InitMarginReq") or 0
+        rows.append({"name": "Futures + futures options (IBKR commodities segment)", "ids": [p["id"] for p in open_fut], "pm_maint": round(seg_c["MaintMarginReq"]),
+                     "pm_init": round(seg_c.get("InitMarginReq") or 0), "regt_maint": None, "basis": "SPAN: IBKR's own requirement for the whole segment (no per-contract split)", "saving": None})
+    else:
+        for p in open_fut: skip(p, "no IBKR commodities-segment margin on file and no what-if row", leg="fut")
 standalone = sum(r["pm_maint"] for r in rows if r["pm_maint"] is not None)
-regt = sum(r["regt_maint"] for r in rows if r["regt_maint"] is not None)
+_regt = [r["regt_maint"] for r in rows if r["regt_maint"] is not None]
+
+complete = not not_stressed
+sec_ok = not any(x["leg"] == "sec" for x in not_stressed); fut_ok = not any(x["leg"] == "fut" for x in not_stressed)
+maint = sec_maint + fut_m; init = sec_maint * INIT_X + fut_i
+whole = lambda v: round(v) if complete else None
+pct = lambda v: round(v / NAV * 100, 1) if complete else None
+lv = lambda d, k: round(d[k], 2) if d.get(k) is not None else None
+ibkr = {"asof": IB_ACC.get("checked"), "maint": lv(IB_ACC, "maint_margin"), "init": lv(IB_ACC, "init_margin"), "maint_sec": lv(seg_s, "MaintMarginReq"),
+        "init_sec": lv(seg_s, "InitMarginReq"), "maint_fut": lv(seg_c, "MaintMarginReq"), "init_fut": lv(seg_c, "InitMarginReq")} if LIVE_VEHICLE else None
+gap = lambda model, real, ok: round(model - real, 2) if ok and real is not None else None
+vs_ibkr = {"sec_model": round(sec_maint) if sec_ok else None, "sec_ibkr": ibkr["maint_sec"], "sec_gap": gap(round(sec_maint), ibkr["maint_sec"], sec_ok),
+           "sec_gap_pct": round((sec_maint - ibkr["maint_sec"]) / ibkr["maint_sec"] * 100, 1) if sec_ok and ibkr["maint_sec"] else None,
+           "total_model": whole(maint), "total_ibkr": ibkr["maint"], "total_gap": gap(round(maint), ibkr["maint"], complete),
+           "reads": "model = what Portfolio Margin would charge; IBKR = the account's real requirement on its current margin type (buying_power.py tests which)"} if LIVE_VEHICLE else None
 
 out = {"asof": datetime.now().strftime("%Y-%m-%d %H:%M"), "nav": NAV, "whatif_asof": WI.get("asof"),
-       "method": "IBKR Portfolio Margin (TIMS) for securities on desk marks + IBKR what-if SPAN for futures",
-       "tot": {"maint": round(maint), "init": round(init), "maint_pct": round(maint / NAV * 100, 1), "init_pct": round(init / NAV * 100, 1),
-               "excess_liq": round(NAV - maint), "avail_funds": round(NAV - init), "cushion_pct": round((NAV - maint) / NAV * 100, 1),
-               "sec_tims": round(sec_tims), "conc": round(conc), "conc_adverse": round(conc_adv), "conc_top": conc_top,
-               "conc_binds": conc > sec_tims, "sec_maint": round(sec_maint), "fut_maint": round(fut_m),
-               "standalone_sum": round(standalone), "regt_sum": round(regt)},
+       "method": ("IBKR Portfolio Margin (TIMS) for securities on IBKR marks + IBKR's commodities-segment requirement for futures" if LIVE_VEHICLE else
+                  "IBKR Portfolio Margin (TIMS) for securities on desk marks + IBKR what-if SPAN for futures"),
+       "status": "complete" if complete else "incomplete", "n_positions": len(pos), "not_stressed": not_stressed,
+       "partial": None if complete else {"sec_maint": round(sec_maint), "fut_maint": round(fut_m), "floor_not_a_total": True},
+       "ibkr": ibkr, "vs_ibkr": vs_ibkr,
+       "tot": {"maint": whole(maint), "init": whole(init), "maint_pct": pct(maint), "init_pct": pct(init),
+               "excess_liq": whole(NAV - maint), "avail_funds": whole(NAV - init), "cushion_pct": pct(NAV - maint),
+               "sec_tims": round(sec_tims) if sec_ok else None, "conc": round(conc) if sec_ok else None, "conc_adverse": round(conc_adv) if sec_ok else None, "conc_top": conc_top if sec_ok else [],
+               "conc_binds": conc > sec_tims if sec_ok else None, "sec_maint": round(sec_maint) if sec_ok else None, "sec_init": round(sec_maint * INIT_X) if sec_ok else None,
+               "fut_maint": round(fut_m) if fut_ok else None, "fut_init": round(fut_i) if fut_ok else None,
+               "standalone_sum": whole(standalone), "regt_sum": round(sum(_regt)) if _regt else None},
        "classes": sorted([{"und": u, "group": c["group"] or "-", "range": f'{c["range"][0]*100:+.0f}% / {c["range"][1]*100:+.0f}%',
                            "worst": round(c["worst"]), "req": round(c["req"]), "ids": c["ids"], "note": TYPE_NOTE.get(u, "")}
                           for u, c in CV.items()], key=lambda x: -x["req"]),
@@ -207,5 +261,12 @@ out = {"asof": datetime.now().strftime("%Y-%m-%d %H:%M"), "nav": NAV, "whatif_as
        "ivs": {i["id"]: i["iv"] for i in sec if "iv" in i}}
 (D / "pm_margin.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 T = out["tot"]
-print(f"pm_margin: PM maint ${T['maint']:,} ({T['maint_pct']}% NAV) = securities ${T['sec_maint']:,} (TIMS ${T['sec_tims']:,}, "
-      f"concentration ${T['conc']:,}{' BINDS' if T['conc_binds'] else ''}) + futures ${T['fut_maint']:,}; init ${T['init']:,}; Reg T standalone ${T['regt_sum']:,}")
+if not complete:
+    print(f"pm_margin: INCOMPLETE - {len(not_stressed)} of {len(pos)} positions not priced, NO total reported (priced so far, a floor: securities ${round(sec_maint):,} + futures ${round(fut_m):,})")
+else:
+    print(f"pm_margin: PM maint ${T['maint']:,} ({T['maint_pct']}% NAV) = securities ${T['sec_maint']:,} (TIMS ${T['sec_tims']:,}, "
+          f"concentration ${T['conc']:,}{' BINDS' if T['conc_binds'] else ''}) + futures ${T['fut_maint']:,}; init ${T['init']:,}")
+if ibkr and ibkr["maint"] is not None:
+    print(f"pm_margin: IBKR actual maint ${ibkr['maint']:,.0f} (securities {ibkr['maint_sec']}, commodities {ibkr['maint_fut']}, sync {ibkr['asof']})"
+          + (f" | model securities vs IBKR securities {vs_ibkr['sec_gap']:+,.0f} ({vs_ibkr['sec_gap_pct']:+.1f}%)" if vs_ibkr["sec_gap"] is not None else ""))
+for n in notes: print(f"  note: {n}")

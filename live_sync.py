@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 BASE = Path(__file__).resolve().parent; sys.path.insert(0, str(BASE))
 import ib_fetch                                                  # sets up the asyncio loop ib_async needs
-from ib_async import IB, Forex
+from ib_async import IB, Forex, Contract
 
 LIVE = BASE / "live"; LIVE.mkdir(exist_ok=True)
 GO_LIVE = "2026-10-22"
@@ -28,6 +28,59 @@ def num(x):
     try: v = float(x); return None if v != v or abs(v) > 1e300 else v
     except Exception: return None
 def mask(a): a = str(a or ""); return (a[:1] + "*" * max(0, len(a) - 5) + a[-4:]) if len(a) > 5 else "****"
+
+def _store_close(sym):
+    """last completed session in the IBKR bar store (ibkr_bars.py): (close, date) or None"""
+    try:
+        import pandas as pd
+        d = pd.read_pickle(BASE / "cache" / "ibkr_bars" / f"{sym}.pkl")
+        return float(d["Close"].iloc[-1]), str(d.index[-1])[:10]
+    except Exception: return None
+
+
+def und_prices(ib, pos, CT, now, store=_store_close):
+    """every option's UNDERLYING price from IBKR, on the row: und_price + und_src (pm_margin's stress, buying_power's Reg T rebuild and option_marks' spot all need it).
+    An option on a stock we hold is left to live_desk (the held stock's own mark). FOPs get their underlying FUTURE, per contract (SI Dec and SI Mar differ).
+    2026-11-07: this was reqMktData(Stock(sym, "SMART", "USD")) under except: pass. ib_async cannot hash a contract without a conId, so it raised ValueError on the
+    first name of every pass since go-live, und_price was never written, and pm_margin's total read $0. Now: underlying conId from the option's contract details
+    (cached in contracts.json), latest IBKR daily bar by conId (works closed + weekends; in session the forming bar, which is delayed on this account).
+    Fallback = the IBKR bar store's last close, labelled and dated. Nothing found: und_price None with the reason in und_src - pm_margin then lists the row as not stressed."""
+    held_stk = {q["symbol"] for q in pos if q["sec_type"] == "STK"}
+    rows = [q for q in pos if q["sec_type"] == "FOP" or (q["sec_type"] == "OPT" and q["symbol"] not in held_stk)]
+    if not rows: return
+    done, stalls, saved = {}, 0, ib.RequestTimeout
+    ib.RequestTimeout = 15                                       # TWS can stay connected while lookups hang (ib_fetch STALL_N): bounded, and 2 in a row ends the asking
+    for q in rows:
+        ce = CT.get(str(q["con_id"])) or {}
+        if not ce.get("under_con_id") and stalls < 2:
+            try:
+                cd = ib.reqContractDetails(Contract(conId=q["con_id"])); stalls = 0
+                if cd:
+                    d = cd[0]; ce = CT.setdefault(str(q["con_id"]), {})
+                    ce.update({"under_con_id": d.underConId, "under_sec_type": d.underSecType, "under_symbol": d.underSymbol, "under_exchange": d.contract.exchange})
+            except Exception as e:
+                stalls += 1; print(f'live_sync: {q["symbol"]} underlying lookup failed - {type(e).__name__}')
+        u = ce.get("under_con_id"); sec = ce.get("under_sec_type") or ("STK" if q["sec_type"] == "OPT" else "FUT")
+        if u and u not in done and stalls < 2:
+            try:
+                b = ib.reqHistoricalData(Contract(conId=u, exchange="SMART" if sec == "STK" else ce.get("under_exchange") or ""), endDateTime="", durationStr="5 D",
+                                         barSizeSetting="1 day", whatToShow="TRADES", useRTH=sec == "STK", formatDate=1)
+                stalls = 0
+                if b and num(b[-1].close): done[u] = (num(b[-1].close), f"IBKR daily bar {str(b[-1].date)[:10]}")
+            except Exception as e:
+                stalls += 1; print(f'live_sync: {q["symbol"]} underlying bars failed - {type(e).__name__}')
+        hit = done.get(u)
+        if not hit and sec == "STK":                             # a FOP has no store fallback: the store's futures are continuous, not this contract
+            st = store(q["symbol"])
+            if st: hit = (st[0], f"IBKR bar store close {st[1]} (IBKR did not answer this pass)")
+        q["und_price"], q["und_src"] = hit if hit else (None, f"no IBKR price at {now[:16]}: conId {u or 'unknown'}" + (", lookups stalled" if stalls >= 2 else ""))
+        if not hit:
+            print(f'live_sync: WARNING no underlying price for {q.get("local_symbol") or q["symbol"]} - {q["und_src"]}')
+            try:
+                import data_events; data_events.record("miss", "live_sync.und_prices", q["symbol"], q["und_src"])
+            except Exception: pass
+    ib.RequestTimeout = saved
+
 
 def sync_orders(ib, now, F):
     """live/orders.json - every WORKING order on the login (Brad 2026-10-28: Pending Orders tab). READ ONLY: reqAllOpenOrders lists the
@@ -230,16 +283,8 @@ def main():
                         "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId), "mark_stale": True,
                         "tag": tags.get(str(c.conId)) or tags.get(c.localSymbol) or tags.get(c.symbol)})
         print(f"live_sync: WARNING account-update feed incomplete - {len(missing)} of {len(held_now)} positions from IBKR's position list, marks from the last sync")
-    # options on a name we don't hold as stock: the underlying's price from IBKR (snapshot; last, else close) for the margin / risk repricing
-    held_stk = {q["symbol"] for q in pos if q["sec_type"] == "STK"}
-    for sym in sorted({q["symbol"] for q in pos if q["sec_type"] == "OPT"} - held_stk):
-        try:
-            from ib_async import Stock
-            t = ib.reqMktData(Stock(sym, "SMART", "USD"), "", True, False); ib.sleep(2.5)
-            px = next((v for v in (num(t.last), num(t.close)) if v and v > 0), None)
-            for q in pos:
-                if q["symbol"] == sym and q["sec_type"] == "OPT": q["und_price"] = px
-        except Exception: pass
+    # options on a name we don't hold as stock: the underlying's price from IBKR for the margin / risk repricing
+    und_prices(ib, pos, CT, now); jw("contracts.json", CT)
     pos.sort(key=lambda p: -abs(p.get("market_value") or 0))
     jw("positions.json", {"updated": now, "account": mask(acct), "n": len(pos), "positions": pos})
     acc = {"connected": True, "checked": now, "account": mask(acct), "accounts_managed": len(accts), "go_live": GO_LIVE,

@@ -34,6 +34,15 @@ def jl(p, d=None):
     except Exception: return d
 
 
+def regime_of(gap_rb, gap_pm):
+    """which rebuild IBKR's securities maintenance matches. IBKR does not report the margin type over the API, so this is inferred, and it needs a clear winner: on a small
+    options book the two can land close together in total while disagreeing name by name (2026-11-07: rule-based 0.4% away, PM model 4.2% away, CAT 34.0k vs 28.0k, MU 5.0k vs 10.4k)."""
+    rb, pm = (abs(gap_rb) if gap_rb is not None else None), (abs(gap_pm) if gap_pm is not None else None)
+    if rb is not None and rb <= 5 and (pm is None or rb + 1 <= pm): return "REG T (rule-based)"
+    if pm is not None and pm <= 15 and (rb is None or pm + 1 <= rb): return "PORTFOLIO MARGIN"
+    return "UNCLEAR - neither reconstruction matches" if not ((rb is not None and rb <= 5) or (pm is not None and pm <= 15)) else "UNCLEAR - both reconstructions are this close"
+
+
 def rule_based(positions):
     """per underlying: (rows, maint, regt_init, notes) under Reg T / IBKR house strategy rules"""
     by = {}
@@ -146,19 +155,19 @@ def build():
     frows, fut_asof = futures_rows(P)
     f_m = sum(r["maint"] or 0 for r in frows); f_i = sum(r["regt_init"] or 0 for r in frows)
     ib_m, ib_i = g("MaintMarginReq") or 0, g("InitMarginReq") or 0
-    pm_t = PM.get("tot") or {}; pm_m, pm_i = pm_t.get("maint") or 0, pm_t.get("init") or 0
+    # the PM model's SECURITIES leg, None when it could not price the book (never $0): its total also carries the commodities segment, which IBKR's securities figure does not
+    pm_t = PM.get("tot") or {}; pm_m, pm_i = pm_t.get("sec_maint"), pm_t.get("sec_init")
     # REGIME: IBKR's maintenance vs each reconstruction
     # the regime test compares SECURITIES margin only: futures sit in the commodities segment on SPAN under either regime
     # (2026-10-26: KE / CT / ZW / ZB futures + a GC option added $50k of -C margin and the total no longer matched either rebuild)
     ib_ms = sec.get("MaintMarginReq", ib_m); fut_m, fut_i = com.get("MaintMarginReq") or 0, com.get("InitMarginReq") or 0
-    gap_rb = (ib_ms - rb_m) / ib_ms * 100 if ib_ms else None; gap_pm = (ib_ms - pm_m) / ib_ms * 100 if ib_ms else None
-    regime = ("REG T (rule-based)" if gap_rb is not None and abs(gap_rb) <= 5 and (gap_pm or 0) > 20 else
-              "PORTFOLIO MARGIN" if gap_pm is not None and abs(gap_pm) <= 15 else "UNCLEAR - neither reconstruction matches")
+    gap_rb = (ib_ms - rb_m) / ib_ms * 100 if ib_ms else None; gap_pm = (ib_ms - pm_m) / ib_ms * 100 if ib_ms and pm_m is not None else None
+    regime = regime_of(gap_rb, gap_pm)
     elv_s = sec.get("EquityWithLoanValue") or g("EquityWithLoanValue") or 0
     el_c = com.get("ExcessLiquidity") or 0
     sma = g("SMA") or 0
     af_s = sec.get("AvailableFunds") or g("AvailableFunds") or 0
-    af_pm = elv_s - pm_i; el_pm = elv_s - pm_m + el_c
+    af_pm = elv_s - pm_i if pm_i is not None else None; el_pm = elv_s - pm_m + el_c if pm_m is not None else None
     short_mv = sum(abs(p.get("market_value") or 0) for p in P if p["sec_type"] == "STK" and p["qty"] < 0)
     long_mv = sum(abs(p.get("market_value") or 0) for p in P if p["sec_type"] == "STK" and p["qty"] > 0)
     opt_mv = sum(p.get("market_value") or 0 for p in P if p["sec_type"] in ("OPT", "FOP"))
@@ -171,9 +180,11 @@ def build():
     cap_now = {"intraday_bp": g("BuyingPower"), "intraday_x": round((g("BuyingPower") or 0) / af_s, 2) if af_s else None,
                "overnight_stock": round(2 * sma, 0), "overnight_premium": round(min(sma, af_s), 0), "sma": sma, "avail_funds": af_s,
                "excess_liq": g("ExcessLiquidity")}
-    cap_pm = {"avail_funds": round(af_pm, 0), "excess_liq": round(el_pm, 0), "freed": round(ib_i - pm_i, 0),
-              "by_type": [{"type": t, "maint_rate": r, "init_rate": round(r * PM_INIT_X, 4), "capacity": round(af_pm / (r * PM_INIT_X), 0)} for t, r in PM_RATE.items()],
-              "single_name_ceiling": round(af_pm / (CONC * PM_INIT_X), 0)}
+    ib_is = sec.get("InitMarginReq", ib_i)
+    cap_pm = {"avail_funds": round(af_pm, 0) if af_pm is not None else None, "excess_liq": round(el_pm, 0) if el_pm is not None else None,
+              "freed": round(ib_is - pm_i, 0) if pm_i is not None else None,
+              "by_type": [{"type": t, "maint_rate": r, "init_rate": round(r * PM_INIT_X, 4), "capacity": round(af_pm / (r * PM_INIT_X), 0) if af_pm is not None else None} for t, r in PM_RATE.items()],
+              "single_name_ceiling": round(af_pm / (CONC * PM_INIT_X), 0) if af_pm is not None else None}
     rec = {"asof": A.get("checked"), "account": A.get("account"), "regime": regime,
            "ibkr": {"nlv": nlv, "nlv_s": sec.get("NetLiquidation"), "nlv_c": com.get("NetLiquidation"), "cash": g("TotalCashValue"),
                     "cash_s": sec.get("TotalCashValue"), "cash_c": com.get("TotalCashValue"), "settled": settled, "accrued": g("AccruedCash"),
@@ -186,14 +197,15 @@ def build():
                     "debit_balance": round(min(0.0, g("TotalCashValue") or 0), 2)},
            "rule_based": {"maint": round(rb_m, 0), "regt_init": round(rb_i, 0), "gap_vs_ibkr_pct": round(gap_rb, 1) if gap_rb is not None else None},
            "pm": {"maint": pm_m, "init": pm_i, "tims": pm_t.get("sec_tims"), "conc": pm_t.get("conc"), "conc_top": pm_t.get("conc_top"),
-                  "gap_vs_ibkr_pct": round(gap_pm, 1) if gap_pm is not None else None, "asof": PM.get("asof")},
+                  "gap_vs_ibkr_pct": round(gap_pm, 1) if gap_pm is not None else None, "asof": PM.get("asof"),
+                  "status": PM.get("status"), "not_stressed": PM.get("not_stressed") or []},
            "rows": sorted(rows, key=lambda r: -r["maint"]), "cap_now": cap_now, "cap_pm": cap_pm,
            # FUTURES at IBKR's published maintenance rates (same under Reg T and PM); residual = IBKR's commodities-segment margin minus the
            # outright rates = futures-option SPAN charges and SPAN spread credits (e.g. KE/ZW inter-commodity)
            "futures": {"rows": sorted(frows, key=lambda r: -(r["maint"] or 0)), "maint": round(f_m, 0), "init": round(f_i, 0), "rates_asof": fut_asof,
                        "ibkr_maint": fut_m, "ibkr_init": fut_i, "residual_maint": round(fut_m - f_m, 0), "residual_init": round(fut_i - f_i, 0)},
-           "totals": {"rule_based_maint": round(rb_m + f_m, 0), "regt_init": round(rb_i + f_i, 0), "pm_maint": round((pm_t.get("sec_tims") or 0) + f_m, 0),
-                      "pm_init": round(pm_i + f_i, 0), "ibkr_maint": ib_m, "ibkr_init": ib_i}}
+           "totals": {"rule_based_maint": round(rb_m + f_m, 0), "regt_init": round(rb_i + f_i, 0), "pm_maint": pm_t.get("maint"),
+                      "pm_init": pm_t.get("init"), "ibkr_maint": ib_m, "ibkr_init": ib_i}}
     OUT.write_text(json.dumps(rec, indent=1, default=str), encoding="utf-8")
     return rec
 
@@ -227,14 +239,19 @@ def html(rec=None):
                      f'<tr><td><b>Futures subtotal</b></td><td></td><td class="r"><b>{_m(F.get("ibkr_maint"))}</b></td><td class="r"><b>{_m(F.get("ibkr_init"))}</b></td>'
                      f'<td class="r"><b>{_m(F.get("ibkr_maint"))}</b></td><td></td><td class="r"><b>$0</b></td><td style="font-size:11px;text-align:left">outright rates {_m(F.get("maint"))} maint / {_m(F.get("init"))} init + residual</td></tr>'
                      f'<tr><td><b>ACCOUNT TOTAL</b></td><td></td><td class="r"><b>{_m(rb["maint"] + (F.get("ibkr_maint") or 0))}</b></td><td class="r"><b>{_m(rb["regt_init"] + (F.get("ibkr_init") or 0))}</b></td>'
-                     f'<td class="r"><b>{_m((pm["tims"] or 0) + (F.get("ibkr_maint") or 0))}</b></td><td></td><td class="r" style="color:#3fb68b"><b>{_m(rb["maint"] - (pm["tims"] or 0))}</b></td>'
+                     f'<td class="r"><b>{_m(pm["maint"] + (F.get("ibkr_maint") or 0) if pm["maint"] is not None else None)}</b></td><td></td><td class="r" style="color:#3fb68b"><b>{_m(rb["maint"] - pm["maint"] if pm["maint"] is not None else None)}</b></td>'
                      f'<td style="font-size:11px;white-space:normal;text-align:left">IBKR actual (both segments): maint {_m(I["maint"])} / init {_m(I["init"])}</td></tr>')
+    pm_gap = f'({pm["gap_vs_ibkr_pct"]:+.1f}% below IBKR)' if pm.get("gap_vs_ibkr_pct") is not None else "(not priced)"
+    rb_gap = f'({rb["gap_vs_ibkr_pct"]:+.1f}%)' if rb.get("gap_vs_ibkr_pct") is not None else ""
+    ns = pm.get("not_stressed") or []
+    pm_warn = (f'<div class="d" style="font-size:11.5px;margin-bottom:10px;color:#f85149"><b>The Portfolio Margin model could not price {len(ns)} position(s), so it reports no figure:</b> '
+               + "; ".join(f'{x["sym"]}: {x["why"]}' for x in ns) + '</div>') if ns else ""
     cap_rows = "".join(f'<tr><td>{c["type"]}</td><td class="r">{c["maint_rate"] * 100:.0f}% / {c["init_rate"] * 100:.1f}%</td><td class="r">{_m(c["capacity"])}</td></tr>' for c in cp["by_type"])
     return f'''<div class="panel" style="margin:12px 0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px">
 <style>.bpcap td{{white-space:normal}}.bpcap td.r{{white-space:nowrap}}.bpcap table{{table-layout:auto}}</style><h3 style="margin:0 0 4px">Buying power &amp; margin regime <span style="font-size:12px;font-weight:700;color:{reg_col};margin-left:8px">IBKR is margining this account on: {R["regime"]}</span></h3>
 <div class="d" style="font-size:11.5px;margin-bottom:10px">Account {R["account"]} &middot; IBKR sync {R["asof"]} &middot; PM model {pm["asof"]}. IBKR's securities maintenance {_m(I.get("maint_s", I["maint"]))} (plus futures on SPAN {_m(I.get("fut_maint"))} maint / {_m(I.get("fut_init"))} initial in the commodities segment) vs
-the rule-based (Reg T) rebuild {_m(rb["maint"])} ({rb["gap_vs_ibkr_pct"]:+.1f}%) and the Portfolio Margin model {_m(pm["maint"])} ({pm["gap_vs_ibkr_pct"]:+.1f}% below IBKR).
-IBKR flags WhatIfPMEnabled = {I["whatif_pm"]}; trading permissions {I["trading_type"]}.</div>
+the rule-based (Reg T) rebuild {_m(rb["maint"])} {rb_gap} and the Portfolio Margin model's securities {_m(pm["maint"])} {pm_gap}. The regime is inferred from those two gaps: IBKR does not report the margin type over the API.
+IBKR flags WhatIfPMEnabled = {I["whatif_pm"]}; trading permissions {I["trading_type"]}.</div>{pm_warn}
 <div style="display:flex;flex-wrap:wrap;gap:22px;margin-bottom:12px">
 {st("Net liquidation", _m(I["nlv"]), f'securities {_m(I["nlv_s"])} &middot; commodities {_m(I["nlv_c"])}')}
 {st("Cash", _m(I["cash"]), f'incl. {_m(R["book"]["short_stock"])} short-sale proceeds &middot; debit balance {_m(abs(R["book"]["debit_balance"]))}')}
@@ -261,7 +278,7 @@ the short-sale proceeds sit in cash as collateral for the {_m(R["book"]["short_s
 <div style="overflow-x:auto"><table class="t" style="width:100%;font-size:12px;margin-top:4px"><tr><th>Underlying</th><th class="r">Gross</th><th class="r">Rule-based maint</th>
 <th class="r">Reg T initial</th><th class="r">PM (TIMS)</th><th class="r">PM range</th><th class="r">PM saves</th><th style="text-align:left">How the rule-based figure is built</th></tr>{rows}
 <tr><td><b>Securities subtotal</b></td><td></td><td class="r"><b>{_m(rb["maint"])}</b></td><td class="r"><b>{_m(rb["regt_init"])}</b></td><td class="r"><b>{_m(pm["tims"])}</b></td><td></td>
-<td class="r" style="color:#3fb68b"><b>{_m(rb["maint"] - (pm["tims"] or 0))}</b></td><td style="font-size:11px;white-space:normal;min-width:260px;text-align:left">IBKR securities segment: maint {_m(I.get("maint_s", I["maint"]))}, Reg T initial {_m(I["regt_margin"])}. PM concentration
+<td class="r" style="color:#3fb68b"><b>{_m(rb["maint"] - pm["tims"] if pm["tims"] is not None else None)}</b></td><td style="font-size:11px;white-space:normal;min-width:260px;text-align:left">IBKR securities segment: maint {_m(I.get("maint_s", I["maint"]))}, Reg T initial {_m(I["regt_margin"])}. PM concentration
 test {_m(pm["conc"])} on {", ".join(pm["conc_top"] or [])} (binds only if above TIMS); PM initial = 110% of maintenance.</td></tr>{fut_block}</table></div>
 <div class="d" style="font-size:11px;margin-top:8px">Rule-based rates are IBKR's published Reg T / house strategy rules; IBKR adds house surcharges on some volatile names, so a gap of a few
 percent is expected. The PM column is our TIMS model (pm_margin.py) - IBKR's own PM figure becomes visible once the account is on Portfolio Margin. Desk limits
@@ -270,5 +287,5 @@ percent is expected. The PM column is our TIMS model (pm_margin.py) - IBKR's own
 
 if __name__ == "__main__":
     r = build()
-    print(f"buying_power: regime {r['regime']} | IBKR maint {r['ibkr']['maint']:,.0f} vs rule-based {r['rule_based']['maint']:,.0f} "
-          f"({r['rule_based']['gap_vs_ibkr_pct']}%) vs PM {r['pm']['maint']:,.0f} | PM available funds {r['cap_pm']['avail_funds']:,.0f}")
+    print(f"buying_power: regime {r['regime']} | IBKR securities maint {r['ibkr']['maint_s']:,.0f} (total {r['ibkr']['maint']:,.0f}) vs rule-based {r['rule_based']['maint']:,.0f} "
+          f"({r['rule_based']['gap_vs_ibkr_pct']}%) vs PM securities {r['pm']['maint'] if r['pm']['maint'] is not None else 'not priced'} ({r['pm']['gap_vs_ibkr_pct']}%) | PM available funds {r['cap_pm']['avail_funds']}")

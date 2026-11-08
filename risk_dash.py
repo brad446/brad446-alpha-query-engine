@@ -115,7 +115,7 @@ def diverging(items, fmt, W=560, label_w=170, row=24):
 def capital_bar(nav, parts, markers, W=720, H=None, free=True):
     """one 100%-of-NAV bar: stacked used parts + free, with marker ticks (initial margin, Reg T, ...) labelled on staggered rows."""
     x0, x1, y, h = 6, W - 6, 20, 24; PW = x1 - x0
-    rows = 2 if len(markers) > 1 else 1
+    rows = min(len(markers), 3) if len(markers) > 1 else 1       # one label row per marker: three ticks close together (live: 10-11% NAV) overprinted on two rows
     H = H or (y + h + 8 + 16 * max(1, rows) + (4 if markers else -16))
     s = [f'<svg viewBox="0 0 {W} {H}" role="img">']
     s.append(f'<rect x="{x0}" y="{y}" width="{PW}" height="{h}" rx="6" fill="#16202b"/>')
@@ -160,13 +160,16 @@ def build(riskm, pmm, H):
     P, DDp, T, X, C = riskm["perf"], riskm["dd"], riskm["trades"], riskm["exp_"], riskm.get("completed") or {}
     nav = riskm["nav"]; tbl = H["tbl"]
     PT = (pmm or {}).get("tot") or {}
+    IBK = (pmm or {}).get("ibkr") or {}                                 # LIVE: IBKR's own requirement. The model below answers 'what would Portfolio Margin charge'.
+    NS = (pmm or {}).get("not_stressed") or []; PM_INC = (pmm or {}).get("status") == "incomplete"
 
     # ── status strip ──
     cap = PT.get("maint_pct")
     strip = "".join([
-        kpi("Capital used &middot; PM", f'{cap}%' if cap is not None else "&mdash;",
-            f'{money(PT.get("maint"))} maint &middot; {money(PT.get("excess_liq"))} free' if PT else "run pm_margin.py",
-            None if cap is None else ("good" if cap < 35 else ("warn" if cap < 60 else "bad")),
+        kpi("Capital used &middot; PM model" if IBK else "Capital used &middot; PM", f'{cap}%' if cap is not None else "&mdash;",
+            f'{len(NS)} of {pmm.get("n_positions")} positions not priced &middot; no model total' if PM_INC else
+            (f'{money(PT.get("maint"))} model &middot; IBKR actual {money(IBK.get("maint"))}' if IBK else f'{money(PT.get("maint"))} maint &middot; {money(PT.get("excess_liq"))} free') if PT else "run pm_margin.py",
+            "bad" if PM_INC else None if cap is None else ("good" if cap < 35 else ("warn" if cap < 60 else "bad")),
             f'<svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="9" width="200" height="8" rx="4" fill="#16202b"/>'
             f'<rect x="0" y="9" width="{min(cap or 0, 100)*2:.0f}" height="8" rx="4" fill="{WARN if (cap or 0) >= 35 else UP}"/></svg>'),
         kpi("Drawdown now / max", f'{DDp["cur_pct"]}%', f'max {DDp["max_pct"]}% &middot; Calmar {DDp["calmar"]}',
@@ -180,14 +183,21 @@ def build(riskm, pmm, H):
     ])
 
     # ── Capital & Margin ──
-    if pmm:
+    if pmm and PM_INC:
+        ib_line = f'IBKR\'s own requirement is unaffected: <b>{money(IBK.get("maint"))}</b> maintenance, <b>{money(IBK.get("init"))}</b> initial (top of this tab).' if IBK.get("maint") is not None else ""
+        cap_pane = ('<div class="rk-grid">' + card("Portfolio Margin model: not priced this pass",
+                    f'<b style="color:{DN}">{len(NS)} of {pmm.get("n_positions")} positions could not be priced, so the model reports no total.</b> It would understate the requirement, not show it. {ib_line}',
+                    tbl(["Position", "Why"], "".join(f'<tr><td class="pos">{esc(str(x["sym"])[:46])}</td><td class="l dim" style="white-space:normal;text-align:left">{esc(x["why"])}</td></tr>' for x in NS)), wide=True) + "</div>")
+    elif pmm:
         adv = PT["fut_maint"] + max(PT["sec_tims"], PT["conc_adverse"])
+        # the comparison tick: Reg T from the what-if file (demo), else IBKR's real requirement (live)
+        real_lbl, real_v = ("Reg T", PT["regt_sum"]) if PT.get("regt_sum") is not None else ("IBKR actual", IBK.get("maint"))
         capbar = capital_bar(nav, [("Securities · PM (TIMS)", PT["sec_maint"], TEAL), ("Futures · SPAN", PT["fut_maint"], "#56d4c0")],
-                             [("PM initial", PT["init"], INFO), ("each-adverse test", adv, WARN), ("Reg T", PT["regt_sum"], "#a371f7")], W=1000)
+                             [("PM initial", PT["init"], INFO), ("each-adverse test", adv, WARN)] + ([(real_lbl, real_v, "#a371f7")] if real_v is not None else []), W=1000)
         compare = hbars([("Portfolio Margin · maint", PT["maint"], TEAL, None, f'{PT["maint_pct"]}%'),
                          ("Portfolio Margin · initial", PT["init"], INFO, None, f'{PT["init_pct"]}%'),
-                         ("Each-adverse test", adv, WARN, None, f'{adv/nav*100:.1f}%'),
-                         ("Same book under Reg T", PT["regt_sum"], "#a371f7", None, f'{PT["regt_sum"]/nav*100:.1f}%'),
+                         ("Each-adverse test", adv, WARN, None, f'{adv/nav*100:.1f}%')]
+                        + ([("Same book under Reg T" if real_lbl == "Reg T" else "IBKR actual today", real_v, "#a371f7", None, f'{real_v/nav*100:.1f}%')] if real_v is not None else []) + [
                          ("Risk-tab gross (cash basis)", X["gross"], "#5f6b7a", None, f'{X["gross_pct"]}%')], vmax=max(nav, X["gross"]), label_w=200)
         rows = [r for r in pmm["rows"] if r["pm_maint"] is not None]
         bytrade = hbars([(r["name"].split(":")[0].split(" (")[0][:26], r["pm_maint"],
@@ -205,22 +215,26 @@ def build(riskm, pmm, H):
                          f'<td class="num">{(r["pm_maint"] or 0)/nav*100:.1f}%</td><td class="num dim">{money(r["regt_maint"])}</td></tr>' for r in pmm["rows"])
         stale = pmm["asof"][:10] != riskm["asof"][:10] if riskm.get("asof") else False
         cap_pane = ('<div class="rk-grid">'
-            + card("Where the capital goes", f'Maintenance margin under IBKR Portfolio Margin, as a share of the {money(nav)} NAV. Ticks mark what the same book would need on other bases.'
+            + card("Where the capital goes", (f'A <b>model</b> of what Portfolio Margin would charge, as a share of the {money(nav)} NAV. IBKR\'s real requirement on this account today is <b>{money(IBK.get("maint"))}</b> (securities {money(IBK.get("maint_sec"))} + commodities {money(IBK.get("maint_fut"))}); futures here are IBKR\'s own figure.' if IBK else
+                   f'Maintenance margin under IBKR Portfolio Margin, as a share of the {money(nav)} NAV. Ticks mark what the same book would need on other bases.')
                    + (' <b style="color:#f85149">Margin data is stale.</b>' if stale else ""),
                    capbar + '<div class="rk-legend"><span><i style="background:#39c5cf"></i>securities &middot; PM</span><span><i style="background:#56d4c0"></i>futures &middot; SPAN</span>'
-                   f'<span><i style="background:{INFO}"></i>PM initial</span><span><i style="background:{WARN}"></i>each-adverse sensitivity</span><span><i style="background:#a371f7"></i>Reg T</span></div>'
-                   + mini([(money(PT["excess_liq"]), "excess liquidity", UP), (money(PT["avail_funds"]), "available funds (NAV &minus; initial)", TEAL),
+                   f'<span><i style="background:{INFO}"></i>PM initial</span><span><i style="background:{WARN}"></i>each-adverse sensitivity</span><span><i style="background:#a371f7"></i>{real_lbl}</span></div>'
+                   + mini([(money(PT["excess_liq"]), "excess liquidity (model)" if IBK else "excess liquidity", UP), (money(PT["avail_funds"]), "available funds (NAV &minus; initial)", TEAL),
                            (money(PT["sec_maint"]), "securities (TIMS)", None), (money(PT["fut_maint"]), "futures (SPAN)", None)]), wide=True)
-            + card("Same book, five ways to count it", "Why Portfolio Margin matters: hedged ETF pairs collapse, futures don't change.", compare)
-            + card("Margin by trade", "Bar = Portfolio Margin maintenance; dashed outline = what Reg T charges today (IBKR what-if).", bytrade)
+            + card("Same book, five ways to count it", "The Portfolio Margin model next to IBKR's real requirement. Futures are IBKR's figure in both." if IBK else "Why Portfolio Margin matters: hedged ETF pairs collapse, futures don't change.", compare)
+            + card("Margin by trade" if not IBK else "Margin by underlying", "Bar = Portfolio Margin maintenance; dashed outline = what Reg T charges today (IBKR what-if)." if not IBK else
+                   "Bar = the Portfolio Margin model per underlying (futures = IBKR's whole commodities segment). The rule-based figure per name is in the Buying power section above.", bytrade)
             + card("Stress by underlying", "Worst loss across each name's TIMS stress range. Teal = broad-index group (offsets 90%).", stress + offs)
             + card("Concentration test", "IBKR's house test (2 riskiest names &plusmn;30%, the rest &plusmn;5%) applies when larger than the TIMS stress. "
                    f'Riskiest today: <b>{" + ".join(PT.get("conc_top", []))}</b>.', conc
-                   + f'<div class="rk-callout warn">If IBKR moves each name against us separately the test binds: book margin <b>{adv/nav*100:.1f}% NAV</b> instead of <b>{PT["maint_pct"]}%</b>. To confirm once the PM account is live.</div>')
+                   + (f'<div class="rk-callout warn">If IBKR moves each name against us separately the test binds: book margin <b>{adv/nav*100:.1f}% NAV</b> instead of <b>{PT["maint_pct"]}%</b>. To confirm once the PM account is live.</div>'
+                      if PT["conc_adverse"] > PT["sec_maint"] else f'<div class="rk-note">Neither reading binds today: both house-test figures sit below the {money(PT["sec_tims"])} TIMS stress.</div>'))
             + card("How this is computed", "", '<div class="rk-note">Securities on IBKR\'s published Portfolio Margin method, run on desk marks: each underlying stressed over 10 points '
                    '(<b>&plusmn;15%</b> stocks, sector and other ETFs; <b>+6/&minus;8%</b> high-cap broad-index ETFs; options repriced with IBKR\'s vol shocks), worst loss = requirement, '
-                   'broad-index classes offset at 90%, initial = 110% of maintenance. Futures are not Portfolio Margin products: exchange SPAN / IBKR house margin from IBKR\'s own what-if. '
-                   f'As of <b>{pmm["asof"]}</b> (futures what-if {pmm.get("whatif_asof") or "n/a"}). <b>To confirm when the account is live:</b> RSP / IWD as high-cap broad-based; the concentration test\'s direction.</div>'
+                   'broad-index classes offset at 90%, initial = 110% of maintenance. Futures are not Portfolio Margin products: exchange SPAN / IBKR house margin, '
+                   + ('from IBKR\'s commodities-segment requirement (one figure for the segment; IBKR gives no per-contract split). ' if IBK else 'from IBKR\'s own what-if. ') +
+                   f'As of <b>{pmm["asof"]}</b>' + (f' (IBKR sync {IBK.get("asof")})' if IBK else f' (futures what-if {pmm.get("whatif_asof") or "n/a"})') + '. <b>To confirm when the account is live:</b> RSP / IWD as high-cap broad-based; the concentration test\'s direction.</div>'
                    + more(tbl(["Trade", "Margin basis", "PM maint.", "PM initial", "% NAV", "Reg T today"], pm_tbl)), wide=True)
             + "</div>")
     else:
