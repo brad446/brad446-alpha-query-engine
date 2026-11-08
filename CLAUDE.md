@@ -229,6 +229,7 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - FRESHNESS (2026-10-07): rc_hist is rebuilt WEEKLY (build_rc_history skips < 6 days), so the lab extends every rc_hist series with
   cache/scan_rangeclose.pkl closes (nightly, ratio-spliced at the last common date). Before this fix the stock/ETF board ran on Oct 1 closes for
   a week. Fresh-episode rule: trades only when the stretch episode began within the last 3 sessions. The pop-out's closes still come from rc_hist.
+  FUTURES (2026-11-08): that cache has no =F columns, so futures froze at the weekly rebuild while the page header said current (CL=F read 104.12 from Oct 30 vs 90.83 on Nov 6). `_fut_tail` now extends them from web/data/ibkr_hist (settled sessions only, ratio-spliced); the load prints the futures' last-close dates. Not in that export, so still behind: GBM / GBS / GBX and MBT / MET.
 
 ## Query Lab (research TESTING > Query Lab, Brad 2026-10-09)
 - Plain-English MA-stretch questions answered instantly: web/query_lab.html (built by `query_lab.py`, static shell) -> worker `/api/query`

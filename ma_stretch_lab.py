@@ -42,6 +42,30 @@ BONDS = {"AGG", "BND", "BSV", "BIV", "BLV", "GOVT", "IEF", "IEI", "TLT", "SHY", 
 
 
 # ───────────────────────── data ─────────────────────────
+def _settled_session():
+    """The last futures session that has settled: today after ~17:15 ET, else the prior day, rolled back over the weekend (machine clock is ET)."""
+    n = pd.Timestamp.now()
+    s = n.normalize() if (n.hour, n.minute) >= (17, 15) else n.normalize() - pd.Timedelta(days=1)
+    while s.weekday() >= 5: s -= pd.Timedelta(days=1)
+    return s
+
+
+def _fut_tail(t, c):
+    """Extend a futures close series past the weekly rc_hist with the daily IBKR export (2026-11-08: the OHLC cache holds no =F columns, so every
+    future froze at the last weekly rebuild - CL=F read 104.12 from Oct 30 against a 90.83 close on Nov 6). Ratio-spliced at the last common date;
+    an unsettled session (the export also runs hourly) is never used."""
+    try:
+        j = json.loads((D / "ibkr_hist" / f"{t}.json").read_text(encoding="utf-8"))
+        x = pd.Series(j["c"], index=pd.to_datetime(j["d"]), dtype=float).dropna()
+    except Exception:
+        return c
+    x = x[x.index <= _settled_session()]
+    if c.index[-1] in x.index and x[c.index[-1]] > 0:
+        tail = x[x.index > c.index[-1]] * (c.iloc[-1] / x[c.index[-1]])
+        if len(tail): return pd.concat([c, tail])
+    return c
+
+
 def load_universe():
     S = {}
     try:
@@ -66,6 +90,7 @@ def load_universe():
             if c.index[-1] in x.index and x[c.index[-1]] > 0:
                 tail = x[x.index > c.index[-1]] * (c.iloc[-1] / x[c.index[-1]])
                 if len(tail): c = pd.concat([c, tail])
+        if t.endswith("=F") and len(c): c = _fut_tail(t, c)
         g = "futures" if t.endswith("=F") else ("bond_etfs" if t in BONDS else ("equity_etfs" if t in etfs else "stocks"))
         S[t] = {"c": c, "g": g, "label": t}
     try:
@@ -80,6 +105,7 @@ def load_universe():
             if key not in S: S[key] = {"c": r, "g": "ratios", "label": (row[2].strip() if len(row) > 2 else key), "fam": (row[3].strip() if len(row) > 3 else "")}
     except Exception as e:
         print(f"  ratios not loaded: {e}")
+    print("  futures last close dates:", dict(pd.Series([str(z["c"].index[-1].date()) for z in S.values() if z["g"] == "futures"]).value_counts().sort_index()))
     return S
 
 
