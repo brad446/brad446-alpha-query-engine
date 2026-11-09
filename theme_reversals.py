@@ -9,7 +9,7 @@ its reversals area):
           favourable median >= 0.3% (range_close._rd_score). Each name keeps its best passing horizon, else its 21-day read.
 Fails the test = no size and no levels. The regime column is display only (energy since Mar 1 2026, SMH since Aug 1 2025).
 Futures are left to commodities.html (IBKR bars, same rule). Writes web/data/theme_reversals.json: PUBLIC, so no live or held data goes in it.
-Passing names show on the page only; they do not reach Flash, cand_rangeclose or the idea ledger.
+Passing names reach the idea ledger only (idea_feeds.LEDGER_ONLY, Brad 2026-11-08), so they get a forward record but never reach Flash or cand_rangeclose.
 """
 import json
 import sys

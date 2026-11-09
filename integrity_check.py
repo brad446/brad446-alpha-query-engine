@@ -158,7 +158,7 @@ try:
             _hist[k] = (nd, len(_dates))
     except Exception:
         pass
-    for f in IF.FEEDS:
+    for f in IF.FEEDS + IF.LEDGER_ONLY:
         j = IF._load(f["file"])
         if j is None:
             (_fails if f["expect"] else _warns).append(f"{f['file']} missing or unreadable"); continue

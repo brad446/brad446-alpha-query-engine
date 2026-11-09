@@ -42,7 +42,7 @@ def db():
 
 def log(c):
     now = datetime.now().strftime("%Y-%m-%d %H:%M"); added = {}
-    for f, asof, ideas in F.read_all():
+    for f, asof, ideas in F.read_all(ledger=True):
         if not asof: continue
         ids = {hashlib.sha1(f"{asof}|{f['key']}|{i['sym']}|{i['dir']}|{i.get('signal', '')}".encode()).hexdigest()[:16] for i in ideas}
         # a feed rebuilt for the SAME date (intraday re-run, a manual rebuild) supersedes its earlier build: drop that date's rows the

@@ -77,6 +77,18 @@ def a_wks(j):
     return out
 
 
+def theme_rows(j):
+    """names that passed the house test on theme_reversals.json (a pass held to WATCH by earnings or size still passed)."""
+    return [dict(r, group=g["key"]) for g in (j or {}).get("groups", []) for r in g.get("rows", []) if r.get("passed")]
+
+
+def a_theme(j):
+    return [dict(sym=r["t"], dir=r["side"], horizon=r["h"], win=r["win"], base=r["base"], n=r["n"], med=r["med"], px=_num(r.get("px")),
+                 signal=f"Completed reversal from the {'low' if r['side'] == 'long' else 'high'} ({r['group']})",
+                 extra={"group": r["group"], "status": r.get("status"), "why": r.get("why"), "edge": r.get("edge"), "p": r.get("p"), "neff": r.get("neff"),
+                        "size": r.get("size"), "regime": r.get("regime")}) for r in theme_rows(j)]
+
+
 def a_cand(j):
     out = []
     for r in j or []:
@@ -212,6 +224,12 @@ for _k, _p, _expect in (("portal", "Trigger Portal", True), ("movers", "Large Mo
                       need=["inst", "trade", "w21", "m21", "n"], asof=lambda j: None, expect=_expect))
 
 
+# LEDGER ONLY (Brad 2026-11-08: 'yes add them to the idea ledger only'): logged and scored, but read_all() leaves them out unless the caller asks,
+# so they never reach the candidates funnel behind the Flash Report.
+LEDGER_ONLY = [dict(key="theme_rev", protocol="Theme Reversals (energy regime + SMH)", file="theme_reversals.json", read=a_theme, rows=theme_rows,
+                    need=["t", "side", "h", "win", "base", "n", "med", "px"], asof=lambda j: (j or {}).get("asof"), expect=False)]
+
+
 def mtime_date(name):
     """fallback date for a feed with no stamp of its own (cand_*): the file's save date, rolled back off a weekend to the session whose
     close produced it (2026-10-10: a Saturday rebuild of Friday's close was being logged as a new 'Oct 10' feed date)."""
@@ -280,11 +298,11 @@ def hub_ideas(key):
     return out
 
 
-def read_all(live_only=True):
+def read_all(live_only=True, ledger=False):
     """[(feed, asof, [standard ideas])] for every registered feed; a feed that fails to read yields an empty list (the checks report it).
     live_only: apply a feed's `live` filter (gap standouts -> only those gapping today) - the ledger logs signals, not name lists."""
     out = []
-    for f in FEEDS:
+    for f in FEEDS + (LEDGER_ONLY if ledger else []):
         j = _load(f["file"])
         try:
             ideas = [dict(i, protocol=f["protocol"], feed=f["key"]) for i in f["read"](j) if i.get("sym")
