@@ -686,7 +686,7 @@ const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' 
 const payVs = x => x.pay.vs === 'every session' ? 'any session' : x.pay.vs === 'the same calendar sessions' ? 'the same calendar sessions' : 'days where it ' + esc(x.pay.vs);
 // the payoff test, every horizon: the second way to pass (Brad 2026-11-09)
 function payoffHtml(){
-  const t = R.truth, H = R.spec.horizons.filter(k => t[k] && t[k].pay); if(!H.length) return '';
+  const t = R.truth, H = R.spec.horizons.filter(k => t[k] && t[k].pay); if(!H.length) return `<div class="panel"><h2>The payoff test</h2><div class="note">Not available here: this signal fires too often to draw separate sets of non-overlapping random dates.</div></div>`;
   const short = H.some(k => t[k].pay.short > 0), vs = payVs(t[H[0]]);
   return `<div class="panel"><h2>The payoff test</h2><div class="tw"><table><thead><tr><th>Horizon</th><th>Episodes</th><th>Median after the signal</th><th>Median on random dates</th><th>p</th><th>Result</th></tr></thead><tbody>` +
     H.map(k => { const y = t[k].pay; return `<tr><td><b>${HL(k)}</b></td><td>${y.n}</td><td class="${cl(y.med)}"><b>${pct(y.med, 1)}</b></td><td>${pct(y.cmp, 1)}</td><td>${pvF(y.p)}</td><td>${y.pass ? '<b>Passes</b>' : 'Does not pass'}</td></tr>`; }).join('') +

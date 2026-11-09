@@ -1358,7 +1358,9 @@ function qmSeed(t){ let h = 2166136261; for(let i = 0; i < t.length; i++){ h ^= 
 function qcPayoff(obs, idx, val, h, seed){
   const n = obs.length, m = idx.length;
   if(!n || m < 2 * n) return null;                                  // the signal is most of its own comparison: nothing to compare with
-  const SIMS = Math.max(400, Math.min(2000, Math.floor(1.2e7 / (n * (2 * h + 1)))));
+  // a signal that fires on most days leaves no room for n fresh non-overlapping dates: the test cannot be run, and retrying burned the worker's CPU (503, SPY above its 50-day)
+  if(n * (2 * h + 1) > 0.6 * (idx[m - 1] - idx[0] + 1)) return null;
+  const SIMS = Math.max(400, Math.min(2000, Math.floor(8e6 / (n * (2 * h + 1)))));
   let a = seed >>> 0;
   const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const off = idx[0], span = idx[m - 1] - off + 1, mark = new Int32Array(span), buf = new Float64Array(n), sims = new Float64Array(SIMS);
