@@ -6,7 +6,8 @@
 #  - the comparison builds pick their source with the env var AQ_IBKR_PRIMARY (this process tree only) - the shared flag file is
 #    written ONLY by ibkr_compare.py at the end, so a pass that dies can no longer switch the nightly's source;
 #  - hard deadline 18:15: no step starts after it, and every step's time limit is cut so it ends by 18:20; ibkr_compare always runs last
-#    (an incomplete comparison = REVERT) and puts the winning source's feeds back in web\data.
+#    and puts the winning source's feeds back in web\data. 2026-11-08: a pass that runs out of time keeps the last verified verdict (HOLD);
+#    only coverage or the symbol check failing on the day reverts to Yahoo.
 $ErrorActionPreference = "Continue"
 $repo = "C:\Users\bsul\Documents\weighted_ad"
 $log  = Join-Path $repo "logs\ibkr_bars.log"

@@ -241,6 +241,16 @@ def decision_scorecard_html():
             '<div class="tw"><table><thead><tr><th>When</th><th>Kind</th><th>Who</th><th>Name</th><th>Rule said</th><th>Decided</th><th></th></tr></thead><tbody>' + rec + '</tbody></table></div>')
 
 
+def _price_source():
+    """which prices research ran on (ibkr_compare.source_status) - said out loud on the page, Brad 2026-11-08"""
+    try:
+        import ibkr_compare
+        s = ibkr_compare.source_status()
+        return f'<div class="gate {"clean" if s["level"] == "OK" else "degraded"}"><b>Prices: {s["source"]}.</b> {s["text"][0].upper() + s["text"][1:]}.</div>'
+    except Exception:
+        return ''
+
+
 def build():
     d, w = load(ROOT / "candidates" / "latest.json"), load(ROOT / "candidates" / "latest_weekly.json")
     held = held_book()
@@ -280,7 +290,7 @@ def build():
     body = f'''<div class="qlab">
 <p class="verdict">{E(verdict)}</p>
 <p class="note" style="margin-top:0">Feed date {E(str((d or {}).get("asof")))} · built {datetime.now():%b %d, %Y %H:%M}. Every idea from every research feed, run through the house procedures.</p>
-<h2><span class="num">1</span>Can I trust today's data?</h2>{gate}
+<h2><span class="num">1</span>Can I trust today's data?</h2>{gate}{_price_source()}
 <h2><span class="num">★</span>Today's primary ideas · Daily Testing + Range Reversals</h2>{PI.to_html(prim, prim_asof)}
 <h2 style="margin-top:30px">Second opinion · the full funnel (every research feed, independent re-test)</h2>
 <div class="cd-tabs" role="tablist"><button role="tab" data-t="d" aria-selected="true">Daily</button><button role="tab" data-t="w" aria-selected="false">Weekly</button></div>

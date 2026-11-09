@@ -403,6 +403,14 @@ try:
 except Exception as e:
     add("Data quality", "WARN", f"the data-quality check itself failed ({str(e)[:100]})")
 
+# 13) WHICH PRICES IS RESEARCH ON? (Brad 2026-11-08: research sat on Yahoo from Nov 4 with nothing saying so)
+try:
+    import ibkr_compare as _ic
+    _src = _ic.source_status()
+    add("Research data source", _src["level"], _src["text"])
+except Exception as e:
+    add("Research data source", "WARN", f"could not read the IBKR go/no-go ({str(e)[:100]})")
+
 rank = {"OK": 0, "WARN": 1, "FAIL": 2}
 status = max((c["status"] for c in checks), key=lambda s: rank[s]) if checks else "OK"
 (DATA / "integrity.json").write_text(json.dumps({"generated": NOW.strftime("%Y-%m-%d %H:%M"), "status": status, "checks": checks}, indent=1), encoding="utf-8")

@@ -125,6 +125,11 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   requested / served, ib_fetch.LAST_SHORT); ibkr_hist_export and build_rc_history SPLICE the short series onto the file's older bars
   (the continuous series is NOT roll-adjusted: ~500 shared days matched to the cent). BTC / ETH = KNOWN_NO_CONTFUT (never served, no alert).
 
+## WHICH PRICES RESEARCH IS ON (Brad 2026-11-08: 'yes go ahead')
+- `ibkr_compare.py` is the ONLY writer of the IBKR_PRIMARY flag. KEEP = coverage >= 85% and <= 5% of symbols disagree with Yahoo, measured that day. REVERT = either fails on that day's data. HOLD (new) = the symbol check did not run, so nothing was measured: keep the last verified verdict. The three feed builds are still reported, but a missing one is no longer a verdict. Why: Nov 2 (TWS hang, 75-min limit), Nov 4 (started 18:18, past the 18:15 deadline), Nov 5 (laptop in standby 16:52-23:11) all removed the flag at 0.7% flagged; Nov 6 never ran. Research sat on Yahoo with nothing saying so. A symbol whose store is behind still falls back to Yahoo in ibkr_yf. `source_status()` feeds integrity check 'Research data source' (WARN on Yahoo, or more than 2 sessions since a verified check) and the 'Prices:' line under Flash's data gate. Tests: `python tests_ibkr_compare.py` (no TWS, never touches the real flag).
+- AQ_IBKR_Bars trigger is now plain local 16:35 (no offset; backup logs/ps1_backup/AQ_IBKR_Bars_before_20261108.xml). It was stored as 15:35-05:00 and showed a 3:35 PM next run after the clocks changed, though it had still started at 16:35 on Nov 2, 3 and 5.
+- Query Machine stocks / ETFs / ratios still call Yahoo directly in web/_worker.js (yHist): only futures (ibkr_hist) and intraday are IBKR. Plan: export the store, IBKR-first in the worker with intake_run.py parity, compare saved questions before go-live.
+
 ## Data sources — what to trust
 - **IBKR first** (`ib_fetch.py`; TWS on 7496). Stocks: `hist` (SMART). Dated futures: `hist_spec` / `_SPEC_EXCH`
   (`_CONT_EXCH` is ONLY the commodity universe `build_rc_history` loops). Intraday bars arrive in the EXCHANGE's zone and are
