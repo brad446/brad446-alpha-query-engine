@@ -140,7 +140,7 @@ except Exception as e:
 
 # 6) model idea files refreshed by the last nightly
 MODELS = ["testing15", "best_trades", "storm_book", "dt_ideas", "dt_ideas_weekly", "dt_ideas_weekly_spreads",
-          "cand_rangeclose", "cand_outrev", "cand_touch", "cand_hilo", "board_ranked", "gap_regime", "dt_ideas_top5", "reversal_band", "stretch_model"]
+          "cand_rangeclose", "cand_outrev", "cand_touch", "cand_hilo", "board_ranked", "gap_regime", "dt_ideas_top5", "reversal_band", "stretch_model", "theme_reversals"]
 cut = last_session()
 stale_m = [m for m in MODELS if not (DATA / f"{m}.json").exists() or datetime.fromtimestamp((DATA / f"{m}.json").stat().st_mtime).strftime("%Y-%m-%d") < cut]
 add("Model files", "WARN" if stale_m else "OK", (f"not rebuilt since {cut}: {', '.join(stale_m)}" if stale_m else f"all {len(MODELS)} model files built {cut} or later"))

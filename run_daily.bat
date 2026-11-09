@@ -71,6 +71,7 @@ for %%S in (pairs ma_stretch) do (
 echo [%date% %time%] Building scanners + portfolio >> %LOG%
 %PY% trigger_portal.py >> %LOG% 2>&1
 %PY% large_movers.py >> %LOG% 2>&1
+%PY% theme_reversals.py >> %LOG% 2>&1
 %PY% range_close.py >> %LOG% 2>&1
 %PY% range_close.py --commodities >> %LOG% 2>&1
 %PY% build_rc_history.py >> %LOG% 2>&1

@@ -16,7 +16,7 @@ for ($i = 0; $i -lt 40; $i++) {
     if ($i -eq 0) { "-- nightly still running, waiting" | Out-File -Append -Encoding utf8 $log }
     Start-Sleep -Seconds 30
 }
-foreach ($s in @("range_close.py", "range_close.py --commodities", "daily_testing.py", "daily_testing.py --commodities", "candidates.py", "flash.py")) {
+foreach ($s in @("theme_reversals.py", "range_close.py", "range_close.py --commodities", "daily_testing.py", "daily_testing.py --commodities", "candidates.py", "flash.py")) {
     $a = $s.Split(" ")
     & C:\Python314\python.exe run_step.py 12 @a *>> $log
     "-- $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log

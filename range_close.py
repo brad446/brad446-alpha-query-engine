@@ -941,6 +941,13 @@ REVDAY_SECTION = f"""
   <div id="rdbody" style="padding:2px 0"></div>
 </div>
 """
+THEME_SECTION = ""                                     # Energy regime + SMH names, built by theme_reversals.py just before this script (Brad 2026-11-08)
+if not COMMO:
+    try:
+        import theme_reversals as _TR
+        THEME_SECTION = _TR.section_html()
+    except Exception as _e:
+        print("Theme reversals section skipped:", _e)
 REVDAY_JS = """
 <script>
 const REVDAY=__REVDAY__, RDNEAR=__RDNEAR__, RDASOF="__RDASOF__";
@@ -1050,6 +1057,7 @@ body = f"""
     {board("⭐ Bearish reversals", "Spiked above the prior close, then closed low in a wide range — shooting stars.", bear_top, "bear", RED)}
   </div>
   {REVDAY_SECTION}
+  {THEME_SECTION}
   {OPENGO_SECTION}
   {CAL_SPREAD_SECTION}
   <div class="full">
