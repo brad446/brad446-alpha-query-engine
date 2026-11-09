@@ -1350,6 +1350,37 @@ async function qiRun(spec){
              `"from the entry" compounds the ${spec.at} -> close leg in. Forward reads use signal days more than h sessions apart. IBKR 30-min bars since 2020 (post-COVID).` };
 }
 
+// PAYOFF TEST (Brad 2026-11-09, XLI up 3% below its 200-day: "add the payoff test as a second way to pass"). The hit-rate test asks how often price finished
+// higher; on a name that rises two-thirds of the time anyway it cannot see a signal whose gains are simply larger. This asks whether the signal's MEDIAN return
+// beats random dates drawn from the same condition: n non-overlapping dates (> h sessions apart, like the signal's own episodes), two-sided as the binomial is,
+// seeded from the question so the same study always returns the same p. No minimum sample (Brad 2026-11-09); the brief's Brier shrinkage still sizes thin evidence down.
+function qmSeed(t){ let h = 2166136261; for(let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function qcPayoff(obs, idx, val, h, seed){
+  const n = obs.length, m = idx.length;
+  if(!n || m < 2 * n) return null;                                  // the signal is most of its own comparison: nothing to compare with
+  const SIMS = Math.max(400, Math.min(2000, Math.floor(1.2e7 / (n * (2 * h + 1)))));
+  let a = seed >>> 0;
+  const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const off = idx[0], span = idx[m - 1] - off + 1, mark = new Int32Array(span), buf = new Float64Array(n), sims = new Float64Array(SIMS);
+  const med = b => { b.sort(); const k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
+  let short = 0;
+  for(let s = 1; s <= SIMS; s++){
+    let got = 0, tries = 0; const lim = 40 * n + 200;
+    while(got < n && tries++ < lim){
+      const j = Math.floor(rnd() * m), at = idx[j] - off;
+      if(mark[at] === s) continue;
+      buf[got++] = val[j];
+      for(let q = Math.max(0, at - h), e = Math.min(span - 1, at + h); q <= e; q++) mark[q] = s;
+    }
+    if(got < n){ short++; while(got < n) buf[got++] = val[Math.floor(rnd() * m)]; }   // the pool cannot hold n non-overlapping dates: top up (reported)
+    sims[s - 1] = med(buf);
+  }
+  const o = median(obs); let hi = 0, lo = 0;
+  for(let s = 0; s < SIMS; s++){ if(sims[s] >= o) hi++; if(sims[s] <= o) lo++; }
+  const cmp = med(sims.slice()), p = Math.min(1, 2 * (Math.min(hi, lo) + 1) / (SIMS + 1));
+  const dir = o > cmp ? "up" : o < cmp ? "down" : "flat";
+  return { n, med: o, cmp, p, dir, pass: p < ENG.P_MAX && ((dir === "up" && o > 0) || (dir === "down" && o < 0)), sims: SIMS, pool: m, short };
+}
 async function qcRun(spec, S0){
   const S = S0 || await ySeries(spec.ticker);
   const PTS = !!S.pts;
@@ -1413,6 +1444,11 @@ async function qcRun(spec, S0){
   const block = idx => Object.fromEntries(H.map(h => [h, qlStats(idx.map(i => fwd(i, h)))]));
   const win = range(i0, i1), sigDays = win.filter(i => sig[i]);
   const epW = episodes(i0, i1), epF = episodes(first, N - 1);
+  // the payoff test's comparison: the same STATE (MA distance, peer RSI) without the trigger, so a stock is not credited just for being beaten down.
+  // A question that is only state conditions, or only calendar, has no trigger to strip: it compares with the same sessions as the hit-rate test.
+  const PAY_STATE = ["ma_dist", "peer_rsi"], payTrig = spec.conditions.some(x => !PAY_STATE.includes(x.kind) && !CALK.includes(x.kind) && x.kind !== "cycle");
+  const payK = payTrig ? spec.conditions.map((x, k) => k).filter(k => PAY_STATE.includes(spec.conditions[k].kind)) : [];
+  const payVs = payK.length ? payK.map(k => qcLabel(spec.conditions[k])).join(" and ") : calOn ? "the same calendar sessions" : "every session";
   // truth test per horizon (the Test-an-Idea rule)
   const truth = {};
   for(const h of H){
@@ -1426,6 +1462,14 @@ async function qcRun(spec, S0){
     const r2 = v => v == null ? null : Math.round(v * 100) / 100;
     truth[h] = { n, up: r2(up), bup: r2(bup), diff: r2(diff), p: Math.round(p * 1e4) / 1e4, verdict, med: n ? r2(median(fr)) : null, bmed: base.length ? r2(median(base)) : null,
                  ...qmLean(n, diff, p, n ? median(fr) : null, base.length ? median(base) : null) };
+    const payI = [], payV = [];
+    for(const i of win){ if(i + h >= N || !cal[i] || !payK.every(k => masks[k][i])) continue; const v = fwd(i, h); if(v != null){ payI.push(i); payV.push(v); } }
+    const pr = n ? qcPayoff(fr.filter(v => v != null), payI, payV, h, qmSeed(`${spec.ticker}|${h}|${n}|${spec.start || ""}|${spec.end || ""}`)) : null;
+    if(pr){
+      truth[h].pay = { n: pr.n, med: r2(pr.med), cmp: r2(pr.cmp), p: Math.round(pr.p * 1e4) / 1e4, dir: pr.dir, pass: pr.pass, sims: pr.sims, pool: pr.pool, short: pr.short, vs: payVs };
+      truth[h].pays = pr.pass;
+      if(pr.pass && !truth[h].tested){ truth[h].lean = pr.dir; truth[h].read = `Payoff edge: ${pr.dir === "up" ? "larger gains" : "larger losses"} than the same condition (${n} episode${n === 1 ? "" : "s"})`; }
+    }
   }
   // WHAT EACH PIECE ADDS (2026-10-30 Brad: the Query Machine's job is keeping ideas that only LOOK like they work out of the P&L). With 2+
   // conditions, re-run the same test with each one dropped: if the rest already shows the read, the dropped condition is decoration. 'add' =

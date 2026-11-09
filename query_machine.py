@@ -662,7 +662,7 @@ function rptHeader(){
     <div class="m">${meta}<br>Generated ${esc(now)} &middot; AlphaQuery research</div></div>`;
 }
 function rptFooter(){
-  return `<div class="rpt-foot">Research, not an order or a recommendation. Episodes are signal days more than the episode gap apart; up % and medians use independent episodes and are compared with every session in the same window. A read is TESTED only at p &lt; 0.10 with a gap of 5+ points; leans are untested. Several horizons are tested, which raises the chance that one clears by luck. Past episodes do not guarantee future results. Prices: Yahoo / IBKR daily bars as noted.</div>`;
+  return `<div class="rpt-foot">Research, not an order or a recommendation. Episodes are signal days more than the episode gap apart; up % and medians use independent episodes and are compared with every session in the same window. A read is TESTED only at p &lt; 0.10 with a gap of 5+ points; a read can also pass on PAYOFF, when its median beats random dates in the same condition at p &lt; 0.10; leans are untested. Several horizons are tested, which raises the chance that one clears by luck. Past episodes do not guarantee future results. Prices: Yahoo / IBKR daily bars as noted.</div>`;
 }
 function rptLayout(on){
   if(!window.Plotly) return;
@@ -680,8 +680,18 @@ function printReport(){
 }
 window.addEventListener('beforeprint', () => { if(CLIENT){ rptLayout(true); return; } if(R || PR || IR){ if(R && !$('brief')) makeBrief(); else if(!R && IR && !$('brief')) makeIntradayBrief(); $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter(); rptLayout(true); } });
 window.addEventListener('afterprint', () => { rptLayout(false); if(CLIENT){ CLIENT = false; document.body.classList.remove('qm-client'); } });
-const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${x.tested ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
-const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (x.tested ? '' : '<span style="font-size:10px">?</span>');
+const PASSES = x => !!x && !!(x.tested || x.pays);
+const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${PASSES(x) ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : x.pays ? 'Passed on payoff: the median beats the same condition at p < 0.10; the odds of finishing higher did not pass' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
+const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (PASSES(x) ? '' : '<span style="font-size:10px">?</span>');
+const payVs = x => x.pay.vs === 'every session' ? 'any session' : x.pay.vs === 'the same calendar sessions' ? 'the same calendar sessions' : 'days where it ' + esc(x.pay.vs);
+// the payoff test, every horizon: the second way to pass (Brad 2026-11-09)
+function payoffHtml(){
+  const t = R.truth, H = R.spec.horizons.filter(k => t[k] && t[k].pay); if(!H.length) return '';
+  const short = H.some(k => t[k].pay.short > 0), vs = payVs(t[H[0]]);
+  return `<div class="panel"><h2>The payoff test</h2><div class="tw"><table><thead><tr><th>Horizon</th><th>Episodes</th><th>Median after the signal</th><th>Median on random dates</th><th>p</th><th>Result</th></tr></thead><tbody>` +
+    H.map(k => { const y = t[k].pay; return `<tr><td><b>${HL(k)}</b></td><td>${y.n}</td><td class="${cl(y.med)}"><b>${pct(y.med, 1)}</b></td><td>${pct(y.cmp, 1)}</td><td>${pvF(y.p)}</td><td>${y.pass ? '<b>Passes</b>' : 'Does not pass'}</td></tr>`; }).join('') +
+    `</tbody></table></div><div class="note">The second way to pass. It asks whether the typical result is bigger than on <b>${vs}</b>, using ${H.length ? t[H[0]].pay.sims.toLocaleString() : ''} or so random sets of the same number of non-overlapping dates. Passes at p &lt; 0.10, two-sided, at any sample size, when the median points the same way. Two routes across several horizons raise the chance that one clears by luck.${short ? ' At least one horizon has too few eligible dates for fully non-overlapping draws.' : ''}</div></div>`;
+}
 
 // THE ANSWER (2026-10-30 Brad: "the best thing about the query machine is keeping ideas that you think might work out of the PNL ... make it as
 // intuitive for the user to ultimately find out"): one block on top - what was tested if the reading looks off, pass / fail on the house test,
@@ -689,12 +699,14 @@ const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' 
 function answerHtml(){
   const t = R.truth, H = R.spec.horizons, best = pickHorizon(), parts = R.parts || [], fm = R.forming;
   const fx = x => `<b>${x.up.toFixed(0)}%</b> up vs ${x.bup.toFixed(0)}% normally (${x.n} independent episode${x.n === 1 ? '' : 's'}, p ${pvF(x.p)})`;
-  const tested = H.filter(k => t[k] && t[k].tested);
+  const tested = H.filter(k => PASSES(t[k]));
   let s = '';
   if(R.spec.warn) s += `<div class="warn"><b>Check the reading:</b> ${esc(R.spec.warn)}</div>`;
   if(tested.length){ const k = best && tested.includes(best.h) ? best.h : tested[0], x = t[k];
-    s += `<p class="ans pass"><b>Passes the house test at ${HL(k)}${x.lean === 'down' ? ' (to the downside)' : ''}:</b> ${fx(x)}; median ${pct(x.med, 1)} vs ${pct(x.bmed, 1)} normally.${tested.length > 1 ? ' Also tested at ' + tested.filter(z => z !== k).map(HL).join(', ') + '.' : ''}</p>`; }
-  else s += `<p class="ans fail"><b>Fails the house test at every horizon &mdash; no trade.</b> ${best ? 'Strongest read: ' + HL(best.h) + ', ' + fx(best.x) + '.' : 'No completed episode yet.'} A tested edge needs a gap of 5+ points and p below 0.10.</p>`;
+    const oth = tested.filter(z => z !== k).map(HL).join(', ');
+    if(x.tested) s += `<p class="ans pass"><b>Passes the house test at ${HL(k)}${x.lean === 'down' ? ' (to the downside)' : ''}:</b> ${fx(x)}; median ${pct(x.med, 1)} vs ${pct(x.bmed, 1)} normally.${oth ? ' Also passes at ' + oth + '.' : ''}</p>`;
+    else s += `<p class="ans pass"><b>Passes the payoff test at ${HL(k)}${x.lean === 'down' ? ' (to the downside)' : ''}:</b> median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}). The odds of finishing higher did not pass: ${fx(x)}.${oth ? ' Also passes at ' + oth + '.' : ''}</p>`; }
+  else s += `<p class="ans fail"><b>Fails the house test at every horizon &mdash; no trade.</b> ${best ? 'Strongest read: ' + HL(best.h) + ', ' + fx(best.x) + '.' : 'No completed episode yet.'} A pass needs a gap of 5+ points and p below 0.10 on the odds, or a median that beats the same condition at p below 0.10.</p>`;
   if(parts.length && best){ const k = best.h;
     const lines = parts.map(p => { const y = p.h[k], a = p.add[k]; if(!y || !y.n || y.up == null) return '';
       return `Without &ldquo;${esc(p.drop)}&rdquo;, the rest alone reads ${fx(y)}${y.tested ? ' &mdash; <b>a tested edge on its own</b>' : ''}. Adding it back ${a.d == null ? 'changes nothing measurable' : 'moves the hit rate ' + (a.d > 0 ? '+' : '') + a.d.toFixed(0) + ' pts'}: ${a.real ? '<b>evidence it matters</b>' : 'not enough evidence it adds anything'} (p ${pvF(a.p)}).`; }).filter(Boolean);
@@ -712,7 +724,7 @@ function answerHtml(){
   if(fm){ const per = fm.per, lbl = fm.each.map(e => (e.on ? '&#10003; ' : '&#10007; ') + esc(e.label)).join(' &middot; ');
     if(R.now.on) s += `<p class="ans live"><b>Live: the ${per} that just ended qualifies</b> (${esc(R.now.date)}).</p>`;
     else s += `<p class="ans${fm.on ? ' live' : ''}"><b>This ${per} so far</b> (through ${esc(fm.date)}): ${fm.on ? '<b>qualifies if it closes this way</b>' : 'does not qualify yet'} &mdash; ${lbl}. A ${per} counts only once it is over.</p>`; }
-  return `<div class="panel"><h2>The answer</h2>${s}</div>`;
+  return `<div class="panel"><h2>The answer</h2>${s}</div>` + payoffHtml();
 }
 // each condition dropped in turn, the same test re-run: a row that already shows the read without a condition means that condition is decoration
 function partsHtml(){
@@ -742,7 +754,7 @@ function render(){
     h += `<tr><td><b>${HL(k)}</b>${k === 0 ? '<span class="s">open &rarr; close</span>' : ''}</td><td><b>${x.up == null ? '&mdash;' : x.up.toFixed(0) + '%'}</b></td><td>${x.bup == null ? '&mdash;' : x.bup.toFixed(0) + '%'}</td>
       <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x)}</td></tr>`;
   }
-  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}. Every horizon gets a read: <b>tested</b> (solid) = p &lt; 0.10 and a gap of 5+ points at any sample size; <b>lean</b> (dashed) = the direction the episodes point, untested. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>` + partsHtml();
+  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}. Every horizon gets a read: <b>tested</b> (solid) = p &lt; 0.10 and a gap of 5+ points at any sample size; <b>payoff edge</b> (solid) = the payoff test passed, see that panel; <b>lean</b> (dashed) = the direction the episodes point, untested. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>` + partsHtml();
   // DAY RETURN (2026-10-19): open -> close of every signal day, with the run-up and drawdown on the way
   if(R.day && R.day.sig.n){ const D = R.day, s = D.sig, b = D.base, f = (v, d) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d == null ? 2 : d) + '%';
     const tr = (lbl, a, bb, sub) => `<tr><td><b>${lbl}</b>${sub ? '<span class="s">' + sub + '</span>' : ''}</td><td class="${cl(a)}"><b>${typeof a === 'string' ? a : f(a)}</b></td><td>${typeof bb === 'string' ? bb : f(bb)}</td></tr>`;
@@ -873,7 +885,7 @@ function sizing(win, base, n, medv){
 function pickHorizon(){
   let best = null;
   for(const h of R.spec.horizons){ const x = R.truth[h]; if(!x || !x.n || x.diff == null) continue;
-    const edge = !!x.tested, sc = (edge ? 1e6 : 0) + Math.abs(x.diff || 0) * Math.sqrt(x.n) - (edge ? x.p * 100 : 0);
+    const edge = PASSES(x), sc = (x.tested ? 2e6 : x.pays ? 1e6 : 0) + Math.abs(x.diff || 0) * Math.sqrt(x.n) - (x.tested ? x.p * 100 : x.pays ? x.pay.p * 100 : 0);
     if(!best || sc > best.sc) best = {h, sc, edge, x}; }
   return best;
 }
@@ -896,7 +908,8 @@ function makeBrief(){
   const usd = Math.round(sz.blend / 100 * NAV);
   const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
   const ideas = [];
-  if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs a gap of 5+ points AND p &lt; 0.10. Keep it as research.`);
+  if(passes && !x.tested) ideas.push(`<b>Passed on payoff, not on odds.</b> Median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}, ${x.pay.n} episode${x.pay.n === 1 ? '' : 's'}). It finished higher ${x.up}% of the time vs ${x.bup}% normally (p ${x.p}), so expect it to lose about as often as usual, with larger gains when it works.`);
+  if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs a gap of 5+ points AND p &lt; 0.10, or a median that beats the same condition at p &lt; 0.10. Keep it as research.`);
   else if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
   else {
     if(h === 0) ideas.push(`<b>Same-day trade:</b> ${long ? 'buy' : 'sell short'} at the open, flatten at the close (market-on-close). Options are not used for a one-session hold.`);
@@ -922,8 +935,8 @@ function makeBrief(){
   }
   const B = {v:1, created: new Date().toISOString(), question: $('q').value.trim() || R.spec.q || R.desc, ticker: tk, kind, desc: R.desc, spec: R.spec,
     focus: FOCUS ? {label: FOCUS.label, start: FOCUS.start} : null,
-    horizon: h, direction: dir, verdict: x.read, tested: !!x.tested, now: R.now, vol,
-    stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes},
+    horizon: h, direction: dir, verdict: x.read, tested: !!x.tested, pass_route: x.tested ? 'odds' : x.pays ? 'payoff' : 'none', now: R.now, vol,
+    stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes, payoff: x.pay || null},
     sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h},
     regimes: R.regimes.map(g => ({label: g.label, start: g.start, episodes: g.episodes, h: g.h[h] || null})),
     regime_flag: against.map(r => r.label), ideas: ideas.map(s => s.replace(/<[^>]+>/g, '')),
@@ -1094,6 +1107,7 @@ function makeReview(){
   const ver = pass
     ? `At ${HW(k)} the gap from normal is at least 5 percentage points and a difference that large would turn up by chance ${ONEIN(x.p)} (p ${pvF(x.p)}), which clears our bar for a tested result.${tested.length > 1 ? ' It also clears at ' + tested.filter(z => z !== k).map(HW).join(', ') + '.' : ''}`
     : `None of the ${H.length} horizons clears our test, which asks for a gap of at least 5 percentage points from normal and less than a 1-in-10 chance that luck alone explains it. The strongest reading, at ${HW(k)}, would turn up by chance ${ONEIN(x.p)} (p ${pvF(x.p)}) with ${NW(x.n)} independent episodes. That is not evidence of an edge in either direction.`;
+  const pk0 = H.filter(z => t[z] && t[z].pays && !t[z].tested)[0], payLine = pk0 == null ? '' : ` On size rather than direction, the typical result at ${HW(pk0)} was ${pct(t[pk0].pay.med, 1)}, against ${pct(t[pk0].pay.cmp, 1)} on comparable random dates, a difference that would turn up by chance ${ONEIN(t[pk0].pay.p)} (p ${pvF(t[pk0].pay.p)}).`;
   // what the record can't tell us
   const cav = [`This is an observational study: it records what followed each episode, not why. It does not account for the market backdrop, the news, or anything else happening at the time.`];
   if(x.n < 30) cav.push(`${CAP(NW(x.n))} independent episode${x.n === 1 ? '' : 's'} is a small sample. Each one moves the hit rate by about ${(100 / Math.max(x.n, 1)).toFixed(0)} percentage points, so a couple of outcomes going the other way would change the picture.`);
@@ -1140,7 +1154,7 @@ function makeReview(){
     <h1>${head}</h1><p class="dek">${dek}</p>${facts}
     <p>${lede}</p>
     <h3>What followed</h3><p>${fol}</p>
-    <h3>Does it pass our test?</h3><p class="verdict ${pass ? 'pass' : 'fail'}">${ver}</p>
+    <h3>Does it pass our test?</h3><p class="verdict ${pass ? 'pass' : 'fail'}">${ver}${payLine}</p>
     <h3>What the record can't tell us</h3>${cav.map(s => `<p>${s}</p>`).join('')}
     ${parts.length ? `<h3>Does every piece matter?</h3>${parts.map(s => `<p>${s}</p>`).join('')}` : ''}
     ${now ? `<h3>Where things stand</h3><p>${now}</p>` : ''}
