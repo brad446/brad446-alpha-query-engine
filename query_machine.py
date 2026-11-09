@@ -158,7 +158,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;
 let PU = null;                                   // calendar spreads (2026-10-21): values are POINTS in the spread's quote ($/bbl, ¢/bu ...), not %
 const pct = (v, d = 2) => v == null || !isFinite(v) ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(PU ? Math.max(d, 2) : d) + (PU ? ' ' + PU : '%');
 const cl = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
-const NAV = 1250000;
+// Sizes stay in % of NAV on this public page and in the desk payload: the private terminal (qm_view.py) converts to dollars from live NLV.
 let MO = false;                                  // calendar-month / quarter questions (2026-10-30): label horizons in months as well as sessions
 const HL = k => k === 0 ? 'Signal day' : '+' + k + 'd' + (MO && k >= 21 && k % 21 === 0 ? ' (~' + (k / 21) + ' mo)' : '');
 const pvF = p => p == null ? '?' : p < 0.001 ? '<0.001' : (+p).toFixed(3);
@@ -585,7 +585,7 @@ function makeIntradayBrief(){
   const x = pk.x, h = pk.h, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none', passes = !!pk.edge;
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
   const sz = !passes ? {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'} : sizing(win, base, x.n, mv);
-  const usd = Math.round(sz.blend / 100 * NAV), tk = s.ticker, hl = h === 0 ? `${s.at} → close` : `+${h} session${h === 1 ? '' : 's'}`;
+  const tk = s.ticker, hl = h === 0 ? `${s.at} → close` : `+${h} session${h === 1 ? '' : 's'}`;
   // same session: stop = the 90th-pct run-up (short) / 10th-pct further low (long) after the checkpoint, target = the 25th / 75th-pct rest of day.
   // A multi-day hold has no daily paths in the intraday panel: house exits and the time stop.
   const stop = h === 0 ? (long ? j.ext.low_p10 : j.ext.high_p90) : null, target = h === 0 ? (long ? x.p75 : x.p25) : null;
@@ -596,8 +596,8 @@ function makeIntradayBrief(){
   if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} signal days lean ${long ? 'up' : 'down'} (${pc(x.up)} vs ${pc(x.bup)} normal, p ${pvF(x.p)}), but a trade needs a gap of 5+ points AND p &lt; 0.10. Keep it as research.`);
   else if(dir === 'none') ideas.push(`<b>No trade.</b> No difference from normal in the rest of the session or any day forward. Keep it as research.`);
   else {
-    if(h === 0) ideas.push(`<b>Same-session ${long ? 'long' : 'short'} ${esc(tk)}</b>: ${long ? 'buy' : 'sell short'} once the ${esc(s.at)} print confirms the condition, flat at the close (market-on-close). ${sz.blend ? '$' + usd.toLocaleString() + ' (house band ' + sz.tier + ' ' + sz.blend + '% NAV from Blend ' + sz.blend_raw + '%)' : 'No house size (Brier 0) - any size is your override'}. Stop ${pct(stop, 1)} from the ${esc(s.at)} price (the ${long ? '10th-pct further low' : '90th-pct run-up'} after ${esc(s.at)}), target ${pct(target, 1)}. No options for a same-session hold.`);
-    else ideas.push(`<b>${esc(tk)} ${long ? 'long' : 'short'}</b> from the signal day's close, ${sz.blend ? '$' + usd.toLocaleString() + ' (house band ' + sz.tier + ' ' + sz.blend + '% NAV)' : 'no house size (Brier 0)'}, held ${h} session${h === 1 ? '' : 's'}: house ladder and exits, time stop ${h} sessions. Entering at the ${esc(s.at)} print instead: ${pc(x.entry_up)} up, median ${pct(x.entry_med)}.`);
+    if(h === 0) ideas.push(`<b>Same-session ${long ? 'long' : 'short'} ${esc(tk)}</b>: ${long ? 'buy' : 'sell short'} once the ${esc(s.at)} print confirms the condition, flat at the close (market-on-close). ${sz.blend ? 'house band ' + sz.tier + ' ' + sz.blend + '% NAV from Blend ' + sz.blend_raw + '%' : 'No house size (Brier 0) - any size is your override'}. Stop ${pct(stop, 1)} from the ${esc(s.at)} price (the ${long ? '10th-pct further low' : '90th-pct run-up'} after ${esc(s.at)}), target ${pct(target, 1)}. No options for a same-session hold.`);
+    else ideas.push(`<b>${esc(tk)} ${long ? 'long' : 'short'}</b> from the signal day's close, ${sz.blend ? 'house band ' + sz.tier + ' ' + sz.blend + '% NAV' : 'no house size (Brier 0)'}, held ${h} session${h === 1 ? '' : 's'}: house ladder and exits, time stop ${h} sessions. Entering at the ${esc(s.at)} print instead: ${pc(x.entry_up)} up, median ${pct(x.entry_med)}.`);
     ideas.push(`The checkpoint is judged on the ${esc(s.at)} half-hour bar; IBKR bars on this account are ~15 min delayed, so confirm on a live quote before acting.`);
     if(sz.blend === 0) ideas.unshift(`<b>Brier size 0 - placing this would OVERRIDE the sizing policy.</b> Brier ${sz.brier}% (Kelly ${sz.kelly}%, reference only). Only on your deliberate call, with the reason recorded.`);
   }
@@ -605,7 +605,7 @@ function makeIntradayBrief(){
     horizon: h, horizon_label: h === 0 ? s.at + ' to close' : '+' + h + 'd', direction: dir, verdict: x.read, tested: !!x.tested,
     now: {on: live, date: td ? td.d : null, move: td && !td.pending ? td.mv : null},
     stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, p25: x.p25, p75: x.p75, episodes: j.n.events},
-    sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h, exit: h === 0 ? 'market-on-close' : h + ' sessions'},
+    sizing: Object.assign({}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h, exit: h === 0 ? 'market-on-close' : h + ' sessions'},
     ext: j.ext, regimes: j.regimes.map(g => ({label: g.label, start: g.start, n: g.n, up: g.up, bup: g.bup, med: g.med, p: g.p, read: g.read})),
     regime_flag: against.map(g => g.label), ideas: ideas.map(z => z.replace(/<[^>]+>/g, '')),
     path: {x: j.paths.x, median: j.paths.med, normal: j.paths.bmed}};
@@ -619,7 +619,7 @@ function makeIntradayBrief(){
       <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 2)}</b><span>normal ${pct(x.bmed, 2)}</span></div>
       <div><span>Range (25th / 75th)</span><b>${pct(x.p25, 2)} / ${pct(x.p75, 2)}</b><span>across ${x.n} signal days</span></div>
       <div><span>Stop / target</span><b>${stop == null ? 'house' : pct(stop, 1)} / ${target == null ? 'house' : pct(target, 1)}</b><span>${h === 0 ? (long ? '10th-pct further low' : '90th-pct run-up') + ' / ' + (long ? '75th' : '25th') + '-pct close' : 'no intraday path past the day'}</span></div>
-      <div><span>Desk size (Brier)</span><b>${sz.blend}%</b><span>of NAV &middot; ${sz.blend ? '$' + usd.toLocaleString() : 'Brier 0'} &middot; Brier ${sz.brier}% &middot; Kelly ${sz.kelly}% (ref.)</span></div>
+      <div><span>Desk size (Brier)</span><b>${sz.blend}%</b><span>of NAV &middot; Brier ${sz.brier}% &middot; Kelly ${sz.kelly}% (ref.)</span></div>
       <div><span>Exit</span><b>${h === 0 ? 'the close' : h + ' sessions'}</b><span>${h === 0 ? 'market-on-close' : 'time stop'} &middot; entry at the ${h === 0 ? esc(s.at) + ' print' : 'signal close'}</span></div>
     </div>
     ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(g => `${esc(g.label)} ${pc(g.up)} vs ${pc(g.bup)} (n${g.n})`).join(' &middot; ')}.</div>` : ''}
@@ -900,12 +900,11 @@ function makeBrief(){
   const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
   const SPD = R.kind === 'spread', sdist = SPD && stop0 != null ? Math.max(Math.abs(stop0), 1e-9) : null;
   const sz = !passes ? {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'} : SPD ? sizing(win, base, x.n, sdist ? 3 * Math.max(mv, 0) / sdist : 0) : sizing(win, base, x.n, mv);
-  const nspd = SPD && sz.blend > 0 && sdist ? Math.floor(0.0075 * NAV * (sz.blend / 6) / (sdist * R.usd_per_unit)) : 0;
+  const rpct = SPD && sz.blend > 0 && sdist ? +(0.75 * sz.blend / 6).toFixed(3) : 0, rper = SPD && sdist ? +(sdist * R.usd_per_unit).toFixed(2) : null;
   const stop = h === 0 ? null : stop0, stopTxt = stop == null ? 'none (same-day; flat at the close)' : pct(stop, 1), tstop = h === 0 ? 'exit at the close' : `time stop ${h} sessions`;
   const e = R.cols.episodes[h] || {};
   const recent = R.regimes.filter(g => ['Tariffs Apr 2025', 'Q4 2025', 'Iran War 2026'].includes(g.label)).map(g => ({label: g.label, x: g.h[h]})).filter(r => r.x && r.x.n);
   const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
-  const usd = Math.round(sz.blend / 100 * NAV);
   const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
   const ideas = [];
   if(passes && !x.tested) ideas.push(`<b>Passed on payoff, not on odds.</b> Median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}, ${x.pay.n} episode${x.pay.n === 1 ? '' : 's'}). It finished higher ${x.up}% of the time vs ${x.bup}% normally (p ${x.p}), so expect it to lose about as often as usual, with larger gains when it works.`);
@@ -917,17 +916,17 @@ function makeBrief(){
     const side = long ? 'long' : 'short';
     if(kind === 'spread'){
       const lg = R.spread.label.split(' ')[1].split('/');
-      ideas.push(`<b>${long ? 'BUY' : 'SELL'} the ${esc(R.spread.label)} calendar spread</b> (${long ? 'buy ' + lg[0] + ' / sell ' + lg[1] : 'sell ' + lg[0] + ' / buy ' + lg[1]}), ${nspd ? nspd + ' spread' + (nspd === 1 ? '' : 's') : 'size 0'} - risk budget 0.75% NAV x the Blend tier (${sz.tier}), stop at ${pct(stop, 2)} (the 10th-pct adverse path) = $${sdist ? Math.round(sdist * R.usd_per_unit).toLocaleString() : '?'} per spread. Target ${pct(target, 2)}, ${tstop}. Exchange-listed spread (one order, spread margin); both legs or none.`);
+      ideas.push(`<b>${long ? 'BUY' : 'SELL'} the ${esc(R.spread.label)} calendar spread</b> (${long ? 'buy ' + lg[0] + ' / sell ' + lg[1] : 'sell ' + lg[0] + ' / buy ' + lg[1]}), ${rpct ? 'risk ' + rpct + '% NAV' : 'size 0'} - risk budget 0.75% NAV x the Blend tier (${sz.tier}), the desk converts to spreads, stop at ${pct(stop, 2)} (the 10th-pct adverse path) = $${sdist ? Math.round(sdist * R.usd_per_unit).toLocaleString() : '?'} per spread. Target ${pct(target, 2)}, ${tstop}. Exchange-listed spread (one order, spread margin); both legs or none.`);
       ideas.push(`Median move ${pct(mv * (long ? 1 : -1), 2)} = $${Math.round(Math.abs(x.med) * R.usd_per_unit).toLocaleString()} per spread. Futures margin ladder applies on the spread's own margin.`);
     } else if(kind === 'future'){
-      ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - about $${usd.toLocaleString()} notional (Brier size ${sz.blend}% NAV); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), ${tstop}.`);
-      ideas.push(`<b>Options on futures</b>: a ${long ? 'call' : 'put'} debit spread about 8-16% wide expiring just past ${h} sessions, risk capped at 0.75% NAV ($${Math.round(0.0075 * NAV).toLocaleString()}). Priced on the live chain at the desk.`);
+      ideas.push(`<b>Outright ${esc(tk.replace('=F', ''))} front-month futures, ${side}</b> - ${sz.blend}% NAV notional (Brier size); the desk converts to contracts. Futures margin ladder (take profits at +20/30/40% of margin, stop -20 -> half, -40 -> all), ${tstop}.`);
+      ideas.push(`<b>Options on futures</b>: a ${long ? 'call' : 'put'} debit spread about 8-16% wide expiring just past ${h} sessions, risk capped at 0.75% NAV. Priced on the live chain at the desk.`);
     } else if(kind === 'ratio'){
       const [a, b] = tk.split('/');
-      ideas.push(`<b>Pair trade, dollar-neutral</b>: ${long ? 'long ' + esc(a) + ' / short ' + esc(b) : 'short ' + esc(a) + ' / long ' + esc(b)}, $${usd.toLocaleString()} per leg (Brier size ${sz.blend}% NAV). Ratio stop ${stopTxt}, target ${pct(target, 1)}, ${tstop}.`);
+      ideas.push(`<b>Pair trade, dollar-neutral</b>: ${long ? 'long ' + esc(a) + ' / short ' + esc(b) : 'short ' + esc(a) + ' / long ' + esc(b)}, ${sz.blend}% NAV per leg (Brier size). Ratio stop ${stopTxt}, target ${pct(target, 1)}, ${tstop}.`);
     } else {
       const und = kind === 'index' ? ({'^GSPC':'SPY', '^NDX':'QQQ', '^RUT':'IWM', '^DJI':'DIA'}[tk] || tk) : tk;
-      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - $${usd.toLocaleString()} (house band ${sz.tier} ${sz.blend}% NAV from Brier ${sz.blend_raw}%). House ladder; stop ${stopTxt}, ${tstop}.`);
+      ideas.push(`<b>${esc(und)} ${long ? 'stock long' : 'short'}</b> - house band ${sz.tier} ${sz.blend}% NAV from Brier ${sz.blend_raw}%. House ladder; stop ${stopTxt}, ${tstop}.`);
       if(h === 0){} else if(vol >= 30) ideas.push(`<b>${esc(und)} ${long ? 'call' : 'put'} debit spread</b>, 8-16% wide, expiring just past ${h} sessions (realized vol ${vol}% favors buying a spread). Risk up to 0.75% NAV.`);
       else ideas.push(`<b>${esc(und)} ${long ? 'bull put' : 'bear call'} credit spread</b>, short strike near the ${long ? '25th' : '75th'} percentile path, 8-16% wide (realized vol ${vol}% favors selling premium). Risk up to 0.75% NAV; no naked short options.`);
     }
@@ -937,7 +936,7 @@ function makeBrief(){
     focus: FOCUS ? {label: FOCUS.label, start: FOCUS.start} : null,
     horizon: h, direction: dir, verdict: x.read, tested: !!x.tested, pass_route: x.tested ? 'odds' : x.pays ? 'payoff' : 'none', now: R.now, vol,
     stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes, payoff: x.pay || null},
-    sizing: Object.assign({nav: NAV, usd}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h},
+    sizing: Object.assign(SPD ? {risk_pct_nav: rpct, usd_risk_per_spread: rper} : {}, sz), risk: {stop_pct: stop, target_pct: target, time_stop: h},
     regimes: R.regimes.map(g => ({label: g.label, start: g.start, episodes: g.episodes, h: g.h[h] || null})),
     regime_flag: against.map(r => r.label), ideas: ideas.map(s => s.replace(/<[^>]+>/g, '')),
     path: {median: R.paths.med.slice(0, h + 1), normal: R.paths.base.slice(0, h + 1),
@@ -952,7 +951,7 @@ function makeBrief(){
       <div><span>Expected move (median)</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>normal ${pct(x.bmed, 1)} &middot; mean ${pct(e.mean, 1)}</span></div>
       <div><span>Range (25th / 75th)</span><b>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</b><span>across ${R.n.episodes} episodes</span></div>
       <div><span>Stop / target</span><b>${stop == null ? 'none' : pct(stop, 1)} / ${pct(target, 1)}</b><span>10th-pct adverse path / ${long ? '75th' : '25th'}-pct outcome</span></div>
-      <div><span>Desk size (Brier)</span><b>${sz.blend}%</b><span>Brier ${sz.brier}% &middot; Kelly ${sz.kelly}% (ref.) &middot; ${SPD ? (sz.blend ? nspd + ' spreads (risk budget)' : 'Brier 0') : 'of NAV &middot; ' + (sz.blend ? '$' + usd.toLocaleString() : 'Blend 0')}</span></div>
+      <div><span>Desk size (Brier)</span><b>${sz.blend}%</b><span>Brier ${sz.brier}% &middot; Kelly ${sz.kelly}% (ref.) &middot; ${SPD ? (sz.blend ? 'risk ' + rpct + '% NAV (budget)' : 'Brier 0') : (sz.blend ? 'of NAV' : 'Blend 0')}</span></div>
       <div><span>Time stop</span><b>${h === 0 ? 'the close' : h + ' sessions'}</b><span>${R.entry === 'open' ? 'entry at the open' : 'entry at the close'} &middot; house exits apply</span></div>
     </div>
     ${against.length ? `<div class="warn">&#9888; Recent regime disagrees: ${against.map(r => `${esc(r.label)} ${r.x.up.toFixed(0)}% vs ${r.x.bup.toFixed(0)}% (n${r.x.n})`).join(' &middot; ')}. The full-history edge has not held lately.</div>` : ''}
