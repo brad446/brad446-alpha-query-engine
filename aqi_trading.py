@@ -239,7 +239,9 @@ def fills_html(fills):
 
 # ── 20-30-30-20 EXIT LADDER — scale out of winners AND losers the same way ───
 FRAC = [20, 30, 30, 20]; CUM = [20, 50, 80, 100]     # tranche %, cumulative
-def _num(x): return float(str(x).replace("$", "").replace(" db", "").replace(" cr", "").replace(",", "").strip())
+def _num(x):                                                     # entries and marks print in the contract currency since 2026-11-05 (EUR, JPY, HK$): 2026-11-10 an FDAX entry of EUR 26698.10 crashed every terminal build
+    import re
+    return float(re.sub(r"[^0-9.\-]", "", str(x).replace(" db", "").replace(" cr", "")))
 def _width(sp):
     s = sp.get("structure")
     if s == "call_spread": return abs(sp["short_strike"] - sp["long_strike"])
