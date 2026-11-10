@@ -1657,12 +1657,13 @@ function qmPaths(c, d, ep, i0, i1, H, O, cal, pts){
   const N = c.length, L = Math.min(126, Math.max(...H)), r2 = v => Math.round(v * 100) / 100, en = i => O ? O[i] : c[i];
   const rr = (a, b) => pts ? a - b : (a / b - 1) * 100, okE = i => pts || en(i) > 0;
   const eps = ep.slice(-400).map(e => { const p = []; for(let k = 0; k <= L; k++) p.push(e.i + k < N && okE(e.i) ? r2(rr(c[e.i + k], en(e.i))) : null); return { d: d[e.i], p }; });
-  const med = [], base = [];
+  const med = [], base = [], bup = [];                              // bup[k]: share of ordinary sessions above their own start k sessions later (the client review reads every day)
   for(let k = 0; k <= L; k++){
     const v = eps.map(e => e.p[k]).filter(x => x != null); med.push(v.length ? r2(median(v)) : null);
     const b = []; for(let i = i0; i <= i1 && i + k < N; i++) if(okE(i) && (!cal || cal[i])) b.push(rr(c[i + k], en(i))); base.push(b.length ? r2(median(b)) : null);
+    bup.push(b.length ? r2(b.filter(x => x > 0).length / b.length * 100) : null);
   }
-  return { len: L, eps, med, base, entry: O ? "open" : "close" };
+  return { len: L, eps, med, base, bup, entry: O ? "open" : "close" };
 }
 // a spread's volatility: the standard deviation of its daily POINT change over the last year (a spread can sit at or through zero)
 function qmVolPts(c){ const N = c.length, k = Math.min(252, N - 1); let s = 0, s2 = 0;

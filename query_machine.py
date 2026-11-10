@@ -650,7 +650,7 @@ function makeIntradayBrief(){
   $('brief').scrollIntoView({behavior:'smooth', block:'start'});
 }
 // ---- FULL REPORT PDF (Brad 2026-10-22): the whole result - brief, every table, every chart incl. the forward paths of each occurrence ----
-const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart', 'ichart', 'ibchart', 'rvchart', 'rvscat', 'qmscat'];
+const RPT_CHARTS = ['chart', 'rchart', 'dbars', 'dchart', 'bchart', 'pchart', 'ichart', 'ibchart', 'rvchart', 'rvdays', 'rvscat', 'qmscat'];
 function rptHeader(){
   const q = $('q').value.trim(), now = new Date().toLocaleString('en-US', {dateStyle:'long', timeStyle:'short'});
   let what = '', meta = '';
@@ -981,8 +981,8 @@ function makeBrief(){
 // so the same study always reads the same way. Observational language only ("was followed by", never "will"); no desk content at all - no size,
 // structure, stop, target, "trade" or desk verdict (Advisor firewall: research to clients, never AQI signals). NO VERDICT (Brad 2026-11-10: "we dont need to recommend or
 // not recommend the idea in these client study reviews ... show the historic unusualness and forward returns"): it says how unusual the event has been and what followed,
-// against normal, and never whether it passes anything. The house tests stay on the internal page, the brief and the desk gate. The featured horizon is fixed (21 sessions
-// where available), never chosen by which one looks best.
+// against normal, and never whether it passes anything. The house tests stay on the internal page, the brief and the desk gate. NO FEATURED HORIZON (Brad 2026-11-10: "encapsulate
+// all of the days, looking for anomalies and commonalities"): it reads every session of the forward path, so no single horizon can be picked for looking best.
 const RV_DISCLOSURE_APPROVED = false;            // flip to true once the CCO signs off the disclosure text (SEC Marketing Rule: hypothetical results)
 let CLIENT = false, RVDRAW = null, RVQ = new URLSearchParams(location.search).get('review'), RVDONE = false;   // ?review=client opens the client edition (link / headless PDF)
 const fmtD = s => { if(!s) return ''; const d = new Date(s + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); };
@@ -1017,14 +1017,14 @@ function drawScatter(id, X, sh, xl, xpct){
   open.forEach(e => { shapes.push({type:'line', yref:'paper', y0:0, y1:1, x0:X(e), x1:X(e), line:{color:'#B7791F', width:2, dash:'dash'}});
     ann.push({x:X(e), yref:'paper', y:1, text:EPL(e, true) + ' (outcome pending)', showarrow:false, yanchor:'bottom', font:{size:10, color:'#8A5A00'}}); });
   Plotly.react(id, [{x: done.map(X), y: ys, mode:'markers+text', type:'scatter', text: done.map(e => EPL(e, true)), textposition:'top center', textfont:{size:9, color:'#5F6E78'},
-      marker:{size:10, color: ys.map(v => v >= 0 ? '#0F6B5F' : '#9C2F23'), line:{width:1, color:'#fff'}}, hovertemplate:'%{text}<br>%{x:.1f}' + (xpct ? '%' : '') + '<br>+' + sh + 'd %{y:.2f}' + sfx + '<extra></extra>'}],
+      marker:{size:10, color: ys.map(v => v >= 0 ? '#0F6B5F' : '#9C2F23'), line:{width:1, color:'#fff'}}, hovertemplate:'%{text}<br>%{x:.1f}' + (xpct ? '%' : '') + '<br>' + (sh === 'avg' ? 'average' : '+' + sh + 'd') + ' %{y:.2f}' + sfx + '<extra></extra>'}],
     {margin:{l:56, r:16, t:30, b:48}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', showlegend:false, shapes, annotations: ann,
-     xaxis:{title: xl, gridcolor:'#EEF1F3', zeroline:false, ticksuffix: xpct ? '%' : ''}, yaxis:{title: 'move over the next ' + sh + ' sessions', gridcolor:'#EEF1F3', zeroline:false, ticksuffix: sfx}},
+     xaxis:{title: xl, gridcolor:'#EEF1F3', zeroline:false, ticksuffix: xpct ? '%' : ''}, yaxis:{title: sh === 'avg' ? 'average move across every session that followed' : 'move over the next ' + sh + ' sessions', gridcolor:'#EEF1F3', zeroline:false, ticksuffix: sfx}},
     {displaylogo:false, responsive:true});
 }
 // the measured episodes, the historic-reference scatter (+ its plain-English read) and the calendar angle - shared by the client Study Review AND
 // every daily study's page + Full report PDF (Brad 2026-11-03: "with our full report pdf ... make that addition ... for each one going forward")
-function rvExtras(k){
+function rvExtras(k, avg){
   const T = R.spec.ticker, H = R.spec.horizons, eps = R.episodes, last = eps[eps.length - 1], yr0 = (R.history.window_first || '').slice(0, 4);
   // EACH EPISODE, MEASURED (Brad 2026-11-03: "the measurement table to include each move as a % total"): what qualified it, then what followed
   const isY = eps.some(e => e.m && e.m.give != null), isP = eps.some(e => e.m && e.m.pr != null), mvE = eps.find(e => e.m && e.m.mv);
@@ -1037,8 +1037,8 @@ function rvExtras(k){
       H.map(z => `<td class="${cl(e.fwd[z])}">${e.fwd[z] == null ? 'pending' : pct(e.fwd[z], 1)}</td>`).join('') + `</tr>`).join('') + `</tbody></table></div>`;
   const X = isY ? e => e.m && e.m.give != null ? e.m.give : null : isP ? e => e.m && e.m.pr != null ? e.m.pr : null : mvE ? e => e.m && e.m.mv ? e.m.mv.v : null : e => e.m ? e.m.day : null;
   const xl = isY ? 'share of the YTD gain given back' : isP ? `the ${perW} move` : mvE ? `${mvE.m.mv.n}-session move` : "the signal day's move";
-  const sh = H.includes(21) ? 21 : k, sd = eps.filter(e => X(e) != null && e.fwd[sh] != null), rr = CORR(sd.map(X), sd.map(e => e.fwd[sh]));
-  let sct = `Each dot is one completed episode: how big the ${esc(xl.replace(/^the /, ''))} was, against where ${esc(T)} stood ${HW(sh)} later.`;
+  const sh = avg ? 'avg' : H.includes(21) ? 21 : k, sd = eps.filter(e => X(e) != null && e.fwd[sh] != null), rr = CORR(sd.map(X), sd.map(e => e.fwd[sh]));
+  let sct = `Each dot is one completed episode: how big the ${esc(xl.replace(/^the /, ''))} was, against ${avg ? `where ${esc(T)} stood on average across the sessions that followed` : `where ${esc(T)} stood ${HW(sh)} later`}.`;
   const rs = sd.length >= 3 ? SPEAR(sd.map(X), sd.map(e => e.fwd[sh])) : null;
   if(rr != null && rs != null){
     // judged on the RANKED correlation; the measured one is shown too, and when they disagree the extreme episodes doing the work are named
@@ -1085,12 +1085,52 @@ function makeReview(){
   const T = R.spec.ticker, H = R.spec.horizons, t = R.truth, eps = R.episodes;
   const hs = H.filter(z => t[z] && t[z].n && t[z].up != null);
   if(!hs.length){ showErr('Not enough history to write a review.'); return; }
-  const k = hs.includes(21) ? 21 : hs[Math.floor((hs.length - 1) / 2)], x = t[k];   // a fixed horizon: never the one that happens to look best
+  const k = hs[hs.length - 1];                                     // only rvExtras' fallback: nothing in this review features one horizon
   const last = eps[eps.length - 1], yr0 = (R.history.window_first || '').slice(0, 4);
   const lastOpen = last && H.every(z => last.fwd[z] == null);
   const recent = R.now.on || (last && (Date.parse(R.now.date) - Date.parse(last.start)) / 864e5 <= 35);
   const normal = `any ${esc(T)} session in the same years${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}`;
-  const {ept, X, xl, sh, sct, cal, xpct} = rvExtras(k);
+  // EVERY SESSION OF THE FORWARD PATH: per session, the share of episodes above the signal close and the median, against normal; per episode, its average across the whole span
+  const P = R.paths, L0 = Math.min(Math.max(...H), P.len), byD = new Map(eps.map(e => [e.start, e]));
+  const rows = []; for(let d = 1; d <= L0; d++){ const v = P.eps.map(e => e.p[d]).filter(z => z != null); if(v.length >= 3) rows.push({d, n: v.length, up: v.filter(z => z > 0).length / v.length * 100, med: med(v), base: P.base[d], bup: P.bup ? P.bup[d] : null}); }
+  const D = rows.length, done = P.eps.filter(e => e.p[L0] != null).map(e => { const a = e.p.slice(1, L0 + 1), lo = Math.min(...a), hi = Math.max(...a); return {e, ep: byD.get(e.d), avg: a.reduce((u, v) => u + v, 0) / a.length, lo, hi, loD: a.indexOf(lo) + 1, hiD: a.indexOf(hi) + 1, end: e.p[L0]}; });
+  eps.forEach(e => { e.fwd.avg = null; }); done.forEach(c => { if(c.ep) c.ep.fwd.avg = Math.round(c.avg * 100) / 100; });
+  const {ept, X, xl, sh, sct, cal, xpct} = rvExtras(k, true);
+  const SES = d => `session ${d}`, GAP = v => Math.abs(v).toFixed(1) + (PU ? ' ' + PU : ' points'), runOf = f => { let best = null, a = null; rows.forEach((r, i) => { if(f(r)){ if(a == null) a = i; const n = i - a + 1; if(!best || n > best.n) best = {n, a: rows[a].d, b: r.d}; } else a = null; }); return best; };
+  const ahead = rows.filter(r => r.med > r.base).length, behind = rows.filter(r => r.med < r.base).length, moreUp = rows.filter(r => r.bup != null && r.up > r.bup).length;
+  const widest = rows.length ? rows.reduce((a, b) => Math.abs(b.med - b.base) > Math.abs(a.med - a.base) ? b : a) : null;
+  const common = [], odd = [];
+  if(D){ const lead = ahead >= behind, run = runOf(r => lead ? r.med > r.base : r.med < r.base);
+    common.push(`Reading all ${D} sessions after the signal, the median episode ran ahead of ${esc(T)}'s normal path on ${ahead} of them and behind it on ${behind}.${run && run.n > 1 ? ` The longest unbroken stretch ${lead ? 'ahead' : 'behind'} ran from session ${run.a} to session ${run.b}.` : ''}`);
+    if(rows.some(r => r.bup != null)){ const hi = rows.reduce((a, b) => b.up > a.up ? b : a), lo = rows.reduce((a, b) => b.up < a.up ? b : a);
+      common.push(`On ${moreUp} of the ${D} sessions, a larger share of episodes stood above the signal close than is normal. That share ranged from ${lo.up.toFixed(0)}% on ${SES(lo.d)} to ${hi.up.toFixed(0)}% on ${SES(hi.d)}.`); }
+    const mh = rows.reduce((a, b) => b.med > a.med ? b : a), ml = rows.reduce((a, b) => b.med < a.med ? b : a);
+    common.push(`The median episode stood at its lowest on ${SES(ml.d)} (${pct(ml.med, 1)}) and its highest on ${SES(mh.d)} (${pct(mh.med, 1)}).`); }
+  if(done.length >= 3){ const below = done.filter(c => c.lo < 0).length, above = done.filter(c => c.hi > 0).length;
+    common.push(`${CAP(SHARE(below / done.length * 100, done.length))} completed episodes traded below the signal close at some point, and ${SHARE(above / done.length * 100, done.length)} traded above it. The typical low was ${pct(med(done.map(c => c.lo)), 1)}, around ${SES(Math.round(med(done.map(c => c.loD))))}; the typical high was ${pct(med(done.map(c => c.hi)), 1)}, around ${SES(Math.round(med(done.map(c => c.hiD))))}.`); }
+  if(done.length >= 6){ const so = done.slice().sort((a, b) => b.avg - a.avg), n3 = Math.min(5, Math.floor(so.length / 3)), top = so.slice(0, n3), bot = so.slice(-n3), yrsOf = a => a.map(c => c.e.d.slice(0, 4)).sort().join(', ');
+    let w = `Averaged across every session, the ${NW(n3)} strongest episodes began in ${yrsOf(top)}; the ${NW(n3)} weakest in ${yrsOf(bot)}.`;
+    const dc = a => { const m = {}; a.forEach(c => { const q = c.e.d.slice(0, 3) + '0s'; m[q] = (m[q] || 0) + 1; }); const b = Object.keys(m).sort((u, v) => m[v] - m[u])[0]; return m[b] / a.length >= 0.6 ? [m[b], b] : null; };
+    [[top, 'strongest'], [bot, 'weakest']].forEach(([a, nm]) => { const c = dc(a); if(c) w += ` ${CAP(NW(c[0]))} of the ${nm} came in the ${c[1]}.`; });
+    const sz = a => med(a.map(c => c.ep && X(c.ep) != null ? X(c.ep) : null)); const zt = sz(top), zb = sz(bot);
+    if(zt != null && zb != null) w += ` The median size (${esc(xl.replace(/^the /, ''))}) was ${(+zt).toFixed(1)}${xpct ? '%' : ''} for the strongest and ${(+zb).toFixed(1)}${xpct ? '%' : ''} for the weakest.`;
+    common.push(w); }
+  const cs = hs.map(z => { const q = eps.filter(e => X(e) != null && e.fwd[z] != null); return q.length >= 5 ? SPEAR(q.map(X), q.map(e => e.fwd[z])) : null; }).filter(v => v != null);
+  if(cs.length > 1){ const sa = cs.every(v => v > 0.1), sb = cs.every(v => v < -0.1);
+    common.push(`Size and outcome: across the ${NW(cs.length)} horizons, the ranked correlation between the ${esc(xl.replace(/^the /, ''))} and the later return ran from ${Math.min(...cs).toFixed(2)} to ${Math.max(...cs).toFixed(2)}${sa ? ', positive throughout' : sb ? ', negative throughout' : ', with no consistent sign'}.`); }
+  if(widest) odd.push(`The widest gap from normal came on ${SES(widest.d)}: a median of ${pct(widest.med, 1)} against ${pct(widest.base, 1)} normally, a difference of ${GAP(widest.med - widest.base)}.`);
+  const flips = []; for(let i = 1; i < D; i++){ const was = rows[i - 1].med > rows[i - 1].base, now0 = rows[i].med > rows[i].base; if(was !== now0 && rows.slice(i, i + 5).length === 5 && rows.slice(i, i + 5).every(r => (r.med > r.base) === now0) && (!flips.length || flips[flips.length - 1].up !== now0)) flips.push({d: rows[i].d, up: now0}); }
+  if(flips.length) odd.push(`The median moved ${flips.slice(0, 3).map(f => `${f.up ? 'ahead of' : 'behind'} normal on ${SES(f.d)}`).join(', then ')}, holding there for at least five sessions${flips.length > 3 ? `; ${flips.length - 3} more such turns followed` : ''}.`);
+  const wins = []; if(rows.some(r => r.bup != null)){ let a = null; const flush = e => { if(a != null && e - a >= 5){ const b = rows.slice(a, e), up = b.reduce((u, r) => u + r.up, 0) / b.length, nn = b.reduce((u, r) => u + r.bup, 0) / b.length; wins.push({a: b[0].d, b: b[b.length - 1].d, up, nn}); } a = null; };
+    rows.forEach((r, i) => { const on = r.bup != null && Math.abs(r.up - r.bup) >= 10, sign = i && a != null ? Math.sign(rows[a].up - rows[a].bup) === Math.sign(r.up - r.bup) : true; if(on && sign){ if(a == null) a = i; } else { flush(i); if(on) a = i; } }); flush(D);
+    wins.sort((u, v) => Math.abs(v.up - v.nn) * (v.b - v.a + 1) - Math.abs(u.up - u.nn) * (u.b - u.a + 1));
+    odd.push(wins.length ? `The share of episodes above the signal close differed from normal by 10 points or more for at least five sessions in a row ${wins.length === 1 ? 'once' : wins.length + ' times'}: ${wins.slice(0, 3).map(u => `sessions ${u.a} to ${u.b} (${u.up.toFixed(0)}% vs ${u.nn.toFixed(0)}%)`).join('; ')}.` : 'The share of episodes above the signal close never differed from normal by 10 points or more for five sessions in a row.'); }
+  if(done.length >= 5){ const a = done.map(c => c.avg).sort((u, v) => u - v), qt = f => a[Math.min(a.length - 1, Math.floor(f * a.length))], q1 = qt(0.25), q3 = qt(0.75), iq = q3 - q1, out = done.filter(c => c.avg < q1 - 1.5 * iq || c.avg > q3 + 1.5 * iq).sort((u, v) => Math.abs(v.avg - med(a)) - Math.abs(u.avg - med(a)));
+    if(out.length){ const rest = done.filter(c => !out.includes(c)), m0 = med(done.map(c => c.end)), m1 = med(rest.map(c => c.end));
+      odd.push(`${CAP(NW(out.length))} episode${out.length === 1 ? ' falls' : 's fall'} well outside the usual range: ${out.slice(0, 4).map(c => `${fmtD(c.e.d)} (averaged ${pct(c.avg, 1)}, low ${pct(c.lo, 1)}, high ${pct(c.hi, 1)})`).join('; ')}. Without ${out.length === 1 ? 'it' : 'them'}, the median at session ${L0} ${Math.abs(m1 - m0) < 0.05 ? 'is unchanged at ' + pct(m0, 1) : 'moves from ' + pct(m0, 1) + ' to ' + pct(m1, 1)}.`); }
+    else odd.push('No episode falls far outside the usual range.'); }
+  const pend = P.eps[P.eps.length - 1]; if(pend && pend.p[L0] == null){ let dn0 = 0; for(let d = 1; d <= L0; d++) if(pend.p[d] != null) dn0 = d; const row = rows.find(r => r.d === dn0);
+    if(dn0 && row) odd.push(`The latest episode is ${dn0} session${dn0 === 1 ? '' : 's'} in, at ${pct(pend.p[dn0], 1)}, against a median of ${pct(row.med, 1)} at the same point. It is not in the figures above beyond the sessions it has completed.`); }
   // HOW UNUSUAL: how often, how spread out, and where the latest one ranks
   const N = R.n.episodes, DAY = 864e5, yrs = Math.max((Date.parse(R.history.window_last) - Date.parse(R.history.window_first)) / (365.25 * DAY), 0.05), perY = N / yrs;
   const span = yrs < 1.5 ? `${Math.max(1, Math.round(yrs * 12))} months` : `${Math.round(yrs)} years`;
@@ -1113,28 +1153,28 @@ function makeReview(){
   let lede = `Since ${esc(yr0)}, this has happened ${NW(N)} time${N === 1 ? '' : 's'}${last ? ', most recently on ' + fmtD(last.start) : ''}.`;
   if(R.now.on) lede += ` It is on again today (${fmtD(R.now.date)}).`;
   if(lastOpen) lede += ` That latest episode is too recent to have an outcome yet, so its outcome is not in the figures below.`;
-  // what followed: a fixed horizon, then the arc across every horizon
+  // what followed: the whole set of horizons at once, then the arc from first to last
   const rngOf = z => { const a = eps.map(e => e.fwd[z]).filter(v => v != null); return a.length ? {lo: Math.min(...a), hi: Math.max(...a), n: a.length} : null; };
-  const rk0 = rngOf(k);
-  let fol = `Over the next ${HW(k)}, ${esc(T)} finished higher after ${SHARE(x.up, x.n)} independent readings, against ${x.bup.toFixed(0)}% for ${normal}. The typical (median) move was ${pct(x.med, 1)}, versus ${pct(x.bmed, 1)} normally.${rk0 && rk0.n > 1 ? ` Across the completed episodes the result ranged from ${pct(rk0.lo, 1)} to ${pct(rk0.hi, 1)}.` : ''}`;
+  const span0 = f => { const a = hs.map(z => f(t[z])); return [Math.min(...a), Math.max(...a)]; }, [u0, u1] = span0(y => y.up), [b0, b1] = span0(y => y.bup), [m0, m1] = span0(y => y.med), [n0, n1] = span0(y => y.bmed);
+  let fol = `From ${HW(hs[0])} out to ${HW(hs[hs.length - 1])}, the share of readings that finished higher ran from ${u0.toFixed(0)}% to ${u1.toFixed(0)}%, against ${b0.toFixed(0)}% to ${b1.toFixed(0)}% for ${normal}. The median move ran from ${pct(m0, 1)} to ${pct(m1, 1)}, against ${pct(n0, 1)} to ${pct(n1, 1)} normally.`;
   if(hs.length > 1){ const a = t[hs[0]], z = t[hs[hs.length - 1]];
     const sa = Math.abs(a.diff) < 5 ? 0 : Math.sign(a.diff), sz = Math.abs(z.diff) < 5 ? 0 : Math.sign(z.diff);
     if(sa !== sz) fol += ` The picture shifts with time: after ${HW(hs[0])} the episodes ran ${sa > 0 ? 'ahead of' : sa < 0 ? 'behind' : 'in line with'} normal (${a.up.toFixed(0)}% vs ${a.bup.toFixed(0)}%), and by ${HW(hs[hs.length - 1])} they were ${sz > 0 ? 'ahead of' : sz < 0 ? 'behind' : 'in line with'} it (${z.up.toFixed(0)}% vs ${z.bup.toFixed(0)}%).`;
     else fol += ` The read is similar across horizons: from ${HW(hs[0])} to ${HW(hs[hs.length - 1])} the episodes ran ${sa > 0 ? 'ahead of' : sa < 0 ? 'behind' : 'in line with'} normal.`; }
   // what the record can't tell us
   const cav = [`This is an observational study: it records what followed each episode, not why. It does not account for the market backdrop, the news, or anything else happening at the time.`];
-  if(x.n < 30) cav.push(`${CAP(NW(x.n))} independent episode${x.n === 1 ? '' : 's'} is a small sample. Each one moves the share finishing higher by about ${(100 / Math.max(x.n, 1)).toFixed(0)} percentage points, so a couple of outcomes going the other way would change the picture.`);
-  const dn = eps.filter(e => e.fwd[k] != null);
-  if(dn.length >= 6){ const m = Math.floor(dn.length / 2), A = dn.slice(0, m), B = dn.slice(m), up = a => a.filter(e => e.fwd[k] > 0).length / a.length * 100;
-    const ua = up(A), ub = up(B);
-    cav.push(`Splitting them in half: the ${NW(A.length)} earliest (${A[0].start.slice(0, 4)}&ndash;${A[A.length - 1].start.slice(0, 4)}) finished higher after ${HW(k)} ${ua.toFixed(0)}% of the time; the ${NW(B.length)} most recent (${B[0].start.slice(0, 4)}&ndash;${B[B.length - 1].start.slice(0, 4)}), ${ub.toFixed(0)}%.${Math.abs(ua - ub) >= 25 ? ' Different eras tell different stories, and the overall figure averages them.' : ''}`); }
+  const xn = t[hs[hs.length - 1]].n;
+  if(xn < 30) cav.push(`At the longest horizon there ${xn === 1 ? 'is one independent reading' : 'are ' + NW(xn) + ' independent readings'}, a small sample. Each one moves the share finishing higher by about ${(100 / Math.max(xn, 1)).toFixed(0)} percentage points, so a couple of outcomes going the other way would change the picture.`);
+  if(done.length >= 6){ const m = Math.floor(done.length / 2), A = done.slice(0, m), B = done.slice(m), ua = med(A.map(c => c.avg)), ub = med(B.map(c => c.avg));
+    cav.push(`Splitting them in half: the ${NW(A.length)} earliest (${A[0].e.d.slice(0, 4)}&ndash;${A[A.length - 1].e.d.slice(0, 4)}) averaged ${pct(ua, 1)} across every session, at the median; the ${NW(B.length)} most recent (${B[0].e.d.slice(0, 4)}&ndash;${B[B.length - 1].e.d.slice(0, 4)}), ${pct(ub, 1)}.${Math.sign(ua) !== Math.sign(ub) ? ' Different eras tell different stories, and the overall figure averages them.' : ''}`); }
   let rg = null; R.regimes.forEach((g, gi) => { if(!gi || (FOCUS && !((g.start || '') > FOCUS.start))) return; H.forEach(z => { const y = g.h[z], f = t[z]; if(!y || !y.n || y.n < 5 || !f || f.diff == null || y.diff == null) return;
     const gap = y.diff - f.diff; if(!rg || Math.abs(gap) > Math.abs(rg.gap)) rg = {g, z, y, gap}; }); });
   if(rg && Math.abs(rg.gap) >= 15) cav.push(`Recent history reads differently. In the &ldquo;${esc(rg.g.label)}&rdquo; window (episodes from ${fmtD(rg.g.start)} on), ${esc(T)} finished higher after ${HW(rg.z)} following ${SHARE(rg.y.up, rg.y.n)} episodes, against ${rg.y.bup.toFixed(0)}% normally. That is a smaller sample, and a window chosen after the fact flatters whatever it shows.`);
+  if(D > 1) cav.push(`Reading every session is a way of describing the path, not ${D} separate observations. Each session builds on the one before it, so a long run ahead of or behind normal can come from just a few days early on.`);
   if(H.length > 1) cav.push(`We show ${NW(H.length)} horizons. Looking at several raises the odds that one of them looks notable by luck.`);
   // does every piece matter (multi-condition questions)
-  const parts = (R.parts || []).map(p => { const y = p.h[k]; if(!y || !y.n || y.up == null) return '';
-    return `With every condition, ${esc(T)} finished higher after ${HW(k)} ${x.up.toFixed(0)}% of the time. Without &ldquo;${esc(p.drop)}&rdquo;, the rest of the setup alone finished higher ${y.up.toFixed(0)}% of the time (${NW(y.n)} episodes), against ${y.bup.toFixed(0)}% normally.`; }).filter(Boolean);
+  const parts = (R.parts || []).map(p => { const zs = hs.filter(z => p.h[z] && p.h[z].n && p.h[z].up != null); if(!zs.length) return '';
+    return `After ${zs.join(', ')} sessions, ${esc(T)} finished higher ${zs.map(z => t[z].up.toFixed(0) + '%').join(', ')} of the time with every condition, and ${zs.map(z => p.h[z].up.toFixed(0) + '%').join(', ')} without &ldquo;${esc(p.drop)}&rdquo;. Normally: ${zs.map(z => p.h[z].bup.toFixed(0) + '%').join(', ')}.`; }).filter(Boolean);
   // where things stand
   let now = '';
   if(R.now.on) now = `${esc(T)} meets the condition as of ${fmtD(R.now.date)}, closing at ${R.now.close}. What follows has not happened yet; the history above is the only guide, and it is the limited one described.`;
@@ -1145,8 +1185,8 @@ function makeReview(){
   // the page
   const facts = `<div class="facts"><div><span>Episodes</span><b>${N}</b><span>${esc(yr0)}&ndash;${esc((R.history.window_last || '').slice(0, 4))}</span></div>
     <div><span>How often</span><b>${perY >= 1 ? perY.toFixed(1) + ' a year' : '1 per ' + (1 / perY).toFixed(1) + ' yrs'}</b><span>${esc(rarity)}</span></div>
-    <div><span>Higher after ${k} sessions</span><b>${x.up.toFixed(0)}%</b><span>vs ${x.bup.toFixed(0)}% normally</span></div>
-    <div><span>Median move</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>vs ${pct(x.bmed, 1)} normally</span></div></div>`;
+    <div><span>Ahead of normal</span><b>${ahead} of ${D}</b><span>sessions after the signal</span></div>
+    <div><span>Widest gap from normal</span><b class="${widest ? cl(widest.med - widest.base) : ''}">${widest ? (widest.med >= widest.base ? '+' : '-') + GAP(widest.med - widest.base).replace(' points', ' pts') : '&mdash;'}</b><span>${widest ? SES(widest.d) : ''}</span></div></div>`;
   const tbl = `<div class="tw"><table><thead><tr><th>After</th><th>Finished higher</th><th>Normally</th><th>Median</th><th>Normal median</th><th>Worst</th><th>Best</th><th>Readings</th></tr></thead><tbody>` +
     hs.map(z => { const y = t[z], g = rngOf(z); return `<tr><td><b>${HW(z)}</b></td><td><b>${y.up.toFixed(0)}%</b></td><td>${y.bup.toFixed(0)}%</td><td class="${cl(y.med)}">${pct(y.med, 1)}</td><td>${pct(y.bmed, 1)}</td><td class="${g ? cl(g.lo) : ''}">${g ? pct(g.lo, 1) : '&mdash;'}</td><td class="${g ? cl(g.hi) : ''}">${g ? pct(g.hi, 1) : '&mdash;'}</td><td>${y.n}</td></tr>`; }).join('') + `</tbody></table></div><div class="note">Finished higher and the medians use independent readings: qualifying sessions more than the horizon apart, so the count differs by horizon and from the episode count. Worst and best span every completed episode.</div>`;
   const ch = Math.min(Math.max(...H), R.paths.len);
@@ -1167,6 +1207,10 @@ function makeReview(){
     ${tbl}
     <h3>Every episode, ${HW(ch)} forward</h3><div id="rvchart" class="chart" style="height:380px" role="img" aria-label="Forward path after each episode"></div>
     <div class="note">Each thin line is one episode (green finished higher, red lower); the bold line is the median episode; the dashed line is ${esc(T)}'s normal path over the same span.</div>
+    <h3>Across every session: what the episodes had in common</h3>${common.map(c => `<p>${c}</p>`).join('')}
+    ${P.bup ? `<div id="rvdays" class="chart" style="height:300px" role="img" aria-label="Share of episodes above the signal close on each session after it, against normal"></div>
+    <div class="note">The solid line is the share of episodes standing above the signal close on each session after it; the dashed line is the same share for any ${esc(T)} session.</div>` : ''}
+    <h3>Across every session: where they broke from the pattern</h3>${odd.map(c => `<p>${c}</p>`).join('')}
     ${now ? `<h3>Where things stand</h3><p>${now}</p>` : ''}
     <h3>What the record can't tell us</h3>${cav.map(c => `<p>${c}</p>`).join('')}
     ${parts.length ? `<h3>How each condition shapes the record</h3>${parts.map(c => `<p>${c}</p>`).join('')}` : ''}
@@ -1176,7 +1220,10 @@ function makeReview(){
     <div class="note">${sct}</div>
     <div class="disc">${disc}</div>
     <div class="bact"><button type="button" id="rvpdf">Download client PDF</button><button type="button" class="sec" id="rvx">Close</button></div></div>`;
-  RVDRAW = () => { drawChart('rvchart', ch, 0); drawScatter('rvscat', X, sh, xl, xpct); if(CLIENT) rptLayout(true); }; RVDRAW();   // again once Plotly loads
+  RVDRAW = () => { drawChart('rvchart', ch, 0); drawScatter('rvscat', X, sh, xl, xpct);
+    if(window.Plotly && $('rvdays')) Plotly.react('rvdays', [{x: rows.map(r => r.d), y: rows.map(r => r.up), mode:'lines', name:'episodes above the signal close', line:{width:3, color:'#1B7A6E'}}, {x: rows.map(r => r.d), y: rows.map(r => r.bup), mode:'lines', name:'normal', line:{width:2, dash:'dash', color:'#5F6E78'}}],
+      {margin:{l:52, r:14, t:30, b:40}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hovermode:'x unified', xaxis:{title:'sessions after the signal', gridcolor:'#EEF1F3', zeroline:false}, yaxis:{title:'share above the signal close', range:[0, 100], gridcolor:'#EEF1F3', ticksuffix:'%'}, legend:{orientation:'h', y:1.02, yanchor:'bottom', x:1, xanchor:'right'}}, {displaylogo:false, responsive:true});
+    if(CLIENT) rptLayout(true); }; RVDRAW();   // again once Plotly loads
   $('rvpdf').onclick = () => { CLIENT = true; document.body.classList.add('qm-client'); rptLayout(true); setTimeout(() => window.print(), 450); };
   $('rvx').onclick = () => { $('reviewWrap').innerHTML = ''; };
   $('review').scrollIntoView({behavior:'smooth', block:'start'});
