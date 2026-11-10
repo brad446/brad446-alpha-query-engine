@@ -1151,7 +1151,7 @@ function makeReview(){
     (FOCUS ? ` This review covers only the ${esc(FOCUS.label)} period: the episodes from ${fmtD(FOCUS.start)} on, each compared with that period's own normal.` : '');
   // lede
   let lede = `Since ${esc(yr0)}, this has happened ${NW(N)} time${N === 1 ? '' : 's'}${last ? ', most recently on ' + fmtD(last.start) : ''}.`;
-  if(R.now.on) lede += ` It is on again today (${fmtD(R.now.date)}).`;
+  if(R.now.on) lede += ` It is on again as of the latest session (${fmtD(R.now.date)}).`;
   if(lastOpen) lede += ` That latest episode is too recent to have an outcome yet, so its outcome is not in the figures below.`;
   // what followed: the whole set of horizons at once, then the arc from first to last
   const rngOf = z => { const a = eps.map(e => e.fwd[z]).filter(v => v != null); return a.length ? {lo: Math.min(...a), hi: Math.max(...a), n: a.length} : null; };
@@ -1199,7 +1199,7 @@ function makeReview(){
   const asof = new Date().toLocaleDateString('en-US', {dateStyle:'long'});
   $('reviewWrap').innerHTML = `<div class="review" id="review">
     <div class="mast"><span>AlphaQuery Research &middot; Study Review</span><span>${esc(asof)}</span></div>
-    <div class="kick">${esc(T)}${recent && last ? `<span class="new">${R.now.on ? 'On today' : 'Latest: ' + fmtD(last.start)}</span>` : ''}</div>
+    <div class="kick">${esc(T)}${recent && last ? `<span class="new">${R.now.on ? 'On as of ' + fmtD(R.now.date) : 'Latest: ' + fmtD(last.start)}</span>` : ''}</div>
     <h1>${head}</h1><p class="dek">${dek}</p>${facts}
     <p>${lede}</p>
     <h3>How unusual is this?</h3>${unusual.map(u => `<p>${u}</p>`).join('')}
