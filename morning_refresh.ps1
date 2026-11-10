@@ -16,7 +16,7 @@ for ($i = 0; $i -lt 40; $i++) {
     if ($i -eq 0) { "-- nightly still running, waiting" | Out-File -Append -Encoding utf8 $log }
     Start-Sleep -Seconds 30
 }
-foreach ($s in @("theme_reversals.py", "range_close.py", "range_close.py --commodities", "daily_testing.py", "daily_testing.py --commodities", "candidates.py", "flash.py")) {
+foreach ($s in @("theme_reversals.py", "range_close.py", "range_close.py --commodities", "daily_testing.py", "daily_testing.py --commodities", "signal_board.py", "candidates.py", "flash.py")) {
     $a = $s.Split(" ")
     & C:\Python314\python.exe run_step.py 12 @a *>> $log
     "-- $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
@@ -28,3 +28,10 @@ if (Test-Path $adv) { Move-Item -Force $adv $live }
 & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web/ --project-name=alphaquery-research --branch=main --commit-dirty=true *>> $log 2>&1
 if (Test-Path $live) { Move-Item -Force $live $adv }
 "-- deploy (research) exit $LASTEXITCODE  *  DONE $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log
+# Shadow record of what Daily Testing dropped (Brad 2026-11-09): frozen copies of the old code, after the deploy so they can never delay the 07:00 Flash.
+# Their ideas reach the idea ledger only, at the next nightly (idea_feeds.LEDGER_ONLY).
+foreach ($s in @("dt_shadow_stretch.py", "dt_shadow_stretch.py --commodities", "dt_shadow_setups.py", "dt_shadow_setups.py --commodities")) {
+    $a = $s.Split(" ")
+    & C:\Python314\python.exe run_step.py 25 @a *>> $log
+    "-- $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+}

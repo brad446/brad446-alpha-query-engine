@@ -33,6 +33,9 @@ REGISTRY = [
     # ── universe-wide signal studies ──
     ("gap", "Gap Study", "generator", ["gap_regime.py"], "Gap Study", "gap", "Forward 60-min paths after significant gap opens, regime-split."),
     ("daily_testing", "Daily Testing", "generator", ["daily_testing.py"], "Daily Testing", "dt", "Long after a 21d or 200d stretched low (Brad 2026-11-06; all else retired) -> forward-probability ideas."),
+    ("signal_board", "Signal Board", "lens", ["signal_board.py"], None, None, "Today's most extreme MA stretches and ratio X-day moves on the Flash page, graded by both house tests. Research display; passes go to the idea ledger only."),
+    ("dt_shadow_stretch", "Daily Testing, dropped: moves + stretch", "lens", ["dt_shadow_stretch.py"], None, None, "Frozen Nov 5 code: extreme days and 5/21/65/200d stretches, both tails. Forward record only (Brad 2026-11-09)."),
+    ("dt_shadow_setups", "Daily Testing, dropped: candle setups", "lens", ["dt_shadow_setups.py"], None, None, "Frozen pre-Nov 5 code: hammers, stars, Reversal Day, Open & Go, 2%/5% screen. Forward record only (Brad 2026-11-09)."),
     ("weekly", "Weekly Ideas", "generator", ["weekly_testing.py"], "Weekly Ideas", "wk", "Weekly-bar setups on equities."),
     ("weekly_spreads", "Weekly Spreads", "generator", ["weekly_spreads.py"], None, "wks", "Weekly-bar setups on commodities and ratio spreads."),
     ("range_close", "Range-Close / Completed Reversals", "generator", ["range_close.py"], "Completed Reversals", "rc", "Close-in-range + intraday reversal, top 250 stocks + 75 ETFs."),

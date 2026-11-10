@@ -226,8 +226,30 @@ for _k, _p, _expect in (("portal", "Trigger Portal", True), ("movers", "Large Mo
 
 # LEDGER ONLY (Brad 2026-11-08: 'yes add them to the idea ledger only'): logged and scored, but read_all() leaves them out unless the caller asks,
 # so they never reach the candidates funnel behind the Flash Report.
+def _dropped(j):
+    """the shadow copies of Daily Testing (dt_shadow_*.py): leave out what the live page still runs (long after a 21d / 200d stretched low), so only what was dropped is scored"""
+    return [r for r in (j or {}).get("ideas", []) if not (str(r.get("dir")).lower() == "long" and any(x in str(r.get("lead")) for x in ("21d stretched low", "200d stretched low")))]
+
+
+def a_dropped(j): return a_dt({"ideas": _dropped(j)}, "dt_shadow")
+
+
+def a_board(j):
+    return [dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=int(r.get("h")), win=_num(r.get("win")), base=_num(r.get("base")), n=_num(r.get("n")), med=_num(r.get("med")),
+                 px=_num(r.get("px")), signal=str(r.get("signal") or ""), extra={}) for r in (j or {}).get("ideas", [])]
+
+
+_DT_NEED = ["t", "dir", "favw", "favm", "n"]
+_ASOF = lambda j: (j or {}).get("asof")
 LEDGER_ONLY = [dict(key="theme_rev", protocol="Theme Reversals (energy regime + SMH)", file="theme_reversals.json", read=a_theme, rows=theme_rows,
-                    need=["t", "side", "h", "win", "base", "n", "med", "px"], asof=lambda j: (j or {}).get("asof"), expect=False)]
+                    need=["t", "side", "h", "win", "base", "n", "med", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
+               # Brad 2026-11-09: the board's passes and everything Daily Testing dropped keep a forward record; none of it reaches Flash's trade lists or the funnel
+               dict(key="board", protocol="Signal Board (MA stretch + ratio moves)", file="signal_board.json", read=a_board, rows=lambda j: (j or {}).get("ideas", []),
+                    need=["t", "dir", "h", "win", "base", "n", "med"], asof=_ASOF, expect=False),
+               dict(key="dts_stretch", protocol="Daily Testing, dropped: moves + stretch", file="dt_shadow_stretch.json", read=a_dropped, rows=_dropped, need=_DT_NEED, asof=_ASOF, expect=False),
+               dict(key="dts_stretch_c", protocol="Daily Testing, dropped: moves + stretch", file="dt_shadow_stretch_commodities.json", read=a_dropped, rows=_dropped, need=_DT_NEED, asof=_ASOF, expect=False),
+               dict(key="dts_setups", protocol="Daily Testing, dropped: candle setups", file="dt_shadow_setups.json", read=a_dropped, rows=_dropped, need=_DT_NEED, asof=_ASOF, expect=False),
+               dict(key="dts_setups_c", protocol="Daily Testing, dropped: candle setups", file="dt_shadow_setups_commodities.json", read=a_dropped, rows=_dropped, need=_DT_NEED, asof=_ASOF, expect=False)]
 
 
 def mtime_date(name):
