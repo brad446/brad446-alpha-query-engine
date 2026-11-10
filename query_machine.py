@@ -979,17 +979,20 @@ function makeBrief(){
 // ---- STUDY REVIEW (Brad 2026-11-03: "a reporter style take on the study that can be downloaded for the pdf distribution") ----
 // The client edition: the study told as a short news piece. Every figure comes from R (the same result as the page) - a fixed template, no free text,
 // so the same study always reads the same way. Observational language only ("was followed by", never "will"); no desk content at all - no size,
-// structure, stop, target, "trade" or desk verdict (Advisor firewall: research to clients, never AQI signals). A failed test still publishes:
-// "the popular idea doesn't hold up" is a story too.
+// structure, stop, target, "trade" or desk verdict (Advisor firewall: research to clients, never AQI signals). NO VERDICT (Brad 2026-11-10: "we dont need to recommend or
+// not recommend the idea in these client study reviews ... show the historic unusualness and forward returns"): it says how unusual the event has been and what followed,
+// against normal, and never whether it passes anything. The house tests stay on the internal page, the brief and the desk gate. The featured horizon is fixed (21 sessions
+// where available), never chosen by which one looks best.
 const RV_DISCLOSURE_APPROVED = false;            // flip to true once the CCO signs off the disclosure text (SEC Marketing Rule: hypothetical results)
 let CLIENT = false, RVDRAW = null, RVQ = new URLSearchParams(location.search).get('review'), RVDONE = false;   // ?review=client opens the client edition (link / headless PDF)
 const fmtD = s => { if(!s) return ''; const d = new Date(s + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); };
 const HW = k => k === 0 ? 'the same session' : k + ' sessions' + ({5:' (about a week)', 10:' (about two weeks)', 21:' (about a month)', 42:' (about two months)', 63:' (about three months)', 126:' (about six months)', 252:' (about a year)'}[k] || '');
+const DUR = d => d < 60 ? `${Math.max(1, Math.round(d / 7))} week${Math.round(d / 7) === 1 || d < 11 ? '' : 's'}` : d < 730 ? `${Math.round(d / 30.44)} months` : `${(d / 365.25).toFixed(1)} years`;
+const ORD = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'})[n % 10] || 'th');
 const NW = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || String(n);
 const CAP = s => s.charAt(0).toUpperCase() + s.slice(1);
 const SHARE = (u, n) => u >= 99.95 ? `all ${n}` : u <= 0.05 ? `none of the ${n}` : `${(+u).toFixed(0)}% of the ${n}`;
 const ONEIN = p => p == null ? 'an unknown share of the time' : p < 0.10 ? 'less than 1 time in 10' : p >= 0.5 ? 'about half the time or more' : `about 1 time in ${Math.round(1 / p)}`;
-const RVREAD = x => !x || !x.n || x.up == null ? '&mdash;' : x.tested ? (x.lean === 'down' ? 'Significant: lower' : 'Significant: higher') : Math.abs(x.diff || 0) < 5 ? 'In line with normal' : (x.diff > 0 ? 'Leans higher' : 'Leans lower') + ' (not significant)';
 // episode labels by what the question measured (Brad 2026-11-03: "put the name of the month the decline occurred")
 const MONL = (ym, short) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 15).toLocaleDateString('en-US', {month: short ? 'short' : 'long', year:'numeric'}); };
 const MNAME = m => new Date(2000, m - 1, 15).toLocaleDateString('en-US', {month:'long'});
@@ -1079,51 +1082,59 @@ function extrasHtml(){
 }
 const drawExtras = () => { if(R && QX) drawScatter('qmscat', QX.X, QX.sh, QX.xl, QX.xpct); };
 function makeReview(){
-  const best = pickHorizon(); if(!best){ showErr('Not enough history to write a review.'); return; }
   const T = R.spec.ticker, H = R.spec.horizons, t = R.truth, eps = R.episodes;
-  const tested = H.filter(z => t[z] && t[z].tested), pass = tested.length > 0;
-  const k = pass ? (tested.includes(best.h) ? best.h : tested[0]) : best.h, x = t[k];
+  const hs = H.filter(z => t[z] && t[z].n && t[z].up != null);
+  if(!hs.length){ showErr('Not enough history to write a review.'); return; }
+  const k = hs.includes(21) ? 21 : hs[Math.floor((hs.length - 1) / 2)], x = t[k];   // a fixed horizon: never the one that happens to look best
   const last = eps[eps.length - 1], yr0 = (R.history.window_first || '').slice(0, 4);
   const lastOpen = last && H.every(z => last.fwd[z] == null);
   const recent = R.now.on || (last && (Date.parse(R.now.date) - Date.parse(last.start)) / 864e5 <= 35);
   const normal = `any ${esc(T)} session in the same years${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}`;
+  const {ept, X, xl, sh, sct, cal, xpct} = rvExtras(k);
+  // HOW UNUSUAL: how often, how spread out, and where the latest one ranks
+  const N = R.n.episodes, DAY = 864e5, yrs = Math.max((Date.parse(R.history.window_last) - Date.parse(R.history.window_first)) / (365.25 * DAY), 0.05), perY = N / yrs;
+  const span = yrs < 1.5 ? `${Math.max(1, Math.round(yrs * 12))} months` : `${Math.round(yrs)} years`;
+  const rarity = perY <= 0.2 ? 'very rare' : perY <= 1 ? 'rare' : perY <= 3 ? 'uncommon' : perY <= 8 ? 'occasional' : 'common';
+  const often = perY >= 1 ? (perY < 1.5 ? 'about once a year' : `about ${perY.toFixed(0)} times a year`) : `about once every ${DUR(365.25 / perY * 1)}`;
+  const unusual = [`${esc(T)} met this condition on ${R.n.signal_days.toLocaleString()} of ${R.n.sessions.toLocaleString()} sessions since ${esc(yr0)} (${(R.n.signal_days / R.n.sessions * 100).toFixed(1)}%). Grouped, that is ${NW(N)} separate episode${N === 1 ? '' : 's'}, ${often}.`];
+  if(eps.length >= 3){ const g = eps.slice(1).map((e, i) => ({d: (Date.parse(e.start) - Date.parse(eps[i].start)) / DAY, a: eps[i], b: e})), mg = med(g.map(y => y.d)), lg = g.reduce((a, b) => b.d > a.d ? b : a), pv = g[g.length - 1];
+    unusual.push(`The typical wait between episodes has been ${DUR(mg)}. The longest stretch without one ran ${DUR(lg.d)}, from ${fmtD(lg.a.start)} to ${fmtD(lg.b.start)}. The latest episode came ${DUR(pv.d)} after the one before it.`); }
+  const dec = {}; eps.forEach(e => { const d = e.start.slice(0, 3) + '0s'; dec[d] = (dec[d] || 0) + 1; });
+  const decs = Object.keys(dec).sort(), n5 = eps.filter(e => Date.parse(R.history.window_last) - Date.parse(e.start) <= 5 * 365.25 * DAY).length;
+  if(decs.length > 1) unusual.push(`They are spread unevenly through time: ${decs.map(d => `${dec[d]} in the ${d}`).join(', ')}.${yrs > 7 ? ` ${CAP(NW(n5))} came in the last five years.` : ''}`);
+  const ms = eps.filter(e => X(e) != null);
+  if(last && X(last) != null && ms.length >= 3){ const rk = ms.slice().sort((a, b) => Math.abs(X(b)) - Math.abs(X(a))).indexOf(last) + 1, fv = (+X(last)).toFixed(1) + (xpct ? '%' : '');
+    unusual.push(`By size, the latest episode (${fmtD(last.start)}, ${esc(xl)} of ${fv}) ranks ${rk === 1 ? 'as the largest' : ORD(rk) + ' largest'} of the ${NW(ms.length)} on record.`); }
   // headline + dek
-  const head = pass ? `A pattern that has held up: ${esc(T)} has tended to finish ${x.lean === 'down' ? 'lower' : 'higher'} afterward` : 'The record shows no reliable edge';
-  const dek = `Each time ${esc(R.desc)}, we tracked what came next. ${CAP(NW(R.n.episodes))} episode${R.n.episodes === 1 ? '' : 's'} since ${esc(yr0)}.` +
-    (FOCUS ? ` This review covers only the ${esc(FOCUS.label)} period: the episodes from ${fmtD(FOCUS.start)} on, each judged against that period's own normal.` : '');
+  const head = `${CAP(rarity)} for ${esc(T)}: ${N} episode${N === 1 ? '' : 's'} in ${span}, and what came next`;
+  const dek = `Each time ${esc(R.desc)}, we tracked what came next. ${CAP(NW(N))} episode${N === 1 ? '' : 's'} since ${esc(yr0)}.` +
+    (FOCUS ? ` This review covers only the ${esc(FOCUS.label)} period: the episodes from ${fmtD(FOCUS.start)} on, each compared with that period's own normal.` : '');
   // lede
-  let lede = `Since ${esc(yr0)}, this has happened ${NW(R.n.episodes)} time${R.n.episodes === 1 ? '' : 's'}${last ? ', most recently on ' + fmtD(last.start) : ''}.`;
+  let lede = `Since ${esc(yr0)}, this has happened ${NW(N)} time${N === 1 ? '' : 's'}${last ? ', most recently on ' + fmtD(last.start) : ''}.`;
   if(R.now.on) lede += ` It is on again today (${fmtD(R.now.date)}).`;
-  if(lastOpen) lede += ` That latest episode is too recent to have an outcome yet, so the figures below rest on the earlier ${NW(x.n)} independent episode${x.n === 1 ? '' : 's'}.`;
-  // what followed: the featured horizon, then the arc across every horizon
-  let fol = `Over the next ${HW(k)}, ${esc(T)} finished higher after ${SHARE(x.up, x.n)} episodes, against ${x.bup.toFixed(0)}% for ${normal}. The typical (median) move was ${pct(x.med, 1)}, versus ${pct(x.bmed, 1)} normally.`;
-  const hs = H.filter(z => t[z] && t[z].n && t[z].up != null);
+  if(lastOpen) lede += ` That latest episode is too recent to have an outcome yet, so its outcome is not in the figures below.`;
+  // what followed: a fixed horizon, then the arc across every horizon
+  const rngOf = z => { const a = eps.map(e => e.fwd[z]).filter(v => v != null); return a.length ? {lo: Math.min(...a), hi: Math.max(...a), n: a.length} : null; };
+  const rk0 = rngOf(k);
+  let fol = `Over the next ${HW(k)}, ${esc(T)} finished higher after ${SHARE(x.up, x.n)} independent readings, against ${x.bup.toFixed(0)}% for ${normal}. The typical (median) move was ${pct(x.med, 1)}, versus ${pct(x.bmed, 1)} normally.${rk0 && rk0.n > 1 ? ` Across the completed episodes the result ranged from ${pct(rk0.lo, 1)} to ${pct(rk0.hi, 1)}.` : ''}`;
   if(hs.length > 1){ const a = t[hs[0]], z = t[hs[hs.length - 1]];
     const sa = Math.abs(a.diff) < 5 ? 0 : Math.sign(a.diff), sz = Math.abs(z.diff) < 5 ? 0 : Math.sign(z.diff);
     if(sa !== sz) fol += ` The picture shifts with time: after ${HW(hs[0])} the episodes ran ${sa > 0 ? 'ahead of' : sa < 0 ? 'behind' : 'in line with'} normal (${a.up.toFixed(0)}% vs ${a.bup.toFixed(0)}%), and by ${HW(hs[hs.length - 1])} they were ${sz > 0 ? 'ahead of' : sz < 0 ? 'behind' : 'in line with'} it (${z.up.toFixed(0)}% vs ${z.bup.toFixed(0)}%).`;
     else fol += ` The read is similar across horizons: from ${HW(hs[0])} to ${HW(hs[hs.length - 1])} the episodes ran ${sa > 0 ? 'ahead of' : sa < 0 ? 'behind' : 'in line with'} normal.`; }
-  // the test, in plain words
-  const ver = pass
-    ? `At ${HW(k)} the gap from normal is at least 5 percentage points and a difference that large would turn up by chance ${ONEIN(x.p)} (p ${pvF(x.p)}), which clears our bar for a tested result.${tested.length > 1 ? ' It also clears at ' + tested.filter(z => z !== k).map(HW).join(', ') + '.' : ''}`
-    : `None of the ${H.length} horizons clears our test, which asks for a gap of at least 5 percentage points from normal and less than a 1-in-10 chance that luck alone explains it. The strongest reading, at ${HW(k)}, would turn up by chance ${ONEIN(x.p)} (p ${pvF(x.p)}) with ${NW(x.n)} independent episodes. That is not evidence of an edge in either direction.`;
-  const pk0 = H.filter(z => t[z] && t[z].pays && !t[z].tested)[0], payLine = pk0 == null ? '' : ` On size rather than direction, the typical result at ${HW(pk0)} was ${pct(t[pk0].pay.med, 1)}, against ${pct(t[pk0].pay.cmp, 1)} on comparable random dates, a difference that would turn up by chance ${ONEIN(t[pk0].pay.p)} (p ${pvF(t[pk0].pay.p)}).`;
   // what the record can't tell us
   const cav = [`This is an observational study: it records what followed each episode, not why. It does not account for the market backdrop, the news, or anything else happening at the time.`];
-  if(x.n < 30) cav.push(`${CAP(NW(x.n))} independent episode${x.n === 1 ? '' : 's'} is a small sample. Each one moves the hit rate by about ${(100 / Math.max(x.n, 1)).toFixed(0)} percentage points, so a couple of outcomes going the other way would change the picture.`);
-  const dec = {}; eps.forEach(e => { const d = e.start.slice(0, 3) + '0s'; dec[d] = (dec[d] || 0) + 1; });
-  const decs = Object.keys(dec).sort();
-  if(decs.length > 1) cav.push(`The episodes are spread unevenly through time: ${decs.map(d => `${dec[d]} in the ${d}`).join(', ')}.`);
+  if(x.n < 30) cav.push(`${CAP(NW(x.n))} independent episode${x.n === 1 ? '' : 's'} is a small sample. Each one moves the share finishing higher by about ${(100 / Math.max(x.n, 1)).toFixed(0)} percentage points, so a couple of outcomes going the other way would change the picture.`);
   const dn = eps.filter(e => e.fwd[k] != null);
   if(dn.length >= 6){ const m = Math.floor(dn.length / 2), A = dn.slice(0, m), B = dn.slice(m), up = a => a.filter(e => e.fwd[k] > 0).length / a.length * 100;
     const ua = up(A), ub = up(B);
     cav.push(`Splitting them in half: the ${NW(A.length)} earliest (${A[0].start.slice(0, 4)}&ndash;${A[A.length - 1].start.slice(0, 4)}) finished higher after ${HW(k)} ${ua.toFixed(0)}% of the time; the ${NW(B.length)} most recent (${B[0].start.slice(0, 4)}&ndash;${B[B.length - 1].start.slice(0, 4)}), ${ub.toFixed(0)}%.${Math.abs(ua - ub) >= 25 ? ' Different eras tell different stories, and the overall figure averages them.' : ''}`); }
   let rg = null; R.regimes.forEach((g, gi) => { if(!gi || (FOCUS && !((g.start || '') > FOCUS.start))) return; H.forEach(z => { const y = g.h[z], f = t[z]; if(!y || !y.n || y.n < 5 || !f || f.diff == null || y.diff == null) return;
     const gap = y.diff - f.diff; if(!rg || Math.abs(gap) > Math.abs(rg.gap)) rg = {g, z, y, gap}; }); });
-  if(rg && Math.abs(rg.gap) >= 15) cav.push(`Recent history reads differently. In the &ldquo;${esc(rg.g.label)}&rdquo; window (episodes from ${fmtD(rg.g.start)} on), ${esc(T)} finished higher after ${HW(rg.z)} following ${SHARE(rg.y.up, rg.y.n)} episodes, against ${rg.y.bup.toFixed(0)}% normally${rg.y.tested ? ' &mdash; a tested result in that window on its own.' : '. That smaller sample is not significant on its own, and a window chosen after the fact flatters whatever it shows.'}`);
-  if(H.length > 1) cav.push(`We examine ${NW(H.length)} horizons. Looking at several raises the odds that one of them looks meaningful by luck.`);
+  if(rg && Math.abs(rg.gap) >= 15) cav.push(`Recent history reads differently. In the &ldquo;${esc(rg.g.label)}&rdquo; window (episodes from ${fmtD(rg.g.start)} on), ${esc(T)} finished higher after ${HW(rg.z)} following ${SHARE(rg.y.up, rg.y.n)} episodes, against ${rg.y.bup.toFixed(0)}% normally. That is a smaller sample, and a window chosen after the fact flatters whatever it shows.`);
+  if(H.length > 1) cav.push(`We show ${NW(H.length)} horizons. Looking at several raises the odds that one of them looks notable by luck.`);
   // does every piece matter (multi-condition questions)
-  const parts = (R.parts || []).map(p => { const y = p.h[k], a = p.add[k]; if(!y || !y.n || y.up == null) return '';
-    return `Without &ldquo;${esc(p.drop)}&rdquo;, the rest of the setup alone finished higher after ${HW(k)} ${y.up.toFixed(0)}% of the time vs ${y.bup.toFixed(0)}% normally (${NW(y.n)} episodes). ${a && a.real ? 'Adding the condition back makes a measurable difference.' : 'Adding the condition back does not make a measurable difference &mdash; the simpler setup tells the same story.'}`; }).filter(Boolean);
+  const parts = (R.parts || []).map(p => { const y = p.h[k]; if(!y || !y.n || y.up == null) return '';
+    return `With every condition, ${esc(T)} finished higher after ${HW(k)} ${x.up.toFixed(0)}% of the time. Without &ldquo;${esc(p.drop)}&rdquo;, the rest of the setup alone finished higher ${y.up.toFixed(0)}% of the time (${NW(y.n)} episodes), against ${y.bup.toFixed(0)}% normally.`; }).filter(Boolean);
   // where things stand
   let now = '';
   if(R.now.on) now = `${esc(T)} meets the condition as of ${fmtD(R.now.date)}, closing at ${R.now.close}. What follows has not happened yet; the history above is the only guide, and it is the limited one described.`;
@@ -1132,13 +1143,12 @@ function makeReview(){
   else if(last) now = `${esc(T)} does not meet the condition as of ${fmtD(R.now.date)}. The last episode was ${fmtD(last.start)}.`;
   const fm = R.forming; if(fm && !R.now.on) now += ` The ${esc(fm.per)} in progress (through ${fmtD(fm.date)}) ${fm.on ? 'would qualify if it closed this way' : 'does not qualify so far'}; a ${esc(fm.per)} counts only once it is over.`;
   // the page
-  const facts = `<div class="facts"><div><span>Episodes</span><b>${R.n.episodes}</b><span>${esc(yr0)}&ndash;${esc((R.history.window_last || '').slice(0, 4))}</span></div>
+  const facts = `<div class="facts"><div><span>Episodes</span><b>${N}</b><span>${esc(yr0)}&ndash;${esc((R.history.window_last || '').slice(0, 4))}</span></div>
+    <div><span>How often</span><b>${perY >= 1 ? perY.toFixed(1) + ' a year' : '1 per ' + (1 / perY).toFixed(1) + ' yrs'}</b><span>${esc(rarity)}</span></div>
     <div><span>Higher after ${k} sessions</span><b>${x.up.toFixed(0)}%</b><span>vs ${x.bup.toFixed(0)}% normally</span></div>
-    <div><span>Median move</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>vs ${pct(x.bmed, 1)} normally</span></div>
-    <div><span>Our test</span><b>${pass ? 'Passes' : 'Not significant'}</b><span>p ${pvF(x.p)} &middot; bar: p &lt; 0.10, 5+ pts</span></div></div>`;
-  const tbl = `<div class="tw"><table><thead><tr><th>After</th><th>Finished higher</th><th>Normally</th><th>Median</th><th>Normal median</th><th>Episodes</th><th>Read</th></tr></thead><tbody>` +
-    hs.map(z => { const y = t[z]; return `<tr><td><b>${HW(z)}</b></td><td><b>${y.up.toFixed(0)}%</b></td><td>${y.bup.toFixed(0)}%</td><td class="${cl(y.med)}">${pct(y.med, 1)}</td><td>${pct(y.bmed, 1)}</td><td>${y.n}</td><td>${RVREAD(y)}</td></tr>`; }).join('') + `</tbody></table></div>`;
-  const {ept, X, xl, sh, sct, cal, xpct} = rvExtras(k);
+    <div><span>Median move</span><b class="${cl(x.med)}">${pct(x.med, 1)}</b><span>vs ${pct(x.bmed, 1)} normally</span></div></div>`;
+  const tbl = `<div class="tw"><table><thead><tr><th>After</th><th>Finished higher</th><th>Normally</th><th>Median</th><th>Normal median</th><th>Worst</th><th>Best</th><th>Readings</th></tr></thead><tbody>` +
+    hs.map(z => { const y = t[z], g = rngOf(z); return `<tr><td><b>${HW(z)}</b></td><td><b>${y.up.toFixed(0)}%</b></td><td>${y.bup.toFixed(0)}%</td><td class="${cl(y.med)}">${pct(y.med, 1)}</td><td>${pct(y.bmed, 1)}</td><td class="${g ? cl(g.lo) : ''}">${g ? pct(g.lo, 1) : '&mdash;'}</td><td class="${g ? cl(g.hi) : ''}">${g ? pct(g.hi, 1) : '&mdash;'}</td><td>${y.n}</td></tr>`; }).join('') + `</tbody></table></div><div class="note">Finished higher and the medians use independent readings: qualifying sessions more than the horizon apart, so the count differs by horizon and from the episode count. Worst and best span every completed episode.</div>`;
   const ch = Math.min(Math.max(...H), R.paths.len);
   const disc = `${RV_DISCLOSURE_APPROVED ? '' : '<span class="draft">DRAFT DISCLOSURE &mdash; pending compliance review. Not for distribution until approved.</span><br>'}
     This review describes how ${esc(T)} has behaved in the past after a defined price condition. It is research, not a recommendation to buy, sell or hold any security,
@@ -1152,15 +1162,15 @@ function makeReview(){
     <div class="kick">${esc(T)}${recent && last ? `<span class="new">${R.now.on ? 'On today' : 'Latest: ' + fmtD(last.start)}</span>` : ''}</div>
     <h1>${head}</h1><p class="dek">${dek}</p>${facts}
     <p>${lede}</p>
+    <h3>How unusual is this?</h3>${unusual.map(u => `<p>${u}</p>`).join('')}
     <h3>What followed</h3><p>${fol}</p>
-    <h3>Does it pass our test?</h3><p class="verdict ${pass ? 'pass' : 'fail'}">${ver}${payLine}</p>
-    <h3>What the record can't tell us</h3>${cav.map(s => `<p>${s}</p>`).join('')}
-    ${parts.length ? `<h3>Does every piece matter?</h3>${parts.map(s => `<p>${s}</p>`).join('')}` : ''}
-    ${now ? `<h3>Where things stand</h3><p>${now}</p>` : ''}
-    <h3>Every horizon</h3>${tbl}
+    ${tbl}
     <h3>Every episode, ${HW(ch)} forward</h3><div id="rvchart" class="chart" style="height:380px" role="img" aria-label="Forward path after each episode"></div>
     <div class="note">Each thin line is one episode (green finished higher, red lower); the bold line is the median episode; the dashed line is ${esc(T)}'s normal path over the same span.</div>
-    ${cal.length ? `<h3>The calendar angle</h3>${cal.map(s => `<p>${s}</p>`).join('')}` : ''}
+    ${now ? `<h3>Where things stand</h3><p>${now}</p>` : ''}
+    <h3>What the record can't tell us</h3>${cav.map(c => `<p>${c}</p>`).join('')}
+    ${parts.length ? `<h3>How each condition shapes the record</h3>${parts.map(c => `<p>${c}</p>`).join('')}` : ''}
+    ${cal.length ? `<h3>The calendar angle</h3>${cal.map(c => `<p>${c.replace('and none of these calendar figures is tested', 'and these figures are descriptive only')}</p>`).join('')}` : ''}
     <h3>Each episode, measured</h3>${ept}
     <h3>Historic reference: size of the move vs what followed</h3><div id="rvscat" class="chart" style="height:380px" role="img" aria-label="Scatter of each episode's measured move against its forward return"></div>
     <div class="note">${sct}</div>
