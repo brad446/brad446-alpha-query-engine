@@ -180,9 +180,9 @@ def trade_card(r, book):
 <div class="tgrid">
 <div><b>Why: re-test on its own history ({r["horizon"]} sessions)</b>{f.get("win")}% vs {f.get("base")}% base · n={f.get("n")} · p={f.get("p")}<br><small>before 2023 {pre.get("win")}% · since 2023 {post.get("win")}%</small></div>
 <div><b>Signal</b>{r["retest"]["ma"]}-day MA {pct(r["retest"]["stretch"])} ({r["retest"]["pctile"]:.0f}th percentile) · typical move {pct(f.get("med"), 2)}</div>
-<div><b>Size (Brier)</b>{r["blend"]}% of NAV = ${cd.get("linear_usd", 0):,} <small>(Brier {r["brier"]}%; Kelly {r["kelly"]}% for reference)</small></div>
+<div><b>Size (Brier)</b>{r["blend"]}% of NAV <small>(Brier {r["brier"]}%; Kelly {r["kelly"]}% for reference)</small></div>
 <div><b>Expression</b>{E(cd.get("expression", ""))}</div>
-<div><b>Option alternative</b>{E(cd.get("option", ""))} · max risk ${cd.get("option_max_risk_usd", 0):,}</div>
+<div><b>Option alternative</b>{E(cd.get("option", ""))} · max risk {"0.75% NAV" if r["blend"] > 0 else "none (size 0)"}</div>
 <div><b>Exits (set before entry)</b>ladder 20/30/30/20 at {lad} · hard stop {pct(cd.get("hard_stop_pct"))} · time exit {E(str(cd.get("time_exit", "")))}</div>
 <div><b>Events in the window</b>{E(ev)}</div>
 </div>

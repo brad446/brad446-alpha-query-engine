@@ -16,8 +16,6 @@ import tw_model as TWM
 
 ROOT = Path(__file__).parent
 WEB = ROOT / "web"
-import vehicle as _veh
-NAV = _veh.nav(1_250_000)                 # LIVE: IBKR net liquidation (2026-10-25: was the demo's $1.25M)
 E = html.escape
 
 
@@ -188,7 +186,7 @@ def to_html(ideas, latest):
     cards = []
     for r in ideas:
         L = r["dir"] == "long"; tr = r["tier"] == "trade"
-        size = (f'{r["blend"]*100:.2f}% NAV = ${round(r["blend"]*NAV):,}<small> (Kelly {r["kelly"]*100:.1f}% · Brier {r["brier"]*100:.1f}%; options risk capped at 0.75% NAV)</small>'
+        size = (f'{r["blend"]*100:.2f}% NAV<small> (Kelly {r["kelly"]*100:.1f}% · Brier {r["brier"]*100:.1f}%; options risk capped at 0.75% NAV)</small>'
                 if r["blend"] > 0 else f'0 · no trade<small> (Kelly {r["kelly"]*100:.1f}% · Brier {r["brier"]*100:.1f}%)</small>')
         held = "; ".join(("HELD same side: " if x["dir"] == r["dir"] else "CONFLICT: ") + x["label"] for x in r["held"]) or "not held"
         if r.get("adds_to"): held += " · ADDS TO held: " + "; ".join(r["adds_to"])

@@ -98,7 +98,7 @@ if _veh.demo_frozen():                     # Brad 2026-10-21: the demo book is f
     _A = jl(_veh.LIVE / "account.json", {}) or {}; _t = ts(_A.get("checked"))
     _lst = ("OK" if _A.get("connected") and _t and (not PASS_HOURS or NOW - _t < timedelta(minutes=50)) else
             "FAIL" if PASS_HOURS and WEEKDAY else "WARN")
-    add("Live account sync", _lst, (f"IBKR {_A.get('account', '')} synced {_A.get('checked')} - NLV {_A.get('nlv'):,.0f}, {_A.get('n_positions', 0)} positions"
+    add("Live account sync", _lst, (f"IBKR live account synced {_A.get('checked')}"
                                     if _A.get("connected") and _A.get("nlv") else f"not synced: {_A.get('note') or 'live_sync.py has not run'} (last check {_A.get('checked', 'never')})"))
 add("Desk book" + (" (DEMO, frozen 2026-10-21)" if _veh.demo_frozen() else ""), st, "; ".join(x for x in (
     f"{len(openp)} open positions",
