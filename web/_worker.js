@@ -1472,6 +1472,13 @@ async function qcRun(spec, S0){
       truth[h].pays = pr.pass;
       if(pr.pass && !truth[h].tested){ truth[h].lean = pr.dir; truth[h].read = `Payoff edge: ${pr.dir === "up" ? "larger gains" : "larger losses"} than the same condition (${n} episode${n === 1 ? "" : "s"})`; }
     }
+    // THE ODDS OF A BIG MOVE (Brad 2026-11-10: "the probability of a significant directional movements for the reader"): finishing higher says nothing about how far. A big move = at least
+    // the size of the largest quarter of the name's ordinary moves over this span, the SAME size up and down (a bottom-quarter cut on a rising market is only a small loss). Display only.
+    { const bv = base.filter(v => v != null), fv = fr.filter(v => v != null), m = fv.length;
+      if(m && bv.length){ const ab = bv.map(Math.abs).sort((a, b) => a - b), T = ab[Math.min(ab.length - 1, Math.floor(0.75 * ab.length))], cnt = (a, f) => a.filter(f).length;
+        const ku = cnt(fv, v => v >= T), kd = cnt(fv, v => v <= -T), bu = cnt(bv, v => v >= T) / bv.length, bd = cnt(bv, v => v <= -T) / bv.length, rp = v => Math.round(v * 1e4) / 1e4;
+        truth[h].big = { n: m, T: r2(T), up: r2(ku / m * 100), dn: r2(kd / m * 100), either: r2((ku + kd) / m * 100), bup: r2(bu * 100), bdn: r2(bd * 100), beither: r2((bu + bd) * 100),
+                         p_up: rp(binomP(ku, m, bu)), p_dn: rp(binomP(kd, m, bd)), p_either: rp(binomP(ku + kd, m, bu + bd)) }; } }
   }
   // WHAT EACH PIECE ADDS (2026-10-30 Brad: the Query Machine's job is keeping ideas that only LOOK like they work out of the P&L). With 2+
   // conditions, re-run the same test with each one dropped: if the rest already shows the read, the dropped condition is decoration. 'add' =

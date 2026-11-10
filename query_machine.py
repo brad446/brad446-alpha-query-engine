@@ -684,6 +684,16 @@ const PASSES = x => !!x && !!(x.tested || x.pays);
 const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${PASSES(x) ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : x.pays ? 'Passed on payoff: the median beats the same condition at p < 0.10; the odds of finishing higher did not pass' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
 const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (PASSES(x) ? '' : '<span style="font-size:10px">?</span>');
 const payVs = x => x.pay.vs === 'every session' ? 'any session' : x.pay.vs === 'the same calendar sessions' ? 'the same calendar sessions' : 'days where it ' + esc(x.pay.vs);
+// the odds of a big move, every horizon (Brad 2026-11-10). Display only: it does not change the test result, the size or the send button.
+const BIGS = [['up', 'p_up', 'bup', 'up'], ['dn', 'p_dn', 'bdn', 'down'], ['either', 'p_either', 'beither', 'either way']];
+const bigHit = (b, k) => Math.abs(b[k[0]] - b[k[2]]) >= 5 && b[k[1]] < 0.10;
+function bigHtml(){
+  const t = R.truth, H = R.spec.horizons.filter(k => t[k] && t[k].big); if(!H.length) return '';
+  const c = (b, k) => { const on = bigHit(b, k); return `<td>${on ? '<b>' : ''}${b[k[0]].toFixed(0)}%${on ? '</b> &#9679;' : ''}<span class="s">vs ${b[k[2]].toFixed(0)}% &middot; p ${pvF(b[k[1]])}</span></td>`; };
+  return `<div class="panel"><h2>The odds of a big move</h2><div class="tw"><table><thead><tr><th>Horizon</th><th>A move of at least</th><th>Up that far</th><th>Down that far</th><th>Either way</th><th>Readings</th></tr></thead><tbody>` +
+    H.map(k => { const b = t[k].big; return `<tr><td><b>${HL(k)}</b></td><td>${PU ? b.T.toFixed(2) + ' ' + PU : b.T.toFixed(1) + '%'}</td>${BIGS.map(q => c(b, q)).join('')}<td>${b.n}</td></tr>`; }).join('') +
+    `</tbody></table></div><div class="note">Finishing higher says nothing about how far. A big move here is at least the size of the largest quarter of this name's ordinary moves over the same span, the same size up and down. &#9679; = 5+ points from normal and p &lt; 0.10. <b>Display only: it does not change the house test, the size or the send button.</b> Three measures across several horizons is many looks: random dates clear at least one about half the time, and big moves in either direction often just reflect a volatile period.</div></div>`;
+}
 // the payoff test, every horizon: the second way to pass (Brad 2026-11-09)
 function payoffHtml(){
   const t = R.truth, H = R.spec.horizons.filter(k => t[k] && t[k].pay); if(!H.length) return `<div class="panel"><h2>The payoff test</h2><div class="note">Not available here: this signal fires too often to draw separate sets of non-overlapping random dates.</div></div>`;
@@ -724,7 +734,9 @@ function answerHtml(){
   if(fm){ const per = fm.per, lbl = fm.each.map(e => (e.on ? '&#10003; ' : '&#10007; ') + esc(e.label)).join(' &middot; ');
     if(R.now.on) s += `<p class="ans live"><b>Live: the ${per} that just ended qualifies</b> (${esc(R.now.date)}).</p>`;
     else s += `<p class="ans${fm.on ? ' live' : ''}"><b>This ${per} so far</b> (through ${esc(fm.date)}): ${fm.on ? '<b>qualifies if it closes this way</b>' : 'does not qualify yet'} &mdash; ${lbl}. A ${per} counts only once it is over.</p>`; }
-  return `<div class="panel"><h2>The answer</h2>${s}</div>` + payoffHtml();
+  { let top = null; H.forEach(k => { const b = t[k] && t[k].big; if(b) BIGS.forEach(q => { if(bigHit(b, q) && (!top || Math.abs(b[q[0]] - b[q[2]]) > Math.abs(top.b[top.q[0]] - top.b[top.q[2]]))) top = {k, b, q}; }); });
+    if(top) s += `<p class="ans live"><b>The odds of a big move read differently${tested.length ? '' : ', even though the odds of finishing higher do not'}:</b> at ${HL(top.k)}, a move of at least ${PU ? top.b.T.toFixed(2) + ' ' + PU : top.b.T.toFixed(1) + '%'} ${top.q[3]} came ${top.b[top.q[0]].toFixed(0)}% of the time against ${top.b[top.q[2]].toFixed(0)}% normally (${top.b.n} readings, p ${pvF(top.b[top.q[1]])}). <span class="s">Display only; see the panel below.</span></p>`; }
+  return `<div class="panel"><h2>The answer</h2>${s}</div>` + bigHtml() + payoffHtml();
 }
 // each condition dropped in turn, the same test re-run: a row that already shows the read without a condition means that condition is decoration
 function partsHtml(){
@@ -1155,6 +1167,16 @@ function makeReview(){
   if(lastOpen) lede += ` That latest episode is too recent to have an outcome yet, so its outcome is not in the figures below.`;
   // what followed: the whole set of horizons at once, then the arc from first to last
   const rngOf = z => { const a = eps.map(e => e.fwd[z]).filter(v => v != null); return a.length ? {lo: Math.min(...a), hi: Math.max(...a), n: a.length} : null; };
+  // the odds of a large move: how far, not just which way
+  const bz = hs.filter(z => t[z].big), bigP = [];
+  let bigT = '';
+  if(bz.length){ const sz = v => PU ? v.toFixed(2) + ' ' + PU : v.toFixed(1) + '%', rg0 = f => { const a = bz.map(z => f(t[z].big)); const lo = Math.min(...a).toFixed(0), hi = Math.max(...a).toFixed(0); return lo === hi ? lo + '%' : `${lo}% to ${hi}%`; };
+    bigP.push(`Finishing higher says nothing about how far. So we also looked at how often ${esc(T)} made a large move. &ldquo;Large&rdquo; means at least the size of the largest quarter of its ordinary moves over the same span, the same size up and down: from ${sz(t[bz[0]].big.T)} over ${HW(bz[0])} to ${sz(t[bz[bz.length - 1]].big.T)} over ${HW(bz[bz.length - 1])}.`);
+    bigP.push(`Large gains followed ${rg0(b => b.up)} of readings, against ${rg0(b => b.bup)} normally. Large losses followed ${rg0(b => b.dn)}, against ${rg0(b => b.bdn)} normally. Large moves in either direction followed ${rg0(b => b.either)}, against ${rg0(b => b.beither)} normally.`);
+    let wd = null; bz.forEach(z => [['up', 'bup', 'large gains'], ['dn', 'bdn', 'large losses'], ['either', 'beither', 'large moves in either direction']].forEach(q => { const b = t[z].big, g = b[q[0]] - b[q[1]]; if(!wd || Math.abs(g) > Math.abs(wd.g)) wd = {z, b, q, g}; }));
+    if(wd) bigP.push(`The widest departure from normal was in ${wd.q[2]} after ${HW(wd.z)}: ${wd.b[wd.q[0]].toFixed(0)}% of readings, against ${wd.b[wd.q[1]].toFixed(0)}% normally. A study can look ordinary on whether price finished higher and very different on how far it moved, so we show both.`);
+    bigT = `<div class="tw"><table><thead><tr><th>After</th><th>A move of at least</th><th>Up that far</th><th>Normally</th><th>Down that far</th><th>Normally</th><th>Either way</th><th>Normally</th></tr></thead><tbody>` +
+      bz.map(z => { const b = t[z].big; return `<tr><td><b>${HW(z)}</b></td><td>${sz(b.T)}</td><td><b>${b.up.toFixed(0)}%</b></td><td>${b.bup.toFixed(0)}%</td><td><b>${b.dn.toFixed(0)}%</b></td><td>${b.bdn.toFixed(0)}%</td><td><b>${b.either.toFixed(0)}%</b></td><td>${b.beither.toFixed(0)}%</td></tr>`; }).join('') + `</tbody></table></div>`; }
   const span0 = f => { const a = hs.map(z => f(t[z])); return [Math.min(...a), Math.max(...a)]; }, [u0, u1] = span0(y => y.up), [b0, b1] = span0(y => y.bup), [m0, m1] = span0(y => y.med), [n0, n1] = span0(y => y.bmed);
   let fol = `From ${HW(hs[0])} out to ${HW(hs[hs.length - 1])}, the share of readings that finished higher ran from ${u0.toFixed(0)}% to ${u1.toFixed(0)}%, against ${b0.toFixed(0)}% to ${b1.toFixed(0)}% for ${normal}. The median move ran from ${pct(m0, 1)} to ${pct(m1, 1)}, against ${pct(n0, 1)} to ${pct(n1, 1)} normally.`;
   if(hs.length > 1){ const a = t[hs[0]], z = t[hs[hs.length - 1]];
@@ -1170,6 +1192,7 @@ function makeReview(){
   let rg = null; R.regimes.forEach((g, gi) => { if(!gi || (FOCUS && !((g.start || '') > FOCUS.start))) return; H.forEach(z => { const y = g.h[z], f = t[z]; if(!y || !y.n || y.n < 5 || !f || f.diff == null || y.diff == null) return;
     const gap = y.diff - f.diff; if(!rg || Math.abs(gap) > Math.abs(rg.gap)) rg = {g, z, y, gap}; }); });
   if(rg && Math.abs(rg.gap) >= 15) cav.push(`Recent history reads differently. In the &ldquo;${esc(rg.g.label)}&rdquo; window (episodes from ${fmtD(rg.g.start)} on), ${esc(T)} finished higher after ${HW(rg.z)} following ${SHARE(rg.y.up, rg.y.n)} episodes, against ${rg.y.bup.toFixed(0)}% normally. That is a smaller sample, and a window chosen after the fact flatters whatever it shows.`);
+  if(bz.length) cav.push(`Large moves in either direction often simply reflect a volatile period, so a higher share of them describes how turbulent the backdrop was as much as anything about the event itself.`);
   if(D > 1) cav.push(`Reading every session is a way of describing the path, not ${D} separate observations. Each session builds on the one before it, so a long run ahead of or behind normal can come from just a few days early on.`);
   if(H.length > 1) cav.push(`We show ${NW(H.length)} horizons. Looking at several raises the odds that one of them looks notable by luck.`);
   // does every piece matter (multi-condition questions)
@@ -1205,6 +1228,7 @@ function makeReview(){
     <h3>How unusual is this?</h3>${unusual.map(u => `<p>${u}</p>`).join('')}
     <h3>What followed</h3><p>${fol}</p>
     ${tbl}
+    ${bigP.length ? `<h3>The odds of a large move</h3>${bigP.map(c => `<p>${c}</p>`).join('')}${bigT}` : ''}
     <h3>Every episode, ${HW(ch)} forward</h3><div id="rvchart" class="chart" style="height:380px" role="img" aria-label="Forward path after each episode"></div>
     <div class="note">Each thin line is one episode (green finished higher, red lower); the bold line is the median episode; the dashed line is ${esc(T)}'s normal path over the same span.</div>
     <h3>Across every session: what the episodes had in common</h3>${common.map(c => `<p>${c}</p>`).join('')}
