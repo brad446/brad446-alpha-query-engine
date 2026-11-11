@@ -19,7 +19,9 @@ SCORE       held to expiry, every structure's P&L is computed in every scenario 
             out-of-the-money options always "wins" most of the time until it doesn't); POP is shown beside it. Undefined-risk structures
             are flagged and carry a 20%-of-spot risk capital.
 SIZE        quarter of g*'s Kelly fraction of risk capital, capped at 0.75% of NAV at risk for option structures (Brad's STORM preference)
-            and 7.5% notional for stock. STAGED for review - nothing is placed.
+            and 7.5% notional for stock. STAGED for review - nothing is placed. Written as % of NAV + risk per contract, never dollars
+            or a contract count: best_trades.json is public and either one gives the live NLV back (2026-11-11). At booking:
+            contracts = floor(risk_pct_nav / 100 x NLV / risk_per_contract).
 Writes web/data/best_trades.json + web/best_trades.html (TESTING nav). Nightly after testing15.py.
 """
 import json, re, sys, math, warnings
@@ -33,8 +35,7 @@ try:
     from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer, _fmt_stamp
 except Exception:
     _build_research_nav_html = lambda *a, **k: ""; _aq_chrome_header = lambda *a, **k: ""; _aq_chrome_footer = lambda *a, **k: ""; _fmt_stamp = lambda: datetime.now().strftime("%b %d, %Y")
-import vehicle as _veh
-NAV, OPT_RISK_CAP, STK_CAP, SLIP = _veh.nav(1_250_000), 0.0075, 0.075, 0.25   # LIVE NLV while the demo is frozen
+OPT_RISK_CAP, STK_CAP, SLIP = 0.0075, 0.075, 0.25   # no NAV here: this engine's output is public
 WMIN, WMAX, WING = 0.08, 0.16, 0.08
 
 def horizon(dur):
@@ -196,9 +197,9 @@ for c in CANDS:
     if b:
         q4 = b["kelly"] / 4
         if b["kind"] == "stock" or b["name"].startswith("Covered"):
-            usd = min(q4 * NAV, STK_CAP * NAV); size = {"usd_notional": round(usd), "shares": int(usd // r["S0"])}
+            size = {"pct_nav": round(min(q4, STK_CAP) * 100, 2)}
         else:
-            risk_usd = min(q4 * NAV, OPT_RISK_CAP * NAV); per = b["risk"] * 100; size = {"risk_usd": round(risk_usd), "contracts": max(int(risk_usd // per), 0) if per > 0 else 0}
+            size = {"risk_pct_nav": round(min(q4, OPT_RISK_CAP) * 100, 3), "risk_per_contract": round(b["risk"] * 100, 2)}
     results.append({**r, "idea": {k: c[k] for k in ("sym", "dir", "win", "base", "edge", "med", "n", "k", "buckets", "anchor", "dur", "lead")}, "best": b, "size": size})
     print(f"  {tk:5} {c['dir']:5} edge {c['edge']:+5.1f} | exp {r['exp']} ({r['n_exp']}s) | best: " + (f"{b['name']} POP {b['pop']}% EV/risk {b['ev_pct']:+.1f}% g {b['g']:+.3f}" if b else "none positive"))
 board = sorted([x for x in results if x["best"]], key=lambda x: -x["best"]["g"])
@@ -223,8 +224,8 @@ KCOL = {"stock": "#2C5468", "vertical": "#1B7A43", "credit": "#0E6B7A", "short v
 rows_html, detail = "", ""
 for i, x in enumerate(board, 1):
     b, it = x["best"], x["idea"]; sz = x.get("size") or {}
-    if "shares" in sz: szt = f'{sz["shares"]} sh (~${sz["usd_notional"]:,})'
-    elif sz: szt = f'{sz.get("contracts", 0)} contract(s), ~${sz.get("risk_usd", 0):,} at risk'
+    if "pct_nav" in sz: szt = f'{sz["pct_nav"]:g}% NAV notional'
+    elif sz: szt = f'risk {sz["risk_pct_nav"]:g}% NAV<br><span class=dim>${sz["risk_per_contract"]:,.0f} risk per contract</span>'
     else: szt = "&mdash;"
     und = "" if b["defined"] else " <span class=und>undefined risk</span>"
     rows_html += (f'<tr class="clk" onclick="tt(&#39;{x["tk"]}&#39;)"><td class="rk">{i}</td><td class="l"><b>{x["tk"]}</b> <span class="{it["dir"]}">{it["dir"]}</span><br><span class=dim>{it["anchor"]} &middot; edge {it["edge"]:+.0f} &middot; {it["dur"]}</span></td>'

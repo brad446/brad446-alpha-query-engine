@@ -180,7 +180,7 @@ def _fx(v):
     return "—" if v is None else (f"{v:,.2f}" if abs(v) < 1000 else f"{v:,.0f}")
 
 
-def to_html(ideas, latest):
+def to_html(ideas, latest, book=True):
     if not ideas:
         return '<p class="none">No Daily Testing or Range-Close idea passed the truth test on the latest session.</p>'
     cards = []
@@ -189,6 +189,7 @@ def to_html(ideas, latest):
         size = (f'{r["blend"]*100:.2f}% NAV<small> (Kelly {r["kelly"]*100:.1f}% · Brier {r["brier"]*100:.1f}%; options risk capped at 0.75% NAV)</small>'
                 if r["blend"] > 0 else f'0 · no trade<small> (Kelly {r["kelly"]*100:.1f}% · Brier {r["brier"]*100:.1f}%)</small>')
         held = "; ".join(("HELD same side: " if x["dir"] == r["dir"] else "CONFLICT: ") + x["label"] for x in r["held"]) or "not held"
+        if not book: held = "book check: Morning Desk (private)"          # public page: never name live positions
         if r.get("adds_to"): held += " · ADDS TO held: " + "; ".join(r["adds_to"])
         if r.get("cluster"): held += " · leads one bet with: " + ", ".join(r["cluster"])
         why = f'<tr><td>Why watch</td><td class="why">{E("; ".join(r["why"]))}</td></tr>' if r["why"] else ""
@@ -212,7 +213,7 @@ def to_html(ideas, latest):
     nt = sum(1 for r in ideas if r["tier"] == "trade")
     return (f'<p class="note" style="margin-top:0">Session {E(latest)} · {len(ideas)} idea{"s" if len(ideas) != 1 else ""} passed the house truth test on '
             f'time-weighted history (2026 ×10 · Tariffs→2025 ×8 · Apr 2023→Tariffs ×6 · earlier ×1; edge ≥ +5 pts, p &lt; 0.10 on the weighted sample) · '
-            f'<b>{nt} clear every desk rule</b> (Brier size &gt; 0, no earnings in the window, no conflict with the book, clean data, one bet per correlated cluster: 60-session corr ≥ 0.7 or the same regime theme).</p>' + "".join(cards))
+            f'<b>{nt} clear every desk rule</b> (Brier size &gt; 0, no earnings in the window, {"no conflict with the book, " if book else ""}clean data, one bet per correlated cluster: 60-session corr ≥ 0.7 or the same regime theme).</p>' + "".join(cards))
 
 
 CSS = """

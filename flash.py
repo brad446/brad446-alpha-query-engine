@@ -172,8 +172,9 @@ def trade_card(r, book):
     cd = r.get("card") or {}
     lad = " / ".join(pct(x) for x in (cd.get("ladder_pct") or [])) or "—"
     ev = ", ".join(f'{x["what"]} {x["date"]}' for x in r.get("events") or []) or "none"
-    bk = book.get(r["sym"] + "|" + r["dir"]) or []
-    bk_html = "".join(f'<span class="{k}">{E(t)}</span>' for k, t in bk) or '<span class="agree">no overlap with the open book</span>'
+    bk = (book or {}).get(r["sym"] + "|" + r["dir"]) or []
+    bk_html = ('<span class="agree">book check: Morning Desk (private)</span>' if book is None else
+               "".join(f'<span class="{k}">{E(t)}</span>' for k, t in bk) or '<span class="agree">no overlap with the open book</span>')
     t = r["sym"].replace("=F", "=F")
     return f'''<div class="tcard"><h3>{E(r["sym"])} · {E(r["dir"])}</h3>
 <div class="sub">{E(r["tef"])} · {r["n_families"]} independent research famil{"y" if r["n_families"] == 1 else "ies"}: {E(", ".join(r["families"]))}</div>
@@ -194,7 +195,7 @@ def trade_card(r, book):
 def section(o, book, mode):
     if not o: return f'<p class="none">No {mode} report yet - it is written by the nightly build.</p>'
     C = o["counts"]; trades = [r for r in o["candidates"] if r["tier"] == "trade"]; watch = [r for r in o["candidates"] if r["tier"] == "watch"]
-    alerts = sum(1 for r in trades + watch for k, _ in (book.get(r["sym"] + "|" + r["dir"]) or []) if k in ("conflict", "adds"))
+    alerts = sum(1 for r in trades + watch for k, _ in ((book or {}).get(r["sym"] + "|" + r["dir"]) or []) if k in ("conflict", "adds"))
     out = []
     out.append('<h2><span class="num">2</span>What we trade</h2>')
     if not trades:
@@ -205,7 +206,7 @@ def section(o, book, mode):
         rows = []
         for r in watch:
             h = r["retest"]["h"].get(str(r["horizon"])) or r["retest"]["h"].get(r["horizon"]); f = h["full"]
-            bk = "; ".join(t for k, t in (book.get(r["sym"] + "|" + r["dir"]) or []) if k in ("conflict", "adds", "agree"))
+            bk = "Morning Desk" if book is None else "; ".join(t for k, t in (book.get(r["sym"] + "|" + r["dir"]) or []) if k in ("conflict", "adds", "agree"))
             rows.append(f'<tr><td><a href="name_report.html?t={E(r["sym"])}"><b>{E(r["sym"])}</b></a></td><td>{E(r["dir"])}</td>'
                         f'<td>{f["win"]}% vs {f["base"]}%<small> n={f["n"]} · {r["horizon"]}d</small></td><td>{r["blend"]}%</td>'
                         f'<td class="wrap why">{E("; ".join(r["why"]))}</td><td class="wrap">{E(bk) or "—"}</td></tr>')
@@ -267,23 +268,29 @@ def build():
     book = book_check(cands, held) if cands else {}
     rep, macro = held_events(held, cands)
     sc = scorecard(); ch = changes(d)
-    sd, nt, nw, alerts = section(d, book, "daily") if d else ("", 0, 0, 0)
+    # The research site is public (2026-11-11): the PAGE is built without the live book - no held names, no tiers moved by it.
+    # The book-aware run (tiers, alerts) goes only to candidates/*.json (local: order_stage, the 7am push, the Morning Desk).
+    _, nt, nw, alerts = section(d, book, "daily") if d else ("", 0, 0, 0)
+    sd = section(d, None, "daily")[0] if d else ""
     prim, prim_asof = PI.build(held)
+    pub_prim, _ = PI.build([])
     ptrade = [r for r in prim if r["tier"] == "trade"]
-    sw = section(w, book, "weekly")[0] if w else '<p class="none">No weekly report yet.</p>'
+    sw = section(w, None, "weekly")[0] if w else '<p class="none">No weekly report yet.</p>'
     g = (d or {}).get("data_gate") or {"status": "degraded", "issues": ["no report"]}
     trades = [r for r in (d or {}).get("candidates", []) if r["tier"] == "trade"]
-    pv = ((f"{len(prim)} primary idea{'s' if len(prim) != 1 else ''} (" + ", ".join(f"{r['sym']} {r['dir']}" for r in prim[:6]) + (", ..." if len(prim) > 6 else "")
-           + f") - {len(ptrade)} clear every desk rule") if prim else "0 primary ideas")
-    verdict = pv + " | funnel: " + (f"{nt} trade{'s' if nt != 1 else ''} today" + (": " + ", ".join(f"{r['sym']} {r['dir']}" for r in trades) if trades else " - nothing passed every procedure")
-               + f" · {nw} on watch · data {g['status']}" + (f" · {alerts} book alert{'s' if alerts != 1 else ''}" if alerts else ""))
+    pvf = lambda P: ((f"{len(P)} primary idea{'s' if len(P) != 1 else ''} (" + ", ".join(f"{r['sym']} {r['dir']}" for r in P[:6]) + (", ..." if len(P) > 6 else "")
+           + f") - {sum(1 for r in P if r['tier'] == 'trade')} clear every desk rule") if P else "0 primary ideas")
+    pv = pvf(prim)
+    funnel = " | funnel: " + (f"{nt} trade{'s' if nt != 1 else ''} today" + (": " + ", ".join(f"{r['sym']} {r['dir']}" for r in trades) if trades else " - nothing passed every procedure")
+                              + f" · {nw} on watch · data {g['status']}")
+    verdict = pv + funnel + (f" · {alerts} book alert{'s' if alerts != 1 else ''}" if alerts else "")   # local flash_meta only
+    verdict_pub = pvf(pub_prim) + funnel                                                                 # the public page
     gate = (f'<div class="gate {g["status"]}"><b>Data {g["status"]}.</b> ' + ("Nightly build complete, feeds and checks passed." if g["status"] == "clean"
             else "Read with care: " + E("; ".join(g["issues"])[:500])) + "</div>")
     chg = ('<p class="note">First Flash Report - nothing to compare yet.</p>' if not ch else
            f'<p class="note">Since {E(str(ch["prev"]))}: new trades {E(", ".join(f"{s} {x}" for s, x in ch["new_trades"]) or "none")} · '
            f'no longer trades {E(", ".join(f"{s} {x}" for s, x in ch["dropped_trades"]) or "none")} · new on watch {E(", ".join(f"{s} {x}" for s, x in ch["new_watch"]) or "none")}.</p>')
-    ev_html = ('<ul class="note">' + "".join(f'<li><b>{E(h)}</b> reports {e}' + (f' - same-theme ({E(t)}) names: {E(", ".join(p))}' if p else "") + "</li>" for e, h, t, p in rep)
-               + "".join(f"<li>{E(m[2])} {m[0]}</li>" for m in macro) + "</ul>") if (rep or macro) else '<p class="note">No held-name earnings or macro releases in the next 10 sessions.</p>'
+    ev_html = ('<ul class="note">' + "".join(f"<li>{E(m[2])} {m[0]}</li>" for m in macro) + "</ul>") if macro else '<p class="note">No macro releases in the next 10 sessions.</p>'
     scored = [s for s in sc if s["scored"]]
     own = [s for s in sc if str(s["protocol"]).startswith("Daily Candidates")]
     if scored:
@@ -297,17 +304,17 @@ def build():
                    f'{sum(s["ideas"] for s in own)} Flash Report picks. Nothing has matured yet - the first 5-session outcomes land about a week after the first '
                    f'feed date, and this table becomes the scorecard as they do. Full detail in the <a href="cockpit.html">Research Cockpit</a>.</p>')
     body = f'''<div class="qlab">
-<p class="verdict">{E(verdict)}</p>
+<p class="verdict">{E(verdict_pub)}</p>
 <p class="note" style="margin-top:0">Feed date {E(str((d or {}).get("asof")))} · built {datetime.now():%b %d, %Y %H:%M}. Every idea from every research feed, run through the house procedures.</p>
 <h2><span class="num">1</span>Can I trust today's data?</h2>{gate}{_price_source()}
-<h2><span class="num">★</span>Today's primary ideas · Daily Testing + Range Reversals</h2>{PI.to_html(prim, prim_asof)}
+<h2><span class="num">★</span>Today's primary ideas · Daily Testing + Range Reversals</h2>{PI.to_html(pub_prim, prim_asof, book=False)}
 <h2 style="margin-top:30px">The board · best and worst MA stretches and ratio moves</h2>{_board()}
 <h2 style="margin-top:30px">Second opinion · the full funnel (every research feed, independent re-test)</h2>
 <div class="cd-tabs" role="tablist"><button role="tab" data-t="d" aria-selected="true">Daily</button><button role="tab" data-t="w" aria-selected="false">Weekly</button></div>
 <section id="t-d">{sd}</section><section id="t-w" hidden>{sw}</section>
 <h2><span class="num">4</span>What this does to the book</h2>
-<p class="note" style="margin-top:0">Each card and watch line above carries its book check: same name held (agrees or conflicts) and 60-session correlation with every open position.
-Held names reporting, and macro releases, in the next 10 sessions:</p>{ev_html}
+<p class="note" style="margin-top:0">This page is public, so it is judged without the live book. The book check (same name held, agrees or conflicts, 60-session correlation with every open position,
+held names reporting) runs on the live account in the Morning Desk. An idea the desk already holds the other way can read TRADE here and WATCH there. Macro releases in the next 10 sessions:</p>{ev_html}
 <h2><span class="num">5</span>Are our procedures working?</h2>
 <h3 style="margin:4px 0 6px;font-size:15px">The decision scorecard</h3>{decision_scorecard_html()}
 <h3 style="margin:16px 0 6px;font-size:15px">Idea ledger: claimed vs actual</h3>{sc_html}
