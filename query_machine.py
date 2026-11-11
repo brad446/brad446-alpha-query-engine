@@ -748,10 +748,43 @@ function partsHtml(){
     P.map(p => `<tr><td><b>Without</b> &ldquo;${esc(p.drop)}&rdquo;<span class="s">only: ${esc(p.keep.join(' + '))}</span></td>${H.map(k => cell(p.h[k])).join('')}</tr>`).join('') +
     `</tbody></table></div><div class="note">Each row drops one condition and re-runs the same test (independent episodes, the same normal). If a row without a condition already shows the read, that condition is decoration &mdash; the simpler idea is the one to trust. Calendar filters (weekday / month / earnings) always stay in.</div></div>`;
 }
+// ---- OPTION STRUCTURES (Brad 2026-11-11, ORCL +9%): a fixed menu of defined-risk structures on the delayed CBOE chain at the expiry nearest the
+// horizon, scored on every past episode's forward return to that expiry. Directional rows FIT only when that horizon passes the house test in their
+// direction; volatility rows are research only. Nothing here sizes or sends: the trading brief does that.
+function structuresHtml(){
+  const Z = R && R.structures; if(!Z) return '';
+  if(Z.error) return `<div class="panel" id="qsPanel"><h2>Option structures</h2><div class="note">${esc(Z.error)}</div></div>`;
+  const sg = v => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(0) + '%';
+  const leg = l => `${l.side === 'buy' ? '+' : '&minus;'}${l.k}${l.type === 'call' ? 'C' : 'P'}`;
+  const best = Z.rows.find(r => r.id === Z.best);
+  const opts = Z.expiries.map(x => `<option value="${esc(x.e)}"${x.e === Z.expiry ? ' selected' : ''}>${esc(x.e)} &middot; ${x.h} sessions${x.earn ? ' &middot; holds the report' : ''}</option>`).join('');
+  const grp = ['Bullish', 'Bearish', 'Long volatility', 'Short volatility'];
+  const rowH = r => `<tr${r.id === Z.best ? ' style="background:#EAF6F3"' : ''}><td><b>${esc(r.name)}</b>${r.thin ? ' <span class="chip few" title="a leg with open interest under 50 or a bid/ask wider than 30% of mid">thin</span>' : ''}<div class="s">${r.legs.map(leg).join(' ')} &middot; ${esc(r.why)}</div></td>` +
+    `<td>${r.natural >= 0 ? 'debit ' + r.natural.toFixed(2) : 'credit ' + (-r.natural).toFixed(2)}<span class="s">mid ${Math.abs(r.mid).toFixed(2)}</span></td>` +
+    `<td>${r.risk.toFixed(2)}<span class="s">${r.risk_pct}% of the stock${r.max_gain == null ? ' &middot; upside open' : ' &middot; max gain ' + r.max_gain.toFixed(2)}</span></td>` +
+    `<td>${r.full.win}%<span class="s">weighted ${r.full.tw_win}%</span></td>` +
+    `<td class="${r.full.avg > 0 ? 'pos' : r.full.avg < 0 ? 'neg' : ''}"><b>${sg(r.full.avg)}</b><span class="s">weighted ${sg(r.full.tw_avg)} &middot; median ${sg(r.full.med)} &middot; p ${(+r.full.p).toFixed(3)}</span></td>` +
+    `<td>${r.recent.n ? r.recent.win + '% &middot; ' + sg(r.recent.avg) : '&mdash;'}<span class="s">${r.recent.n} episode${r.recent.n === 1 ? '' : 's'}</span></td>` +
+    `<td>${r.fits ? '<span class="chip up">fits the test</span>' : '<span class="s">' + esc(r.why_not || '') + '</span>'}</td></tr>`;
+  const body = grp.map(g => { const rs = Z.rows.filter(r => r.group === g); return rs.length ? `<tr><td colspan="7" style="background:#F4F6F7;font-weight:700">${g}</td></tr>` + rs.map(rowH).join('') : ''; }).join('');
+  const t = Z.test || {};
+  return `<div class="panel" id="qsPanel"><h2>Option structures &middot; ${esc(Z.ticker)} ${esc(Z.expiry)} (${Z.h} sessions)</h2>
+    <p class="ans${best ? ' live' : ''}"><b>${esc(Z.verdict)}</b></p>
+    ${Z.read ? `<p class="ans">${esc(Z.read)}</p>` : ''}
+    <div class="meta">Stock ${(+Z.spot).toFixed(2)} &middot; CBOE delayed ${esc(Z.asof)} &middot; ${Z.n} past episodes scored (${Z.n_recent} since Oct 30 2023) &middot; ${esc(Z.why)}${Z.event ? ' &middot; next report ' + esc(Z.event.date) + ' (' + esc(Z.event.when) + ')' : ''}
+      &nbsp; <label>Expiry <select id="qsExp">${opts}</select></label></div>
+    <div class="tw"><table><thead><tr><th>Structure</th><th>Price (natural)</th><th>Risk / share</th><th>Wins</th><th>Avg return on risk</th><th>Since Oct 2023</th><th>House test at ${Z.h} sessions</th></tr></thead><tbody>${body}</tbody></table></div>
+    ${(Z.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join('')}
+    <div class="note">${esc(Z.caveat)}</div></div>`;
+}
+function wireStructures(){
+  const s = $('qsExp'); if(s) s.onchange = () => run({spec: R.spec, structures: {expiry: s.value}});
+  const b = $('qsBtn'); if(b) b.onclick = () => run({spec: R.spec, structures: {h: R.spec.featured || (pickHorizon() || {}).h || 21}});
+}
 function render(){
   const H = R.spec.horizons, t = R.truth; PU = R.units === 'pts' ? R.unit : null;
   const live = R.now.on ? `<span class="chip live">Live today &middot; ${esc(R.now.date)}${R.now.run_days > 1 ? ' (' + R.now.run_days + ' sessions running)' : ''}</span>` : `<span class="chip no">Not on today (${esc(R.now.date)})</span>`;
-  let h = focusHtml() + answerHtml() + `<div class="panel"><div class="desc">${esc(R.desc)}</div>
+  let h = focusHtml() + answerHtml() + structuresHtml() + `<div class="panel"><div class="desc">${esc(R.desc)}</div>
     <div class="meta">${live} &nbsp; <b>${R.n.episodes}</b> episodes (${R.n.signal_days} signal days) in ${R.n.sessions.toLocaleString()} sessions &middot; ${esc(R.history.window_first)} to ${esc(R.history.window_last)}
       &middot; ${R.kind === 'spread' ? 'calendar spread' : R.kind === 'future' ? 'futures' : R.kind === 'ratio' ? 'ratio A/B' : R.kind} &middot; ${R.kind === 'spread' ? 'daily move (1 sd) ' + R.vol + ' ' + esc(R.unit) : 'realized vol ' + R.vol + '%'} &middot; <b>entry at the ${R.entry === 'open' ? "signal day's OPEN" : "signal close"}</b> &middot; ${esc(R.source)}</div>
     ${R.peer_now ? `<div class="note"><b>Peer-relative RSI today</b> (Sector Compass, ${esc(R.peer_now.basket)}, ${R.peer_now.n_peers} peers): ` + [10, 21, 65].map(k => { const x = R.peer_now.q[k], cp = (R.peer_now.compass || {})[k]; return x ? `${k}-day <b>${(+x.v).toFixed(0)}</b> &middot; ${x.pct == null ? 'n/a' : x.pct} pct since 2021 (Compass ${cp ? cp.pct : '?'}) &middot; ${x.pct_full == null ? 'n/a' : x.pct_full} pct full history` : ''; }).join(' &middot; ') + `</div>` : ''}
@@ -821,11 +854,11 @@ function render(){
     epsAll.map(epRow).join('') + `</tbody></table></div></div>`;   // the measured table replaces it when episodes carry measurements
   h += `<div class="panel screenonly"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
     eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
-  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button><button type="button" class="sec" id="rpt">Full report (PDF)</button><button type="button" class="sec" id="rv">Study Review (client)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF &middot; or a reporter-style review for clients, no desk content</span></div>`;
+  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button>${R.kind === 'single' && !(R.structures && !R.structures.error) ? '<button type="button" class="sec" id="qsBtn">Option structures</button>' : ''}<button type="button" class="sec" id="rpt">Full report (PDF)</button><button type="button" class="sec" id="rv">Study Review (client)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF &middot; or a reporter-style review for clients, no desk content</span></div>`;
   $('res').innerHTML = h;
   $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
-  $('mk').onclick = makeBrief; $('rpt').onclick = printReport; $('rv').onclick = makeReview;
+  $('mk').onclick = makeBrief; $('rpt').onclick = printReport; $('rv').onclick = makeReview; wireStructures();
   $('res').querySelectorAll('button.fw').forEach(x => x.onclick = ev => { ev.stopPropagation(); focusWindow(+x.dataset.fw); });
   if($('unf')) $('unf').onclick = unfocus;
   if($('pool')) $('pool').onclick = () => run({spec: Object.assign({}, R.spec, {ticker: 'EARN400'})});

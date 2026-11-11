@@ -1125,6 +1125,165 @@ function qhIntent(q){
   return { ticker:t || "", shares, defaulted_shares:!s };
 }
 
+// ---- OPTION STRUCTURE MODE (Brad 2026-11-11, ORCL +9%: "what is a good option structure given the forward return history to take advantage of
+// impending moves over the next 30 days ... build this type of language into the Query Machine"). After a daily stock / ETF answer, price a fixed
+// menu of DEFINED-RISK structures on the delayed CBOE chain at the expiry nearest the horizon (skipping expiries that hold the next report), and
+// score each one against every past episode's forward return to that expiry (expiry payoff at the natural price: buy the ask, sell the bid).
+// House rules kept: no naked short options; a directional structure FITS only when the horizon to that expiry passes the house test (odds or payoff)
+// in its direction; volatility structures (straddle / strangle / iron fly / condor) have no house test for size of move, so they are research only;
+// fails = no trade, no size. Display + research only: nothing is sized or sent from here (the brief does that).
+const QS_HOL = new Set(["2026-01-01","2026-01-19","2026-02-16","2026-04-03","2026-05-25","2026-06-19","2026-07-03","2026-09-07","2026-11-26","2026-12-25",
+  "2027-01-01","2027-01-18","2027-02-15","2027-03-26","2027-05-31","2027-06-18","2027-07-05","2027-09-06","2027-11-25","2027-12-24",
+  "2028-01-17","2028-02-21","2028-04-14","2028-05-29","2028-06-19","2028-07-04","2028-09-04","2028-11-23","2028-12-25"]);
+function qsSessions(from, to){
+  const d = new Date(from + "T12:00:00Z"), e = new Date(to + "T12:00:00Z"); let n = 0;
+  for(;;){ d.setUTCDate(d.getUTCDate() + 1); if(d > e) break; const w = d.getUTCDay(), s = d.toISOString().slice(0, 10); if(w > 0 && w < 6 && !QS_HOL.has(s)) n++; }
+  return n;
+}
+const qsTw = d => d >= "2026-01-01" ? 10 : d >= "2025-04-01" ? 8 : d >= "2023-04-01" ? 6 : 1;       // the house time weights (tw_model)
+const QS_FOCUS = "2023-10-30";
+function qsIntent(q){
+  return /\b(?:options?)\s+(?:structures?|trades?|strateg\w*|plays?|positions?|ideas?|spreads?)\b|\b(?:what|which|best|good|right)\s+(?:kind\s+of\s+)?(?:options?|structures?)\b|\bstructures?\b|\bstraddles?\b|\bstrangles?\b|\b(?:call|put|debit|credit|vertical)\s+spreads?\b|\biron\s+(?:fly|butterfly|condor)\b|\bvia\s+options\b|\bwith\s+options\b|\busing\s+options\b/i.test(String(q || ""));
+}
+// the house test's direction at h: tested -> the odds lean; payoff pass -> the payoff direction
+function qsDir(x){ if(!x) return null; if(x.tested) return x.lean === "up" || x.lean === "down" ? x.lean : null; if(x.pays && x.pay) return x.pay.dir || null; return null; }
+// target horizon: what the question named, else the strongest PASSING horizon, else 21
+function qsTarget(spec, R){
+  if(spec.featured) return +spec.featured;
+  let best = null;
+  for(const h of spec.horizons){ const x = R.truth[h]; if(!x || !(x.tested || x.pays)) continue; const p = x.tested ? x.p : x.pay.p; if(!best || p < best.p) best = { h, p }; }
+  return best ? best.h : 21;
+}
+// chain + expiry choice (no scoring yet: the scoring needs the forward return to the expiry, which may need a re-run with that horizon)
+async function qsPrep(spec, R, opt){
+  const tk = String(spec.ticker).toUpperCase().replace(".", "-");
+  const [C, E] = await Promise.all([qhChain(tk.replace("-", ".")), qhEarnings(tk)]);
+  if(!(C.spot > 0)) throw new Error("No stock price in the CBOE chain for " + tk + ".");
+  const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), today = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
+  const open = et.getDay() > 0 && et.getDay() < 6 && et.getHours() * 60 + et.getMinutes() < 16 * 60;
+  // the signal close = R.now.date; sessions to expiry are counted from it (today's forming bar = the signal when the market is open)
+  const from = R.now.date || today;
+  let ev = null;
+  if(E && E.next && E.next.date >= today){ const w = E.next.when; ev = { date:E.next.date, when:w, react: w === "bmo" || w === "during" ? E.next.date : qhNextSession(E.next.date) }; }
+  const exps = Object.keys(C.exps).sort().filter(e => e > today || (e === today && open)).map(e => ({ e, h:qsSessions(from, e), earn:!!(ev && e >= ev.react) }))
+                 .filter(x => x.h >= 3 && x.h <= 130 && C.exps[x.e].C.length && C.exps[x.e].P.length);
+  if(!exps.length) throw new Error("No listed expiry 3-130 sessions out for " + tk + ".");
+  const H = Math.max(3, Math.min(130, +opt.h || qsTarget(spec, R)));
+  let pick = opt.expiry ? exps.find(x => x.e === opt.expiry) : null, why = pick ? "the expiry chosen" : "";
+  if(!pick){
+    const clean = exps.filter(x => !x.earn && x.h >= Math.max(3, Math.round(0.6 * H)) && x.h <= Math.round(1.5 * H));
+    const byGap = a => a.slice().sort((x, y) => Math.abs(x.h - H) - Math.abs(y.h - H) || x.h - y.h)[0];
+    if(clean.length){ pick = byGap(clean); why = "the listed expiry nearest " + H + " sessions" + (ev && exps.some(x => x.earn && Math.abs(x.h - H) < Math.abs(pick.h - H)) ? " that ends before the " + ev.date + " report" : ""); }
+    else { pick = byGap(exps); why = "the listed expiry nearest " + H + " sessions" + (pick.earn ? " (no expiry near it ends before the " + ev.date + " report)" : ""); }
+  }
+  return { C, ev, today, from, H, exps, pick, why, live:open && R.now.date === today };
+}
+function qsBuild(spec, R, P){
+  const { C, ev, H, exps, pick, why } = P, h = pick.h, ex = pick.e, ch = C.exps[ex], S = C.spot, notes = [];
+  const near = (arr, tgt, f) => { let b = null; for(const o of arr) if(f(o) && (!b || Math.abs(o.k - tgt) < Math.abs(b.k - tgt))) b = o; return b; };
+  const buy = o => o && o.ask > 0, sell = o => o && o.bid > 0;
+  const ac = near(ch.C, S, buy), ap = ac && ch.P.find(p => p.k === ac.k && buy(p));
+  const atm = ac && ap ? ac.k : null;
+  const Cn = (pct, f) => near(ch.C, S * (1 + pct), f || buy), Pn = (pct, f) => near(ch.P, S * (1 + pct), f || buy);
+  const Cs = (pct) => near(ch.C, S * (1 + pct), sell), Ps = (pct) => near(ch.P, S * (1 + pct), sell);
+  const at = (arr, k, f) => arr.find(o => o.k === k && f(o));
+  const L = (t, q, o) => o ? { t, q, k:o.k, o } : null;
+  const defs = [];
+  const add = (id, group, bias, name, legs, why) => defs.push({ id, group, bias, name, legs, why });
+  if(atm){
+    const c0 = at(ch.C, atm, buy), p0 = at(ch.P, atm, buy);
+    add("lc", "Bullish", "up", "Long call " + atm, [L("C", 1, c0)], "Unlimited upside; the whole premium is at risk.");
+    for(const w of [0.08, 0.12, 0.16]){ const k2 = Cs(w); if(k2 && k2.k > atm) add("cs" + w * 100, "Bullish", "up", "Call spread " + atm + "/" + k2.k, [L("C", 1, c0), L("C", -1, k2)], "Debit; pays the move up to " + k2.k + " (+" + ((k2.k / S - 1) * 100).toFixed(0) + "%)."); }
+    { const s1 = Ps(-0.04), l1 = s1 && near(ch.P, s1.k - 0.12 * S, o => buy(o) && o.k < s1.k); if(s1 && l1) add("bp", "Bullish", "up", "Bull put spread " + l1.k + "/" + s1.k, [L("P", -1, s1), L("P", 1, l1)], "Credit; keeps it if the stock holds above " + s1.k + "."); }
+    add("lp", "Bearish", "down", "Long put " + atm, [L("P", 1, p0)], "The whole premium is at risk.");
+    for(const w of [0.08, 0.12, 0.16]){ const k2 = Ps(-w); if(k2 && k2.k < atm) add("ps" + w * 100, "Bearish", "down", "Put spread " + atm + "/" + k2.k, [L("P", 1, p0), L("P", -1, k2)], "Debit; pays the move down to " + k2.k + " (" + ((k2.k / S - 1) * 100).toFixed(0) + "%)."); }
+    { const s1 = Cs(0.04), l1 = s1 && near(ch.C, s1.k + 0.12 * S, o => buy(o) && o.k > s1.k); if(s1 && l1) add("bc", "Bearish", "down", "Bear call spread " + s1.k + "/" + l1.k, [L("C", -1, s1), L("C", 1, l1)], "Credit; keeps it if the stock stays below " + s1.k + "."); }
+    add("st", "Long volatility", "vol+", "Long straddle " + atm, [L("C", 1, c0), L("P", 1, p0)], "Pays a move either way past the premium.");
+    { const p = Pn(-0.08), c = Cn(0.08); if(p && c && p.k < atm && c.k > atm) add("sg", "Long volatility", "vol+", "Long strangle " + p.k + "/" + c.k, [L("P", 1, p), L("C", 1, c)], "Cheaper than the straddle; needs a bigger move."); }
+    { const sc = at(ch.C, atm, sell), sp = at(ch.P, atm, sell), lc = near(ch.C, atm + 0.12 * S, o => buy(o) && o.k > atm), lp = near(ch.P, atm - 0.12 * S, o => buy(o) && o.k < atm);
+      if(sc && sp && lc && lp) add("if", "Short volatility", "vol-", "Iron fly " + lp.k + "/" + atm + "/" + lc.k, [L("P", 1, lp), L("P", -1, sp), L("C", -1, sc), L("C", 1, lc)], "Credit; pays if the stock stays near " + atm + "."); }
+    { const sp = Ps(-0.08), sc = Cs(0.08), lp = sp && near(ch.P, S * 0.84, o => buy(o) && o.k < sp.k), lc = sc && near(ch.C, S * 1.16, o => buy(o) && o.k > sc.k);
+      if(sp && sc && lp && lc && sp.k < atm && sc.k > atm) add("ic", "Short volatility", "vol-", "Iron condor " + lp.k + "/" + sp.k + "/" + sc.k + "/" + lc.k, [L("P", 1, lp), L("P", -1, sp), L("C", -1, sc), L("C", 1, lc)], "Credit; pays if the stock stays between " + sp.k + " and " + sc.k + "."); }
+  }
+  if(!defs.length) throw new Error("The " + ex + " chain has no usable at-the-money quotes for " + spec.ticker + ".");
+  // outcomes: one per episode, episodes spaced more than h sessions apart (like the house test), forward return to the expiry horizon
+  const all = (R.episodes || []).filter(e => e.fwd && e.fwd[h] != null).sort((a, b) => a.start < b.start ? -1 : 1);
+  const obs = []; let lastD = null;
+  for(const e of all){ if(lastD && qsSessions(lastD, e.start) <= h) continue; obs.push({ d:e.start, r:e.fwd[h] }); lastD = e.start; }
+  if(obs.length < 3) throw new Error("Fewer than 3 past episodes have a " + h + "-session return - nothing to score the structures on.");
+  const IM = ac && ap ? (ac.mid + ap.mid) / S : null, absr = obs.map(o => Math.abs(o.r)).sort((a, b) => a - b);
+  const past = IM ? Math.round(100 * absr.filter(a => a > IM * 100).length / absr.length) : null, medAbs = absr[absr.length >> 1];
+  const x = R.truth[h], dir = qsDir(x), pass = !!(x && (x.tested || x.pays)), route = x && x.tested ? "odds" : x && x.pays ? "payoff" : null;
+  const st = arr => {
+    if(!arr.length) return { n:0 };
+    const v = arr.map(a => a.ror), n = v.length, w = arr.map(a => qsTw(a.d)), sw = w.reduce((a, b) => a + b, 0);
+    const avg = v.reduce((a, b) => a + b, 0) / n, sd = n > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - avg) ** 2, 0) / (n - 1)) : 0, srt = v.slice().sort((a, b) => a - b);
+    const z = sd > 0 ? avg / (sd / Math.sqrt(n)) : 0;
+    return { n, win:+(100 * v.filter(a => a > 0).length / n).toFixed(0), avg:+avg.toFixed(1), med:+srt[n >> 1].toFixed(1), worst:+srt[0].toFixed(0), best:+srt[n - 1].toFixed(0),
+             tw_win:+(100 * arr.reduce((a, o, i) => a + (o.ror > 0 ? w[i] : 0), 0) / sw).toFixed(0), tw_avg:+(arr.reduce((a, o, i) => a + o.ror * w[i], 0) / sw).toFixed(1),
+             p:+(0.5 * qsErfc(z / Math.SQRT2)).toFixed(3) };
+  };
+  const rows = [];
+  for(const D of defs){
+    if(D.legs.some(l => !l)) continue;
+    const key = D.legs.map(l => l.t + l.q + l.k).join("|"); if(rows.some(r => r.key === key)) continue;
+    const nat = D.legs.reduce((a, l) => a + l.q * (l.q > 0 ? l.o.ask : l.o.bid), 0), mid = D.legs.reduce((a, l) => a + l.q * l.o.mid, 0);
+    const pay = P0 => D.legs.reduce((a, l) => a + l.q * Math.max(0, l.t === "C" ? P0 - l.k : l.k - P0), 0);
+    const kinks = [0, ...D.legs.map(l => l.k), 3 * S], pl = kinks.map(P0 => pay(P0) - nat);
+    const risk = Math.max(0, -Math.min(...pl)), netC = D.legs.filter(l => l.t === "C").reduce((a, l) => a + l.q, 0);
+    if(!(risk > 0)) continue;
+    const maxg = netC > 0 ? null : Math.max(...pl);
+    const res = obs.map(o => ({ d:o.d, ror:(pay(S * (1 + o.r / 100)) - nat) / risk * 100 }));
+    const full = st(res), rec = st(res.filter(a => a.d >= QS_FOCUS));
+    const fits = (D.bias === "up" || D.bias === "down") && pass && dir === D.bias && R.now.on;
+    const why_not = D.bias === "vol+" || D.bias === "vol-" ? "no house test for the size of a move: research only"
+      : !R.now.on ? "the signal is not on today"
+      : !pass ? "the " + h + "-session horizon fails the house test"
+      : dir !== D.bias ? "the test points " + dir + ", this structure bets " + D.bias : null;
+    const thin = D.legs.some(l => l.o.oi < 50 || (l.o.mid > 0 && (l.o.ask - l.o.bid) / l.o.mid > 0.3));
+    rows.push({ key, id:D.id, group:D.group, bias:D.bias, name:D.name, why:D.why, legs:D.legs.map(l => ({ side:l.q > 0 ? "buy" : "sell", type:l.t === "C" ? "call" : "put", k:l.k, bid:l.o.bid, ask:l.o.ask, mid:+l.o.mid.toFixed(2), iv:l.o.iv, oi:l.o.oi })),
+                natural:+nat.toFixed(2), mid:+mid.toFixed(2), risk:+risk.toFixed(2), max_gain:maxg == null ? null : +maxg.toFixed(2), risk_pct:+(risk / S * 100).toFixed(1),
+                full, recent:rec, fits, why_not, thin });
+  }
+  rows.forEach(r => delete r.key);
+  const fit = rows.filter(r => r.fits && r.full.avg > 0 && r.full.tw_avg > 0).sort((a, b) => b.full.tw_avg - a.full.tw_avg);
+  const best = fit[0] || null, top = rows.slice().sort((a, b) => b.full.tw_avg - a.full.tw_avg)[0];
+  const tk = spec.ticker, xs = x && x.up != null && x.bup != null ? `${x.up.toFixed(0)}% up vs ${x.bup.toFixed(0)}% normally (p ${(+x.p).toFixed(2)})${x.pay ? ", median " + (+x.pay.med).toFixed(1) + "% vs " + (+x.pay.cmp).toFixed(1) + "% (payoff p " + (+x.pay.p).toFixed(3) + ")" : ""}` : "no read";
+  let verdict;
+  if(!R.now.on) verdict = `The signal is not on today, so nothing here is a trade: the table shows what each structure would have paid after past signals.`;
+  else if(!pass) verdict = `No trade: the ${h}-session horizon to ${ex} fails the house test (${xs}). The table is research only.`;
+  else if(best) verdict = `Best fit: ${best.name} (${ex}), ${best.natural >= 0 ? "debit" : "credit"} ${Math.abs(best.natural).toFixed(2)} at the natural, risk ${best.risk.toFixed(2)} a share. Past episodes: wins ${best.full.win}%, average ${best.full.avg > 0 ? "+" : ""}${best.full.avg}% on risk (time-weighted ${best.full.tw_avg > 0 ? "+" : ""}${best.full.tw_avg}%). The ${h}-session horizon passes on ${route} ${dir} (${xs}).`;
+  else verdict = `The ${h}-session horizon passes on ${route} ${dir} (${xs}), but no ${dir === "up" ? "bullish" : "bearish"} structure here has paid on this record at today's prices: no trade.`;
+  let read = IM ? `Options price a move of about ±${(IM * 100).toFixed(1)}% to ${ex} (the ${atm} straddle at mid, ${h} sessions). After this signal ${tk} moved more than that ${past}% of the time (median move ${medAbs.toFixed(1)}%, ${obs.length} episodes): ` +
+     (past >= 60 ? "it has outrun the priced move - long volatility has been cheap." : past <= 40 ? "options price more than it delivered - premium has been rich." : "options price it about fairly.") : "";
+  if(top && top !== best && top.full.tw_avg > 0 && !top.fits) notes.push(`${top.name} has the best record here (${top.full.tw_avg > 0 ? "+" : ""}${top.full.tw_avg}% time-weighted on risk) but does not fit: ${top.why_not}.`);
+  if(pick.earn) notes.push(`The ${ex} expiry holds the ${ev.date} report (${ev.when}); past episodes mostly did not, so the record understates the event risk - and the option prices include it.`);
+  else if(ev && ev.react > ex) notes.push(`Ends before the ${ev.date} report (${ev.when}).`);
+  if(Math.abs(h - H) > 3) notes.push(`The question's horizon is about ${H} sessions; this expiry is ${h} sessions out, and the house test is judged at ${h}.`);
+  if(P.live && R.now.on) notes.push("Today's session is still open: the signal is judged on the price so far and may not hold at the close.");
+  if(rows.some(r => r.thin)) notes.push("Rows marked thin have a leg with open interest under 50 or a bid/ask wider than 30% of mid: real fills will be worse.");
+  return { mode:"structures", ticker:tk, spot:S, asof:C.asof, iv30:C.iv30, expiry:ex, h, target_h:H, why, expiries:exps.slice(0, 12), event:ev,
+           implied_move:IM ? +(IM * 100).toFixed(2) : null, atm_k:atm, moved_past:past, med_abs:+medAbs.toFixed(2), n:obs.length,
+           n_recent:obs.filter(o => o.d >= QS_FOCUS).length, test:{ h, pass, route, dir, up:x ? x.up : null, bup:x ? x.bup : null, p:x ? x.p : null, pay_p:x && x.pay ? x.pay.p : null },
+           rows, best:best ? best.id : null, verdict, read, notes,
+           caveat:"CBOE delayed quotes (~15 min), not a licensed feed. Expiry payoff at the natural price (buy the ask, sell the bid), intrinsic only - no early exit, no house exit ladder, no assignment, dividends or taxes. Each past episode = the stock's return from the signal close over the same number of sessions as today's expiry, applied to today's price and today's option prices. Episodes spaced more than that horizon apart, like the house test. Time-weighted = the house weights (2026+ x10, Apr 2025 x8, Apr 2023 x6, earlier x1). The p beside the average is a display-only t-test. Research, not advice; size comes from the trading brief (Brier band, option risk capped at 0.75% of NAV)." };
+}
+function qsErfc(x){ const z = Math.abs(x), t = 1 / (1 + 0.5 * z), r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? r : 2 - r; }
+// run the answer with structures attached: re-runs qcRun with the expiry's horizon when the spec does not already carry it
+async function qsAttach(spec, R, opt){
+  if(R.kind !== "single" || R.units === "pts") throw new Error("Option structures are available for US stocks and ETFs only (not futures, ratios, spreads or indexes).");
+  const P = await qsPrep(spec, R, opt || {});
+  let R2 = R;
+  if(!(R.spec.horizons || []).includes(P.pick.h)){
+    let hz = [...new Set([...(R.spec.horizons || []), P.pick.h])].sort((a, b) => a - b);
+    while(hz.length > 8){ const drop = hz.filter(k => k !== P.pick.h && k !== R.spec.featured).sort((a, b) => Math.abs(b - P.pick.h) - Math.abs(a - P.pick.h))[0]; hz = hz.filter(k => k !== drop); }
+    const s2 = qcClean(Object.assign(JSON.parse(JSON.stringify(R.spec)), { horizons:hz }));
+    R2 = await qcRun(s2); R2.reader = R.reader;
+  }
+  R2.structures = qsBuild(R2.spec, R2, P);
+  return R2;
+}
+
 // ---- POOLED EARNINGS PANEL (Brad 2026-10-21, DHR) - one name has a handful of reports; the same question across every TOP-400 earnings
 // session since 2019 (web/data/earnings_reactions.json, earnings_export.py nightly). Each row = one report: gap, close vs prior close, close vs
 // open, close in range, forward returns from the reaction close and the same minus SPY. The TEST runs on the SPY-relative return (earnings
@@ -1717,6 +1876,11 @@ function qcParseRules(q){
                 featured: base.featured || null, notes: [], q: base.q };
   const C = x => out.conditions.push(x);
   const unit = u => /week|wk/.test(u) ? 5 : /month/.test(u) ? 21 : /year/.test(u) ? 252 : 1;
+  // 2026-11-11 (ORCL): "over the next 30 days" / "next 6 weeks" / "the next month" -> a featured horizon (plain days = calendar days -> sessions)
+  { const nx = lo.match(/\bnext\s+(\d{1,3})\s*(trading\s+days?|sessions?|days?|weeks?|months?)\b/) || (/\bnext\s+month\b/.test(lo) ? [null, "1", "month"] : null);
+    if(nx && !out.featured){ const k = +nx[1], u = nx[2], hh = /trading|session/.test(u) ? k : /week/.test(u) ? 5 * k : /month/.test(u) ? 21 * k : Math.max(1, Math.round(k * 252 / 365));
+      if(hh >= 1 && hh <= 252){ out.horizons = [...new Set([...(out.horizons || []), hh])].sort((a, b) => a - b); out.featured = hh;
+        if(/^days?$/.test(u)) out.notes.push(`Read "next ${k} days" as calendar days = about ${hh} trading sessions.`); } } }
   if(/all[- ]time high|\bath\b|record (close|high)/i.test(s)) C({ kind: "ath" });
   if(/all[- ]time low|\batl\b|record low/i.test(s)) C({ kind: "atl" });
   for(const m of lo.matchAll(/(\d+|fifty[- ]two)[- ]?(day|d|week|wk|month|year)s?[- ](high|low)/g)){
@@ -1870,8 +2034,9 @@ function qcParseRules(q){
   let stk = clu ? null : lo.match(/(\d{1,2})\s+(?:straight\s+|consecutive\s+)?(up|down|green|red|higher|lower)\s+(?:days|closes|sessions)/), sn, sw;
   if(stk){ sn = +stk[1]; sw = stk[2]; } else if(!clu){ stk = lo.match(/(up|down)\s+(\d{1,2})\s+days?\s+in\s+a\s+row/); if(stk){ sn = +stk[2]; sw = stk[1]; } }
   if(stk) C({ kind: "streak", n: sn, side: /up|green|higher/.test(sw) ? "up" : "down" });
-  const mv = clu || perSpec || perRoll || retSpec || ytdSpec ? null : lo.match(/(up|down|rises?|rallies|falls?|drops?|gains?|loses?|declines?)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%\s*(?:or more\s+)?(?:in|over|within)\s+(?:a\s+|one\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
-  if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /up|rise|rall|gain/.test(mv[1]) ? "up" : "down" });
+  // 2026-11-11 (Brad: "ORCL rallies at least 8% in one day" read nothing): qualifiers before the number, "one / a single day", more verbs
+  const mv = clu || perSpec || perRoll || retSpec || ytdSpec ? null : lo.match(/\b(up|down|rises?|rose|rall(?:y|ies|ied)|falls?|fell|drops?|dropped|gains?|gained|loses?|lost|declines?|declined|jump(?:s|ed)?|surge[sd]?|climb(?:s|ed)?|soar(?:s|ed)?|pop(?:s|ped)?|spike[sd]?|advance[sd]?|plunge[sd]?|tumble[sd]?|sinks?|sank|slump(?:s|ed)?|tank(?:s|ed)?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+|roughly\s+)?[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or\s+(?:more|better|worse)\s+)?(?:in|over|within|on)\s+(?:a\s+single\s+|one\s+single\s+|a\s+|one\s+|single\s+|(\d{1,3})\s*)(day|session|week|month)s?/);
+  if(mv) C({ kind: "move", n: (mv[3] ? +mv[3] : 1) * unit(mv[4]), pct: +mv[2], side: /^(up|ris|rose|rall|gain|jump|surg|climb|soar|pop|spik|advanc)/.test(mv[1]) ? "up" : "down" });
   // Query Machine v4: "has fallen at least 5% over 10 sessions", "rallied more than 8% in 3 weeks", "10-session (rolling) return below -5%"
   let mvw = null;
   if(!mv && !clu && !perSpec && !perRoll && !retSpec && !ytdSpec){
@@ -1897,8 +2062,8 @@ function qcParseRules(q){
   // on the day the session before" came back as "closed UP 1%"; even "QQQ gaps down 2%" grew a phantom "closes down 2%") - read the one-day move on
   // the text with the gap phrase taken out
   const loM = gap ? lo.replace(gap[0], " ").replace(gapCap || "\u0000", " ") : lo;
-  let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec || ytdSpec || dirSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|tumbled?|up|rose|rises?|rallied|gained?|jumped?|surged?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
-  if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg)/.test(mv2[1]) ? "up" : "down" });
+  let mv2 = mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec || ytdSpec || dirSpec ? null : loM.match(/\b(down|fell|falls?|dropped|drops?|lost|loses?|declined?|plunged?|sank|sinks?|tumbled?|slump(?:s|ed)?|tank(?:s|ed)?|up|rose|rises?|rall(?:y|ies|ied)|gain(?:s|ed)?|jump(?:s|ed)?|surge[sd]?|climb(?:s|ed)?|soar(?:s|ed)?|pop(?:s|ped)?|spike[sd]?|advance[sd]?)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|nearly\s+|about\s+|roughly\s+)?[-+]?(\d+(?:\.\d+)?)\s*%/);
+  if(mv2) C({ kind: "move", n: 1, pct: +mv2[2], side: /^(up|rose|rise|rall|gain|jump|surg|climb|soar|pop|spik|advanc)/.test(mv2[1]) ? "up" : "down" });
   else if(!(mv || mvw || exm || clu || perSpec || perRoll || peerSpec || retSpec || ytdSpec || dirSpec)){                 // number-first: "after a 2% drop", "a 3% rally the day before"
     const nf = loM.match(/[-+]?(\d+(?:\.\d+)?)\s*%\s*(?:or (?:more|worse|bigger|greater)\s+)?(drop|decline|fall|loss|sell[- ]?off|down day|plunge|slide|rally|gain|rise|jump|surge|up day|pop)\b/);
     if(nf){ mv2 = nf; C({ kind: "move", n: 1, pct: +nf[1], side: /rally|gain|rise|jump|surge|up day|pop/.test(nf[2]) ? "up" : "down" }); }
@@ -1990,8 +2155,9 @@ function qcParseRules(q){
                          : `Read as: a run of ${nm ? nm[1] : "N"} sessions in a row without a ${mv} (close to close); it fires once per run, the day the run reaches that length. Forward returns run from that close.`);
     }
   }
-  if(/volume|options?\b|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo))
-    out.notes.push("Only daily prices are available here, so anything about volume, EPS figures, options or intraday moves was left out.");
+  if(qsIntent(lo)) out.notes.push("Option structures: priced on the delayed CBOE chain at the expiry nearest the horizon and scored on every past episode (see the Option structures panel).");
+  if(/volume|implied|\biv\b|news|\beps\b|revenue|intraday|minute/.test(lo) || (/options?\b/.test(lo) && !qsIntent(lo)))
+    out.notes.push("Only daily prices are available here, so anything about volume, EPS figures, options or intraday moves was left out of the condition.");
   if(spd){                                          // CALENDAR SPREAD (2026-10-21): sizes are POINTS in the spread's own quote, no % sign needed
     out.entry = "close"; out.conditions = out.conditions.filter(c => !["gap", "excursion", "day_range", "close_open"].includes(c.kind));
     // a size in the user's words -> the spread's own quote: crude, gold and meal quote in DOLLARS, everything else in CENTS ("50 cents" on CL = 0.50)
@@ -2576,7 +2742,16 @@ export default {
           const mw = qmMissedPeriod(q, spec); if(mw) spec.warn = mw;
         }
       } catch(e){ return J({ error:String(e.message || e), parsed, reader }, 400); }
-      try { const R = spec.ticker === QE_TICKER ? await qePooled(spec) : await qcRun(spec); R.reader = reader; return J(R); }
+      try {
+        if(spec.ticker === QE_TICKER){ const R = await qePooled(spec); R.reader = reader; return J(R); }
+        let R = await qcRun(spec); R.reader = reader;
+        const wantS = b.structures || (!b.spec && qsIntent(b.q));
+        if(wantS){
+          try { R = await qsAttach(spec, R, typeof b.structures === "object" ? b.structures : {}); }
+          catch(e){ R.structures = { mode:"structures", error:String(e.message || e) }; }
+        }
+        return J(R);
+      }
       catch(e){ return J({ error:String(e.message || e), spec, reader }, 502); }
     }
 
