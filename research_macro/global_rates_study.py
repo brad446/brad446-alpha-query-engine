@@ -211,7 +211,11 @@ def splice(key, root):
     add_ = (new - fy[last]) / 100.0
     Y[key] = pd.concat([s, s.iloc[-1] + add_]); SPLICED[f"{key[0]}{key[1]}y"] = {"via": root, "dur_used": (round(dur, 2) if dur else "exact (100-yield)"), "official_through": last.strftime("%Y-%m-%d"),
                                                                                  "spliced_dates": [d.strftime("%Y-%m-%d") for d in new.index], "spliced_bp": [round(float(v) * 100, 1) for v in add_.values]}
-for key, root in ((("US", 2), "ZT"), (("US", 5), "ZF"), (("US", 10), "ZN"), (("US", 30), "ZB"), (("AU", 2), "YT"), (("AU", 10), "XT")):
+# Brad 2026-11-12 ("update the Macro and curves into current market pricing"): every tenor with a futures vehicle, not just US + AU -
+# DE 2/5/10/30 (Schatz/Bobl/Bund/Buxl), CA 5/10 (CGF/CGB), JP 10 (OSE JGB), UK 10 (Long Gilt). The official series lag 1-3 sessions.
+for key, root in ((("US", 2), "ZT"), (("US", 5), "ZF"), (("US", 10), "ZN"), (("US", 30), "ZB"), (("AU", 2), "YT"), (("AU", 10), "XT"),
+                  (("DE", 2), "GBS"), (("DE", 5), "GBM"), (("DE", 10), "GBL"), (("DE", 30), "GBX"), (("CA", 5), "CGF"), (("CA", 10), "CGB"),
+                  (("JP", 10), "JGB"), (("UK", 10), "R")):
     splice(key, root)
 if ("AU", 5) in Y and "AU2y" in SPLICED and "AU10y" in SPLICED:          # AU 5y: average of the 3y and 10y futures moves (no 5y future)
     a2, a10 = Y[("AU", 2)], Y[("AU", 10)]; s5 = Y[("AU", 5)]; last = s5.index[-1]
@@ -418,7 +422,7 @@ def add(kind, iid, name, country, s, unit, sign, vehicle, dv01_txt, src, caveat,
         res = study(s, ms[sk], sign)
         IDEAS.append({"id": f"{iid}__{sk}", "kind": kind, "instrument": name, "country": country, "setup_key": sk, "setup_rule": SETUP_TXT[sk],
                       "direction": trade_word, "unit": unit, "vehicle": vehicle, "dv01": dv01_txt, "current": cur, "firing_today": firing,
-                      "primary_h": prim_h, "res": res, "source": src, "caveat": caveat, "history_from": s.index[0].strftime("%Y-%m-%d"), "_series": s * sign})
+                      "primary_h": prim_h, "res": res, "source": src, "caveat": caveat, "history_from": s.index[0].strftime("%Y-%m-%d"), "sigma_h": round(float(s.diff(prim_h).rolling(252).std().iloc[-1]), 2), "_series": s * sign})
 
 print("== building instruments + running event studies")
 # (b) outrights: yields up
@@ -612,7 +616,7 @@ for I in sorted(IDEAS, key=lambda z: (z["tier"], -(z["score"] if z["score"] is n
                       "by_horizon": I["res"]["h"], "regime": I["res"]["reg"][h], "regime_all_h": I["res"]["reg"], "last_events": I["res"]["last_events"],
                       "drift_flag_base_gt_60": I["drift_flag"], "regime_flag": I["regime_flag"], "consistent_all_horizons": I["consistent_all_h"],
                       "score": I["score"], "pass": I["pass"], "tier": I["tier"], "fails": I["fails"], "cluster": I["cluster"], "thesis": thesis(I),
-                      "source": I["source"], "proxy_caveat": I["caveat"], "history_from": I["history_from"]})
+                      "source": I["source"], "proxy_caveat": I["caveat"], "history_from": I["history_from"], "sigma_h": I.get("sigma_h")})
 out = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "asof": TODAY,
        "method": {"horizons": HZS, "primary_horizon": "10 sessions for outrights (house single-name time rung), 21 for curves/spreads (pair time rung)",
                   "deoverlap_sessions": DEOVERLAP, "filter": f"n >= {MIN_N}, edge >= +{MIN_EDGE} pts, median > 0 in trade direction (primary horizon, full history)",
