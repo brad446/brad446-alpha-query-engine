@@ -145,7 +145,7 @@ O_PKL = None
 try: O_PKL = pd.read_pickle(BASE / "cache" / "scan_rangeclose.pkl")
 except Exception as e: print(f"  OHLC cache not loaded ({e}) - no gap lens for stocks / ETFs")
 
-rows, suspects, stale, past, n_eval, SCN = [], [], [], [], {k: 0 for k in LENSES}, {}   # past: (lens, class, side, date, fwd5 - drift)
+rows, suspects, stale, past, n_eval, SCN, EPS = [], [], [], [], {k: 0 for k in LENSES}, {}, {}   # past: (lens, class, side, date, fwd5 - drift)
 for t, x in S.items():
     c = x["c"].dropna(); c = c[~c.index.duplicated()].sort_index()
     if len(c) < WARM + 80: continue
@@ -159,6 +159,15 @@ for t, x in S.items():
     def fwd(k, h): return None if k + h >= N else ((cc[k + h] - cc[k]) if bp else (cc[k + h] / cc[k] - 1) * 100)
     mean5 = np.nanmean([fwd(k, 5) for k in range(N - 5)])
     base = {h: np.mean([f > 0 for f in (fwd(k, h) for k in range(N - h)) if f is not None]) * 100 for h in (5, 21)}
+    # for the strategy builder (unusual_strategy.py): house time-weighted base per horizon and side, the h-session sd, 1y vol
+    import tw_model as _TW
+    _wb, _sdh = {}, {}
+    for h in (5, 10, 21):
+        fs = [(fwd(k, h), _TW.tw(idx[k])) for k in range(N - h)]; fs = [(f, w) for f, w in fs if f is not None]
+        tw_ = sum(w for _, w in fs) or 1
+        _wb[h] = {"long": round(sum(w for f, w in fs if f > 0) / tw_ * 100, 2), "short": round(sum(w for f, w in fs if f < 0) / tw_ * 100, 2)}
+        _sdh[h] = round(float(np.std([f for f, _ in fs])), 4) if fs else None
+    vol1y = round(float(r.tail(252).std() * math.sqrt(252)), 1) if not bp else None
     jump = (t not in VOLX) and not bp and (r.tail(63).abs() > 50).any()
     sdv = float(np.std(r.values[-VOLN - 1:-1], ddof=1)) if N > VOLN + 2 else np.nan
     # ---- the lens series: value per day + causal rank (window START..), all aligned to idx ----
@@ -188,7 +197,7 @@ for t, x in S.items():
     for lens, (val, pct) in L.items():
         if not np.isfinite(pct).any(): continue
         n_eval[lens] += 1; SCN.setdefault(lens, {}).setdefault(cluster_of(t, x), set()).add(t)
-        own = {"up": {5: [], 21: []}, "down": {5: [], 21: []}}; lastk = {"up": -99, "down": -99}
+        own = {"up": {5: [], 21: []}, "down": {5: [], 21: []}}; lastk = {"up": -99, "down": -99}; eps = {"up": [], "down": []}
         for k in range(N - 1):                       # earlier tail days on this lens -> own record + screen context
             if not np.isfinite(pct[k]): continue
             sd, _ = tier_lens(lens, pct[k], val[k])
@@ -197,6 +206,7 @@ for t, x in S.items():
             if f5 is not None: past.append((lens, x["g"], sd, str(idx[k].date()), f5 - mean5))
             if k - lastk[sd] >= 5:
                 lastk[sd] = k
+                eps[sd].append([str(idx[k].date())] + [None if fwd(k, h) is None else round(fwd(k, h), 3) for h in range(1, 22)])
                 for h in (5, 21):
                     f = fwd(k, h)
                     if f is not None: own[sd][h].append(f)
@@ -217,7 +227,9 @@ for t, x in S.items():
         row = {"t": t, "label": x.get("label", t), "class": x["g"], "cluster": cluster_of(t, x), "lens": lens, "lens_label": LENSES[lens], "what": desc,
                "side": side, "tier": tier, "move": None if move is None else round(move, 2), "run": int(v) if lens == "streak" else None,
                "unit": "bp" if bp else "%", "pct": round(float(p_now) * 100, 1), "volx": round(vm, 1) if vm is not None else None,
-               "px": round(float(c.iloc[-1]), 4), "own": rec, "earnings": "reaction" if ern_react else (f"reports {nxt}" if ern_soon else "")}
+               "px": round(float(c.iloc[-1]), 4), "own": rec, "earnings": "reaction" if ern_react else (f"reports {nxt}" if ern_soon else ""),
+               "next_report": nxt, "vol1y": vol1y, "wbase": _wb, "sdh": _sdh}
+        EPS[f"{t}|{lens}"] = eps[side]
         (suspects if (jump or roll) else rows).append(dict(row, why=("a >50% one-day move in the last 63 sessions" if jump else "futures roll-sized day") if (jump or roll) else None))
 
 if n_eval["day"] < 200:
@@ -267,6 +279,7 @@ out = {"asof": str(ASOF.date()), "built": pd.Timestamp.now().strftime("%Y-%m-%d 
                  "opening gap (open vs prior close; stocks, ETFs, indexes), 4- and 5-session returns, and consecutive closes (the current run's length vs every completed "
                  "run on the same side since 2023, 40+ runs). Tiers 10% / 2.5% / 1% each tail. Vol multiple = move / (sd of the previous 63 daily moves x sqrt of the span). A screen: no size, no trade."}
 (BASE / "web/data/unusual_moves.json").write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
+(BASE / "backtest/unusual_episodes.json").write_text(json.dumps({"asof": str(ASOF.date()), "eps": EPS}, separators=(",", ":")), encoding="utf-8")   # each flag's past tail days: [date, fwd 1..21 sessions]
 print(f"unusual_moves {ASOF.date()}: {len(stale)} stale, {len(rows)} flags, {len(suspects)} data suspects")
 for lens in LENSES:
     v = ntier[lens]; print(f"  {LENSES[lens]:<17} ranked {n_eval[lens]:>3}: " + ", ".join(f"{lab} {x['up']}/{x['down']}" for lab, x in v.items()))
