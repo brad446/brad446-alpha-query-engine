@@ -33,6 +33,9 @@ if (Test-Path $live) { Move-Item -Force $live $adv }
 # Unusual Moves screen (Brad 2026-11-13): about 4 min, after the deploy so it cannot delay the 07:00 Flash; the Morning Desk (08:54) reads it.
 & C:\Python314\python.exe run_step.py 12 unusual_moves.py *>> $log
 "-- unusual_moves.py exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+# Unusual Moves Strategy (Brad 2026-11-13: "yes make it daily"): tests every flag, TEF gate, 20/30/30/20 P/L -> backtest/strategy_dash (uploaded at 07:15 by the Claude task unusual-strategy-daily)
+& C:\Python314\python.exe run_step.py 8 unusual_strategy.py *>> $log
+"-- unusual_strategy.py exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 foreach ($s in @("dt_shadow_stretch.py", "dt_shadow_stretch.py --commodities", "dt_shadow_setups.py", "dt_shadow_setups.py --commodities")) {
     $a = $s.Split(" ")
     & C:\Python314\python.exe run_step.py 25 @a *>> $log

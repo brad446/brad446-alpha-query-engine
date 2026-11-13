@@ -1,0 +1,168 @@
+<meta name="dash-one-writer">
+<style>
+.us{display:flex;flex-direction:column;gap:var(--cds-gap-xl);max-width:1180px}
+.us h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.us h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.us-sec{display:flex;flex-direction:column;gap:var(--cds-gap-md);min-width:0}
+.us-lede{margin:var(--cds-gap-sm) 0 0;max-width:80ch;font-size:var(--cds-font-size-body)}
+.us-sub{color:var(--color-fg-muted);margin:0;max-width:84ch}
+.us-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.us-tile{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);display:flex;flex-direction:column;gap:var(--cds-gap-xs);min-width:0}
+.us-tile b{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums}
+.us-label{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.us-tw{overflow-x:auto}
+.us table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:var(--cds-font-size-body)}
+.us th{font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--color-border-line);white-space:nowrap;vertical-align:bottom}
+.us td{padding:7px 10px 7px 0;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.us td.num,.us th.num{text-align:right}
+.us-small{display:block;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.us-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);white-space:nowrap}
+.us-long{background:color-mix(in srgb,var(--color-ok) 18%,transparent);color:var(--color-ok)}
+.us-short{background:color-mix(in srgb,var(--color-bad) 16%,transparent);color:var(--color-bad)}
+.us-good{color:var(--color-ok)} .us-bad{color:var(--color-bad)}
+.us-row-t td{background:color-mix(in srgb,var(--color-ok) 7%,transparent)}
+.us-row-l td{background:color-mix(in srgb,var(--color-bad) 6%,transparent)}
+.us-ctl{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:center}
+.us details{border-top:1px solid var(--color-border-line);padding-top:var(--cds-gap-md)}
+.us summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.us details ul{margin:var(--cds-gap-sm) 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;max-width:84ch}
+[data-dash-source-state=refreshing]{opacity:.5}
+</style>
+
+<div class="us">
+  <header id="top">
+    <h1>Unusual Moves Strategy</h1>
+    <p class="us-lede"><b data-draw="n_tef" data-source="summary" data-field="pass_tef" data-row="0">—</b> trades pass the TEF gate, out of <b data-draw="n_pass" data-source="summary" data-field="pass_test" data-row="0">—</b> ideas that pass the house test, from <b data-draw="n_flags" data-source="summary" data-field="flags" data-row="0">—</b> unusual readings on the <b data-draw="asof" data-source="summary" data-field="asof" data-row="0">—</b> close.</p>
+    <p class="us-sub">Each unusual move was tested both ways at 5, 10 and 21 sessions on its own past tail days with the house time-weighted model. A trade needs the house test, a fade of the move (behavioural stress reversal), a Brier size, no earnings in the hold, a tradeable vehicle, no conflict with the book and the lead spot in its group. Sizes are the house band on live account value. Nothing here is sent to the broker.</p>
+  </header>
+
+  <section class="us-tiles" id="tiles">
+    <div class="us-tile"><span class="us-label">Gross size of the gated trades</span><b><span data-draw="t_gross" data-source="tef_totals" data-field="gross_pct" data-row="0">—</span>% of NAV</b></div>
+    <div class="us-tile"><span class="us-label">If every take fills (all trades)</span><b class="us-good" data-draw="t_takes" data-source="tef_totals" data-field="takes_usd" data-row="0">—</b></div>
+    <div class="us-tile"><span class="us-label">If both stops fill (all trades)</span><b class="us-bad" data-draw="t_stops" data-source="tef_totals" data-field="stops_usd" data-row="0">—</b></div>
+    <div class="us-tile"><span class="us-label">Ladder on past episodes, average trade</span><b><span data-draw="t_replay" data-source="tef_totals" data-field="replay_avg" data-row="0">—</span>%</b></div>
+  </section>
+
+  <section class="us-sec" id="gated">
+    <h2>Passes the TEF gate</h2>
+    <p class="us-sub">Hold = the horizon that passed, with its time exit. Structure follows the house launch rules: debit spreads when 1-year volatility is 30% or more, credit spreads below that, 8 to 16% wide, strikes indicative until checked on the live chain. Dollar figures are the stock, future or pair expression at the house size.</p>
+    <div class="us-tw">
+      <table id="gated-table" data-source="trades" data-row-key="symbol">
+        <thead><tr><th data-field="symbol">Signal</th><th data-field="trade">Trade</th><th data-field="hold_sessions">Hold</th><th data-field="win_pct" class="num">Odds</th><th data-field="horizons_agreeing" class="num">Horizons passing</th><th data-field="size_pct_nav" class="num">Size % NAV</th><th data-field="structure">Structure</th><th data-field="all_takes_usd" class="num">All takes</th><th data-field="both_stops_usd" class="num">Both stops</th><th data-field="ladder_avg_pct" class="num">Ladder on past episodes</th></tr></thead>
+        <tbody data-draw="gated_rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="us-sec" id="ladder">
+    <h2>20/30/30/20 profit and loss by rung</h2>
+    <p class="us-sub">Takes sell 20%, 30%, 30% and 20% of the position; L1 sells 20% and L2 sells the rest. Stocks and ETFs use the house rungs: takes at 4, 8, 12 and 16%, L1 at 3%, L2 at 6%. Futures and ratio spreads use rungs scaled to their own volatility over the hold. Pick a trade, or download every rung from Sources.</p>
+    <div class="us-ctl"><select class="dash-select" data-draw="pick" aria-label="Trade" data-source="ladder"></select></div>
+    <div class="us-tw">
+      <table id="ladder-table" data-source="ladder" data-row-key="key">
+        <thead><tr><th data-field="rung">Rung</th><th data-field="action">Action</th><th data-field="price" class="num">Price</th><th data-field="move" class="num">Move</th><th data-field="pl_usd" class="num">P/L on this tranche</th><th data-field="takes_cum_usd" class="num">Takes so far</th></tr></thead>
+        <tbody data-draw="lad_rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="us-sec" id="failed">
+    <h2>Passed the house test, failed the TEF gate</h2>
+    <p class="us-sub">Most of these continue the move instead of fading it, which is off-mandate for TEF. Shown so nothing is hidden. No size, no structure, no levels.</p>
+    <div class="us-tw">
+      <table id="failed-table" data-source="trades" data-row-key="symbol">
+        <thead><tr><th data-field="symbol">Signal</th><th data-field="direction">Direction</th><th data-field="hold_sessions">Hold</th><th data-field="edge_pts" class="num">Edge</th><th data-field="p" class="num">p</th><th data-field="failed_check">Failed</th><th data-field="failed_detail">Detail</th></tr></thead>
+        <tbody data-draw="fail_rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="notes">
+    <summary>How to read this, and what it can't tell you</summary>
+    <ul>
+      <li>Each flag is tested six ways (long and short, three horizons). With that many tries some passes are chance, and the screen's own check found no asset class where unusual moves predicted the next week. Treat a pass as a lead; the Horizons passing column shows how many of the three agree.</li>
+      <li>Odds are the time-weighted share of past episodes that went the trade's way, against the instrument's normal share since 2023. Episodes are tail days on the same lens and side, at least 5 sessions apart.</li>
+      <li>The ladder on past episodes replays the 20/30/30/20 rules on daily closes. The live ladder fires on intraday highs and lows, so takes and stops both hit more often live than here.</li>
+      <li>An index idea trades through its ETF and a yield idea through the Treasury future the other way; the evidence is the index's or the yield's own. Futures under one contract at the house size show the profit and loss of one contract.</li>
+      <li>Correlated names in different groups (several chip and AI shorts, for example) are not merged here; together they are one larger bet.</li>
+      <li>Every rung, strike and dollar figure is a plan from the last close. Reset levels to your fill and confirm option strikes on the live chain.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+const usOk = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+const usNum = (v) => v === null || v === undefined || v === '' ? null : Number(v);
+const usUsd = (v) => { const n = usNum(v); return n === null || !isFinite(n) ? '—' : (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US'); };
+const usFix = (v, d) => { const n = usNum(v); return n === null || !isFinite(n) ? '—' : n.toFixed(d); };
+const usEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== null && text !== undefined) e.textContent = text; return e; };
+
+dash.calc('tef_totals', {
+  title: 'Totals for the gated trades',
+  description: 'Sums over the trades that pass the TEF gate: gross size, all takes, both stops, and the average ladder result on past episodes.',
+  inputs: ['trades'],
+  fn: (trades) => {
+    const g = trades.filter((r) => r.tef === 'PASS');
+    const sum = (k) => g.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    const rp = g.map((r) => Number(r.ladder_avg_pct)).filter((x) => isFinite(x));
+    return [{n: g.length, gross_pct: Math.round(sum('size_pct_nav') * 10) / 10, takes_usd: Math.round(sum('all_takes_usd')), stops_usd: Math.round(sum('both_stops_usd')),
+             replay_avg: rp.length ? Math.round(rp.reduce((a, b) => a + b, 0) / rp.length * 100) / 100 : null}];
+  }
+});
+
+const usText = (name, src, field, fmt) => dash.draw(name, (el) => { const r = usOk(src); el.textContent = r && r[0] && r[0][field] !== null && r[0][field] !== undefined ? (fmt ? fmt(r[0][field]) : String(r[0][field])) : '—'; });
+usText('n_tef', 'summary', 'pass_tef'); usText('n_pass', 'summary', 'pass_test'); usText('n_flags', 'summary', 'flags'); usText('asof', 'summary', 'asof');
+dash.draw('t_gross', (el) => { const d = dash.data('tef_totals'); el.textContent = d.status === 'ok' && d.data && d.data[0] ? usFix(d.data[0].gross_pct, 1) : '—'; });
+dash.draw('t_takes', (el) => { const d = dash.data('tef_totals'); el.textContent = d.status === 'ok' && d.data && d.data[0] ? usUsd(d.data[0].takes_usd) : '—'; });
+dash.draw('t_stops', (el) => { const d = dash.data('tef_totals'); el.textContent = d.status === 'ok' && d.data && d.data[0] ? usUsd(d.data[0].stops_usd) : '—'; });
+dash.draw('t_replay', (el) => { const d = dash.data('tef_totals'); el.textContent = d.status === 'ok' && d.data && d.data[0] ? usFix(d.data[0].replay_avg, 2) : '—'; });
+
+dash.draw('gated_rows', (el) => {
+  el.replaceChildren(); const rows = usOk('trades'); if (!rows) return;
+  rows.filter((r) => r.tef === 'PASS').forEach((r) => {
+    const tr = usEl('tr'); tr.dataset.key = r.symbol;
+    const sig = usEl('td'); sig.append(usEl('b', '', r.symbol), usEl('span', 'us-small', r.lens + ': ' + r.signal + ' (' + r.tail + ' tail)'));
+    const trade = usEl('td'); trade.append(usEl('span', 'us-pill ' + (r.direction === 'long' ? 'us-long' : 'us-short'), r.trade));
+    if (r.sizing_note) trade.append(usEl('span', 'us-small', r.sizing_note)); else if (r.shares) trade.append(usEl('span', 'us-small', Number(r.shares).toLocaleString('en-US') + ' shares at ' + usFix(r.entry_px, 2)));
+    const hold = usEl('td'); hold.append(usEl('span', '', r.hold_sessions + ' sessions'), usEl('span', 'us-small', 'exit by ' + r.exit_date));
+    const odds = usEl('td', 'num'); odds.append(usEl('span', '', usFix(r.win_pct, 0) + '% vs ' + usFix(r.normal_pct, 0) + '%'), usEl('span', 'us-small', 'edge ' + r.edge_pts + ' pts, p ' + usFix(r.p, 3) + ', ' + r.episodes + ' episodes'));
+    const lad = usEl('td', 'num'); lad.append(usEl('span', '', usFix(r.ladder_avg_pct, 2) + '%'), usEl('span', 'us-small', usFix(r.ladder_win_pct, 0) + '% won; hold ' + usFix(r.hold_avg_pct, 2) + '%'));
+    const st = usEl('td'); st.append(usEl('span', '', r.structure || '—')); if (r.held) st.append(usEl('span', 'us-small', r.held));
+    tr.append(sig, trade, hold, odds, usEl('td', 'num', String(r.horizons_agreeing) + ' of 3'), usEl('td', 'num', usFix(r.size_pct_nav, 0)), st,
+              usEl('td', 'num us-good', usUsd(r.all_takes_usd)), usEl('td', 'num us-bad', usUsd(r.both_stops_usd)), lad);
+    el.append(tr);
+  });
+});
+
+dash.draw('pick', (sel) => {
+  const rows = usOk('ladder') || [];
+  const seen = []; rows.forEach((r) => { if (!seen.some((s) => s.symbol === r.symbol)) seen.push({symbol: r.symbol, trade: r.trade}); });
+  const cur = window.usPick || (seen[0] && seen[0].symbol) || '';
+  sel.replaceChildren(...seen.map((s) => new Option(s.symbol + ' · ' + s.trade, s.symbol)));
+  sel.value = cur;
+  sel.onchange = () => { window.usPick = sel.value; dash.draw('lad_rows'); };
+});
+
+dash.draw('lad_rows', (el) => {
+  el.replaceChildren(); const rows = usOk('ladder'); if (!rows || !rows.length) return;
+  const pick = window.usPick || rows[0].symbol;
+  rows.filter((r) => r.symbol === pick).forEach((r) => {
+    const tr = usEl('tr', r.rung[0] === 'T' ? 'us-row-t' : 'us-row-l'); tr.dataset.key = r.key;
+    const mv = usNum(r.move) === null ? '—' : (r.rung[0] === 'L' ? '' : '+') + usFix(r.move, 2) + (r.move_unit === 'bp' ? ' bp' : '%');
+    tr.append(usEl('td', '', r.rung), usEl('td', '', r.action), usEl('td', 'num', r.price === null || r.price === undefined ? '—' : usFix(r.price, 2)), usEl('td', 'num', mv),
+              usEl('td', 'num ' + (Number(r.pl_usd) < 0 ? 'us-bad' : 'us-good'), usUsd(r.pl_usd)), usEl('td', 'num', r.takes_cum_usd === null || r.takes_cum_usd === undefined ? '' : usUsd(r.takes_cum_usd)));
+    el.append(tr);
+  });
+});
+
+dash.draw('fail_rows', (el) => {
+  el.replaceChildren(); const rows = usOk('trades'); if (!rows) return;
+  rows.filter((r) => r.tef !== 'PASS').forEach((r) => {
+    const tr = usEl('tr'); tr.dataset.key = r.symbol;
+    const sig = usEl('td'); sig.append(usEl('b', '', r.symbol), usEl('span', 'us-small', r.lens + ': ' + r.signal));
+    tr.append(sig, usEl('td', '', r.direction + ' (' + r.fade + ')'), usEl('td', '', r.hold_sessions + ' sessions'), usEl('td', 'num', String(r.edge_pts)), usEl('td', 'num', usFix(r.p, 3)),
+              usEl('td', '', r.failed_check), usEl('td', '', r.failed_detail));
+    el.append(tr);
+  });
+});
+</script>
