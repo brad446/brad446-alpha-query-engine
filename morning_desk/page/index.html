@@ -129,6 +129,7 @@
     </div>
     <p class="md-note">The name table shows the 2.5% and 1% tails plus anything held. Vol x is the move in multiples of the name's typical daily move over the last 63 sessions. Past tails compares the share up 5 sessions after earlier tail days on the same side with the name's normal share. The full list and the screen's own track record are in the daily Unusual Moves PDF.</p>
     <p class="md-none" id="un-none" hidden>Nothing reached the 2.5% tails.</p>
+    <p class="md-note" id="un-pdf-wrap" hidden><a id="un-pdf" data-draw="un_pdf" data-source="status" data-field="unusual_pdf" data-row="0" target="_blank" rel="noopener">Open the full Unusual Moves PDF</a></p>
   </section>
 
   <section class="md-sec" id="watch">
@@ -310,6 +311,12 @@ dash.draw('macro', (el) => {
 });
 
 mdText('un_sum', 'unusual_summary');
+dash.draw('un_pdf', (el) => {
+  const r = mdSt(); const u = r && r.unusual_pdf;
+  const ok = typeof u === 'string' && /^\/_blob\/[0-9a-f]{32}$/.test(u);
+  if (ok) { el.setAttribute('href', u); el.textContent = 'Open the full Unusual Moves PDF (session of ' + r.unusual_asof + ')'; } else el.removeAttribute('href');
+  mdShow('un-pdf-wrap', ok);
+});
 dash.draw('ucl', (el) => {
   const d = dash.data('unusual_clusters'); el.replaceChildren();
   if (d.status !== 'ok') return;

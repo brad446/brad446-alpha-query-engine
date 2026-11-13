@@ -346,6 +346,8 @@ def main():
               "read": k.get("read"), "names": ", ".join(k["names"][:6])} for k in (U.get("clusters") or [])[:12]]
     tn_ = U.get("tiers") or {}
     status["unusual_asof"] = U.get("asof")
+    _pdf = load(OUT / "unusual_pdf.json", {}) or {}            # the daily PDF, uploaded to the dashboard by the pre-open job (morning-desk-preopen step 0)
+    status["unusual_pdf"] = _pdf.get("url") if _pdf.get("asof") and _pdf.get("asof") == U.get("asof") else None
     _lab = U.get("lenses") or {}
     status["unusual_summary"] = (f"{len(U.get('rows', []))} readings in their own 10% tails on {U.get('asof')}. In the 2.5% and 1% tails: "
                                  + ", ".join(f"{_lab.get(k, k).lower()} {sum(x['up'] for t_, x in v.items() if t_ != '10%')} up / {sum(x['down'] for t_, x in v.items() if t_ != '10%')} down" for k, v in tn_.items())
