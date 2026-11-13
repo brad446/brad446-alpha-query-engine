@@ -239,9 +239,26 @@ def a_board(j):
                  px=_num(r.get("px")), signal=str(r.get("signal") or ""), extra={}) for r in (j or {}).get("ideas", [])]
 
 
+def a_unusual(j):
+    """Unusual Moves screen (Brad 2026-11-13): every 10%-tail daily move, logged in the move's OWN direction (continuation), horizon 5 - a screen has
+    no thesis, so its forward record reads continuation vs fade straight off the hit rate. win / base / med from the instrument's own record after
+    its past tails on the same side, made favourable to that direction."""
+    out = []
+    for r in (j or {}).get("rows", []):
+        up = r.get("side") == "up"; o = ((r.get("own") or {}).get("5") or (r.get("own") or {}).get(5)) or {}
+        fav = lambda v: None if v is None else (v if up else 100 - v)
+        out.append(dict(sym=r.get("t"), dir="long" if up else "short", horizon=5, win=fav(_num(o.get("up"))), base=fav(_num(o.get("bup"))), n=_num(o.get("n")),
+                        med=None if o.get("med") is None else (_num(o.get("med")) if up else -_num(o.get("med"))), px=_num(r.get("px")),
+                        signal=f"Unusual {r.get('side')} day ({r.get('tier')} tail, rank {r.get('pct')}, {r.get('cluster')})",
+                        extra={"tier": r.get("tier"), "pct": r.get("pct"), "volx": r.get("volx"), "move": r.get("move"), "unit": r.get("unit"), "cluster": r.get("cluster"), "earnings": r.get("earnings")}))
+    return out
+
+
 _DT_NEED = ["t", "dir", "favw", "favm", "n"]
 _ASOF = lambda j: (j or {}).get("asof")
-LEDGER_ONLY = [dict(key="theme_rev", protocol="Theme Reversals (energy regime + SMH)", file="theme_reversals.json", read=a_theme, rows=theme_rows,
+LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unusual_moves.json", read=a_unusual, rows=lambda j: (j or {}).get("rows", []),
+                    need=["t", "side", "tier", "pct", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
+               dict(key="theme_rev", protocol="Theme Reversals (energy regime + SMH)", file="theme_reversals.json", read=a_theme, rows=theme_rows,
                     need=["t", "side", "h", "win", "base", "n", "med", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
                # Brad 2026-11-09: the board's passes and everything Daily Testing dropped keep a forward record; none of it reaches Flash's trade lists or the funnel
                dict(key="board", protocol="Signal Board (MA stretch + ratio moves)", file="signal_board.json", read=a_board, rows=lambda j: (j or {}).get("ideas", []),

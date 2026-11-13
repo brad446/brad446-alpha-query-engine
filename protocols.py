@@ -33,6 +33,7 @@ REGISTRY = [
     # ── universe-wide signal studies ──
     ("gap", "Gap Study", "generator", ["gap_regime.py"], "Gap Study", "gap", "Forward 60-min paths after significant gap opens, regime-split."),
     ("daily_testing", "Daily Testing", "generator", ["daily_testing.py"], "Daily Testing", "dt", "Long after a 21d or 200d stretched low (Brad 2026-11-06; all else retired) -> forward-probability ideas."),
+    ("unusual_moves", "Unusual Moves (screen)", "lens", ["unusual_moves.py"], None, None, "Daily screen: every instrument whose close-to-close move is in its own top / bottom 10% since 2023 (tiers 10 / 2.5 / 1%), clustered, with a vol multiple. Morning Desk section + daily PDF; flags go to the idea ledger only (move direction, 5 sessions)."),
     ("signal_board", "Signal Board", "lens", ["signal_board.py"], None, None, "Today's most extreme MA stretches and ratio X-day moves on the Flash page, graded by both house tests. Research display; passes go to the idea ledger only."),
     ("dt_shadow_stretch", "Daily Testing, dropped: moves + stretch", "lens", ["dt_shadow_stretch.py"], None, None, "Frozen Nov 5 code: extreme days and 5/21/65/200d stretches, both tails. Forward record only (Brad 2026-11-09)."),
     ("dt_shadow_setups", "Daily Testing, dropped: candle setups", "lens", ["dt_shadow_setups.py"], None, None, "Frozen pre-Nov 5 code: hammers, stars, Reversal Day, Open & Go, 2%/5% screen. Forward record only (Brad 2026-11-09)."),

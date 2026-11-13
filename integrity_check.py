@@ -59,7 +59,7 @@ except Exception as e:
 # 2) half-hour pass cadence today
 try:
     log = (D / "hourly_update.log").read_bytes().decode("utf-8", "ignore").replace("\x00", "")
-    runs = sorted(set(re.findall(rf"HOURLY mark\s+{TODAY} (\d\d:\d\d)", log)))
+    runs = sorted(set(re.findall(rf"HOURLY (?:mark|research)\s+{TODAY} (\d\d:\d\d)", log)))   # the pass header reads "HOURLY research" since 2026-11-05
     if PASS_HOURS:
         slots, t = [], NOW.replace(hour=8, minute=0, second=0, microsecond=0)
         while t <= NOW - timedelta(minutes=4) and t <= NOW.replace(hour=16, minute=0):
@@ -68,7 +68,8 @@ try:
         missed = [s.strftime("%H:%M") for s in slots if not any(timedelta(0) <= g - s < timedelta(minutes=25) for g in got)]
         add("Half-hour passes", "FAIL" if len(missed) >= 2 else ("WARN" if missed else "OK"),
             (f"missed {', '.join(missed)} (laptop asleep or the task failed)" if missed else f"all {len(slots)} passes ran today"))
-    tail = log[log.rfind("HOURLY mark"):]
+    plog = (D / "pnl15.log").read_bytes().decode("utf-8", "ignore").replace("\x00", "") if (D / "pnl15.log").exists() else ""   # the terminal deploy moved to pnl15 (2026-11-05)
+    tail = plog[plog.rfind("PNL15 "):] if plog else log[log.rfind("HOURLY mark"):]
     dep = re.search(r"deploy \(trading\) exit (\S+)", tail)
     if dep and dep.group(1) != "0": add("Terminal deploy", "FAIL", f"last pass's terminal deploy exited {dep.group(1)}")
 except Exception as e:
@@ -140,7 +141,7 @@ except Exception as e:
 
 # 6) model idea files refreshed by the last nightly
 MODELS = ["testing15", "best_trades", "storm_book", "dt_ideas", "dt_ideas_weekly", "dt_ideas_weekly_spreads",
-          "cand_rangeclose", "cand_outrev", "cand_touch", "cand_hilo", "board_ranked", "gap_regime", "dt_ideas_top5", "reversal_band", "stretch_model", "theme_reversals"]
+          "cand_rangeclose", "cand_outrev", "cand_touch", "cand_hilo", "board_ranked", "gap_regime", "dt_ideas_top5", "reversal_band", "stretch_model", "theme_reversals", "unusual_moves"]
 cut = last_session()
 stale_m = [m for m in MODELS if not (DATA / f"{m}.json").exists() or datetime.fromtimestamp((DATA / f"{m}.json").stat().st_mtime).strftime("%Y-%m-%d") < cut]
 add("Model files", "WARN" if stale_m else "OK", (f"not rebuilt since {cut}: {', '.join(stale_m)}" if stale_m else f"all {len(MODELS)} model files built {cut} or later"))

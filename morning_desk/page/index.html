@@ -1,0 +1,348 @@
+<meta name="dash-one-writer">
+<style>
+/* Layout: one column read top to bottom in the order a trader works: warnings, gaps, the sheet, then the rest. */
+.md{display:flex;flex-direction:column;gap:var(--cds-gap-xl);max-width:1040px}
+.md h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0;text-wrap:balance}
+.md-sec{display:flex;flex-direction:column;gap:var(--cds-gap-md);min-width:0}
+.md-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-body);margin:0;max-width:72ch}
+.md-eyebrow{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.md-headline{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);line-height:1.25;margin:var(--cds-gap-sm) 0 0;max-width:40ch;text-wrap:balance}
+.md-stale{background:color-mix(in srgb,var(--color-bad) 14%,var(--color-panel));border:1px solid var(--color-bad);border-radius:var(--cds-radius);padding:var(--cds-pad-md);margin:0}
+.md-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.md-tile{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md);display:flex;flex-direction:column;gap:var(--cds-gap-xs);min-width:0}
+.md-tile b{font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-body)}
+.md-label{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);letter-spacing:.03em}
+.md-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);white-space:nowrap}
+.md-act{background:color-mix(in srgb,var(--color-bad) 18%,transparent);color:var(--color-bad)}
+.md-watch{background:color-mix(in srgb,var(--color-warn) 20%,transparent);color:var(--color-fg)}
+.md-good{background:color-mix(in srgb,var(--color-ok) 18%,transparent);color:var(--color-ok)}
+.md-plain{background:var(--color-panel);border:1px solid var(--color-border-line);color:var(--color-fg-muted)}
+.md-flags{display:flex;flex-direction:column;gap:var(--cds-gap-sm);list-style:none;margin:0;padding:0}
+.md-flags li{display:flex;gap:var(--cds-gap-sm);align-items:baseline}
+.md-flags li span:last-child{min-width:0}
+.md-cards{display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.md-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);display:flex;flex-direction:column;gap:var(--cds-gap-md);min-width:0}
+.md-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--cds-gap-sm) var(--cds-gap-lg);align-items:baseline}
+.md-sym{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium)}
+.md-act-line{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:baseline}
+.md-odds{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.md-ladder{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.md-rung{border-radius:calc(var(--cds-radius) / 2);padding:6px 6px;display:flex;flex-direction:column;gap:1px;min-width:0;font-variant-numeric:tabular-nums}
+.md-rung em{font-style:normal;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.md-rung strong{font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-body)}
+.md-rung small{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.md-stop{background:color-mix(in srgb,var(--color-bad) 11%,transparent)}
+.md-ref{background:color-mix(in srgb,var(--color-fg) 7%,transparent)}
+.md-take{background:color-mix(in srgb,var(--color-ok) 11%,transparent)}
+.md-off{opacity:.45}
+.md-foot{display:flex;flex-wrap:wrap;gap:var(--cds-gap-xs) var(--cds-gap-lg);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.md-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0;max-width:80ch}
+.md-tw{overflow-x:auto}
+.md table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:var(--cds-font-size-body)}
+.md th{font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.md td{padding:7px 10px 7px 0;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.md-none{color:var(--color-fg-muted);margin:0}
+.md details{border-top:1px solid var(--color-border-line);padding-top:var(--cds-gap-md)}
+.md summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.md details ul{margin:var(--cds-gap-sm) 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;max-width:76ch}
+@media (max-width:640px){.md-ladder{grid-template-columns:repeat(4,minmax(0,1fr))}.md-rung.md-take{order:2}.md-rung.md-stop,.md-rung.md-ref{order:1}}
+</style>
+
+<div class="md">
+  <header id="desk-top">
+    <div class="md-eyebrow">
+      <span class="md-pill md-plain" data-draw="edition" data-source="status" data-field="edition" data-row="0">—</span>
+      <span>Built <span data-draw="built" data-source="status" data-field="built_at" data-row="0">—</span> ET</span>
+      <span>Ideas dated <span data-draw="asof" data-source="status" data-field="ideas_asof" data-row="0">—</span></span>
+    </div>
+    <p class="md-headline" data-draw="headline" data-source="status" data-field="headline" data-row="0">—</p>
+  </header>
+
+  <p class="md-stale" id="stale-warning" hidden>This page is not from today's session. Check that the laptop was awake and the Claude app was open this morning. Do not trade from these levels.</p>
+
+  <section class="md-tiles" id="status-tiles">
+    <div class="md-tile"><span class="md-label">Data</span><b data-draw="t_data" data-source="status" data-field="data_status" data-row="0">—</b></div>
+    <div class="md-tile"><span class="md-label">Stock gaps</span><b data-draw="t_gap" data-source="status" data-field="gap_status" data-row="0">—</b></div>
+    <div class="md-tile"><span class="md-label">Futures gaps</span><b data-draw="t_fut" data-source="status" data-field="fut_status" data-row="0">—</b></div>
+    <div class="md-tile"><span class="md-label">Event today</span><b data-draw="t_event" data-source="status" data-field="event_today" data-row="0">—</b></div>
+    <div class="md-tile"><span class="md-label">Stock loss if every stop hits</span><b><span data-draw="t_risk" data-source="status" data-field="stock_risk_pct" data-row="0">—</span>% of account</b></div>
+  </section>
+
+  <section class="md-sec" id="midday" hidden>
+    <h2>Midday check</h2>
+    <p class="md-sub">This morning's sheet against the latest prices. Valid is still enterable. Weak touched L1 or sits below its thesis level. Late has run too far to chase. Out traded through its final stop. <span data-draw="md_tape" data-source="status" data-field="tape" data-row="0">—</span></p>
+    <div class="md-tw">
+      <table id="midday-table" data-source="trades" data-row-key="sym">
+        <thead><tr><th data-field="sym">Name</th><th data-field="midday_status">Status</th><th data-field="last">Last</th><th data-field="vs_ref">vs reference %</th><th data-field="session_low">Day low</th><th data-field="session_high">Day high</th><th data-field="midday_note">What to do</th></tr></thead>
+        <tbody data-draw="midday"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="md-sec" id="flags">
+    <h2>Read this first</h2>
+    <ul class="md-flags" data-draw="flags" data-source="flags"></ul>
+    <p class="md-none" id="flags-none" hidden>Nothing needs attention this morning.</p>
+  </section>
+
+  <section class="md-sec" id="gaps">
+    <h2>Gap read</h2>
+    <p class="md-sub">Names that opened past their gap trigger, measured from the first regular-session print. A gap only becomes a trade if it beats its group and clears the odds test.</p>
+    <p class="md-none" id="gaps-wait" hidden>The first gap read lands at 9:35.</p>
+    <p class="md-none" id="gaps-none" hidden>No name opened past its trigger today.</p>
+    <div class="md-tw" id="gaps-wrap" hidden>
+      <table id="gaps-table" data-source="gaps" data-row-key="tk">
+        <thead><tr><th data-field="tk">Name</th><th data-field="gap">Gap %</th><th data-field="n">Past cases</th><th data-field="win">Finished higher %</th><th data-field="group_win">Its group %</th><th data-field="base">Normal %</th><th data-field="verdict">Verdict</th><th data-field="why">Why</th></tr></thead>
+        <tbody data-draw="gaps"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="md-sec" id="trades">
+    <h2>Trade sheet</h2>
+    <p class="md-sub">Every trade cleared the desk rules last night. Levels come from the last close, so reset them to your fill. Nothing here is sent to the broker.</p>
+    <div class="md-cards" data-draw="trades" data-source="trades"></div>
+    <p class="md-none" id="trades-none" hidden>No trade cleared the desk rules today. That is a normal day.</p>
+  </section>
+
+  <section class="md-sec" id="macro">
+    <h2>Macro</h2>
+    <p class="md-sub">Rates and spread setups firing today that pass the odds test. Levels are basis points from your entry in the direction of the trade. These carry no size yet.</p>
+    <div class="md-cards" id="macro-wrap" data-draw="macro" data-source="macro" hidden></div>
+    <p class="md-none" id="macro-none" hidden>No macro setup passes the odds test today.</p>
+  </section>
+
+  <section class="md-sec" id="unusual">
+    <h2>Unusual moves</h2>
+    <p class="md-sub">A screen, not a trade. Every instrument whose last daily move ranks in its own top or bottom 10% since 2023, judged only against the days before it. Groups first, because one event across many names is one event. <span data-draw="un_sum" data-source="status" data-field="unusual_summary" data-row="0">—</span></p>
+    <div class="md-tw" id="ucl-wrap" hidden>
+      <table id="ucl-table" data-source="unusual_clusters" data-row-key="cluster">
+        <thead><tr><th data-field="cluster">Group</th><th data-field="up">Up</th><th data-field="down">Down</th><th data-field="scanned">Of</th><th data-field="share">Share %</th><th data-field="top">In the 2.5% tails</th><th data-field="names">Names</th></tr></thead>
+        <tbody data-draw="ucl"></tbody>
+      </table>
+    </div>
+    <div class="md-tw" id="un-wrap" hidden>
+      <table id="un-table" data-source="unusual" data-row-key="t">
+        <thead><tr><th data-field="t">Name</th><th data-field="tier">Tail</th><th data-field="move">Move</th><th data-field="pct">Rank</th><th data-field="volx">Vol x</th><th data-field="own5">Past tails: up 5 days later %</th><th data-field="cluster">Group</th><th data-field="earnings">Note</th></tr></thead>
+        <tbody data-draw="un"></tbody>
+      </table>
+    </div>
+    <p class="md-note">The name table shows the 2.5% and 1% tails plus anything held. Vol x is the move in multiples of the name's typical daily move over the last 63 sessions. Past tails compares the share up 5 sessions after earlier tail days on the same side with the name's normal share. The full list and the screen's own track record are in the daily Unusual Moves PDF.</p>
+    <p class="md-none" id="un-none" hidden>Nothing reached the 2.5% tails.</p>
+  </section>
+
+  <section class="md-sec" id="watch">
+    <h2>Passed the test, not on the sheet</h2>
+    <div class="md-tw" id="watch-wrap" hidden>
+      <table id="watch-table" data-source="watch" data-row-key="sym">
+        <thead><tr><th data-field="sym">Name</th><th data-field="structure">Structure</th><th data-field="win">Win %</th><th data-field="base">Normal %</th><th data-field="why">Why it is out</th></tr></thead>
+        <tbody data-draw="watch"></tbody>
+      </table>
+    </div>
+    <p class="md-none" id="watch-none" hidden>Nothing else passed today.</p>
+  </section>
+
+  <details id="how-to">
+    <summary>How to use this page</summary>
+    <ul>
+      <li>Three editions each weekday: Pre-open just before 9:00, Open around 9:40 with the stock gaps, Final around 10:10 with the futures gaps, and Midday around 12:30. The time it was built is at the top of the page.</li>
+      <li>The 9:35 stock read uses early prints that can still be revised. Names and gap sizes can change by the Final edition, so trust that one.</li>
+      <li>The Midday check grades this morning's exact levels, using 1-minute prices that can lag by a few minutes. It does not re-price macro spreads.</li>
+      <li>Take-profits sell 20%, 30%, 30% and 20%. Long stock takes at +4%, +8%, +12% and +16% from your fill.</li>
+      <li>Stops: L1 at -3% sells 20%. L2 at -6% sells everything left.</li>
+      <li>Macro spreads scale to each spread's own volatility, measured as the standard deviation of its 21-session change over the past year. Takes come every half standard deviation. L1 at 0.6 sells 20%. L2 at 1.2 sells everything left.</li>
+      <li>Option spreads use stock-price levels and execute on the option. Confirm the strikes on the live chain and use the first expiry after the exit date.</li>
+      <li>If no rung has fired by the exit date, close the balance.</li>
+      <li>A gap through a level fills at the open, so an overnight move can cost more than the loss shown.</li>
+      <li>The odds test needs 10 past cases, 5 points over normal and p below 0.10. The payoff test runs in the Query Machine, not on this page.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+dash.loader('status', {description: 'The status part of the morning file', fn: ({answer}) => ({columns: Object.keys((answer.status || [])[0] || {}), rows: answer.status || []})});
+dash.loader('flags', {description: 'The warnings part of the morning file', fn: ({answer}) => ({columns: ['level', 'text'], rows: answer.flags || []})});
+dash.loader('gaps', {description: 'The gap read part of the morning file', fn: ({answer}) => ({columns: Object.keys((answer.gaps || [])[0] || {tk: ''}), rows: answer.gaps || []})});
+dash.loader('trades', {description: 'The trade sheet part of the morning file', fn: ({answer}) => ({columns: Object.keys((answer.trades || [])[0] || {sym: ''}), rows: answer.trades || []})});
+dash.loader('macro', {description: 'The macro part of the morning file', fn: ({answer}) => ({columns: Object.keys((answer.macro || [])[0] || {id: ''}), rows: answer.macro || []})});
+dash.loader('watch', {description: 'The watch list part of the morning file', fn: ({answer}) => ({columns: Object.keys((answer.watch || [])[0] || {sym: ''}), rows: answer.watch || []})});
+dash.loader('unusual', {description: 'The unusual moves screen: headline flags and held names', fn: ({answer}) => ({columns: Object.keys((answer.unusual || [])[0] || {t: ''}), rows: answer.unusual || []})});
+dash.loader('unusual_clusters', {description: 'The unusual moves screen: groups', fn: ({answer}) => ({columns: Object.keys((answer.unusual_clusters || [])[0] || {cluster: ''}), rows: answer.unusual_clusters || []})});
+
+const mdSt = () => { const s = dash.data('status'); return s.status === 'ok' && s.data[0] ? s.data[0] : null; };
+const mdText = (name, field, fmt) => dash.draw(name, (el) => { const r = mdSt(); el.textContent = r && r[field] != null ? (fmt ? fmt(r[field]) : String(r[field])) : '—'; });
+mdText('edition', 'edition'); mdText('built', 'built_at'); mdText('asof', 'ideas_asof'); mdText('headline', 'headline');
+mdText('t_data', 'data_status'); mdText('t_gap', 'gap_status'); mdText('t_fut', 'fut_status'); mdText('t_event', 'event_today');
+mdText('t_risk', 'stock_risk_pct', (v) => Number(v).toFixed(2));
+
+const mdShow = (id, on) => document.querySelectorAll('#' + id).forEach((e) => { e.hidden = !on; });
+dash.onData(() => {
+  const r = mdSt();
+  if (r) mdShow('midday', !!r.midday_at);
+  if (r) { const t = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York'}).format(new Date()); mdShow('stale-warning', r.date !== t); }
+  const n = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data.length : null; };
+  const f = n('flags'); if (f != null) mdShow('flags-none', f === 0);
+  const g = n('gaps');
+  if (g != null && r) { const waiting = String(r.gap_status).startsWith('Waiting'); mdShow('gaps-wait', waiting); mdShow('gaps-none', !waiting && g === 0); mdShow('gaps-wrap', g > 0); }
+  const t = n('trades'); if (t != null) mdShow('trades-none', t === 0);
+  const m = n('macro'); if (m != null) { mdShow('macro-wrap', m > 0); mdShow('macro-none', m === 0); }
+  const w = n('watch'); if (w != null) { mdShow('watch-wrap', w > 0); mdShow('watch-none', w === 0); }
+  const uc = n('unusual_clusters'); if (uc != null) mdShow('ucl-wrap', uc > 0);
+  const un = n('unusual'); if (un != null) { mdShow('un-wrap', un > 0); mdShow('un-none', un === 0); }
+});
+
+const mdEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const mdMark = (tag, cls, text, src, field, key) => { const e = mdEl(tag, cls, text); e.dataset.source = src; e.dataset.field = field; if (key) e.dataset.where = key; return e; };
+const mdPx = (v) => v == null ? '—' : Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const mdNum = (v, d) => v == null ? '—' : Number(v).toFixed(d == null ? 0 : d);
+
+mdText('md_tape', 'tape');
+dash.draw('midday', (el) => {
+  const d = dash.data('trades'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const cls = {Valid: 'md-good', 'In book': 'md-good', Weak: 'md-watch', Late: 'md-watch', Out: 'md-act'};
+  d.data.forEach((t) => {
+    const tr = mdEl('tr'); tr.dataset.key = t.sym;
+    const st = mdEl('td'); st.append(mdEl('span', 'md-pill ' + (cls[t.midday_status] || 'md-plain'), t.midday_status || '\u2014'));
+    tr.append(mdEl('td', '', t.sym), st, mdEl('td', '', mdPx(t.last)), mdEl('td', '', t.vs_ref == null ? '\u2014' : Number(t.vs_ref).toFixed(2)), mdEl('td', '', mdPx(t.session_low)), mdEl('td', '', mdPx(t.session_high)), mdEl('td', '', t.midday_note));
+    el.append(tr);
+  });
+});
+
+dash.draw('flags', (el) => {
+  const d = dash.data('flags'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((f, i) => {
+    const li = mdEl('li');
+    li.append(mdEl('span', 'md-pill ' + (f.level === 'act' ? 'md-act' : 'md-watch'), f.level === 'act' ? 'Act' : 'Watch'));
+    const t = mdEl('span', '', f.text); t.dataset.source = 'flags'; t.dataset.field = 'text'; t.dataset.row = String(i);
+    li.append(t); el.append(li);
+  });
+});
+
+dash.draw('gaps', (el) => {
+  const d = dash.data('gaps'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((g) => {
+    const tr = mdEl('tr'); tr.dataset.key = g.tk;
+    const name = mdEl('td'); name.append(mdEl('b', '', g.tk), mdEl('div', 'md-note', g.lens));
+    const v = mdEl('td'); v.append(mdEl('span', 'md-pill ' + (g.verdict === 'Candidate' ? 'md-good' : 'md-plain'), g.verdict));
+    const why = mdEl('td', '', g.why + (g.note ? ' ' + g.note : ''));
+    tr.append(name, mdEl('td', '', mdNum(g.gap, 2)), mdEl('td', '', mdNum(g.n)), mdEl('td', '', mdNum(g.win)), mdEl('td', '', mdNum(g.group_win)), mdEl('td', '', mdNum(g.base, 1)), v, why);
+    el.append(tr);
+  });
+});
+
+dash.draw('trades', (el) => {
+  const d = dash.data('trades'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((t) => {
+    const key = 'sym=' + encodeURIComponent(t.sym);
+    const card = mdEl('article', 'md-card'); card.id = 'trade-' + t.sym;
+    const head = mdEl('div', 'md-card-head');
+    const left = mdEl('div', 'md-act-line');
+    left.append(mdMark('span', 'md-sym', t.sym, 'trades', 'sym', key));
+    if (t.action) left.append(mdMark('span', '', t.action, 'trades', 'action', key));
+    else left.append(mdMark('span', '', t.structure, 'trades', 'structure', key));
+    const odds = mdEl('div', 'md-odds');
+    odds.append(mdMark('span', '', mdNum(t.win, 0), 'trades', 'win', key), document.createTextNode('% won vs '), mdMark('span', '', mdNum(t.base, 0), 'trades', 'base', key), document.createTextNode('% normal'));
+    if (t.n != null) odds.append(document.createTextNode(', '), mdMark('span', '', String(t.n), 'trades', 'n', key), document.createTextNode(' cases'));
+    head.append(left, odds); card.append(head);
+    if (t.t1 != null) {
+      const lad = mdEl('div', 'md-ladder');
+      const rung = (cls, label, field, qf, unit) => {
+        const c = mdEl('div', 'md-rung ' + cls + (t[field] == null ? ' md-off' : ''));
+        c.append(mdEl('em', '', label), mdMark('strong', '', mdPx(t[field]), 'trades', field, key));
+        const q = mdEl('small');
+        if (qf) q.append(document.createTextNode('Sell '), mdMark('span', '', String(t[qf] == null ? '—' : t[qf]), 'trades', qf, key)); else q.textContent = unit;
+        c.append(q); return c;
+      };
+      lad.append(rung('md-stop', 'L2 stop', 'l2', 'l2_qty'), rung('md-stop', 'L1 stop', 'l1', 'l1_qty'), rung('md-ref', 'Reference', 'ref_px', null, 'Last close'),
+                 rung('md-take', 'Take 1', 't1', 'q1'), rung('md-take', 'Take 2', 't2', 'q2'), rung('md-take', 'Take 3', 't3', 'q3'), rung('md-take', 'Take 4', 't4', 'q4'));
+      card.append(lad);
+    }
+    const foot = mdEl('div', 'md-foot');
+    const item = (label, node) => { const s = mdEl('span'); s.append(document.createTextNode(label + ' '), node); return s; };
+    foot.append(item('Exit by', mdMark('span', '', t.exit_date, 'trades', 'exit_date', key)));
+    if (t.qty != null) foot.append(item(t.unit === 'shares' ? 'Shares' : 'Contracts', mdMark('span', '', String(t.qty), 'trades', 'qty', key)));
+    if (t.strikes) foot.append(mdMark('span', '', t.strikes, 'trades', 'strikes', key));
+    if (t.loss_usd != null) foot.append(item(t.unit === 'shares' ? 'Loss if both stops hit, USD' : 'Most it can lose before credit, USD', mdMark('span', '', Number(t.loss_usd).toLocaleString('en-US'), 'trades', 'loss_usd', key)));
+    foot.append(item('Levels on', mdMark('span', '', t.basis, 'trades', 'basis', key)));
+    foot.append(mdMark('span', '', t.tef, 'trades', 'tef', key));
+    foot.append(mdMark('span', '', t.source, 'trades', 'source', key));
+    card.append(foot);
+    if (t.note) card.append(mdMark('p', 'md-note', t.note, 'trades', 'note', key));
+    el.append(card);
+  });
+});
+
+dash.draw('macro', (el) => {
+  const d = dash.data('macro'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((m) => {
+    const key = 'id=' + encodeURIComponent(m.id);
+    const card = mdEl('article', 'md-card');
+    const head = mdEl('div', 'md-card-head');
+    const left = mdEl('div', 'md-act-line');
+    left.append(mdMark('span', 'md-sym', m.market, 'macro', 'market', key), mdMark('span', '', m.read, 'macro', 'read', key));
+    const odds = mdEl('div', 'md-odds');
+    odds.append(mdMark('span', '', mdNum(m.win, 1), 'macro', 'win', key), document.createTextNode('% won vs '), mdMark('span', '', mdNum(m.base, 1), 'macro', 'base', key), document.createTextNode('% normal, '), mdMark('span', '', String(m.n), 'macro', 'n', key), document.createTextNode(' cases, p '), mdMark('span', '', mdNum(m.p, 3), 'macro', 'p', key));
+    head.append(left, odds); card.append(head);
+    if (m.t1 != null) {
+      const lad = mdEl('div', 'md-ladder');
+      const rung = (cls, label, field, sign, sell) => {
+        const c = mdEl('div', 'md-rung ' + cls);
+        const v = mdEl('strong'); v.append(document.createTextNode(sign), mdMark('span', '', Number(m[field]).toFixed(1), 'macro', field, key), document.createTextNode(' bp'));
+        c.append(mdEl('em', '', label), v, mdEl('small', '', sell)); return c;
+      };
+      const ref = mdEl('div', 'md-rung md-ref'); ref.append(mdEl('em', '', 'Reference'), mdEl('strong', '', 'Your entry'), mdEl('small', '', '0 bp'));
+      lad.append(rung('md-stop', 'L2 stop', 'l2', '-', 'Sell the rest'), rung('md-stop', 'L1 stop', 'l1', '-', 'Sell 20%'), ref,
+                 rung('md-take', 'Take 1', 't1', '+', 'Sell 20%'), rung('md-take', 'Take 2', 't2', '+', 'Sell 30%'), rung('md-take', 'Take 3', 't3', '+', 'Sell 30%'), rung('md-take', 'Take 4', 't4', '+', 'Sell 20%'));
+      card.append(lad);
+    }
+    const foot = mdEl('div', 'md-foot');
+    const item = (label, node) => { const s = mdEl('span'); s.append(document.createTextNode(label + ' '), node); return s; };
+    foot.append(item('Exit by', mdMark('span', '', m.exit_date, 'macro', 'exit_date', key)), mdMark('span', '', m.mandate, 'macro', 'mandate', key), mdMark('span', '', m.vehicle, 'macro', 'vehicle', key));
+    card.append(foot);
+    if (m.exits) card.append(mdMark('p', 'md-note', m.exits, 'macro', 'exits', key));
+    el.append(card);
+  });
+});
+
+mdText('un_sum', 'unusual_summary');
+dash.draw('ucl', (el) => {
+  const d = dash.data('unusual_clusters'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((k) => {
+    const tr = mdEl('tr'); tr.dataset.key = k.cluster;
+    const g = mdEl('td'); g.append(mdEl('b', '', k.cluster));
+    if (k.read && k.read.startsWith('one move')) g.append(mdEl('div', 'md-note', 'Group-wide move'));
+    tr.append(g, mdEl('td', '', String(k.up)), mdEl('td', '', String(k.down)), mdEl('td', '', String(k.scanned)), mdEl('td', '', String(k.share)), mdEl('td', '', String(k.top)), mdEl('td', '', k.names));
+    el.append(tr);
+  });
+});
+dash.draw('un', (el) => {
+  const d = dash.data('unusual'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((r) => {
+    const tr = mdEl('tr'); tr.dataset.key = r.t;
+    const nm = mdEl('td'); nm.append(mdEl('b', '', r.t)); if (r.label && r.label !== r.t) nm.append(mdEl('div', 'md-note', r.label));
+    const tl = mdEl('td'); tl.append(mdEl('span', 'md-pill ' + (r.tier === '1%' ? 'md-act' : r.tier === '2.5%' ? 'md-watch' : 'md-plain'), r.tier + ' ' + r.side));
+    const mv = (r.move > 0 ? '+' : '') + Number(r.move).toFixed(2) + (r.unit === 'bp' ? ' bp' : '%');
+    const own = r.own5 == null ? '—' : mdNum(r.own5) + ' vs ' + mdNum(r.own5_base);
+    const note = [r.held, r.earnings === 'reaction' ? 'earnings reaction' : r.earnings].filter(Boolean).join(' · ');
+    tr.append(nm, tl, mdEl('td', '', mv), mdEl('td', '', mdNum(r.pct, 1)), mdEl('td', '', r.volx == null ? '—' : Number(r.volx).toFixed(1)), mdEl('td', '', own), mdEl('td', '', r.cluster), mdEl('td', '', note));
+    el.append(tr);
+  });
+});
+
+dash.draw('watch', (el) => {
+  const d = dash.data('watch'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((w) => {
+    const tr = mdEl('tr'); tr.dataset.key = w.sym;
+    tr.append(mdEl('td', '', w.sym), mdEl('td', '', w.structure), mdEl('td', '', mdNum(w.win)), mdEl('td', '', mdNum(w.base)), mdEl('td', '', w.why));
+    el.append(tr);
+  });
+});
+</script>
