@@ -39,7 +39,10 @@ import ma_stretch_lab as MSL
 from regime_blend import SEMIS, MEMORY, ENERGY
 from synthetic_symbols import SYNTHETIC
 
-ap = argparse.ArgumentParser(); ap.add_argument("--no-pdf", action="store_true"); A = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--no-pdf", action="store_true")
+ap.add_argument("--live", action="store_true", help="append today's FORMING bar (Yahoo, ~delayed) and write to backtest/live/ - never the morning files or the ledger")
+A = ap.parse_args()
+if A.live: A.no_pdf = True
 START, WARM, VOLN = pd.Timestamp("2023-01-01"), 252, 63
 TIERS = ((0.99, "1%"), (0.975, "2.5%"), (0.90, "10%"))
 CLASS = {"stocks": "Single stocks", "equity_etfs": "Equity ETFs", "bond_etfs": "Bond ETFs", "futures": "Futures", "ratios": "Ratio spreads", "index": "Indexes"}
@@ -87,6 +90,69 @@ def cluster_of(t, x):
     if t in ENER: return "Energy"
     if g == "equity_etfs": return "Equity ETFs"
     return SECTOR.get(t) or "Other stocks"
+
+# INTRADAY (Brad 2026-11-13: "run the same testing but with the current trading day involved ... place trades before the day is over"):
+# today's forming bar from Yahoo (straight, not the IBKR store, which holds settled sessions only), appended to every series that stops at the
+# previous session; ratios rebuilt from their legs' live prices; today's open appended for the gap lens. A reading, not a close.
+LIVE_AT = None
+if A.live:
+    import datetime as _dt
+    _today = pd.Timestamp(_dt.date.today())
+    legs = set()
+    for k in S:
+        if "/" in k: legs |= set(k.split("/"))
+        else: legs.add(k)
+    _orig = getattr(yf.download, "_ibkr_orig", yf.download)
+    syms = sorted(z for z in legs if z not in ("SMHEW", "AIRISK"))
+    LC, LO = {}, {}
+    for i0 in range(0, len(syms), 150):
+        try:
+            df = _orig(syms[i0:i0 + 150], period="5d", interval="1d", auto_adjust=True, progress=False, threads=True)
+            cl, op = df["Close"], df["Open"]
+            cl.index = pd.to_datetime(cl.index).tz_localize(None).normalize(); op.index = cl.index
+            if _today in cl.index:
+                for z in cl.columns:
+                    v, o = cl.loc[_today, z], op.loc[_today, z]
+                    if pd.notna(v) and v > 0: LC[z] = float(v)
+                    if pd.notna(o) and o > 0: LO[z] = float(o)
+        except Exception as e:
+            print(f"  live batch failed: {e}")
+    try:
+        from synthetic_symbols import SYNTHETIC as _SY
+        for nm, spec in _SY.items():                      # synthetic baskets (SMHEW, AIRISK): today's move = the members' move, equal weight
+            mem = spec.get("members") or []
+            if nm in S and mem:
+                _p = _orig(mem, period="5d", interval="1d", auto_adjust=True, progress=False)["Close"]; _p.index = pd.to_datetime(_p.index).tz_localize(None).normalize()
+                if _today in _p.index and len(_p) > 1:
+                    r_ = (_p.loc[_today] / _p.iloc[-2] - 1).dropna()
+                    if len(r_) >= 0.8 * len(mem): LC["__syn_" + nm] = float(r_.mean())
+    except Exception as e:
+        print(f"  synthetic live read failed: {e}")
+    n_add = 0; _prev = _today - pd.tseries.offsets.BDay(1)
+    for k, x in S.items():
+        c = x["c"].dropna()
+        if not len(c) or c.index[-1] >= _today: continue
+        if c.index[-1] < _prev - pd.Timedelta(days=1): continue   # a series already behind (crypto micros, stale stores) would turn a multi-day move into 'today'; it stays stale and is skipped
+        if "/" in k:
+            a, b = k.split("/")
+            pa = LC.get(a) if a not in ("SMHEW", "AIRISK") else (S[a]["c"].dropna().iloc[-1] * (1 + LC["__syn_" + a]) if "__syn_" + a in LC and a in S else None)
+            pb = LC.get(b) if b not in ("SMHEW", "AIRISK") else (S[b]["c"].dropna().iloc[-1] * (1 + LC["__syn_" + b]) if "__syn_" + b in LC and b in S else None)
+            if not pa or not pb: continue
+            # ratio of live leg prices, spliced onto the stored ratio at its last level via the legs' own last closes
+            la, lb = LC.get(a + "__prev"), None
+            v = pa / pb
+            if a in S and b in S and len(S[a]["c"].dropna()) and len(S[b]["c"].dropna()):
+                v = c.iloc[-1] * (pa / S[a]["c"].dropna().iloc[-1]) / (pb / S[b]["c"].dropna().iloc[-1]) if S[a]["c"].dropna().index[-1] == c.index[-1] == S[b]["c"].dropna().index[-1] else v
+            x["c"] = pd.concat([c, pd.Series([v], index=[_today])]); n_add += 1
+        elif k in ("SMHEW", "AIRISK"):
+            if "__syn_" + k in LC: x["c"] = pd.concat([c, pd.Series([c.iloc[-1] * (1 + LC["__syn_" + k])], index=[_today])]); n_add += 1
+        elif k in LC:
+            x["c"] = pd.concat([c, pd.Series([LC[k]], index=[_today])]); n_add += 1
+            if k in LO:
+                if x.get("o") is not None: x["o"] = pd.concat([x["o"].dropna(), pd.Series([LO[k]], index=[_today])])
+                x["live_open"] = LO[k]
+    LIVE_AT = pd.Timestamp.now().strftime("%H:%M")
+    print(f"  LIVE: today's forming bar on {n_add} of {len(S)} series (Yahoo, read at {LIVE_AT} ET)")
 
 # the session being screened = the most common last date among stocks (rc_hist + the nightly cache)
 lasts = pd.Series([x["c"].dropna().index[-1] for x in S.values() if x["g"] == "stocks" and len(x["c"].dropna())])
@@ -183,7 +249,10 @@ for t, x in S.items():
     run, sp = streak_pct(cc, idx); L["streak"] = (run, sp)
     op = None
     if x.get("o") is not None: op = x["o"]
-    elif O_PKL is not None and t in O_PKL["Open"].columns and x["g"] in ("stocks", "equity_etfs", "bond_etfs"): op = O_PKL["Open"][t]
+    elif O_PKL is not None and t in O_PKL["Open"].columns and x["g"] in ("stocks", "equity_etfs", "bond_etfs"):
+        op = O_PKL["Open"][t]
+        if x.get("live_open"):
+            op = op.copy(); op.index = pd.to_datetime(op.index).tz_localize(None).normalize(); op = pd.concat([op[op.index < c.index[-1]], pd.Series([x["live_open"]], index=[c.index[-1]])])
     if op is not None and not bp:
         op = op.copy(); op.index = pd.to_datetime(op.index).tz_localize(None).normalize(); op = op[~op.index.duplicated()].reindex(idx)
         pc = O_PKL["Close"][t].copy() if (O_PKL is not None and x.get("o") is None and t in O_PKL["Close"].columns) else c
@@ -278,8 +347,10 @@ out = {"asof": str(ASOF.date()), "built": pd.Timestamp.now().strftime("%Y-%m-%d 
        "method": "Each lens ranked against the instrument's own values since 2023-01-01, causal (each day vs the days before it, 252+ prior): daily close-to-close move, "
                  "opening gap (open vs prior close; stocks, ETFs, indexes), 4- and 5-session returns, and consecutive closes (the current run's length vs every completed "
                  "run on the same side since 2023, 40+ runs). Tiers 10% / 2.5% / 1% each tail. Vol multiple = move / (sd of the previous 63 daily moves x sqrt of the span). A screen: no size, no trade."}
-(BASE / "web/data/unusual_moves.json").write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
-(BASE / "backtest/unusual_episodes.json").write_text(json.dumps({"asof": str(ASOF.date()), "eps": EPS}, separators=(",", ":")), encoding="utf-8")   # each flag's past tail days: [date, fwd 1..21 sessions]
+LIVE_DIR = BASE / "backtest" / "live"; LIVE_DIR.mkdir(exist_ok=True)
+if A.live: out["live_at"] = LIVE_AT
+if not A.live: (BASE / "web/data/unusual_moves.json").write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
+(LIVE_DIR if A.live else BASE / "backtest") .joinpath("unusual_episodes.json").write_text(json.dumps({"asof": str(ASOF.date()), "eps": EPS}, separators=(",", ":")), encoding="utf-8")   # each flag's past tail days: [date, fwd 1..21 sessions]
 print(f"unusual_moves {ASOF.date()}: {len(stale)} stale, {len(rows)} flags, {len(suspects)} data suspects")
 for lens in LENSES:
     v = ntier[lens]; print(f"  {LENSES[lens]:<17} ranked {n_eval[lens]:>3}: " + ", ".join(f"{lab} {x['up']}/{x['down']}" for lab, x in v.items()))
@@ -297,7 +368,7 @@ def held_of(t):
     if len(legs) == 2 and all(l in HELD for l in legs) and HELD[legs[0]] != HELD[legs[1]]: return f"pair held {'long' if HELD[legs[0]] == 'long' else 'short'}"
     return ""
 for r_ in rows: r_["held"] = held_of(r_["t"])
-(BASE / "backtest/unusual_moves.json").write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
+(LIVE_DIR if A.live else BASE / "backtest").joinpath("unusual_moves.json").write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
 
 if A.no_pdf: sys.exit(0)
 # ───────────────────────── PDF briefing ─────────────────────────

@@ -30,8 +30,10 @@ import numpy as np, pandas as pd
 BASE = Path(__file__).resolve().parent; sys.path.insert(0, str(BASE))
 import tw_model as TW
 
-U = json.loads((BASE / "backtest/unusual_moves.json").read_text(encoding="utf-8"))
-E = json.loads((BASE / "backtest/unusual_episodes.json").read_text(encoding="utf-8"))["eps"]
+LIVE = "--live" in sys.argv          # Brad 2026-11-13: the same test with today's forming bar (unusual_moves.py --live -> backtest/live/)
+SRC = BASE / "backtest" / ("live" if LIVE else "")
+U = json.loads((SRC / "unusual_moves.json").read_text(encoding="utf-8"))
+E = json.loads((SRC / "unusual_episodes.json").read_text(encoding="utf-8"))["eps"]
 ASOF = pd.Timestamp(U["asof"])
 try: NAV = float(json.loads((BASE / "live/account.json").read_text(encoding="utf-8")).get("nlv") or 0)
 except Exception: NAV = 0.0
@@ -190,6 +192,11 @@ for i in sorted(passes, key=lambda i: (-i["edge"], i["p"])):
     k = (vv.get("sym") or i["t"], vv.get("dirn") or i["dir"])
     if k in best_by: best_by[k]["also"] = best_by[k].get("also", []) + [f"{i['t']} {i['lens_label']}"]; i["status"] = "merged"
     else: best_by[k] = i
+# the same vehicle passing BOTH ways (e.g. short on a 5-day run, long on an opening gap) = conflicting reads: neither trades
+_dirs = {}
+for (sym_, d_), i in best_by.items(): _dirs.setdefault(sym_, set()).add(d_)
+for (sym_, d_), i in best_by.items():
+    if len(_dirs[sym_]) > 1: i["checks"].append(("No conflicting read on the same name", False, f"{sym_} also passes the other way"))
 lead = {}
 for i in sorted(best_by.values(), key=lambda i: (-i["edge"], i["p"])):
     gate_pre = all(ok for _, ok, _ in i["checks"])
@@ -245,9 +252,9 @@ trades = sorted([i for i in best_by.values()], key=lambda i: (not i["tef"], -i["
 out = {"asof": U["asof"], "built": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), "nav_used": bool(NAV), "n_flags": len(U["rows"]),
        "n_pass_test": len(best_by), "n_tef": sum(i["tef"] for i in trades), "n_fail": sum(1 for i in ideas if i["status"] == "fails"),
        "trades": [{k: v for k, v in i.items() if k not in ("reads",)} for i in trades]}
-(BASE / "backtest/unusual_strategy.json").write_text(json.dumps(out, default=str, separators=(",", ":")), encoding="utf-8")
+(SRC / "unusual_strategy.json").write_text(json.dumps(out, default=str, separators=(",", ":")), encoding="utf-8")
 # CSV: one row per idea with the ladder spread across columns
-cp = BASE / "reports" / f"Unusual_Strategy_{U['asof']}.csv"
+cp = BASE / "reports" / f"Unusual_Strategy_{U['asof']}{'_live_' + str(U.get('live_at', '')).replace(':', '') if LIVE else ''}.csv"
 cols = ["asof", "symbol", "vehicle", "direction", "lens", "signal", "tier", "rank", "tef_gate", "failed_check", "hold_sessions", "exit_date", "structure", "expiry",
         "win_pct", "normal_pct", "edge_pts", "p", "episodes", "median_pct", "size_pct_nav", "notional_usd", "entry_px", "shares"]
 for lab in ("T1", "T2", "T3", "T4", "L1", "L2"): cols += [f"{lab}_price", f"{lab}_move", f"{lab}_sell_pct", f"{lab}_pl_usd"]
@@ -274,7 +281,7 @@ for i in trades[:25]:
 print("saved", cp)
 
 # ── dashboard files (the private 'Unusual Moves Strategy' dashboard): {rows, meta}; Sources on the dashboard downloads each as CSV ──
-D = BASE / "backtest" / "strategy_dash"; D.mkdir(exist_ok=True)
+D = BASE / "backtest" / ("strategy_dash_live" if LIVE else "strategy_dash"); D.mkdir(exist_ok=True)
 meta = [{"label": "Built by", "value": "unusual_strategy.py (weighted_ad) from the Unusual Moves screen"}, {"label": "Session", "value": U["asof"]},
         {"label": "Model", "value": "house time-weighted truth test (edge >= 5 pts, p < 0.10) at 5/10/21 sessions, both directions; TEF gate; Brier house band on live NLV"}]
 def fx(v, d=2): return None if v is None else round(float(v), d)
@@ -302,7 +309,7 @@ for i in trades:
             lrows.append({"key": f"{i['t']}|{x['rung']}", "symbol": i["t"], "trade": f"{i['dir'].capitalize()} {v.get('sym') or i['t']}", "rung": x["rung"], "action": x["action"],
                           "price": x["price"], "move": x["move_pct"] if x["move_pct"] is not None else x["move_bp"], "move_unit": "%" if x["move_pct"] is not None else "bp",
                           "sell_pct": x["sell_frac"], "pl_usd": x["pl_usd"], "takes_cum_usd": cum if x["rung"][0] == "T" else None})
-summ = [{"asof": U["asof"], "flags": len(U["rows"]), "pass_test": len(trades), "pass_tef": sum(i["tef"] for i in trades),
+summ = [{"asof": U["asof"] + (f" (intraday, prices at {U.get('live_at')} ET - not a close)" if LIVE else " close"), "flags": len(U["rows"]), "pass_test": len(trades), "pass_tef": sum(i["tef"] for i in trades),
          "built": out["built"], "nav_live": bool(NAV)}]
 for fn, rows_ in (("summary.json", summ), ("trades.json", trows), ("ladder.json", lrows)):
     (D / fn).write_text(json.dumps({"rows": rows_, "meta": meta}, default=str), encoding="utf-8")
