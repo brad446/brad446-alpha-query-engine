@@ -131,7 +131,9 @@ if A.live:
     n_add = 0; _prev = _today - pd.tseries.offsets.BDay(1)
     for k, x in S.items():
         c = x["c"].dropna()
-        if not len(c) or c.index[-1] >= _today: continue
+        c = c[c.index < _today]; x["c"] = c          # a bar already stamped today came from an earlier intraday pass: replaced by the latest read
+        if x.get("o") is not None: x["o"] = x["o"][x["o"].index < _today]
+        if not len(c): continue
         if c.index[-1] < _prev - pd.Timedelta(days=1): continue   # a series already behind (crypto micros, stale stores) would turn a multi-day move into 'today'; it stays stale and is skipped
         if "/" in k:
             a, b = k.split("/")

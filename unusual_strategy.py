@@ -32,12 +32,14 @@ import tw_model as TW
 
 LIVE = "--live" in sys.argv          # Brad 2026-11-13: the same test with today's forming bar (unusual_moves.py --live -> backtest/live/)
 SRC = BASE / "backtest" / ("live" if LIVE else "")
+SUF = "_h21" if "--h21" in sys.argv else ""
 U = json.loads((SRC / "unusual_moves.json").read_text(encoding="utf-8"))
 E = json.loads((SRC / "unusual_episodes.json").read_text(encoding="utf-8"))["eps"]
 ASOF = pd.Timestamp(U["asof"])
 try: NAV = float(json.loads((BASE / "live/account.json").read_text(encoding="utf-8")).get("nlv") or 0)
 except Exception: NAV = 0.0
-HZ = (5, 10, 21)
+H21 = "--h21" in sys.argv           # Brad 2026-11-13: "stretching our TEF modeling out 21 days with testing" - every idea judged at 21 sessions only
+HZ = (21,) if H21 else (5, 10, 21)
 # $ per 1.0 of the quoted price per contract (deploy_kelly_tranche.FUT_MULT; softs per CENT as Yahoo / IBKR quote them; Eurex in EUR)
 FMULT = {"CL": 1000, "BZ": 1000, "HO": 42000, "RB": 42000, "NG": 10000, "HG": 25000, "GC": 100, "SI": 5000, "PL": 50, "PA": 100, "HE": 400, "LE": 400,
          "GF": 500, "ZC": 50, "ZS": 50, "ZW": 50, "KE": 50, "ZL": 600, "ZM": 100, "KC": 375, "SB": 1120, "CT": 500, "CC": 10, "OJ": 150,
@@ -105,7 +107,21 @@ def proxy_px(sym, fallback):
         if len(s) and s.index[-1] >= ASOF: return float(s.iloc[-1])
     return fallback
 
+import option_picker as OP
 def structure(v, r, px, best):
+    """liquid, properly spaced spreads from the live chain (option_picker); the indicative version below only if the chain gives nothing."""
+    if v["kind"] == "stock":
+        vol = r.get("vol1y") or 0
+        s_, why = OP.pick(v["sym"], v["dirn"], "debit" if vol >= 30 else "credit", bdays(ASOF, best["h"]), NAV, best.get("size_frac", 0))
+        best["option"] = s_; best["option_why"] = why
+        alt = f"{'buy' if v['dirn'] == 'long' else 'short'} {v['sym']} stock"
+        if s_:
+            return (f"{s_['name']}, {pd.Timestamp(s_['expiry']):%b %d} expiry ({s_['kind']} {s_['mid']:.2f} mid / {s_['natural']:.2f} natural on a {s_['width']:g} width = {s_['pct_width']}%; "
+                    f"{s_['contracts']} spread{'s' if s_['contracts'] != 1 else ''}, max loss ${s_['max_loss_usd']:,} / max gain ${s_['max_gain_usd']:,}) - or {alt}"), pd.Timestamp(s_["expiry"]).date()
+        return f"No liquid spread ({why}) - {alt}", None
+    return _structure_old(v, r, px, best)
+
+def _structure_old(v, r, px, best):
     if v["kind"] == "future": return f"{v['dirn'].capitalize()} {v['sym']} front-month future" + (f" ({v['note']})" if v["note"] else ""), None
     if v["kind"] == "pair":
         a, b = v["legs"]; return f"Pair: buy {a} / sell {b}, equal dollars", None
@@ -214,7 +230,9 @@ for i in best_by.values():
     if not v: continue
     px = proxy_px(v["sym"], i["px"]) if (v["kind"] == "stock" and v["sym"] != i["t"]) else i["px"]
     i["entry_px"] = round(px, 4)
-    st, exp = structure(v, U_ROW := next(r for r in U["rows"] if r["t"] == i["t"] and r["lens"] == i["lens"]), px, i)
+    i["size_frac"] = i["size"]
+    U_ROW = next(r for r in U["rows"] if r["t"] == i["t"] and r["lens"] == i["lens"])
+    st, exp = (structure if i["tef"] else _structure_old)(v, U_ROW, px, i)        # live chain only for trades that pass the gate
     i["structure"] = st if i["tef"] else "No trade - " + next(n for n, ok, d in i["checks"] if not ok).split(" (")[0].lower()
     i["structure_if_gated"] = st
     i["expiry"] = str(exp) if exp else None
@@ -252,9 +270,9 @@ trades = sorted([i for i in best_by.values()], key=lambda i: (not i["tef"], -i["
 out = {"asof": U["asof"], "built": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), "nav_used": bool(NAV), "n_flags": len(U["rows"]),
        "n_pass_test": len(best_by), "n_tef": sum(i["tef"] for i in trades), "n_fail": sum(1 for i in ideas if i["status"] == "fails"),
        "trades": [{k: v for k, v in i.items() if k not in ("reads",)} for i in trades]}
-(SRC / "unusual_strategy.json").write_text(json.dumps(out, default=str, separators=(",", ":")), encoding="utf-8")
+(SRC / f"unusual_strategy{SUF}.json").write_text(json.dumps(out, default=str, separators=(",", ":")), encoding="utf-8")
 # CSV: one row per idea with the ladder spread across columns
-cp = BASE / "reports" / f"Unusual_Strategy_{U['asof']}{'_live_' + str(U.get('live_at', '')).replace(':', '') if LIVE else ''}.csv"
+cp = BASE / "reports" / f"Unusual_Strategy_{U['asof']}{'_live_' + str(U.get('live_at', '')).replace(':', '') if LIVE else ''}{SUF}.csv"
 cols = ["asof", "symbol", "vehicle", "direction", "lens", "signal", "tier", "rank", "tef_gate", "failed_check", "hold_sessions", "exit_date", "structure", "expiry",
         "win_pct", "normal_pct", "edge_pts", "p", "episodes", "median_pct", "size_pct_nav", "notional_usd", "entry_px", "shares"]
 for lab in ("T1", "T2", "T3", "T4", "L1", "L2"): cols += [f"{lab}_price", f"{lab}_move", f"{lab}_sell_pct", f"{lab}_pl_usd"]
@@ -281,7 +299,7 @@ for i in trades[:25]:
 print("saved", cp)
 
 # ── dashboard files (the private 'Unusual Moves Strategy' dashboard): {rows, meta}; Sources on the dashboard downloads each as CSV ──
-D = BASE / "backtest" / ("strategy_dash_live" if LIVE else "strategy_dash"); D.mkdir(exist_ok=True)
+D = BASE / "backtest" / (("strategy_dash_live" if LIVE else "strategy_dash") + SUF); D.mkdir(exist_ok=True)
 meta = [{"label": "Built by", "value": "unusual_strategy.py (weighted_ad) from the Unusual Moves screen"}, {"label": "Session", "value": U["asof"]},
         {"label": "Model", "value": "house time-weighted truth test (edge >= 5 pts, p < 0.10) at 5/10/21 sessions, both directions; TEF gate; Brier house band on live NLV"}]
 def fx(v, d=2): return None if v is None else round(float(v), d)
@@ -301,7 +319,10 @@ for i in trades:
                   "shares": i.get("shares"), "all_takes_usd": i.get("best_case_usd"), "both_stops_usd": i.get("worst_case_usd"),
                   "all_takes_pct": i.get("best_case_pct"), "both_stops_pct": i.get("worst_case_pct"),
                   "ladder_avg_pct": rp.get("avg"), "ladder_win_pct": rp.get("win"), "ladder_worst_pct": rp.get("worst"), "hold_avg_pct": hd.get("avg"), "hold_win_pct": hd.get("win"),
-                  "ladder_basis": i.get("ladder_basis", ""), "held": i["held"], "earnings": i["earnings"], "also": ", ".join(i.get("also") or [])})
+                  "ladder_basis": i.get("ladder_basis", ""), "held": i["held"], "earnings": i["earnings"], "also": ", ".join(i.get("also") or []),
+                  "option_legs": " / ".join(f"{l['side']} {l['k']:g}{l['type'][0].upper()} {l['bid']:.2f}x{l['ask']:.2f} OI {l['oi']:,}" for l in ((i.get("option") or {}).get("legs") or [])),
+                  "option_contracts": (i.get("option") or {}).get("contracts"), "option_max_loss_usd": (i.get("option") or {}).get("max_loss_usd"),
+                  "option_max_gain_usd": (i.get("option") or {}).get("max_gain_usd"), "option_note": (i.get("option") or {}).get("note") or i.get("option_why") or ""})
     if i["tef"]:
         cum = 0
         for x in i.get("levels", []):
@@ -309,7 +330,7 @@ for i in trades:
             lrows.append({"key": f"{i['t']}|{x['rung']}", "symbol": i["t"], "trade": f"{i['dir'].capitalize()} {v.get('sym') or i['t']}", "rung": x["rung"], "action": x["action"],
                           "price": x["price"], "move": x["move_pct"] if x["move_pct"] is not None else x["move_bp"], "move_unit": "%" if x["move_pct"] is not None else "bp",
                           "sell_pct": x["sell_frac"], "pl_usd": x["pl_usd"], "takes_cum_usd": cum if x["rung"][0] == "T" else None})
-summ = [{"asof": U["asof"] + (f" (intraday, prices at {U.get('live_at')} ET - not a close)" if LIVE else " close"), "flags": len(U["rows"]), "pass_test": len(trades), "pass_tef": sum(i["tef"] for i in trades),
+summ = [{"asof": U["asof"] + ((f" close (Yahoo closing prices, read {U.get('live_at')} ET)" if str(U.get("live_at") or "") >= "16:15" else f" (intraday, prices at {U.get('live_at')} ET - not a close)") if LIVE else " close"), "flags": len(U["rows"]), "pass_test": len(trades), "pass_tef": sum(i["tef"] for i in trades),
          "built": out["built"], "nav_live": bool(NAV)}]
 for fn, rows_ in (("summary.json", summ), ("trades.json", trows), ("ladder.json", lrows)):
     (D / fn).write_text(json.dumps({"rows": rows_, "meta": meta}, default=str), encoding="utf-8")
