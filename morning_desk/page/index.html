@@ -114,16 +114,16 @@
 
   <section class="md-sec" id="unusual">
     <h2>Unusual moves</h2>
-    <p class="md-sub">A screen, not a trade. Every instrument whose last daily move ranks in its own top or bottom 10% since 2023, judged only against the days before it. Groups first, because one event across many names is one event. <span data-draw="un_sum" data-source="status" data-field="unusual_summary" data-row="0">—</span></p>
+    <p class="md-sub">A screen, not a trade. Every instrument whose daily move, opening gap, run of up or down closes, or 4- or 5-day return ranks in its own top or bottom 10% since 2023, judged only against the days before it. Groups first, because one event across many names is one event. <span data-draw="un_sum" data-source="status" data-field="unusual_summary" data-row="0">—</span></p>
     <div class="md-tw" id="ucl-wrap" hidden>
       <table id="ucl-table" data-source="unusual_clusters" data-row-key="cluster">
-        <thead><tr><th data-field="cluster">Group</th><th data-field="up">Up</th><th data-field="down">Down</th><th data-field="scanned">Of</th><th data-field="share">Share %</th><th data-field="top">In the 2.5% tails</th><th data-field="names">Names</th></tr></thead>
+        <thead><tr><th data-field="cluster">Group</th><th data-field="lens">Lens</th><th data-field="up">Up</th><th data-field="down">Down</th><th data-field="scanned">Of</th><th data-field="share">Share %</th><th data-field="top">In the 2.5% tails</th><th data-field="names">Names</th></tr></thead>
         <tbody data-draw="ucl"></tbody>
       </table>
     </div>
     <div class="md-tw" id="un-wrap" hidden>
       <table id="un-table" data-source="unusual" data-row-key="t">
-        <thead><tr><th data-field="t">Name</th><th data-field="tier">Tail</th><th data-field="move">Move</th><th data-field="pct">Rank</th><th data-field="volx">Vol x</th><th data-field="own5">Past tails: up 5 days later %</th><th data-field="cluster">Group</th><th data-field="earnings">Note</th></tr></thead>
+        <thead><tr><th data-field="t">Name</th><th data-field="lens">Lens</th><th data-field="tier">Tail</th><th data-field="move">Move</th><th data-field="pct">Rank</th><th data-field="volx">Vol x</th><th data-field="own5">Past tails: up 5 days later %</th><th data-field="cluster">Group</th><th data-field="earnings">Note</th></tr></thead>
         <tbody data-draw="un"></tbody>
       </table>
     </div>
@@ -317,7 +317,7 @@ dash.draw('ucl', (el) => {
     const tr = mdEl('tr'); tr.dataset.key = k.cluster;
     const g = mdEl('td'); g.append(mdEl('b', '', k.cluster));
     if (k.read && k.read.startsWith('one move')) g.append(mdEl('div', 'md-note', 'Group-wide move'));
-    tr.append(g, mdEl('td', '', String(k.up)), mdEl('td', '', String(k.down)), mdEl('td', '', String(k.scanned)), mdEl('td', '', String(k.share)), mdEl('td', '', String(k.top)), mdEl('td', '', k.names));
+    tr.append(g, mdEl('td', '', k.lens), mdEl('td', '', String(k.up)), mdEl('td', '', String(k.down)), mdEl('td', '', String(k.scanned)), mdEl('td', '', String(k.share)), mdEl('td', '', String(k.top)), mdEl('td', '', k.names));
     el.append(tr);
   });
 });
@@ -328,10 +328,10 @@ dash.draw('un', (el) => {
     const tr = mdEl('tr'); tr.dataset.key = r.t;
     const nm = mdEl('td'); nm.append(mdEl('b', '', r.t)); if (r.label && r.label !== r.t) nm.append(mdEl('div', 'md-note', r.label));
     const tl = mdEl('td'); tl.append(mdEl('span', 'md-pill ' + (r.tier === '1%' ? 'md-act' : r.tier === '2.5%' ? 'md-watch' : 'md-plain'), r.tier + ' ' + r.side));
-    const mv = (r.move > 0 ? '+' : '') + Number(r.move).toFixed(2) + (r.unit === 'bp' ? ' bp' : '%');
+    const mv = r.move == null ? '\u2014' : (r.move > 0 ? '+' : '') + Number(r.move).toFixed(2) + (r.unit === 'bp' ? ' bp' : '%') + (r.lens === 'Consecutive days' && r.what ? ' (' + r.what + ')' : '');
     const own = r.own5 == null ? '—' : mdNum(r.own5) + ' vs ' + mdNum(r.own5_base);
     const note = [r.held, r.earnings === 'reaction' ? 'earnings reaction' : r.earnings].filter(Boolean).join(' · ');
-    tr.append(nm, tl, mdEl('td', '', mv), mdEl('td', '', mdNum(r.pct, 1)), mdEl('td', '', r.volx == null ? '—' : Number(r.volx).toFixed(1)), mdEl('td', '', own), mdEl('td', '', r.cluster), mdEl('td', '', note));
+    tr.append(nm, mdEl('td', '', r.lens), tl, mdEl('td', '', mv), mdEl('td', '', mdNum(r.pct, 1)), mdEl('td', '', r.volx == null ? '—' : Number(r.volx).toFixed(1)), mdEl('td', '', own), mdEl('td', '', r.cluster), mdEl('td', '', note));
     el.append(tr);
   });
 });

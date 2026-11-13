@@ -249,8 +249,8 @@ def a_unusual(j):
         fav = lambda v: None if v is None else (v if up else 100 - v)
         out.append(dict(sym=r.get("t"), dir="long" if up else "short", horizon=5, win=fav(_num(o.get("up"))), base=fav(_num(o.get("bup"))), n=_num(o.get("n")),
                         med=None if o.get("med") is None else (_num(o.get("med")) if up else -_num(o.get("med"))), px=_num(r.get("px")),
-                        signal=f"Unusual {r.get('side')} day ({r.get('tier')} tail, rank {r.get('pct')}, {r.get('cluster')})",
-                        extra={"tier": r.get("tier"), "pct": r.get("pct"), "volx": r.get("volx"), "move": r.get("move"), "unit": r.get("unit"), "cluster": r.get("cluster"), "earnings": r.get("earnings")}))
+                        signal=f"Unusual {r.get('side')} {(r.get('lens_label') or 'daily move').lower()} ({r.get('tier')} tail, rank {r.get('pct')}, {r.get('cluster')})",
+                        extra={"lens": r.get("lens", "day"), "tier": r.get("tier"), "pct": r.get("pct"), "volx": r.get("volx"), "move": r.get("move"), "unit": r.get("unit"), "cluster": r.get("cluster"), "earnings": r.get("earnings")}))
     return out
 
 

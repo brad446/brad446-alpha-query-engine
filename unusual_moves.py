@@ -6,7 +6,12 @@ that is in the top/bottom 10% of all daily moves for that asset from 2023-curren
 A SCREEN, NOT A SIGNAL: no size, no trade, no pass/fail. It says "this move is abnormal for this asset" and lets the house tests (Query Machine,
 truth test, structures) decide what is worth more work.
 
-v1 lens = the close-to-close daily move. For each instrument (the MA Stretch Lab universe: rc_hist stocks / equity ETFs / bond ETFs / futures,
+LENSES (2026-11-13, same day: "yes add the gap and consecutive day lenses and then retire what you think we should"): day = close-to-close move;
+gap = open vs prior close (stocks / ETFs from the nightly OHLC cache, indexes from Yahoo; futures trade overnight and ratios have no open, so neither);
+streak = the current run of up (or down) closes, its rarity = the share of COMPLETED runs on the same side since 2023 that reached at least that length
+(40+ runs, side from the run's sign); r4 / r5 = 4- and 5-session returns ranked like the daily move. r4 replaces the Four-Day Lookbook and r5 the Weekly
+Extremes PDF (both retired from run_daily.bat). Mirror ratios (B/A when A/B exists) are dropped so a cluster counts one spread once. The base rates and
+drift are the window's own (since 2023). For each instrument (the MA Stretch Lab universe: rc_hist stocks / equity ETFs / bond ETFs / futures,
 every pairs.csv ratio, plus the main indexes; yields move in basis points, everything else in %):
   * RANK = the day's move against the instrument's OWN daily moves since 2023-01-01, CAUSAL (each day only against the days before it, needs 252
     prior moves, so ranks start in early 2024). Tiers: top/bottom 10% (screen net), 2.5% and 1% (the headline).
@@ -20,7 +25,7 @@ Data suspects (a > 50% one-day move in the last 63 sessions, a futures roll-size
 
 Outputs: web/data/unusual_moves.json (PUBLIC research: no held / live data), backtest/unusual_moves.json (private: + held markers, for the Morning
 Desk), reports/Unusual_Moves_<asof>.pdf (daily briefing). Every 10%-tail flag goes to the idea ledger only (idea_feeds.LEDGER_ONLY, feed 'unusual',
-dir = the move's own direction, horizon 5) so the screen itself gets a forward record. Run: morning_refresh.ps1 (settled closes), before the Morning Desk.
+dir = the move's own direction, horizon 5) so the screen itself gets a forward record. Run: morning_refresh.ps1 after the 06:45 deploy (about 4 min; settled closes), before the Morning Desk (08:54).
    python unusual_moves.py [--no-pdf]
 """
 import argparse, bisect, json, math, sys
@@ -53,11 +58,14 @@ FUTFAM = {**{r: "Energy futures" for r in ("CL", "HO", "RB", "NG", "BZ")}, **{r:
 # ── universe ──
 S = MSL.load_universe()
 try:
-    ix = yf.download(list(INDEXES), start="2021-01-01", auto_adjust=True, progress=False)["Close"]; ix.index = pd.to_datetime(ix.index).tz_localize(None)
+    _ix = yf.download(list(INDEXES), start="2021-01-01", auto_adjust=True, progress=False); ix, io_ = _ix["Close"], _ix["Open"]
+    ix.index = pd.to_datetime(ix.index).tz_localize(None); io_.index = ix.index
     for t, nm in INDEXES.items():
-        if t in ix and ix[t].notna().sum() > 400: S[t] = {"c": ix[t].dropna(), "g": "index", "label": nm}
+        if t in ix and ix[t].notna().sum() > 400: S[t] = {"c": ix[t].dropna(), "o": io_[t].dropna(), "g": "index", "label": nm}
 except Exception as e:
     print(f"  indexes not loaded: {e}")
+_mir = [k for k in list(S) if "/" in k and k.split("/")[1] + "/" + k.split("/")[0] in S and k > k.split("/")[1] + "/" + k.split("/")[0]]
+for k in _mir: S.pop(k, None)
 try:
     SECTOR = {x["t"]: x.get("sector") or "" for x in json.loads((BASE / "web/data/earnings_universe.json").read_text(encoding="utf-8"))["stocks"]}
 except Exception:
@@ -85,102 +93,165 @@ lasts = pd.Series([x["c"].dropna().index[-1] for x in S.values() if x["g"] == "s
 ASOF = lasts.value_counts().idxmax() if len(lasts) else pd.Timestamp(date.today())
 print(f"unusual_moves: {len(S)} instruments, screening {ASOF.date()}")
 
+LENSES = {"day": "Daily move", "gap": "Opening gap", "streak": "Consecutive days", "r4": "4-day return", "r5": "5-day return"}
+
 def tier_of(p):
     for th, lab in TIERS:
         if p >= th: return "up", lab
         if p <= 1 - th: return "down", lab
     return None, None
 
-rows, suspects, stale, past, n_eval = [], [], [], [], 0      # past: (class, side, date, fwd5 - drift) for the screen-context test
+def tier_lens(lens, p, v):
+    """side + tier; the run lens reads its side from the run's sign and its tier from the share of completed runs that got this far."""
+    if lens != "streak": return tier_of(p)
+    if not np.isfinite(p) or v == 0: return None, None
+    share = (1 - p) if v > 0 else p
+    for th, lab in TIERS:
+        if share <= 1 - th: return ("up" if v > 0 else "down"), lab
+    return None, None
+
+def causal_pct(vals, warm=WARM):
+    """each value's rank among the values before it (strictly below, ties half); NaN until `warm` earlier values exist."""
+    srt, pct = [], np.full(len(vals), np.nan)
+    for i, v in enumerate(vals):
+        if not np.isfinite(v): continue
+        if len(srt) >= warm:
+            lo, hi = bisect.bisect_left(srt, v), bisect.bisect_right(srt, v)
+            pct[i] = (lo + 0.5 * (hi - lo)) / len(srt)
+        bisect.insort(srt, v)
+    return pct
+
+def streak_pct(cc, idx, warm_runs=40):
+    """consecutive-close lens: signed run length each day (+k = k up closes in a row) and its rarity = share of COMPLETED runs on the same side
+    (since START, ended before that day) that reached at least that length. Returned as a rank-like number: up runs 1 - share, down runs share."""
+    d = np.sign(np.diff(cc)); run = np.zeros(len(cc)); out = np.full(len(cc), np.nan)
+    done = {1: [], -1: []}; cur = 0
+    for i in range(1, len(cc)):
+        s = d[i - 1]
+        if s == 0: nxt = 0
+        elif cur != 0 and np.sign(cur) == s: nxt = cur + s
+        else:
+            if cur != 0 and idx[i - 1] >= START: bisect.insort(done[int(np.sign(cur))], abs(cur))
+            nxt = s
+        cur = nxt; run[i] = cur
+        if cur != 0 and idx[i] >= START:
+            pool = done[int(np.sign(cur))]
+            if len(pool) >= warm_runs:
+                share = (len(pool) - bisect.bisect_left(pool, abs(cur))) / len(pool)
+                out[i] = 1 - share if cur > 0 else share
+    return run, out
+
+O_PKL = None
+try: O_PKL = pd.read_pickle(BASE / "cache" / "scan_rangeclose.pkl")
+except Exception as e: print(f"  OHLC cache not loaded ({e}) - no gap lens for stocks / ETFs")
+
+rows, suspects, stale, past, n_eval, SCN = [], [], [], [], {k: 0 for k in LENSES}, {}   # past: (lens, class, side, date, fwd5 - drift)
 for t, x in S.items():
     c = x["c"].dropna(); c = c[~c.index.duplicated()].sort_index()
     if len(c) < WARM + 80: continue
     if c.index[-1] < ASOF: stale.append(t); continue
-    c = c[c.index <= ASOF]
+    c = c[(c.index <= ASOF) & (c.index >= START - pd.Timedelta(days=30))]      # the window is the normal: ranks, base rates and drift all since 2023
     bp = t in YIELDS
-    r = (c.diff() * 100 if bp else c.pct_change() * 100).dropna()       # bp for yields, % for everything else
-    r = r.replace([np.inf, -np.inf], np.nan).dropna()
+    r = (c.diff() * 100 if bp else c.pct_change() * 100).replace([np.inf, -np.inf], np.nan).dropna()
     if x["g"] not in ("ratios", "index") and r.tail(252).std() * math.sqrt(252) < 3: continue   # cash-like
-    w = r[r.index >= START]
-    if len(w) < WARM + 1: continue
-    n_eval += 1
-    vals, dts = w.values, w.index
-    # causal rank inside the since-2023 window (strictly below, ties half), vol multiple vs the previous 63 moves
-    srt, pct = [], np.full(len(vals), np.nan)
-    for i, v in enumerate(vals):
-        if i >= WARM:
-            lo, hi = bisect.bisect_left(srt, v), bisect.bisect_right(srt, v)
-            pct[i] = (lo + 0.5 * (hi - lo)) / len(srt)
-        bisect.insort(srt, v)
-    allr = r.values; pos = {d: k for k, d in enumerate(r.index)}
-    cc = c.reindex(r.index).values
-    mean5 = np.nanmean([(cc[k + 5] / cc[k] - 1) * 100 for k in range(len(cc) - 5)]) if not bp else np.nanmean([cc[k + 5] - cc[k] for k in range(len(cc) - 5)])
-    def fwd(k, h): return None if k + h >= len(cc) else ((cc[k + h] - cc[k]) if bp else (cc[k + h] / cc[k] - 1) * 100)
-    # past 10%-tail days (not today) -> own record + screen context
-    own = {"up": {5: [], 21: []}, "down": {5: [], 21: []}}; lastk = {"up": -99, "down": -99}
-    for i in range(WARM, len(vals) - 1):
-        sd, _ = tier_of(pct[i])
-        if not sd: continue
-        k = pos[dts[i]]
-        f5 = fwd(k, 5)
-        if f5 is not None: past.append((x["g"], sd, str(dts[i].date()), f5 - mean5))
-        if k - lastk[sd] >= 5:
-            lastk[sd] = k
-            for h in (5, 21):
-                f = fwd(k, h)
-                if f is not None: own[sd][h].append(f)
-    p_now = pct[-1]; side, tier = tier_of(p_now)
-    if dts[-1] != ASOF or not side: continue
-    prior = allr[-VOLN - 1:-1]; sdv = float(np.std(prior, ddof=1)) if len(prior) > 10 else np.nan
-    move = float(vals[-1]); vm = move / sdv if sdv and sdv > 0 else None
+    if (r.index >= START).sum() < WARM + 1: continue
+    cc_s = c.reindex(r.index); cc = cc_s.values; idx = r.index; N = len(cc)
+    def fwd(k, h): return None if k + h >= N else ((cc[k + h] - cc[k]) if bp else (cc[k + h] / cc[k] - 1) * 100)
+    mean5 = np.nanmean([fwd(k, 5) for k in range(N - 5)])
+    base = {h: np.mean([f > 0 for f in (fwd(k, h) for k in range(N - h)) if f is not None]) * 100 for h in (5, 21)}
     jump = (t not in VOLX) and not bp and (r.tail(63).abs() > 50).any()
-    roll = x["g"] == "futures" and vm is not None and abs(vm) > 6 and abs(move) > 6
-    base = {h: (np.mean([f > 0 for f in (fwd(k, h) for k in range(len(cc) - h)) if f is not None]) * 100) for h in (5, 21)}
-    rec = {h: ({"n": len(own[side][h]), "up": round(float(np.mean([f > 0 for f in own[side][h]]) * 100), 1), "bup": round(float(base[h]), 1),
-                "med": round(float(np.median(own[side][h])), 2)} if own[side][h] else None) for h in (5, 21)}
+    sdv = float(np.std(r.values[-VOLN - 1:-1], ddof=1)) if N > VOLN + 2 else np.nan
+    # ---- the lens series: value per day + causal rank (window START..), all aligned to idx ----
+    L = {}
+    inwin = idx >= START
+    def ranked(series):
+        v = np.where(inwin, series, np.nan); p = np.full(N, np.nan); w = np.flatnonzero(inwin)
+        p[w] = causal_pct(series[w]); return p
+    L["day"] = (r.values, ranked(r.values))
+    for n, key in ((4, "r4"), (5, "r5")):
+        rn = np.full(N, np.nan); rn[n:] = (cc[n:] - cc[:-n]) if bp else (cc[n:] / cc[:-n] - 1) * 100
+        L[key] = (rn, ranked(rn))
+    run, sp = streak_pct(cc, idx); L["streak"] = (run, sp)
+    op = None
+    if x.get("o") is not None: op = x["o"]
+    elif O_PKL is not None and t in O_PKL["Open"].columns and x["g"] in ("stocks", "equity_etfs", "bond_etfs"): op = O_PKL["Open"][t]
+    if op is not None and not bp:
+        op = op.copy(); op.index = pd.to_datetime(op.index).tz_localize(None).normalize(); op = op[~op.index.duplicated()].reindex(idx)
+        pc = O_PKL["Close"][t].copy() if (O_PKL is not None and x.get("o") is None and t in O_PKL["Close"].columns) else c
+        pc.index = pd.to_datetime(pc.index).tz_localize(None).normalize(); pc = pc[~pc.index.duplicated()].reindex(idx)
+        gp = (op.values / pc.shift(1).values - 1) * 100        # open vs prior close, on the SAME source's bars (adjustment-consistent)
+        if np.isfinite(gp[-1]) and np.isfinite(gp).sum() > WARM + 50: L["gap"] = (gp, ranked(gp))
     e = EC.get(t) or {}
     ern_react = any(str(p.get("session")) == str(ASOF.date()) for p in (e.get("past") or [])[:2])
     nxt = (e.get("next") or {}).get("date")
     ern_soon = bool(nxt) and str(ASOF.date()) < nxt <= str((ASOF + pd.tseries.offsets.BDay(10)).date())
-    row = {"t": t, "label": x.get("label", t), "class": x["g"], "cluster": cluster_of(t, x), "side": side, "tier": tier, "move": round(move, 2),
-           "unit": "bp" if bp else "%", "pct": round(float(p_now) * 100, 1), "volx": round(vm, 1) if vm is not None else None,
-           "px": round(float(c.iloc[-1]), 4), "n_hist": len(srt) - 1, "own": rec,
-           "earnings": "reaction" if ern_react else (f"reports {nxt}" if ern_soon else "")}
-    (suspects if (jump or roll) else rows).append(dict(row, why=("a >50% one-day move in the last 63 sessions" if jump else "futures roll-sized day") if (jump or roll) else None))
+    for lens, (val, pct) in L.items():
+        if not np.isfinite(pct).any(): continue
+        n_eval[lens] += 1; SCN.setdefault(lens, {}).setdefault(cluster_of(t, x), set()).add(t)
+        own = {"up": {5: [], 21: []}, "down": {5: [], 21: []}}; lastk = {"up": -99, "down": -99}
+        for k in range(N - 1):                       # earlier tail days on this lens -> own record + screen context
+            if not np.isfinite(pct[k]): continue
+            sd, _ = tier_lens(lens, pct[k], val[k])
+            if not sd: continue
+            f5 = fwd(k, 5)
+            if f5 is not None: past.append((lens, x["g"], sd, str(idx[k].date()), f5 - mean5))
+            if k - lastk[sd] >= 5:
+                lastk[sd] = k
+                for h in (5, 21):
+                    f = fwd(k, h)
+                    if f is not None: own[sd][h].append(f)
+        p_now = pct[-1]
+        if not np.isfinite(p_now): continue
+        v = float(val[-1])
+        side, tier = tier_lens(lens, p_now, v)
+        if not side: continue
+        if lens == "streak":
+            k0 = N - 1 - int(abs(v)); move = fwd(k0, int(abs(v))) if k0 >= 0 else None
+            desc = f"{int(abs(v))} {'up' if v > 0 else 'down'} closes in a row"
+        else:
+            move = v; desc = {"day": "close to close", "gap": "open vs prior close", "r4": "4 sessions", "r5": "5 sessions"}[lens]
+        vm = (move / (sdv * math.sqrt({"day": 1, "gap": 1, "r4": 4, "r5": 5}.get(lens, max(1, abs(v)))))) if (move is not None and sdv and sdv > 0) else None
+        roll = x["g"] == "futures" and lens == "day" and vm is not None and abs(vm) > 6 and abs(move) > 6
+        rec = {h: ({"n": len(own[side][h]), "up": round(float(np.mean([f > 0 for f in own[side][h]]) * 100), 1), "bup": round(float(base[h]), 1),
+                    "med": round(float(np.median(own[side][h])), 2)} if own[side][h] else None) for h in (5, 21)}
+        row = {"t": t, "label": x.get("label", t), "class": x["g"], "cluster": cluster_of(t, x), "lens": lens, "lens_label": LENSES[lens], "what": desc,
+               "side": side, "tier": tier, "move": None if move is None else round(move, 2), "run": int(v) if lens == "streak" else None,
+               "unit": "bp" if bp else "%", "pct": round(float(p_now) * 100, 1), "volx": round(vm, 1) if vm is not None else None,
+               "px": round(float(c.iloc[-1]), 4), "own": rec, "earnings": "reaction" if ern_react else (f"reports {nxt}" if ern_soon else "")}
+        (suspects if (jump or roll) else rows).append(dict(row, why=("a >50% one-day move in the last 63 sessions" if jump else "futures roll-sized day") if (jump or roll) else None))
 
-if n_eval < 200:
-    print(f"unusual_moves: only {n_eval} instruments have a close for {ASOF.date()} - data not in yet, not building"); sys.exit(0)
-order = {"1%": 0, "2.5%": 1, "10%": 2}
-rows.sort(key=lambda r: (order[r["tier"]], -abs(r["pct"] - 50)))
+if n_eval["day"] < 200:
+    print(f"unusual_moves: only {n_eval['day']} instruments have a close for {ASOF.date()} - data not in yet, not building"); sys.exit(0)
+order = {"1%": 0, "2.5%": 1, "10%": 2}; lorder = list(LENSES)
+rows.sort(key=lambda r: (order[r["tier"]], lorder.index(r["lens"]), -abs(r["pct"] - 50)))
 
-# ── clusters: share of each group that flagged today ──
-scanned = {}
-for t, x in S.items():
-    c = x["c"].dropna()
-    if len(c) and c.index[-1] >= ASOF: scanned.setdefault(cluster_of(t, x), set()).add(t)
-CL = {}
-for r_ in rows:
-    k = CL.setdefault(r_["cluster"], {"cluster": r_["cluster"], "up": 0, "down": 0, "top_up": 0, "top_down": 0, "names": []})
-    k[r_["side"]] += 1
-    if r_["tier"] != "10%": k["top_" + r_["side"]] += 1
-    k["names"].append(r_["t"])
+# ── clusters per lens: share of each group that flagged today ──
 clusters = []
-for k in CL.values():
-    n = len(scanned.get(k["cluster"], ())) or 1
-    k["scanned"] = n; k["share"] = round((k["up"] + k["down"]) / n * 100); k["names"] = k["names"][:8]
-    k["read"] = ("one move: " if k["share"] >= 40 and k["up"] + k["down"] >= 4 else "") + (f"{k['up']} up" if k["up"] else "") + (" / " if k["up"] and k["down"] else "") + (f"{k['down']} down" if k["down"] else "")
-    clusters.append(k)
-clusters.sort(key=lambda k: (-(k["share"] >= 40 and k["up"] + k["down"] >= 4), -(k["top_up"] + k["top_down"]), -(k["up"] + k["down"])))   # group-wide moves first
+for lens in LENSES:
+    CL = {}
+    for r_ in (r for r in rows if r["lens"] == lens):
+        k = CL.setdefault(r_["cluster"], {"lens": lens, "lens_label": LENSES[lens], "cluster": r_["cluster"], "up": 0, "down": 0, "top_up": 0, "top_down": 0, "names": []})
+        k[r_["side"]] += 1
+        if r_["tier"] != "10%": k["top_" + r_["side"]] += 1
+        k["names"].append(r_["t"])
+    for k in CL.values():
+        n = len(SCN.get(lens, {}).get(k["cluster"], ())) or 1
+        k["scanned"] = n; k["share"] = round((k["up"] + k["down"]) / n * 100); k["names"] = k["names"][:8]
+        k["wide"] = k["share"] >= 40 and k["up"] + k["down"] >= 4
+        k["read"] = ("one move: " if k["wide"] else "") + (f"{k['up']} up" if k["up"] else "") + (" / " if k["up"] and k["down"] else "") + (f"{k['down']} down" if k["down"] else "")
+        clusters.append(k)
+clusters.sort(key=lambda k: (-k["wide"], -(k["top_up"] + k["top_down"]), -(k["up"] + k["down"])))   # group-wide moves first, any lens
 
-# ── screen context: has a 10%-tail day been followed by a fade or a continuation, per class and side? ──
-P = pd.DataFrame(past, columns=["g", "side", "d", "f5"]); cells = []
-for g in CLASS:
-    for sd in ("up", "down"):
-        day = P[(P.g == g) & (P.side == sd)].groupby("d")["f5"].median()
-        if len(day) < 20: continue
-        fade = (day < 0) if sd == "up" else (day > 0); k = int(fade.sum())
-        cells.append({"g": g, "side": sd, "days": len(day), "fade": round(k / len(day) * 100, 1), "med": round(float(day.median()), 2),
-                      "p": float(binomtest(k, len(day), .5).pvalue)})
+# ── screen context: per lens x class x side, has a tail day been followed by a fade or a continuation? ──
+P = pd.DataFrame(past, columns=["lens", "g", "side", "d", "f5"]); cells = []
+for lens in LENSES:
+    for g in CLASS:
+        for sd in ("up", "down"):
+            day = P[(P.lens == lens) & (P.g == g) & (P.side == sd)].groupby("d")["f5"].median()
+            if len(day) < 20: continue
+            fade = (day < 0) if sd == "up" else (day > 0); k = int(fade.sum())
+            cells.append({"lens": lens, "g": g, "side": sd, "days": len(day), "fade": round(k / len(day) * 100, 1), "med": round(float(day.median()), 2),
+                          "p": float(binomtest(k, len(day), .5).pvalue)})
 ps = sorted(range(len(cells)), key=lambda i: cells[i]["p"]); qm = 1.0
 for rk, i in enumerate(ps, 1): cells[i]["qr"] = cells[i]["p"] * len(cells) / rk
 for i in reversed(ps): qm = min(qm, cells[i]["qr"]); cells[i]["q"] = round(min(1, qm), 3)
@@ -188,15 +259,18 @@ for c_ in cells:
     c_.pop("qr", None)
     c_["read"] = ("fades" if c_["fade"] >= 55 else "keeps going" if c_["fade"] <= 45 else "no lean") if c_["q"] <= 0.20 else "no edge"
 
-ntier = {lab: {"up": sum(1 for r in rows if r["tier"] == lab and r["side"] == "up"), "down": sum(1 for r in rows if r["tier"] == lab and r["side"] == "down")} for _, lab in TIERS}
-out = {"asof": str(ASOF.date()), "built": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), "window_start": str(START.date()), "warm": WARM,
+ntier = {lens: {lab: {"up": sum(1 for r in rows if r["lens"] == lens and r["tier"] == lab and r["side"] == "up"),
+                      "down": sum(1 for r in rows if r["lens"] == lens and r["tier"] == lab and r["side"] == "down")} for _, lab in TIERS} for lens in LENSES}
+out = {"asof": str(ASOF.date()), "built": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), "window_start": str(START.date()), "warm": WARM, "lenses": LENSES,
        "n_universe": len(S), "n_eval": n_eval, "n_stale": len(stale), "tiers": ntier, "rows": rows, "clusters": clusters, "suspects": suspects, "context": cells,
-       "method": "Daily close-to-close move ranked against the instrument's own daily moves since 2023-01-01, causal (each day vs the days before it, 252+ prior). "
-                 "Tiers 10% / 2.5% / 1% each tail. Vol multiple = move / sd of the previous 63 moves. A screen: no size, no trade."}
+       "method": "Each lens ranked against the instrument's own values since 2023-01-01, causal (each day vs the days before it, 252+ prior): daily close-to-close move, "
+                 "opening gap (open vs prior close; stocks, ETFs, indexes), 4- and 5-session returns, and consecutive closes (the current run's length vs every completed "
+                 "run on the same side since 2023, 40+ runs). Tiers 10% / 2.5% / 1% each tail. Vol multiple = move / (sd of the previous 63 daily moves x sqrt of the span). A screen: no size, no trade."}
 (BASE / "web/data/unusual_moves.json").write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
-print(f"unusual_moves {ASOF.date()}: {n_eval} ranked ({len(stale)} stale) -> {len(rows)} flags: " +
-      ", ".join(f"{lab} {v['up']} up / {v['down']} down" for lab, v in ntier.items()) + f"; {len(suspects)} data suspects; {len(clusters)} clusters")
-for k in clusters[:8]: print(f"   {k['cluster']:<28} {k['up']:>3} up {k['down']:>3} down of {k['scanned']:>3} ({k['share']}%)  {', '.join(k['names'][:6])}")
+print(f"unusual_moves {ASOF.date()}: {len(stale)} stale, {len(rows)} flags, {len(suspects)} data suspects")
+for lens in LENSES:
+    v = ntier[lens]; print(f"  {LENSES[lens]:<17} ranked {n_eval[lens]:>3}: " + ", ".join(f"{lab} {x['up']}/{x['down']}" for lab, x in v.items()))
+for k in clusters[:10]: print(f"   [{k['lens']:<6}] {k['cluster']:<28} {k['up']:>3} up {k['down']:>3} down of {k['scanned']:>3} ({k['share']}%)  {', '.join(k['names'][:6])}")
 
 # ── private copy with the live book (Morning Desk + the PDF; never in web/) ──
 try:
@@ -220,53 +294,64 @@ from reportlab.lib import colors
 from reportlab.platypus import BaseDocTemplate, Frame, NextPageTemplate, PageBreak, PageTemplate, Spacer, TableStyle
 from pdf_kit import MUTE, RED, Pp, table, footer, cover
 OUT = BASE / "reports" / f"Unusual_Moves_{ASOF.date()}.pdf"
-def mv(r): return f'{r["move"]:+.1f} bp' if r["unit"] == "bp" else f'{r["move"]:+.2f}%'
+def mv(r):
+    if r["move"] is None: return "—"
+    return f'{r["move"]:+.1f} bp' if r["unit"] == "bp" else f'{r["move"]:+.2f}%'
 def ownt(r, h):
     o = r["own"].get(h)
     return "—" if not o else f'{o["up"]:.0f}% <font color="{MUTE}">vs {o["bup"]:.0f} · n{o["n"]}</font>'
 def style(tb, hdr=()):
     tb.setStyle(TableStyle([("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3)] +
                            [("BACKGROUND", (0, i), (-1, i), colors.HexColor("#e8eef1")) for i in hdr] + [("SPAN", (0, i), (-1, i)) for i in hdr])); return tb
-def flag_tbl(rr):
-    t = [["Instrument", "Move", "Rank", "Vol x", "After past tails: 5d up", "21d up", "Note"]]; hdr = []; cur = None
-    for r in sorted(rr, key=lambda r: (r["cluster"], -r["move"])):
+def flag_tbl(rr, show_lens=False):
+    t = [["Instrument", "Lens" if show_lens else "Move", "Move" if show_lens else "Rank", "Rank" if show_lens else "Vol x", "Past tails: 5d up", "21d up", "Note"]]; hdr = []; cur = None
+    for r in sorted(rr, key=lambda r: (r["cluster"], r["t"], lorder.index(r["lens"]))):
         if r["cluster"] != cur: cur = r["cluster"]; hdr.append(len(t)); t.append([f"<b>{cur}</b>", "", "", "", "", "", ""])
         nm = r["t"] + (f' <font size="6" color="{MUTE}">{r["label"][:20]}</font>' if r["label"] != r["t"] else "") + (f' <font size="6" color="{RED}"><b>{r["held"]}</b></font>' if r.get("held") else "")
-        t.append([nm, mv(r), f'{r["pct"]:.1f} · {r["tier"]}', "" if r["volx"] is None else f'{r["volx"]:+.1f}', ownt(r, 5), ownt(r, 21), r["earnings"]])
-    return style(table(t, [1.85, .7, .8, .45, 1.25, 1.1, .85]), hdr)
+        mvs = mv(r) + (f' <font size="6" color="{MUTE}">{r["what"]}</font>' if r["lens"] == "streak" else "")
+        rk = f'{r["pct"]:.1f} · {r["tier"]}'
+        t.append([nm, r["lens_label"], mvs, rk, ownt(r, 5), ownt(r, 21), r["earnings"]] if show_lens else
+                 [nm, mvs, rk, "" if r["volx"] is None else f'{r["volx"]:+.1f}', ownt(r, 5), ownt(r, 21), r["earnings"]])
+    w = [1.55, .9, 1.0, .75, 1.15, 1.0, .65] if show_lens else [1.85, .95, .8, .45, 1.2, 1.05, .7]
+    return style(table(t, w), hdr)
 doc = BaseDocTemplate(str(OUT), pagesize=letter, leftMargin=.7 * inch, rightMargin=.7 * inch, topMargin=.7 * inch, bottomMargin=.85 * inch,
                       title=f"Unusual Moves - {ASOF.date()}", author="AlphaQuery Intelligence")
 top = [r for r in rows if r["tier"] != "10%"]; n1 = sum(1 for r in rows if r["tier"] == "1%")
 doc.addPageTemplates([PageTemplate("cover", [Frame(0, 0, 8.5 * inch, 11 * inch)], onPage=cover(
-    "ALPHAQUERY INTELLIGENCE", "Unusual Moves", f"Session of {ASOF:%A, %B %d, %Y}", "Every instrument whose daily move ranks in its own top or bottom 10% since 2023",
-    [f"{n_eval} instruments ranked: single stocks, ETFs, bond ETFs, futures, ratio spreads, indexes and yields",
-     f"{len(rows)} flags · {len(top)} in the 2.5% tails · {n1} in the 1% tails · {len(suspects)} data suspects set aside",
+    "ALPHAQUERY INTELLIGENCE", "Unusual Moves", f"Session of {ASOF:%A, %B %d, %Y}", "Daily moves, gaps, runs of closes and 4- / 5-day returns in each instrument's own tails since 2023",
+    [f"{n_eval['day']} instruments ranked: single stocks, ETFs, bond ETFs, futures, ratio spreads, indexes and yields",
+     f"{len(rows)} flags across 5 lenses · {len(top)} in the 2.5% tails · {n1} in the 1% tails · {len(suspects)} data suspects set aside",
      "Clusters first: one event across many names is one event"],
     ["CONFIDENTIAL - internal research. A screen of unusual price behaviour, not a signal, a size or a recommendation.",
      "Anything here still goes through the house tests (Query Machine, truth test, structures) before the desk."])),
     PageTemplate("body", [Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height)], onPage=footer(f"Unusual Moves · {ASOF.date()} · internal research"))])
-summ = [["Tail", "Up", "Down"]] + [[f"{lab} tail", v["up"], v["down"]] for lab, v in ntier.items()]
-clt = [["Cluster", "Flagged up", "Flagged down", "Of", "Share", "In the 2.5% tails", "Names"]] + [[k["cluster"], k["up"], k["down"], k["scanned"], f'{k["share"]}%',
-       k["top_up"] + k["top_down"], ", ".join(k["names"][:6])] for k in clusters[:25]]
-E = [NextPageTemplate("body"), PageBreak(), Pp("TODAY", "kick"), Pp(f"{len(rows)} unusual moves on {ASOF:%b %d}", "h1"),
-     Pp(f"Each instrument's close-to-close move ranked against its own daily moves since {START:%b %Y}, each day only against the days before it. "
-        "The 10% tails are the screen's net; the 2.5% and 1% tails are the headline. Vol x = the move in multiples of the instrument's typical daily move "
-        "over the previous 63 sessions. Yields are in basis points; ratio spreads are A/B."), style(table(summ, [2.2, 1.2, 1.2])),
-     Spacer(1, 6), Pp("Clusters", "h2"), style(table(clt, [1.9, .7, .75, .4, .5, .85, 2.0])),
-     Pp("A cluster with a large share flagged is one event across many names, not many separate ideas.", "s")]
+summ = [["Lens", "Ranked", "1% up", "1% down", "2.5% up", "2.5% down", "10% up", "10% down"]] + [[LENSES[l], n_eval[l]] + sum(([ntier[l][lab]["up"], ntier[l][lab]["down"]] for _, lab in TIERS), [])
+        for l in LENSES]
+clt = [["Lens", "Cluster", "Up", "Down", "Of", "Share", "2.5% tails", "Names"]] + [[k["lens_label"], k["cluster"], k["up"], k["down"], k["scanned"], f'{k["share"]}%',
+       k["top_up"] + k["top_down"], ", ".join(k["names"][:5])] for k in clusters[:28]]
+E = [NextPageTemplate("body"), PageBreak(), Pp("TODAY", "kick"), Pp(f"{len(rows)} unusual readings on {ASOF:%b %d}", "h1"),
+     Pp(f"Five lenses, each ranked against the instrument's own values since {START:%b %Y}, each day only against the days before it: the close-to-close move, "
+        "the opening gap (open vs prior close; stocks, ETFs and indexes - futures trade overnight and ratios have no open), the 4- and 5-session returns, and runs of "
+        "consecutive closes (the current run's length against every completed run on the same side). The 10% tails are the net; the 2.5% and 1% tails are the headline. "
+        "Vol x = the move in multiples of the instrument's typical daily move over the previous 63 sessions, scaled to the span. Yields are in basis points; ratio spreads are A/B."),
+     style(table(summ, [1.45, .6, .55, .65, .6, .7, .6, .7])), Spacer(1, 6), Pp("Clusters", "h2"), style(table(clt, [1.0, 1.75, .4, .45, .4, .5, .6, 1.95])),
+     Pp("A cluster with a large share flagged is one event across many names, not many separate ideas. The same name can flag on several lenses.", "s")]
 hl = [r for r in rows if r.get("held")]
-if hl: E += [Pp("In the book", "h2"), flag_tbl(hl)]
-E += [PageBreak(), Pp("1 · THE HEADLINE", "kick"), Pp("2.5% and 1% tails", "h1"), flag_tbl(top) if top else Pp("No move reached the 2.5% tails today."),
-      PageBreak(), Pp("2 · THE NET", "kick"), Pp("10% tails (not in the headline)", "h1"), flag_tbl([r for r in rows if r["tier"] == "10%"]),
-      Pp("Rank = the share of the instrument's earlier since-2023 daily moves below today's. After past tails = after every earlier 10%-tail day on the same side "
-         "(episodes at least 5 sessions apart), the share of 5- and 21-session moves that finished higher, vs the instrument's normal share. Context, not a test.", "s")]
-if suspects: E += [Pp("Set aside - data suspects", "h2"), table([["Instrument", "Class", "Move", "Why"]] + [[s["t"], CLASS[s["class"]], mv(s), s["why"]] for s in suspects], [1.6, 1.2, .9, 3.4])]
-gc = [["Class · side", "Days", "Faded", "Median 5d (drift-adj.)", "p", "BH q", "Read"]] + [[f'{CLASS[c["g"]]} · {c["side"]} day', c["days"], f'{c["fade"]:.0f}%',
-      f'{c["med"]:+.2f}', f'{c["p"]:.3f}', f'{c["q"]:.2f}', c["read"]] for c in cells]
+if hl: E += [Pp("In the book", "h2"), flag_tbl(hl, show_lens=True)]
+E += [PageBreak(), Pp("1 · THE HEADLINE", "kick"), Pp("2.5% and 1% tails, every lens", "h1"), flag_tbl(top, show_lens=True) if top else Pp("Nothing reached the 2.5% tails today.")]
+for lens in LENSES:
+    rr = [r for r in rows if r["lens"] == lens and r["tier"] == "10%"]
+    if rr: E += [PageBreak(), Pp(f"2 · THE NET · {LENSES[lens].upper()}", "kick"), Pp(f"{LENSES[lens]}: 10% tails ({len(rr)})", "h1"), flag_tbl(rr)]
+E += [Pp("Rank = the share of the instrument's earlier since-2023 values below today's (for runs: 100 minus the share of completed runs that reached this length, or that share "
+         "for down runs). Past tails = after every earlier 10%-tail day on the same lens and side (episodes at least 5 sessions apart), the share of 5- and 21-session moves "
+         "that finished higher, vs the instrument's normal share since 2023. Context, not a test.", "s")]
+if suspects: E += [Pp("Set aside - data suspects", "h2"), table([["Instrument", "Lens", "Class", "Move", "Why"]] + [[s["t"], s["lens_label"], CLASS[s["class"]], mv(s), s["why"]] for s in suspects], [1.3, 1.1, 1.0, .8, 2.8])]
+gc = [["Lens · class · side", "Days", "Faded", "Median 5d (drift-adj.)", "p", "BH q", "Read"]] + [[f'{LENSES[c["lens"]]} · {CLASS[c["g"]]} · {c["side"]}', c["days"], f'{c["fade"]:.0f}%',
+      f'{c["med"]:+.2f}', f'{c["p"]:.3f}', f'{c["q"]:.2f}', f'<b>{c["read"]}</b>' if c["read"] != "no edge" else "no edge"] for c in cells]
 E += [PageBreak(), Pp("3 · HAS THE SCREEN BEEN PREDICTIVE?", "kick"), Pp("Screen context", "h1"),
-      Pp("Every earlier 10%-tail day of every instrument since early 2024, ranked the same causal way. For each date, the class median of the next 5 sessions' "
-         "move minus each name's own average 5-session move (so drift cannot fake a fade). Faded = share of dates where that median went against the day's move. "
-         "Benjamini-Hochberg across cells; a read needs q ≤ 0.20."), table(gc, [2.1, .6, .6, 1.3, .55, .55, 1.0]),
-      Pp("A class with no edge means today's flags are unusual, not predictive. The screen's own forward record starts in the idea ledger today.", "s")]
+      Pp("Every earlier 10%-tail day of every instrument since early 2024, per lens, ranked the same causal way. For each date, the class median of the next 5 sessions' "
+         "move minus each name's own average 5-session move (so drift cannot fake a fade). Faded = share of dates where that median went against the move. "
+         "Benjamini-Hochberg across every cell of every lens; a read needs q ≤ 0.20."), table(gc, [2.6, .5, .5, 1.2, .5, .5, .8]),
+      Pp("A lens and class with no edge means today's flags there are unusual, not predictive. The screen's own forward record is in the idea ledger.", "s")]
 doc.build(E)
 print("saved", OUT)

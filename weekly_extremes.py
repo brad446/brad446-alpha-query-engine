@@ -12,6 +12,10 @@ Data suspects (a > 50% one-day jump inside the window, or a futures roll-sized w
 Runs nightly; it builds once per completed week (skips if that week's report exists; --force rebuilds).
    python weekly_extremes.py [--force]
 """
+import sys as _sys
+if "--run-anyway" not in _sys.argv:
+    print("weekly_extremes.py: RETIRED 2026-11-13 (Brad) - covered by unusual_moves.py (the 5-day return lens). Pass --run-anyway to build it once."); _sys.exit(0)
+_sys.argv.remove("--run-anyway")
 import argparse, json, math, sys
 from datetime import date, timedelta
 from pathlib import Path

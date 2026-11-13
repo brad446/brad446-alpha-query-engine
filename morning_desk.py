@@ -336,14 +336,19 @@ def main():
               "stock_risk_usd": round(stock_risk), "stock_risk_pct": round(stock_risk / nav * 100, 2) if nav else None, "spread_risk_usd": round(spread_risk), "event_today": ", ".join(ev_names(m) for m in macro_ev) or "None", "next_event": f"{ev_names(next_ev)} on {next_ev[0]}" if next_ev else "None listed"}
     # UNUSUAL MOVES screen (Brad 2026-11-13): the private copy carries held markers; a screen, never a trade
     U = load(ROOT / "backtest/unusual_moves.json", {}) or {}
-    un_rows = [{"t": r["t"], "label": r.get("label"), "cluster": r.get("cluster"), "side": r["side"], "tier": r["tier"], "move": r["move"], "unit": r.get("unit"),
+    un_rows = [{"t": r["t"], "label": r.get("label"), "cluster": r.get("cluster"), "lens": r.get("lens_label") or "Daily move", "what": r.get("what"), "side": r["side"], "tier": r["tier"], "move": r["move"], "unit": r.get("unit"),
                 "pct": r["pct"], "volx": r.get("volx"), "own5": ((r.get("own") or {}).get("5") or {}).get("up"), "own5_base": ((r.get("own") or {}).get("5") or {}).get("bup"),
-                "earnings": r.get("earnings") or "", "held": r.get("held") or ""} for r in U.get("rows", []) if r.get("tier") != "10%" or r.get("held")]
-    un_cl = [{"cluster": k["cluster"], "up": k["up"], "down": k["down"], "scanned": k["scanned"], "share": k["share"], "top": k["top_up"] + k["top_down"],
+                "earnings": r.get("earnings") or "", "held": r.get("held") or ""} for r in U.get("rows", [])
+               if r.get("held") or (r.get("lens") in ("day", "gap", "streak", None) and r.get("tier") != "10%") or (r.get("lens") == "r5" and r.get("tier") == "1%")
+               or (r.get("lens") == "r4" and r.get("tier") == "1%" and not any(q["t"] == r["t"] and q.get("lens") == "r5" and q.get("tier") == "1%" for q in U.get("rows", [])))]
+    un_rows = un_rows[:60]      # the desk shows the headline; the PDF has every flag (multi-day lenses only at the 1% tail here, 5-day over 4-day)
+    un_cl = [{"cluster": k["cluster"], "lens": k.get("lens_label") or "Daily move", "up": k["up"], "down": k["down"], "scanned": k["scanned"], "share": k["share"], "top": k["top_up"] + k["top_down"],
               "read": k.get("read"), "names": ", ".join(k["names"][:6])} for k in (U.get("clusters") or [])[:12]]
     tn_ = U.get("tiers") or {}
     status["unusual_asof"] = U.get("asof")
-    status["unusual_summary"] = (f"{len(U.get('rows', []))} moves in their own 10% tails on {U.get('asof')}: " + ", ".join(f"{k} tail {v['up']} up / {v['down']} down" for k, v in tn_.items())
+    _lab = U.get("lenses") or {}
+    status["unusual_summary"] = (f"{len(U.get('rows', []))} readings in their own 10% tails on {U.get('asof')}. In the 2.5% and 1% tails: "
+                                 + ", ".join(f"{_lab.get(k, k).lower()} {sum(x['up'] for t_, x in v.items() if t_ != '10%')} up / {sum(x['down'] for t_, x in v.items() if t_ != '10%')} down" for k, v in tn_.items())
                                  + f". {len(U.get('suspects') or [])} data suspects set aside.") if U else "The screen did not run this morning."
     if U and U.get("asof") and str(U["asof"]) < prev_bd: flags.append({"level": "watch", "text": f"The Unusual Moves screen is dated {U['asof']}, not the last session."})
     data = {"status": [status], "flags": flags, "gaps": gaps, "trades": trades, "macro": macro, "watch": watch, "unusual": un_rows, "unusual_clusters": un_cl}

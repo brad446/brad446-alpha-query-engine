@@ -16,6 +16,10 @@ own median return over that horizon (drift-adjusted, so 50% is the no-edge line 
 Data suspects (a > 50% one-day move in the last 63 sessions outside vol indexes; a futures 4-day move driven by one > 5-sd day = roll) are set aside.
    python fourday_lookbook.py
 """
+import sys as _sys
+if "--run-anyway" not in _sys.argv:
+    print("fourday_lookbook.py: RETIRED 2026-11-13 (Brad) - covered by unusual_moves.py (the 4-day return lens). Pass --run-anyway to build it once."); _sys.exit(0)
+_sys.argv.remove("--run-anyway")
 import json, math, sys, bisect
 from datetime import date
 from pathlib import Path
