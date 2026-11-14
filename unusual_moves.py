@@ -117,6 +117,47 @@ if A.live:
                     if pd.notna(o) and o > 0: LO[z] = float(o)
         except Exception as e:
             print(f"  live batch failed: {e}")
+    # IBKR FIRST (Brad 2026-11-13: "use IBKR when possible"): stocks / ETFs (SMART, adjusted, RTH) and continuous futures incl. Eurex override Yahoo;
+    # Yahoo stays only for what IBKR does not carry here (^indexes, foreign listings) or when TWS is down. Stock bars run ~15 min late on this account.
+    SRC_OF = {z: "Yahoo" for z in LC}
+    try:
+        import ib_fetch as _IBF
+        _port = _IBF.port_open()
+        if _port:
+            from ib_async import Stock as _Stock, ContFuture as _CF, util as _util
+            _ib, _ = _IBF.connect(_port, client_id=33); _ib.RequestTimeout = 20
+            _stall = 0
+            try:
+                for z in syms:
+                    if _stall >= 5: print("  IBKR stopped answering - Yahoo for the rest"); break
+                    try:
+                        if z.endswith("=F"):
+                            root = z[:-2]; ex = _IBF._SPEC_EXCH.get(root)
+                            if not ex: continue
+                            con = _CF(root, ex, currency=_IBF._CCY.get(ex, "USD"))
+                            bars = _ib.reqHistoricalData(con, endDateTime="", durationStr="5 D", barSizeSetting="1 day", whatToShow="TRADES", useRTH=False, formatDate=1) if _ib.qualifyContracts(con) else None
+                        elif z.startswith("^") or "." in z or "-" in z: continue
+                        else:
+                            con = _Stock(_IBF._SYM_MAP.get(z, z), "SMART", "USD")
+                            bars = _ib.reqHistoricalData(con, endDateTime="", durationStr="5 D", barSizeSetting="1 day", whatToShow="ADJUSTED_LAST", useRTH=True, formatDate=1) if _ib.qualifyContracts(con) else None
+                        _stall = 0
+                        if not bars: continue
+                        b_ = bars[-1]
+                        if pd.Timestamp(str(b_.date)[:10]) == _today and b_.close > 0:
+                            LC[z] = float(b_.close); SRC_OF[z] = "IBKR"
+                            if b_.open and b_.open > 0: LO[z] = float(b_.open)
+                    except TimeoutError:
+                        _stall += 1
+                    except Exception:
+                        pass
+                    _ib.sleep(0.03)
+            finally:
+                _ib.disconnect()
+            print(f"  LIVE prices: IBKR {sum(1 for v in SRC_OF.values() if v == 'IBKR')}, Yahoo {sum(1 for v in SRC_OF.values() if v == 'Yahoo')}")
+        else:
+            print("  TWS not listening - Yahoo only")
+    except Exception as e:
+        print(f"  IBKR live read failed ({e}) - Yahoo only")
     try:
         from synthetic_symbols import SYNTHETIC as _SY
         for nm, spec in _SY.items():                      # synthetic baskets (SMHEW, AIRISK): today's move = the members' move, equal weight
@@ -154,7 +195,7 @@ if A.live:
                 if x.get("o") is not None: x["o"] = pd.concat([x["o"].dropna(), pd.Series([LO[k]], index=[_today])])
                 x["live_open"] = LO[k]
     LIVE_AT = pd.Timestamp.now().strftime("%H:%M")
-    print(f"  LIVE: today's forming bar on {n_add} of {len(S)} series (Yahoo, read at {LIVE_AT} ET)")
+    print(f"  LIVE: today's bar on {n_add} of {len(S)} series (IBKR first, Yahoo fallback; read at {LIVE_AT} ET)")
 
 # the session being screened = the most common last date among stocks (rc_hist + the nightly cache)
 lasts = pd.Series([x["c"].dropna().index[-1] for x in S.values() if x["g"] == "stocks" and len(x["c"].dropna())])
