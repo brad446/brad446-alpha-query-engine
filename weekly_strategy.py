@@ -292,7 +292,7 @@ for i in best_by.values():
         else: i["structure"] = f"Pair: buy {v['legs'][0]} / sell {v['legs'][1]}, equal dollars"
     levels, cum = [], 0
     for lab, mv, fr in (("T1", tk[0], .2), ("T2", tk[1], .3), ("T3", tk[2], .3), ("T4", tk[3], .2), ("L1", -l1, .2), ("L2", -l2, .8)):
-        price = None if bp else round(px * (1 + sg * mv / 100), 2); pl = None if bp else notional * fr * mv / 100
+        price = None if bp else round(px * (1 + sg * mv / 100), 4 if abs(px) < 20 else 2)   # ratios / small futures need 4 decimals; pl = None if bp else notional * fr * mv / 100
         levels.append(dict(rung=lab, move=mv, price=price, sell_frac=int(fr * 100), pl_usd=None if pl is None else round(pl)))
     i["levels"] = levels; i["notional_usd"] = round(notional)
     if not bp:
@@ -304,6 +304,7 @@ out = {"week": str(WEEK.date()), "built": pd.Timestamp.now().strftime("%Y-%m-%d 
 (BASE / "backtest/weekly_strategy.json").write_text(json.dumps(out, default=str), encoding="utf-8")
 D = BASE / "backtest" / "strategy_dash_weekly"; D.mkdir(exist_ok=True)
 meta = [{"label": "Built by", "value": "weekly_strategy.py (weighted_ad)"}, {"label": "Week ending", "value": str(WEEK.date())}]
+meta_code = meta + [{"label": "weekly_strategy.py", "value": Path(__file__).read_text(encoding="utf-8"), "type": "code", "lang": "python"}]
 trows, lrows = [], []
 for i in trades:
     v = i.get("vehicle") or {}; fail = next(((n, d) for n, ok, d in i["checks"] if not ok), ("", "")); rp, hd = i.get("replay") or {}, i.get("hold") or {}
@@ -314,7 +315,14 @@ for i in trades:
                   "edge_pts": i["edge"], "p": round(i["p"], 3), "episodes": i["n"], "horizons_agreeing": i["consistent"], "median_pct": i["med"], "size_pct_nav": round(i["size"] * 100, 1),
                   "notional_usd": i.get("notional_usd", 0), "sizing_note": i.get("sizing_note", ""), "shares": i.get("shares"), "entry_px": i.get("entry_px"),
                   "all_takes_usd": i.get("best_case_usd"), "both_stops_usd": i.get("worst_case_usd"), "ladder_avg_pct": rp.get("avg"), "ladder_win_pct": rp.get("win"),
-                  "hold_avg_pct": hd.get("avg"), "hold_win_pct": hd.get("win"), "held": i["held"], "cluster": i["cluster"], "also": ", ".join(i.get("also") or [])})
+                  "hold_avg_pct": hd.get("avg"), "hold_win_pct": hd.get("win"), "held": i["held"], "cluster": i["cluster"], "also": ", ".join(i.get("also") or []),
+                  # execution fields (Brad 2026-11-15: a dashboard to execute the ideas 'in a very readable fashion')
+                  "vehicle": v.get("sym") or i["t"], "kind": v.get("kind") or "", "unit": i["unit"], "contracts": i.get("contracts"),
+                  "opt_name": (i.get("option") or {}).get("name"), "opt_kind": (i.get("option") or {}).get("kind"), "opt_expiry": (i.get("option") or {}).get("expiry"),
+                  "opt_mid": (i.get("option") or {}).get("mid"), "opt_natural": (i.get("option") or {}).get("natural"), "opt_width": (i.get("option") or {}).get("width"),
+                  "opt_spreads": (i.get("option") or {}).get("contracts"), "opt_max_loss_usd": (i.get("option") or {}).get("max_loss_usd"), "opt_max_gain_usd": (i.get("option") or {}).get("max_gain_usd"),
+                  "opt_legs": " | ".join(f"{l['side'].upper()} {l['k']:g} {l['type']} (bid {l['bid']:.2f} / ask {l['ask']:.2f}, OI {l['oi']:,}, delta {l['delta']})" for l in (i.get("option") or {}).get("legs", [])),
+                  "opt_why": i.get("option_why", ""), "pair_buy": (v.get("legs") or ["", ""])[0], "pair_sell": (v.get("legs") or ["", ""])[1]})
     if i["tef"]:
         cum = 0
         for x in i.get("levels", []):
@@ -323,7 +331,7 @@ for i in trades:
                           "move": x["move"], "sell_pct": x["sell_frac"], "pl_usd": x["pl_usd"], "takes_cum_usd": cum if x["rung"][0] == "T" else None})
 for fn, rows_ in (("summary.json", [{"week": str(WEEK.date()), "flags": len(flags), "pass_test": len(trades), "pass_tef": out["n_tef"], "built": out["built"]}]),
                   ("trades.json", trows), ("ladder.json", lrows)):
-    (D / fn).write_text(json.dumps({"rows": rows_, "meta": meta}, default=str), encoding="utf-8")
+    (D / fn).write_text(json.dumps({"rows": rows_, "meta": meta_code if fn == "trades.json" else meta}, default=str), encoding="utf-8")
 # IDEA LEDGER ONLY (Brad 2026-11-15: 'yes run it, ledger only'): every house-test pass, public file with NO book data - 'tef' here is the gate
 # without the book check (held positions never go to web/). horizon in sessions (weeks x 5). Never the funnel, Flash, Testing Hub or Auto Zone.
 pub = []
@@ -334,6 +342,8 @@ for i in trades:
                     signal=f"Weekly unusual {i['side']} {i['lens_label'].lower()} ({i['tier']} tail), {i['dir']} {i['h']}w" + (" - TEF pass" if tef_x else "")))
 (BASE / "web/data/weekly_unusual.json").write_text(json.dumps({"asof": str(WEEK.date()), "ideas": pub}, default=str), encoding="utf-8")
 cp = BASE / "reports" / f"Weekly_Strategy_{WEEK.date()}.csv"
+try: open(cp, "a").close()
+except PermissionError: cp = cp.with_name(cp.stem + f"_{pd.Timestamp.now():%H%M}.csv"); print(f"  CSV open elsewhere - writing {cp.name}")
 with open(cp, "w", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, fieldnames=list(trows[0].keys()) if trows else ["symbol"]); w.writeheader(); [w.writerow(r) for r in trows]
 print(f"weekly_strategy {WEEK.date()}: {len(flags)} triggers -> {len(trades)} ideas pass the house test -> {out['n_tef']} pass the TEF gate; saved {cp.name}")
