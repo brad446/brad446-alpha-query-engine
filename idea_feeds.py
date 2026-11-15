@@ -254,10 +254,19 @@ def a_unusual(j):
     return out
 
 
+def a_weekly_unusual(j):
+    """weekly_strategy.py (Brad 2026-11-15, ledger only): weekly unusual-move triggers that pass the house test; win / base / med already favourable"""
+    return [dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=int(r.get("h")), win=_num(r.get("win")), base=_num(r.get("base")), n=_num(r.get("n")), med=_num(r.get("med")),
+                 px=_num(r.get("px")), signal=str(r.get("signal") or ""), extra={k: r.get(k) for k in ("weeks", "lens", "side", "tier", "cluster", "tef", "fade", "edge", "p")})
+            for r in (j or {}).get("ideas", [])]
+
+
 _DT_NEED = ["t", "dir", "favw", "favm", "n"]
 _ASOF = lambda j: (j or {}).get("asof")
 LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unusual_moves.json", read=a_unusual, rows=lambda j: (j or {}).get("rows", []),
                     need=["t", "side", "tier", "pct", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
+               dict(key="weekly_unusual", protocol="Weekly Unusual Moves (strategy)", file="weekly_unusual.json", read=a_weekly_unusual, rows=lambda j: (j or {}).get("ideas", []),
+                    need=["t", "dir", "h", "win", "base", "n", "med", "px"], asof=_ASOF, expect=False),
                dict(key="theme_rev", protocol="Theme Reversals (energy regime + SMH)", file="theme_reversals.json", read=a_theme, rows=theme_rows,
                     need=["t", "side", "h", "win", "base", "n", "med", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
                # Brad 2026-11-09: the board's passes and everything Daily Testing dropped keep a forward record; none of it reaches Flash's trade lists or the funnel
