@@ -166,6 +166,8 @@ try:
                     if not bars and root == "R":            # the Long Gilt ContFuture has a malformed expiry string; ask for the front contract explicitly
                         f = Future("R", lastTradeDateOrContractMonth="202612", exchange="ICEEU", currency="GBP")
                         if ib.qualifyContracts(f):
+                            from ib_async import Contract   # ib_async re-sends ICE's 'YYYYMMDD HH:MM:SS GB' expiry, which IBKR rejects (10372): ask by conId alone (as ib_fetch does)
+                            f = Contract(secType="FUT", conId=f.conId, exchange="ICEEU", currency="GBP"); c = f
                             bars = ib.reqHistoricalData(f, endDateTime="", durationStr="1 Y", barSizeSetting="1 day", whatToShow="TRADES", useRTH=False, formatDate=1)
                     if bars:
                         df = util.df(bars); idx = pd.DatetimeIndex(pd.to_datetime(df["date"]).dt.tz_localize(None))
