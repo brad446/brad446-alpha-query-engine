@@ -112,6 +112,13 @@
     <p class="md-none" id="macro-none" hidden>No macro setup passes the odds test today.</p>
   </section>
 
+  <section class="md-sec" id="intraday">
+    <h2>Intraday rebuild</h2>
+    <p class="md-sub">The Unusual Moves Strategy rerun on today's unfinished bar (<span data-draw="in_asof" data-source="status" data-field="intraday_asof" data-row="0">—</span>). Same house test and TEF gate, but today's move is not final, so these can change or vanish by the close. Levels are on the intraday price. Each ticket is sized on its own, so together they far exceed the book; pick among them. Nothing here is sent to the broker.</p>
+    <div class="md-cards" data-draw="intraday" data-source="intraday"></div>
+    <p class="md-none" id="intraday-none" hidden>No intraday rebuild today.</p>
+  </section>
+
   <section class="md-sec" id="strategy">
     <h2>Unusual Moves Strategy</h2>
     <p class="md-sub">Daily unusual moves that pass the house test and the TEF gate (fade of the move, Brier size, no earnings in the hold, one bet per group). Session of <span data-draw="st_asof" data-source="status" data-field="strategy_asof" data-row="0">—</span>. The screen found no edge for any class as a whole, so treat these as leads. Levels are on the last close. Nothing here is sent to the broker.</p>
@@ -185,6 +192,7 @@ dash.loader('unusual', {description: 'The unusual moves screen: headline flags a
 dash.loader('unusual_clusters', {description: 'The unusual moves screen: groups', fn: ({answer}) => ({columns: Object.keys((answer.unusual_clusters || [])[0] || {cluster: ''}), rows: answer.unusual_clusters || []})});
 dash.loader('strategy', {description: 'The Unusual Moves Strategy part of the morning file (TEF passes)', fn: ({answer}) => ({columns: Object.keys((answer.strategy || [])[0] || {sym: ''}), rows: answer.strategy || []})});
 dash.loader('weekly', {description: 'The weekly tickets part of the morning file (TEF passes)', fn: ({answer}) => ({columns: Object.keys((answer.weekly || [])[0] || {sym: ''}), rows: answer.weekly || []})});
+dash.loader('intraday', {description: 'The intraday rebuild of the Unusual Moves Strategy (TEF passes, not a close)', fn: ({answer}) => ({columns: Object.keys((answer.intraday || [])[0] || {sym: ''}), rows: answer.intraday || []})});
 
 const mdSt = () => { const s = dash.data('status'); return s.status === 'ok' && s.data[0] ? s.data[0] : null; };
 const mdText = (name, field, fmt) => dash.draw(name, (el) => { const r = mdSt(); el.textContent = r && r[field] != null ? (fmt ? fmt(r[field]) : String(r[field])) : '—'; });
@@ -297,6 +305,8 @@ dash.draw('strategy', (el) => { mdCards('strategy', el); const d = dash.data('st
 dash.draw('weekly', (el) => { mdCards('weekly', el); const d = dash.data('weekly'); mdShow('weekly-none', d.status === 'ok' && !d.data.length); });
 mdText('st_asof', 'strategy_asof');
 mdText('wk_asof', 'weekly_asof');
+dash.draw('intraday', (el) => { mdCards('intraday', el); const d = dash.data('intraday'); mdShow('intraday-none', d.status === 'ok' && !d.data.length); });
+mdText('in_asof', 'intraday_asof');
 
 dash.draw('macro', (el) => {
   const d = dash.data('macro'); el.replaceChildren();

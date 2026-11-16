@@ -294,6 +294,19 @@ def strategy_cards(folder, label, hold_key):
     return out, S
 
 
+def book_note(sym):
+    """Brad 2026-11-16: what the live book already holds in each leg of an intraday ticket (stocks by symbol, futures by root)."""
+    pos = (load(ROOT / "live/positions.json", {}) or {}).get("positions", [])
+    out = []
+    for leg in str(sym).split("/"):
+        root = leg.replace("=F", "").lstrip("^")
+        for p in pos:
+            if p.get("symbol") == root and p.get("qty"):
+                kind = {"STK": "shares", "FUT": "futures", "OPT": ("calls" if p.get("right") == "C" else "puts"), "FOP": "futures options"}.get(p.get("sec_type"), p.get("sec_type"))
+                out.append(f"{root} {'long' if p['qty'] > 0 else 'short'} {abs(p['qty']):g} {kind}")
+    return "; ".join(out)
+
+
 def main():
     now = datetime.now(); today = date.today()
     hm = now.strftime("%H:%M")
@@ -384,12 +397,22 @@ def main():
     if U and U.get("asof") and str(U["asof"]) < prev_bd: flags.append({"level": "watch", "text": f"The Unusual Moves screen is dated {U['asof']}, not the last session."})
     strat, s_sum = strategy_cards("strategy_dash", "Unusual Moves Strategy", "hold_sessions")
     weekly, w_sum = strategy_cards("strategy_dash_weekly", "Weekly Unusual Moves (ledger-only model, since Nov 15)", "hold_weeks")
+    live, l_sum = strategy_cards("strategy_dash_live", "Unusual Moves Strategy, intraday (not a close)", "hold_sessions")
+    if not str(l_sum.get("asof") or "").startswith(today.isoformat()): live, l_sum = [], {}
+    _lt = (str(l_sum.get("asof") or "").split("prices at ") + [""])[1].split(" ET")[0]
+    for x in live:
+        if x.get("basis") == "the last close": x["basis"] = f"the {_lt} ET price (intraday)"
+        b = book_note(x["sym"])
+        if b:
+            x["note"] = x["note"].split(" In the book:")[0] + f" In the book now: {b}."
+            flags.append({"level": "watch", "text": f"{x['sym']} intraday {x['side']}: the book already holds {b}."})
+    status["intraday_asof"] = l_sum.get("asof"); status["intraday_n"] = len(live)
     status["strategy_asof"] = s_sum.get("asof"); status["weekly_asof"] = w_sum.get("week"); status["strategy_n"] = len(strat); status["weekly_n"] = len(weekly)
     _sheet = {(t["sym"], t["side"]) for t in trades}
-    for x in strat + weekly:
+    for x in strat + weekly + live:
         if any(t[0] == x["sym"] and t[1] != x["side"] for t in _sheet): flags.append({"level": "watch", "text": f"{x['sym']}: {x['source']} says {x['side']}, the trade sheet says the other way."})
     data = {"status": [status], "flags": flags, "gaps": gaps, "trades": trades, "macro": macro, "watch": watch, "unusual": un_rows, "unusual_clusters": un_cl,
-            "strategy": strat, "weekly": weekly}
+            "strategy": strat, "weekly": weekly, "intraday": live}
     OUT.mkdir(exist_ok=True)
     txt = json.dumps(data, separators=(",", ":"), default=str)
     (OUT / "desk.json").write_text(txt, encoding="utf-8")
