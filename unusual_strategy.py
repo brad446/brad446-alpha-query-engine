@@ -255,7 +255,7 @@ for i in best_by.values():
     yld = i["t"] in YFUT
     levels = []
     for j, (lab, pct_, fr) in enumerate([("T1", tk[0], .2), ("T2", tk[1], .3), ("T3", tk[2], .3), ("T4", tk[3], .2), ("L1", -l1, .2), ("L2", -l2, .8)]):
-        price = None if yld else round(px * (1 + sg * pct_ / 100), 2)
+        price = None if yld else round(px * (1 + sg * pct_ / 100), 4 if abs(px) < 20 else 2)   # ratios / copper need 4 decimals (Nov 16: GDXJ/GLD L1 = L2 = 0.26)
         pl = notional * fr * (pct_ / 100) if not yld else None
         levels.append(dict(rung=lab, move_pct=pct_ if not yld else None, move_bp=pct_ if yld else None, price=price, sell_frac=int(fr * 100),
                            pl_usd=None if pl is None else round(pl), action=("Take " if lab[0] == "T" else "Stop ") + f"{int(fr * 100)}%" + (" (the rest)" if lab == "L2" else "")))
