@@ -265,6 +265,35 @@ def midday_check(trades, gaps, ideas):
     return max((v["at"] for v in px.values()), default=None), ", ".join(tape)
 
 
+def strategy_cards(folder, label, hold_key):
+    """Brad 2026-11-16 ('yes'): the TEF-gated tickets of the Unusual Moves Strategy (daily) and the Weekly sheet, as trade-sheet cards.
+    Read from the files their own dashboards use (backtest/strategy_dash*/); nothing is re-tested here."""
+    T = (load(ROOT / "backtest" / folder / "trades.json", {}) or {}).get("rows", [])
+    L = (load(ROOT / "backtest" / folder / "ladder.json", {}) or {}).get("rows", [])
+    S = ((load(ROOT / "backtest" / folder / "summary.json", {}) or {}).get("rows") or [{}])[0]
+    out = []
+    for r in T:
+        if r.get("tef") != "PASS": continue
+        lv = {x["rung"]: x for x in L if x.get("symbol") == r["symbol"]}
+        px = lambda k: (lv.get(k) or {}).get("price")
+        sh = r.get("shares"); stock = r.get("kind", "stock") == "stock" or (not r.get("kind") and not r.get("contracts") and "/" not in r["symbol"] and "=F" not in r["symbol"])
+        q = (lambda f: int(round(sh * f)) if (sh and stock) else None)
+        hold = r.get(hold_key); unit_h = "weeks" if hold_key == "hold_weeks" else "sessions"
+        held = f" In the book: {r['held']}." if r.get("held") else ""
+        out.append({"sym": r["symbol"], "side": r["direction"], "structure": r.get("structure") or r.get("trade"), "action": r.get("trade"),
+                    "source": label, "signal": f"{r.get('lens')}: {r.get('signal')} ({r.get('tail')} tail)", "win": r.get("win_pct"), "base": r.get("normal_pct"),
+                    "edge": r.get("edge_pts"), "n": r.get("episodes"), "p": r.get("p"), "horizon": f"{hold} {unit_h}", "exit_date": r.get("exit_date"),
+                    "ref_px": r.get("entry_px"), "size_pct": r.get("size_pct_nav"), "strikes": None, "unit": "shares" if (sh and stock) else "contracts",
+                    "qty": sh if (sh and stock) else r.get("contracts"), "basis": "the last close" if stock else (r.get("ladder_basis") or "the hold's volatility"),
+                    "t1": px("T1"), "t2": px("T2"), "t3": px("T3"), "t4": px("T4"), "q1": q(.2), "q2": q(.3), "q3": q(.3), "q4": q(.2),
+                    "l1": px("L1"), "l1_qty": q(.2), "l2": px("L2"), "l2_qty": (sh - q(.2)) if (sh and stock) else None,
+                    "loss_usd": abs(r["both_stops_usd"]) if r.get("both_stops_usd") is not None else None,
+                    "tef": f"TEF pass, {r.get('horizons_agreeing')} of 3 horizons pass, ladder replay {r.get('ladder_avg_pct')}% avg",
+                    "note": ((r.get("structure") or "") + ". " if r.get("structure") and r.get("structure") != r.get("trade") else "") + (r.get("sizing_note") + ". " if r.get("sizing_note") else "")
+                            + f"Built {S.get('built', '?')} on {S.get('asof') or S.get('week')}." + held})
+    return out, S
+
+
 def main():
     now = datetime.now(); today = date.today()
     hm = now.strftime("%H:%M")
@@ -353,7 +382,14 @@ def main():
                                  + ", ".join(f"{_lab.get(k, k).lower()} {sum(x['up'] for t_, x in v.items() if t_ != '10%')} up / {sum(x['down'] for t_, x in v.items() if t_ != '10%')} down" for k, v in tn_.items())
                                  + f". {len(U.get('suspects') or [])} data suspects set aside.") if U else "The screen did not run this morning."
     if U and U.get("asof") and str(U["asof"]) < prev_bd: flags.append({"level": "watch", "text": f"The Unusual Moves screen is dated {U['asof']}, not the last session."})
-    data = {"status": [status], "flags": flags, "gaps": gaps, "trades": trades, "macro": macro, "watch": watch, "unusual": un_rows, "unusual_clusters": un_cl}
+    strat, s_sum = strategy_cards("strategy_dash", "Unusual Moves Strategy", "hold_sessions")
+    weekly, w_sum = strategy_cards("strategy_dash_weekly", "Weekly Unusual Moves (ledger-only model, since Nov 15)", "hold_weeks")
+    status["strategy_asof"] = s_sum.get("asof"); status["weekly_asof"] = w_sum.get("week"); status["strategy_n"] = len(strat); status["weekly_n"] = len(weekly)
+    _sheet = {(t["sym"], t["side"]) for t in trades}
+    for x in strat + weekly:
+        if any(t[0] == x["sym"] and t[1] != x["side"] for t in _sheet): flags.append({"level": "watch", "text": f"{x['sym']}: {x['source']} says {x['side']}, the trade sheet says the other way."})
+    data = {"status": [status], "flags": flags, "gaps": gaps, "trades": trades, "macro": macro, "watch": watch, "unusual": un_rows, "unusual_clusters": un_cl,
+            "strategy": strat, "weekly": weekly}
     OUT.mkdir(exist_ok=True)
     txt = json.dumps(data, separators=(",", ":"), default=str)
     (OUT / "desk.json").write_text(txt, encoding="utf-8")
