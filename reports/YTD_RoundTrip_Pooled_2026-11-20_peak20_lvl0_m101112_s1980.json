@@ -1,0 +1,1145 @@
+{
+ "built": "2026-11-20",
+ "peak": 20,
+ "level": 0,
+ "months": [
+  10,
+  11,
+  12
+ ],
+ "start": 1980,
+ "n_names": 322,
+ "n_events": 972,
+ "h": {
+  "21": {
+   "n": 954,
+   "up": 64.7,
+   "normal_up": 60.7,
+   "p_up_events": 0.0129,
+   "med_raw": 4.75,
+   "med_vs_spy": 1.6,
+   "share_beat_spy": 57.4,
+   "years": 47,
+   "years_beat_spy": 34,
+   "p_years": 0.0025,
+   "post2020": {
+    "n": 110,
+    "up": 62.7,
+    "med_vs_spy": 1.58,
+    "years": 7
+   },
+   "pre2020": {
+    "n": 844,
+    "up": 64.9,
+    "med_vs_spy": 1.62
+   },
+   "by_year": {
+    "1980": {
+     "n": 4,
+     "up": 75,
+     "avg_vs_spy": 6.84
+    },
+    "1981": {
+     "n": 13,
+     "up": 54,
+     "avg_vs_spy": -0.97
+    },
+    "1982": {
+     "n": 2,
+     "up": 100,
+     "avg_vs_spy": 10.41
+    },
+    "1983": {
+     "n": 12,
+     "up": 50,
+     "avg_vs_spy": 1.67
+    },
+    "1984": {
+     "n": 4,
+     "up": 50,
+     "avg_vs_spy": -0.33
+    },
+    "1985": {
+     "n": 13,
+     "up": 77,
+     "avg_vs_spy": 1.5
+    },
+    "1986": {
+     "n": 26,
+     "up": 73,
+     "avg_vs_spy": 0.25
+    },
+    "1987": {
+     "n": 77,
+     "up": 65,
+     "avg_vs_spy": 0.73
+    },
+    "1988": {
+     "n": 17,
+     "up": 47,
+     "avg_vs_spy": -0.84
+    },
+    "1989": {
+     "n": 15,
+     "up": 33,
+     "avg_vs_spy": -3.66
+    },
+    "1990": {
+     "n": 39,
+     "up": 36,
+     "avg_vs_spy": 0.84
+    },
+    "1991": {
+     "n": 18,
+     "up": 72,
+     "avg_vs_spy": 3.83
+    },
+    "1992": {
+     "n": 12,
+     "up": 83,
+     "avg_vs_spy": 13.93
+    },
+    "1993": {
+     "n": 11,
+     "up": 82,
+     "avg_vs_spy": 3.89
+    },
+    "1994": {
+     "n": 12,
+     "up": 58,
+     "avg_vs_spy": -0.28
+    },
+    "1995": {
+     "n": 11,
+     "up": 27,
+     "avg_vs_spy": -4.62
+    },
+    "1996": {
+     "n": 8,
+     "up": 50,
+     "avg_vs_spy": -1.63
+    },
+    "1997": {
+     "n": 25,
+     "up": 52,
+     "avg_vs_spy": -2.58
+    },
+    "1998": {
+     "n": 63,
+     "up": 95,
+     "avg_vs_spy": 11.91
+    },
+    "1999": {
+     "n": 48,
+     "up": 73,
+     "avg_vs_spy": 3.82
+    },
+    "2000": {
+     "n": 44,
+     "up": 50,
+     "avg_vs_spy": 0.48
+    },
+    "2001": {
+     "n": 38,
+     "up": 89,
+     "avg_vs_spy": 10.74
+    },
+    "2002": {
+     "n": 46,
+     "up": 67,
+     "avg_vs_spy": 1.78
+    },
+    "2003": {
+     "n": 1,
+     "up": 0,
+     "avg_vs_spy": -27.53
+    },
+    "2004": {
+     "n": 16,
+     "up": 69,
+     "avg_vs_spy": 1.88
+    },
+    "2005": {
+     "n": 5,
+     "up": 80,
+     "avg_vs_spy": 3.14
+    },
+    "2006": {
+     "n": 16,
+     "up": 81,
+     "avg_vs_spy": 2.66
+    },
+    "2007": {
+     "n": 18,
+     "up": 61,
+     "avg_vs_spy": 1.82
+    },
+    "2008": {
+     "n": 47,
+     "up": 30,
+     "avg_vs_spy": 0.52
+    },
+    "2009": {
+     "n": 11,
+     "up": 55,
+     "avg_vs_spy": -2.53
+    },
+    "2010": {
+     "n": 13,
+     "up": 62,
+     "avg_vs_spy": -1.57
+    },
+    "2011": {
+     "n": 45,
+     "up": 93,
+     "avg_vs_spy": 10.15
+    },
+    "2012": {
+     "n": 22,
+     "up": 64,
+     "avg_vs_spy": 2.52
+    },
+    "2013": {
+     "n": 6,
+     "up": 50,
+     "avg_vs_spy": -3.64
+    },
+    "2014": {
+     "n": 11,
+     "up": 73,
+     "avg_vs_spy": 1.91
+    },
+    "2015": {
+     "n": 12,
+     "up": 75,
+     "avg_vs_spy": 4.62
+    },
+    "2016": {
+     "n": 6,
+     "up": 83,
+     "avg_vs_spy": 5.36
+    },
+    "2017": {
+     "n": 5,
+     "up": 60,
+     "avg_vs_spy": 0.12
+    },
+    "2018": {
+     "n": 41,
+     "up": 54,
+     "avg_vs_spy": 0.36
+    },
+    "2019": {
+     "n": 11,
+     "up": 73,
+     "avg_vs_spy": 0.84
+    },
+    "2020": {
+     "n": 4,
+     "up": 75,
+     "avg_vs_spy": 6.38
+    },
+    "2021": {
+     "n": 13,
+     "up": 69,
+     "avg_vs_spy": -2.15
+    },
+    "2022": {
+     "n": 17,
+     "up": 82,
+     "avg_vs_spy": 3.8
+    },
+    "2023": {
+     "n": 16,
+     "up": 56,
+     "avg_vs_spy": 1.9
+    },
+    "2024": {
+     "n": 24,
+     "up": 58,
+     "avg_vs_spy": 1.26
+    },
+    "2025": {
+     "n": 20,
+     "up": 55,
+     "avg_vs_spy": 1.66
+    },
+    "2026": {
+     "n": 16,
+     "up": 56,
+     "avg_vs_spy": 6.17
+    }
+   },
+   "normal_beat_spy": 53.7,
+   "normal_med_vs_spy": 0.75,
+   "p_beat_vs_normal": 0.0194,
+   "years_above_normal": 27,
+   "p_years_vs_normal": 0.1167,
+   "post2020_vs_normal": 0.9,
+   "normals": {
+    "W": {
+     "label": "window (start .. year+1)",
+     "n_up": 954,
+     "up": 64.7,
+     "normal_up": 60.7,
+     "p_up": 0.0129,
+     "n": 954,
+     "beat": 57.4,
+     "normal_beat": 53.7,
+     "p_beat": 0.0194,
+     "med_ex": 0.93,
+     "years_above": 27,
+     "years": 47,
+     "p_years": 0.1167,
+     "post2020_ex": 0.9,
+     "n_post2020": 110,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 518,
+      "beat": 58.7,
+      "normal_beat": 52.8,
+      "med_ex": 1.33,
+      "years_above": 34,
+      "years": 46,
+      "p_years": 0.0018,
+      "up": 65.4
+     }
+    },
+    "F": {
+     "label": "full history",
+     "n_up": 954,
+     "up": 64.7,
+     "normal_up": 60.7,
+     "p_up": 0.0129,
+     "n": 954,
+     "beat": 57.4,
+     "normal_beat": 53.8,
+     "p_beat": 0.023,
+     "med_ex": 1.15,
+     "years_above": 28,
+     "years": 47,
+     "p_years": 0.1024,
+     "post2020_ex": 0.79,
+     "n_post2020": 110,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 518,
+      "beat": 58.7,
+      "normal_beat": 53.1,
+      "med_ex": 1.27,
+      "years_above": 31,
+      "years": 46,
+      "p_years": 0.004,
+      "up": 65.4
+     }
+    },
+    "E": {
+     "label": "full history minus event year and year+1",
+     "n_up": 954,
+     "up": 64.7,
+     "normal_up": 60.9,
+     "p_up": 0.0184,
+     "n": 954,
+     "beat": 57.4,
+     "normal_beat": 53.9,
+     "p_beat": 0.0272,
+     "med_ex": 1.12,
+     "years_above": 28,
+     "years": 47,
+     "p_years": 0.1043,
+     "post2020_ex": 0.86,
+     "n_post2020": 110,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 518,
+      "beat": 58.7,
+      "normal_beat": 53.4,
+      "med_ex": 1.25,
+      "years_above": 31,
+      "years": 46,
+      "p_years": 0.0062,
+      "up": 65.4
+     }
+    },
+    "C": {
+     "label": "causal (prior completed windows only)",
+     "n_up": 951,
+     "up": 64.6,
+     "normal_up": 59.0,
+     "p_up": 0.0005,
+     "n": 951,
+     "beat": 57.3,
+     "normal_beat": 53.9,
+     "p_beat": 0.0374,
+     "med_ex": 0.96,
+     "years_above": 25,
+     "years": 47,
+     "p_years": 0.3468,
+     "post2020_ex": 0.79,
+     "n_post2020": 110,
+     "pre1993_n": 251,
+     "fresh": {
+      "n": 516,
+      "beat": 58.5,
+      "normal_beat": 53.2,
+      "med_ex": 1.25,
+      "years_above": 31,
+      "years": 46,
+      "p_years": 0.0064,
+      "up": 65.3
+     }
+    }
+   }
+  },
+  "63": {
+   "n": 938,
+   "up": 69.9,
+   "normal_up": 66.7,
+   "p_up_events": 0.0376,
+   "med_raw": 10.81,
+   "med_vs_spy": 4.19,
+   "share_beat_spy": 59.4,
+   "years": 46,
+   "years_beat_spy": 38,
+   "p_years": 0.0,
+   "post2020": {
+    "n": 94,
+    "up": 70.2,
+    "med_vs_spy": 3.49,
+    "years": 6
+   },
+   "pre2020": {
+    "n": 844,
+    "up": 69.9,
+    "med_vs_spy": 4.29
+   },
+   "by_year": {
+    "1980": {
+     "n": 4,
+     "up": 75,
+     "avg_vs_spy": 6.24
+    },
+    "1981": {
+     "n": 13,
+     "up": 69,
+     "avg_vs_spy": 0.48
+    },
+    "1982": {
+     "n": 2,
+     "up": 100,
+     "avg_vs_spy": 10.3
+    },
+    "1983": {
+     "n": 12,
+     "up": 50,
+     "avg_vs_spy": 6.54
+    },
+    "1984": {
+     "n": 4,
+     "up": 75,
+     "avg_vs_spy": 6.9
+    },
+    "1985": {
+     "n": 13,
+     "up": 100,
+     "avg_vs_spy": 6.09
+    },
+    "1986": {
+     "n": 26,
+     "up": 65,
+     "avg_vs_spy": -4.91
+    },
+    "1987": {
+     "n": 77,
+     "up": 74,
+     "avg_vs_spy": 2.88
+    },
+    "1988": {
+     "n": 17,
+     "up": 71,
+     "avg_vs_spy": 2.32
+    },
+    "1989": {
+     "n": 15,
+     "up": 33,
+     "avg_vs_spy": -5.95
+    },
+    "1990": {
+     "n": 39,
+     "up": 79,
+     "avg_vs_spy": 7.26
+    },
+    "1991": {
+     "n": 18,
+     "up": 78,
+     "avg_vs_spy": 10.91
+    },
+    "1992": {
+     "n": 12,
+     "up": 100,
+     "avg_vs_spy": 29.58
+    },
+    "1993": {
+     "n": 11,
+     "up": 55,
+     "avg_vs_spy": 2.75
+    },
+    "1994": {
+     "n": 12,
+     "up": 67,
+     "avg_vs_spy": 2.17
+    },
+    "1995": {
+     "n": 11,
+     "up": 64,
+     "avg_vs_spy": -4.38
+    },
+    "1996": {
+     "n": 8,
+     "up": 50,
+     "avg_vs_spy": 6.75
+    },
+    "1997": {
+     "n": 25,
+     "up": 56,
+     "avg_vs_spy": -6.58
+    },
+    "1998": {
+     "n": 63,
+     "up": 95,
+     "avg_vs_spy": 17.72
+    },
+    "1999": {
+     "n": 48,
+     "up": 60,
+     "avg_vs_spy": 8.29
+    },
+    "2000": {
+     "n": 44,
+     "up": 55,
+     "avg_vs_spy": 6.43
+    },
+    "2001": {
+     "n": 38,
+     "up": 92,
+     "avg_vs_spy": 43.16
+    },
+    "2002": {
+     "n": 46,
+     "up": 78,
+     "avg_vs_spy": 7.24
+    },
+    "2003": {
+     "n": 1,
+     "up": 0,
+     "avg_vs_spy": -25.9
+    },
+    "2004": {
+     "n": 16,
+     "up": 75,
+     "avg_vs_spy": 10.02
+    },
+    "2005": {
+     "n": 5,
+     "up": 60,
+     "avg_vs_spy": 3.69
+    },
+    "2006": {
+     "n": 16,
+     "up": 81,
+     "avg_vs_spy": 1.3
+    },
+    "2007": {
+     "n": 18,
+     "up": 28,
+     "avg_vs_spy": -0.05
+    },
+    "2008": {
+     "n": 47,
+     "up": 28,
+     "avg_vs_spy": 0.09
+    },
+    "2009": {
+     "n": 11,
+     "up": 36,
+     "avg_vs_spy": -1.73
+    },
+    "2010": {
+     "n": 13,
+     "up": 92,
+     "avg_vs_spy": 5.08
+    },
+    "2011": {
+     "n": 45,
+     "up": 96,
+     "avg_vs_spy": 10.44
+    },
+    "2012": {
+     "n": 22,
+     "up": 73,
+     "avg_vs_spy": 6.11
+    },
+    "2013": {
+     "n": 6,
+     "up": 83,
+     "avg_vs_spy": 5.5
+    },
+    "2014": {
+     "n": 11,
+     "up": 45,
+     "avg_vs_spy": -3.25
+    },
+    "2015": {
+     "n": 12,
+     "up": 58,
+     "avg_vs_spy": 2.8
+    },
+    "2016": {
+     "n": 6,
+     "up": 100,
+     "avg_vs_spy": 9.96
+    },
+    "2017": {
+     "n": 5,
+     "up": 60,
+     "avg_vs_spy": 5.75
+    },
+    "2018": {
+     "n": 41,
+     "up": 61,
+     "avg_vs_spy": 3.32
+    },
+    "2019": {
+     "n": 11,
+     "up": 100,
+     "avg_vs_spy": 8.59
+    },
+    "2020": {
+     "n": 4,
+     "up": 75,
+     "avg_vs_spy": 4.77
+    },
+    "2021": {
+     "n": 13,
+     "up": 54,
+     "avg_vs_spy": 0.8
+    },
+    "2022": {
+     "n": 17,
+     "up": 88,
+     "avg_vs_spy": 7.67
+    },
+    "2023": {
+     "n": 16,
+     "up": 100,
+     "avg_vs_spy": 12.12
+    },
+    "2024": {
+     "n": 24,
+     "up": 46,
+     "avg_vs_spy": 1.7
+    },
+    "2025": {
+     "n": 20,
+     "up": 70,
+     "avg_vs_spy": 1.38
+    }
+   },
+   "normal_beat_spy": 59.3,
+   "normal_med_vs_spy": 3.34,
+   "p_beat_vs_normal": 0.947,
+   "years_above_normal": 26,
+   "p_years_vs_normal": 0.4224,
+   "post2020_vs_normal": 0.97,
+   "normals": {
+    "W": {
+     "label": "window (start .. year+1)",
+     "n_up": 938,
+     "up": 69.9,
+     "normal_up": 66.7,
+     "p_up": 0.0376,
+     "n": 938,
+     "beat": 59.4,
+     "normal_beat": 59.3,
+     "p_beat": 0.947,
+     "med_ex": 0.12,
+     "years_above": 26,
+     "years": 46,
+     "p_years": 0.4224,
+     "post2020_ex": 0.97,
+     "n_post2020": 94,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 512,
+      "beat": 58.4,
+      "normal_beat": 58.1,
+      "med_ex": 0.55,
+      "years_above": 27,
+      "years": 45,
+      "p_years": 0.1373,
+      "up": 68.0
+     }
+    },
+    "F": {
+     "label": "full history",
+     "n_up": 938,
+     "up": 69.9,
+     "normal_up": 66.8,
+     "p_up": 0.0408,
+     "n": 938,
+     "beat": 59.4,
+     "normal_beat": 57.5,
+     "p_beat": 0.2479,
+     "med_ex": 1.54,
+     "years_above": 31,
+     "years": 46,
+     "p_years": 0.0371,
+     "post2020_ex": 0.78,
+     "n_post2020": 94,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 512,
+      "beat": 58.4,
+      "normal_beat": 56.4,
+      "med_ex": 1.74,
+      "years_above": 29,
+      "years": 45,
+      "p_years": 0.032,
+      "up": 68.0
+     }
+    },
+    "E": {
+     "label": "full history minus event year and year+1",
+     "n_up": 938,
+     "up": 69.9,
+     "normal_up": 67.0,
+     "p_up": 0.0562,
+     "n": 938,
+     "beat": 59.4,
+     "normal_beat": 57.6,
+     "p_beat": 0.2757,
+     "med_ex": 1.4,
+     "years_above": 29,
+     "years": 46,
+     "p_years": 0.0804,
+     "post2020_ex": 0.58,
+     "n_post2020": 94,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 512,
+      "beat": 58.4,
+      "normal_beat": 56.6,
+      "med_ex": 1.93,
+      "years_above": 27,
+      "years": 45,
+      "p_years": 0.0638,
+      "up": 68.0
+     }
+    },
+    "C": {
+     "label": "causal (prior completed windows only)",
+     "n_up": 935,
+     "up": 69.9,
+     "normal_up": 67.6,
+     "p_up": 0.133,
+     "n": 935,
+     "beat": 59.4,
+     "normal_beat": 59.4,
+     "p_beat": 0.9734,
+     "med_ex": 0.21,
+     "years_above": 23,
+     "years": 46,
+     "p_years": 0.939,
+     "post2020_ex": 0.79,
+     "n_post2020": 94,
+     "pre1993_n": 251,
+     "fresh": {
+      "n": 510,
+      "beat": 58.4,
+      "normal_beat": 58.6,
+      "med_ex": 0.42,
+      "years_above": 26,
+      "years": 45,
+      "p_years": 0.3075,
+      "up": 68.0
+     }
+    }
+   }
+  },
+  "126": {
+   "n": 938,
+   "up": 72.4,
+   "normal_up": 70.0,
+   "p_up_events": 0.109,
+   "med_raw": 15.79,
+   "med_vs_spy": 6.4,
+   "share_beat_spy": 61.8,
+   "years": 46,
+   "years_beat_spy": 37,
+   "p_years": 0.0,
+   "post2020": {
+    "n": 94,
+    "up": 61.7,
+    "med_vs_spy": 0.7,
+    "years": 6
+   },
+   "pre2020": {
+    "n": 844,
+    "up": 73.6,
+    "med_vs_spy": 7.17
+   },
+   "by_year": {
+    "1980": {
+     "n": 4,
+     "up": 75,
+     "avg_vs_spy": 8.53
+    },
+    "1981": {
+     "n": 13,
+     "up": 54,
+     "avg_vs_spy": 7.57
+    },
+    "1982": {
+     "n": 2,
+     "up": 100,
+     "avg_vs_spy": 65.96
+    },
+    "1983": {
+     "n": 12,
+     "up": 42,
+     "avg_vs_spy": 2.43
+    },
+    "1984": {
+     "n": 4,
+     "up": 50,
+     "avg_vs_spy": 5.44
+    },
+    "1985": {
+     "n": 13,
+     "up": 92,
+     "avg_vs_spy": 7.4
+    },
+    "1986": {
+     "n": 26,
+     "up": 92,
+     "avg_vs_spy": -4.2
+    },
+    "1987": {
+     "n": 77,
+     "up": 84,
+     "avg_vs_spy": 6.6
+    },
+    "1988": {
+     "n": 17,
+     "up": 65,
+     "avg_vs_spy": -0.62
+    },
+    "1989": {
+     "n": 15,
+     "up": 67,
+     "avg_vs_spy": 7.14
+    },
+    "1990": {
+     "n": 39,
+     "up": 92,
+     "avg_vs_spy": 24.66
+    },
+    "1991": {
+     "n": 18,
+     "up": 83,
+     "avg_vs_spy": 12.95
+    },
+    "1992": {
+     "n": 12,
+     "up": 100,
+     "avg_vs_spy": 45.43
+    },
+    "1993": {
+     "n": 11,
+     "up": 73,
+     "avg_vs_spy": 12.27
+    },
+    "1994": {
+     "n": 12,
+     "up": 83,
+     "avg_vs_spy": 6.43
+    },
+    "1995": {
+     "n": 11,
+     "up": 73,
+     "avg_vs_spy": -0.82
+    },
+    "1996": {
+     "n": 8,
+     "up": 50,
+     "avg_vs_spy": 20.06
+    },
+    "1997": {
+     "n": 25,
+     "up": 56,
+     "avg_vs_spy": -10.34
+    },
+    "1998": {
+     "n": 63,
+     "up": 89,
+     "avg_vs_spy": 17.2
+    },
+    "1999": {
+     "n": 48,
+     "up": 62,
+     "avg_vs_spy": 7.27
+    },
+    "2000": {
+     "n": 44,
+     "up": 43,
+     "avg_vs_spy": 11.38
+    },
+    "2001": {
+     "n": 38,
+     "up": 89,
+     "avg_vs_spy": 42.11
+    },
+    "2002": {
+     "n": 46,
+     "up": 72,
+     "avg_vs_spy": 7.6
+    },
+    "2003": {
+     "n": 1,
+     "up": 0,
+     "avg_vs_spy": -35.46
+    },
+    "2004": {
+     "n": 16,
+     "up": 62,
+     "avg_vs_spy": 8.0
+    },
+    "2005": {
+     "n": 5,
+     "up": 80,
+     "avg_vs_spy": 8.65
+    },
+    "2006": {
+     "n": 16,
+     "up": 75,
+     "avg_vs_spy": 2.05
+    },
+    "2007": {
+     "n": 18,
+     "up": 61,
+     "avg_vs_spy": 8.72
+    },
+    "2008": {
+     "n": 47,
+     "up": 28,
+     "avg_vs_spy": 6.95
+    },
+    "2009": {
+     "n": 11,
+     "up": 91,
+     "avg_vs_spy": 13.96
+    },
+    "2010": {
+     "n": 13,
+     "up": 100,
+     "avg_vs_spy": 6.79
+    },
+    "2011": {
+     "n": 45,
+     "up": 96,
+     "avg_vs_spy": 24.71
+    },
+    "2012": {
+     "n": 22,
+     "up": 73,
+     "avg_vs_spy": 13.55
+    },
+    "2013": {
+     "n": 6,
+     "up": 100,
+     "avg_vs_spy": 8.39
+    },
+    "2014": {
+     "n": 11,
+     "up": 82,
+     "avg_vs_spy": 8.55
+    },
+    "2015": {
+     "n": 12,
+     "up": 75,
+     "avg_vs_spy": 7.6
+    },
+    "2016": {
+     "n": 6,
+     "up": 100,
+     "avg_vs_spy": 12.47
+    },
+    "2017": {
+     "n": 5,
+     "up": 80,
+     "avg_vs_spy": 11.93
+    },
+    "2018": {
+     "n": 41,
+     "up": 80,
+     "avg_vs_spy": 8.14
+    },
+    "2019": {
+     "n": 11,
+     "up": 18,
+     "avg_vs_spy": -13.55
+    },
+    "2020": {
+     "n": 4,
+     "up": 100,
+     "avg_vs_spy": -0.56
+    },
+    "2021": {
+     "n": 13,
+     "up": 38,
+     "avg_vs_spy": -3.95
+    },
+    "2022": {
+     "n": 17,
+     "up": 82,
+     "avg_vs_spy": 1.9
+    },
+    "2023": {
+     "n": 16,
+     "up": 94,
+     "avg_vs_spy": 13.34
+    },
+    "2024": {
+     "n": 24,
+     "up": 38,
+     "avg_vs_spy": -1.57
+    },
+    "2025": {
+     "n": 20,
+     "up": 55,
+     "avg_vs_spy": 1.71
+    }
+   },
+   "normal_beat_spy": 60.3,
+   "normal_med_vs_spy": 5.42,
+   "p_beat_vs_normal": 0.3502,
+   "years_above_normal": 28,
+   "p_years_vs_normal": 0.2679,
+   "post2020_vs_normal": -0.49,
+   "normals": {
+    "W": {
+     "label": "window (start .. year+1)",
+     "n_up": 938,
+     "up": 72.4,
+     "normal_up": 70.0,
+     "p_up": 0.109,
+     "n": 938,
+     "beat": 61.8,
+     "normal_beat": 60.3,
+     "p_beat": 0.3502,
+     "med_ex": 0.56,
+     "years_above": 28,
+     "years": 46,
+     "p_years": 0.2679,
+     "post2020_ex": -0.49,
+     "n_post2020": 94,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 512,
+      "beat": 62.1,
+      "normal_beat": 59.9,
+      "med_ex": 0.63,
+      "years_above": 23,
+      "years": 45,
+      "p_years": 0.7205,
+      "up": 71.9
+     }
+    },
+    "F": {
+     "label": "full history",
+     "n_up": 938,
+     "up": 72.4,
+     "normal_up": 70.0,
+     "p_up": 0.1169,
+     "n": 938,
+     "beat": 61.8,
+     "normal_beat": 57.5,
+     "p_beat": 0.0082,
+     "med_ex": 2.85,
+     "years_above": 34,
+     "years": 46,
+     "p_years": 0.0038,
+     "post2020_ex": -0.68,
+     "n_post2020": 94,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 512,
+      "beat": 62.1,
+      "normal_beat": 56.8,
+      "med_ex": 2.53,
+      "years_above": 27,
+      "years": 45,
+      "p_years": 0.0671,
+      "up": 71.9
+     }
+    },
+    "E": {
+     "label": "full history minus event year and year+1",
+     "n_up": 938,
+     "up": 72.4,
+     "normal_up": 70.1,
+     "p_up": 0.1341,
+     "n": 938,
+     "beat": 61.8,
+     "normal_beat": 57.5,
+     "p_beat": 0.0075,
+     "med_ex": 2.83,
+     "years_above": 33,
+     "years": 46,
+     "p_years": 0.0055,
+     "post2020_ex": -0.5,
+     "n_post2020": 94,
+     "pre1993_n": 252,
+     "fresh": {
+      "n": 512,
+      "beat": 62.1,
+      "normal_beat": 56.9,
+      "med_ex": 2.63,
+      "years_above": 28,
+      "years": 45,
+      "p_years": 0.0743,
+      "up": 71.9
+     }
+    },
+    "C": {
+     "label": "causal (prior completed windows only)",
+     "n_up": 935,
+     "up": 72.3,
+     "normal_up": 71.5,
+     "p_up": 0.6121,
+     "n": 935,
+     "beat": 61.7,
+     "normal_beat": 60.3,
+     "p_beat": 0.4034,
+     "med_ex": 0.41,
+     "years_above": 26,
+     "years": 46,
+     "p_years": 0.2276,
+     "post2020_ex": -0.29,
+     "n_post2020": 94,
+     "pre1993_n": 251,
+     "fresh": {
+      "n": 510,
+      "beat": 62.0,
+      "normal_beat": 60.7,
+      "med_ex": -0.38,
+      "years_above": 23,
+      "years": 45,
+      "p_years": 0.911,
+      "up": 71.8
+     }
+    }
+   }
+  }
+ }
+}

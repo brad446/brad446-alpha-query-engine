@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-20|research|ytd_round_qqq|skip", ts="2026-11-20 16:30", kind="skip", position_id="", sym="QQQ", dir="long",
+         source="Query Machine ytd_round + ytd_roundtrip_pooled.py (AQI-ES-2026-QQQ-01)", who="rule", rule_says="fails the house test (>=10 episodes, >=5 pts over base, p<0.10) = no structure, no size",
+         decided="no trade on the YTD round trip (QQQ up 20%+ YTD, now negative, Q4); NDX + SOX + semis subset + 1980 history all fail too", override=0,
+         why="Brad asked what happens over 126 sessions after QQQ round-trips a 20% YTD gain in Q4. QQQ n=2 (-60% / +23%); pooled 556 cases: 67.4% up vs 68.6% normal, beat SPY 62.2% vs 62.3% (survivorship); 1980+ 938 cases +1.5 pts p 0.35; post-2020 ~0. Only the SIZE of the move is larger (20.5% vs 17.5% median) - a vol view untested vs implied."),
     dict(dec_id="2026-11-02|policy|sizing_brier_only|restate", ts="2026-11-02 09:00", kind="restate", position_id="", sym="ALL", dir="",
          source="Sizing policy", who="brad", rule_says="desk size = house band on the Kelly+Brier Blend (both must see an edge; size = their average) since 2026-09-28",
          decided="desk size = house band on BRIER ALONE (Kelly shown for reference only); house test, bands 2/4/6, 7% cap and 0.75% option risk unchanged", override=0,
@@ -233,6 +237,10 @@ MANUAL = [
          source="Daily Testing", who="rule+brad", rule_says="passes (+31 pts, p 0.019); house band full tier 6% NAV ($75k, ~171 sh); 7% hard cap",
          decided="long 200 AMGN @ 438.94 (Oct 20 close, back-dated) = 7.02% NAV; time exit Nov 2 close (earnings Nov 3)", override=1,
          why="Brad: 'add a straight long of 300 shares of AMGN on the market close yesterday per our daily study' then '200 shares' after the 7% cap flag"),
+    dict(dec_id="2026-11-16|SPY|skip", ts="2026-11-16 22:20", kind="skip", sym="SPY", dir="short", source="Query Machine", who="brad",
+         rule_says="inside_run fired today (Nov 5 -4.41% day, 6 sessions inside its range, Nov 16 -1.91% close inside) - first and only occurrence since 1993, so no history: the house test cannot pass",
+         decided="no trade; keep the definition tight (no loosened or pooled version)", override=0,
+         why="Brad: 'no, keep it tight from the big sell day 7 sessions ago'"),
 ]
 
 
