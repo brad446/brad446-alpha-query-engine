@@ -91,8 +91,34 @@ def build():
             for k in ks: auto_group.setdefault(k, "combo_" + "_".join(sorted(slug(x) for x in ks)))
     rows, marks, blotter = [], {}, []
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    # 2026-11-18 ONE ROW PER ROUND TRIP (Brad: XLV short "Today is way off"). A symbol that went flat (or flipped through zero in one fill) and was
+    # traded again was one merged row: the Oct 29-30 XLV long (+4,640 banked) and the Nov 18 short shared L_xlv, open_dt Oct 29, so pnl_history
+    # rebuilt Nov 2-17 closes with the new short's entry and size and Today read +6,229 against +3,059. Now the fills split at every flat point:
+    # the LATEST trade keeps L_<sym> (tags, exits, the Cockpit lookup), each earlier one is its own closed row L_<sym>__<YYYYMMDD>[b, c ...].
+    # A flipping fill is split by quantity (commission pro rata); both halves keep the fill's exec_id. Total realized is unchanged.
+    def lifecycles(fl):
+        segs, cur, n = [], [], 0.0
+        for g in fl:
+            q = (g.get("qty") or 0) * (1 if g.get("side") == "BOT" else -1); m = round(n + q, 6)
+            if n and m and (n > 0) != (m > 0):                              # flip: close abs(n) into this trade, open the rest as the next
+                a = abs(n) / abs(q); c = g.get("commission") or 0
+                cur.append(dict(g, qty=abs(n), commission=c * a, _split="close")); segs.append(cur)
+                cur = [dict(g, qty=abs(m), commission=c * (1 - a), _split="open")]
+            else:
+                cur.append(g)
+                if m == 0: segs.append(cur); cur = []
+            n = m
+        if cur: segs.append(cur)
+        return segs or [[]]
+    units = []
     for k in keys:
-        fl = sorted(by.get(k, []), key=lambda g: g.get("time_et") or ""); p = pos.get(k) or {}
+        segs = lifecycles(sorted(by.get(k, []), key=lambda g: g.get("time_et") or ""))
+        seen = defaultdict(int)
+        for s in segs[:-1]:
+            d0 = (s[0].get("time_et") or "")[:10].replace("-", ""); seen[d0] += 1
+            units.append((k, f"L_{slug(k)}__{d0}{'' if seen[d0] == 1 else chr(96 + seen[d0])}", s, {}))
+        units.append((k, "L_" + slug(k), segs[-1], pos.get(k) or {}))
+    for k, rid, fl, p in units:
         ref = p or (fl[0] if fl else {})
         st = ref.get("sec_type"); mult = float(ref.get("multiplier") or 1) if st in ("OPT", "FOP", "FUT") else 1.0
         # fill prices -> the portfolio's unit (cents -> dollars for grains / softs); P&L -> USD (HSI / MHI are HKD). 2026-10-27: without
@@ -132,8 +158,8 @@ def build():
         orig = max([abs(qty)] + [sum(g.get("qty") or 0 for g in fl if (g.get("side") == "BOT") == (sgn > 0))])
         structure = ("long_call" if sgn > 0 else "short_call") if (st in ("OPT", "FOP") and ref.get("right") == "C") else \
                     ("long_put" if sgn > 0 else "short_put") if st in ("OPT", "FOP") else ("long_equity" if sgn > 0 else "short_index")
-        rid = "L_" + slug(k); group = tag.get("group") or auto_group.get(k)
-        covered = structure == "short_call" and any(pos.get(x, {}).get("symbol") == ref.get("symbol") and pos[x].get("sec_type") == "STK" and (pos[x].get("qty") or 0) > 0 for x in pos)
+        group = tag.get("group") or auto_group.get(k)
+        covered = bool(p) and structure == "short_call" and any(pos.get(x, {}).get("symbol") == ref.get("symbol") and pos[x].get("sec_type") == "STK" and (pos[x].get("qty") or 0) > 0 for x in pos)
         row = {"id": rid, "vehicle": "live", "ticker": ref.get("symbol") if st != "FUT" else describe(ref),
                "con_id": ref.get("con_id"), "sec_type": st, "sym": f'{describe(ref)} {"long" if sgn > 0 else "short"} {abs(qty or orig):g}'
                + (" (covered)" if covered else "") + (f' - {tag["feed"]}' if tag.get("feed") else "") + (f' ⚠ close not on file ({abs(gap):g})' if gap else ""),

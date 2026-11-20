@@ -60,6 +60,40 @@ for pid, rec in H.items():
                 if v.get(f) is not None: v[f] = round(v[f] * fx)
         rec["usd"] = True
 
+# ── 0) round trips (2026-11-18): live_desk now gives each round trip of a symbol its own id (latest = L_<sym>, earlier = L_<sym>__YYYYMMDD).
+# A record that was kept under the merged id is split once: days before the latest trade's open date leave L_<sym>. Option / futures MARK
+# points move to the earlier trade whose dates cover them (realized of the trades closed before it taken out, so the level is that trade's
+# own); a day two trades share is dropped rather than guessed. Equity days are not moved - section 2 rebuilds them exactly from closes.
+# Reconstructed 'close' points from the merged record are dropped: they priced earlier days with the later trade's entry and size.
+_exit = {}
+for o in ol:
+    if o.get("id"): _exit[o["id"]] = max(_exit.get(o["id"], ""), o.get("ts", "")[:10])
+for pid, sp in spec.items():
+    rec = H.get(pid); nd = sp.get("open_dt") or ""
+    if "__" in pid or not rec or not nd or (rec.get("open_dt") or "") >= nd:
+        continue
+    olds = sorted((s for s in spec.values() if s["id"].startswith(pid + "__")), key=lambda s: s.get("open_dt") or "")
+    rng = [(s["id"], s.get("open_dt") or "", _exit.get(s["id"], s.get("open_dt") or ""), float(s.get("realized") or 0)) for s in olds]
+    moved = 0
+    for d, v in sorted(rec["days"].items()):
+        if d >= nd: continue
+        if rec.get("structure") in EQUITY or v.get("src") == "close": continue
+        cov = [r for r in rng if r[1] <= d <= r[2]]
+        if len(cov) != 1: continue
+        oid, o0 = cov[0][0], cov[0][1]
+        before = round(sum(r[3] for r in rng if r[2] < o0))
+        osp = spec[oid]
+        orec = H.setdefault(oid, {"sym": osp.get("sym", ""), "side": osp.get("side", ""), "kind": rec.get("kind", ""), "open_dt": o0,
+                                  "structure": osp.get("structure", ""), "days": {}})
+        nv = dict(v)
+        for f in ("pnl", "rlz"):
+            if nv.get(f) is not None: nv[f] = round(nv[f] - before)
+        orec["days"].setdefault(d, nv); moved += 1
+    rec["days"] = {d: v for d, v in rec["days"].items() if d >= nd}
+    rec["open_dt"] = nd
+    for f in ("final", "exit_dt"): rec.pop(f, None)
+    print(f"pnl_history: {pid} split - latest trade opens {nd}; {len(olds)} earlier trade(s), {moved} mark point(s) moved")
+
 # ── 1) live marks → today's point (and the final point for closed trades) ─────────────────────
 n_live = n_final = 0
 for p in live:
@@ -70,7 +104,7 @@ for p in live:
     rec = H.setdefault(pid, {"sym": p.get("sym", ""), "side": p.get("side", "Long"), "kind": p.get("kind", ""),
                              "open_dt": sp.get("open_dt") or ((p.get("fills") or [{}])[0].get("dt", "") or TODAY)[:10],
                              "structure": sp.get("structure", ""), "days": {}})
-    rec["sym"] = p.get("sym", rec["sym"]); rec["structure"] = sp.get("structure", rec.get("structure", ""))
+    rec["sym"] = p.get("sym", rec["sym"]); rec["side"] = p.get("side", rec.get("side")); rec["structure"] = sp.get("structure", rec.get("structure", ""))
     rlz = round(p.get("realized") or 0)
     if p.get("closed"):
         xd = (exit_ts.get(pid) or TODAY)[:10]
