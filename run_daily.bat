@@ -129,6 +129,8 @@ echo [%date% %time%] Building scanners + portfolio >> %LOG%
 :: -- Testing Hub: reads every bucket's JSON export, so it runs after all of them ---
 %PY% rates_universe.py >> %LOG% 2>&1
 %PY% semi_top5.py >> %LOG% 2>&1
+:: analog map (Brad 2026-11-21): cross-asset 'when has the market looked like this before' + episode library -> Regime Protocol page (display only)
+%PY% market_analog.py >> %LOG% 2>&1
 %PY% regime_protocol.py >> %LOG% 2>&1
 rem macro studies (Brad 2026-09-28): global rates curve/vigilante/spread ideas + FX dollar ideas -> research_macro/*_ideas.json (build_day_plan reads the rates file)
 %PY% research_macro\global_rates_study.py >> %LOG% 2>&1

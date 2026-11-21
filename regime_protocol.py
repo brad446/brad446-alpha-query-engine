@@ -392,6 +392,15 @@ def analog_block():
   <p class="cat"><b>The lesson of the analog is sequence, not correlation.</b> The great steepener of 1990–92 (2s10s +160 bp in two years) did <u>not</u> come while crude was rising, and in the aftermath it had <u>no</u> correlation to crude at all — it came after the crude peak, led by the 2-year collapsing as the Fed eased. While crude was the driver, the trade was the 10-year, not the curve. One analog is one path: n = 1. This section exists to keep the map in front of us and to say, nightly and unedited, which legs today actually match it.</p></details>
 </div>"""
 
+def market_analog_block():
+    """'When has the market looked like this before?' (market_analog.py, Brad 2026-11-21). A history project: the matcher finds the closest past
+    stretches, the episode library (analog_episodes.json) says why they ended. Display only. All of it renders in the browser (market_analog_ui.js)."""
+    try: M = json.loads((WEB / "data" / "market_analog.json").read_text(encoding="utf-8"))
+    except Exception: return ""
+    v = datetime.now().strftime("%Y%m%d%H%M")
+    return f"""<div class="sec" id="analogmap"><h2>The analog map · when has the market looked like this before?</h2><div class="d">A <b>history project, not a signal</b>. The latest stretch of the market is reduced to a cross-asset fingerprint — equities, rates, credit, the dollar, commodities and volatility — and compared with every stretch since 1995. The matches matter less than the <b>story beside each one</b>: what the market was pricing, what ended it, and how the exit unfolded, so we can think about the ways out of this one. Turn the window dial to look at the last week, month, two months, quarter or 90 sessions. Nothing here touches ranking or sizing, and every story is a draft until reviewed ({M.get("n_draft", 0)} of {M.get("n_episodes", 0)} still draft). Data through {M.get("asof", "")}.</div></div>
+<div id="mktAnalog"></div><script src="market_analog_ui.js?v={v}"></script><script>window.addEventListener('load',()=>mktAnalogInit());</script>"""
+
 def theme_block(th, proposed=False):
     SETUPS = CURVE_SETUPS if th.get("curve") else globals()["SETUPS"]
     s = th["summary"]; c = s.get(SETUPS[0][0], {}); h = c.get("health", {"status": "thin", "recent_n": 0})
@@ -461,6 +470,7 @@ body = f"""
   <div class="sec"><h2>Adopted regimes — registry, admission test and health</h2><div class="d">Pooled across each theme on three canonical setups. <b>Admission</b> requires ≥ {ADM_MIN_EVENTS} pooled regime events, a pooled lift of ≥ {ADM_MIN_LIFT:.0f} points over history, and ≥ {ADM_MIN_BREADTH:.0f}% of names (with ≥ {THIN} regime events) beating their own history by ≥ 10 points. And — the <b>drift check</b> — the pooled regime win has to beat the theme's own regime <i>base rate</i> (any day, same names, same direction) by ≥ {ADM_MIN_EOD:.0f} points: a group that has simply trended since its start date lifts every same-direction trade, and that is drift, not a setup edge. <b>Health</b> compares the last {HEALTH_WIN} sessions of the regime with the regime-to-date: <i>fading</i> = the recent window has fallen back to within 5 points of history. The evidence tables are sorted by regime lift — the names at the top are where the regime is real; the ones at the bottom are where it is not.</div></div>
   {"".join(theme_block(t) for t in out["themes"])}
   {shift_block()}
+  {market_analog_block()}
   {analog_block()}
   <div class="sec"><h2>Proposed regimes — tested, not adopted</h2><div class="d">A candidate has to clear the same admission test before it governs anything. Nothing here affects ranking or sizing.</div></div>
   {"".join(theme_block(t, proposed=True) for t in out["proposed"]) or '<div class="dim" style="padding:6px 2px 14px">The bench is empty — rates and the rates curves were adopted on 2026-09-18. A new candidate lands here first and has to face the same admission test.</div>'}
