@@ -393,13 +393,12 @@ def analog_block():
 </div>"""
 
 def market_analog_block():
-    """'When has the market looked like this before?' (market_analog.py, Brad 2026-11-21). A history project: the matcher finds the closest past
-    stretches, the episode library (analog_episodes.json) says why they ended. Display only. All of it renders in the browser (market_analog_ui.js)."""
+    """Pointer to the standalone Analog Map page (analog_map.html, market_analog.py). The interactive section moved there on 2026-11-21."""
     try: M = json.loads((WEB / "data" / "market_analog.json").read_text(encoding="utf-8"))
     except Exception: return ""
-    v = datetime.now().strftime("%Y%m%d%H%M")
-    return f"""<div class="sec" id="analogmap"><h2>The analog map · when has the market looked like this before?</h2><div class="d">A <b>history project, not a signal</b>. The latest stretch of the market is reduced to a cross-asset fingerprint — equities, rates, credit, the dollar, commodities and volatility — and compared with every stretch since 1995. The matches matter less than the <b>story beside each one</b>: what the market was pricing, what ended it, and how the exit unfolded, so we can think about the ways out of this one. Turn the window dial to look at the last week, month, two months, quarter or 90 sessions. Nothing here touches ranking or sizing, and every story is a draft until reviewed ({M.get("n_draft", 0)} of {M.get("n_episodes", 0)} still draft). Data through {M.get("asof", "")}.</div></div>
-<div id="mktAnalog"></div><script src="market_analog_ui.js?v={v}"></script><script>window.addEventListener('load',()=>mktAnalogInit());</script>"""
+    top = (M.get("matches") or [{}])[0]; nu = M.get("null") or {}
+    best = (f' At {M.get("window")} sessions the closest past stretch ended {top.get("d")} ({top.get("episode") or "no story yet"}) at {top.get("s", 0) * 100:.0f}% similarity; an ordinary date scores {(nu.get("q") or [0, 0, 0])[2] * 100:.0f}%.' if top.get("d") else "")
+    return f"""<div class="sec" id="analogmap"><h2>The analog map · when has the market looked like this before?</h2><div class="d">A <b>history project, not a signal</b>: the latest stretch of the market as a cross-asset fingerprint, matched against every stretch since 1995, with the story of how each episode ended.{best} Nothing there touches ranking or sizing. <a href="analog_map.html"><b>Open the Analog Map &rarr;</b></a></div></div>"""
 
 def theme_block(th, proposed=False):
     SETUPS = CURVE_SETUPS if th.get("curve") else globals()["SETUPS"]

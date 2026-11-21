@@ -8,7 +8,7 @@ the past stretches whose cross-asset move looked most like the latest one; the v
 so we can theorise about the ways out of this one.  It is a deliberate exception to the post-COVID recency rule
 because it is history, not evidence for a trade.
 
-The method (all of it also runs in the browser, web/market_analog_ui.js, so the dials are live):
+The method (all of it also runs in the browser, market_analog_map.js, so the dials are live):
   1. 13 CORE legs, daily, from 1995:  S&P 500, Nasdaq, Russell 2000 | 2y, 10y, 3m yields | Baa and Aaa spreads over the
      10y | dollar index, dollar-yen | WTI, GSCI | VIX.   Gold, copper (2000+) and MOVE (2002+) are SHOWN, never scored,
      so every comparison uses the same legs.
@@ -26,8 +26,9 @@ The method (all of it also runs in the browser, web/market_analog_ui.js, so the 
 Data: Yahoo (indices, dollar, VIX, futures) + FRED via curl (yields, Moody's spreads, pre-1996 yen, pre-2000 WTI).
 FRED now serves only three years of the ICE high-yield OAS, so the credit legs are Moody's Baa / Aaa over the 10y.
 Cached to web/data/analog_cache/; a failed download falls back to the cache.
-Writes web/data/market_analog.js (levels + vols + episodes + null) and web/data/market_analog.json (summary).
-Run before regime_protocol.py.
+Writes web/data/market_analog.js (levels + vols + episodes + null), web/data/market_analog.json (summary) and the standalone
+page web/analog_map.html (dark; rendered in the browser by market_analog_map.js: the map, the matches, the story, the paths).
+Run before regime_protocol.py (which links to the page).
 """
 import json, io, sys, subprocess, warnings
 from pathlib import Path
@@ -165,7 +166,7 @@ payload = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "asof": dates
            "lv": levels, "vol": {k: arr(V[k], 4) for k in CORE},
            "windows": WINDOWS, "blends": BLENDS, "w_def": W_DEF, "b_def": B_DEF, "min_age": MIN_AGE, "min_gap": MIN_GAP, "top_n": TOP_N, "horizons": HORIZONS,
            "episodes": eps, "exit_types": EP["exit_types"], "null": null, "check": top, "stale": stale}
-(WEB / "market_analog_ui.js").write_bytes((ROOT / "market_analog_ui.js").read_bytes())     # web/ is git-ignored: the page script's source lives in the repo root
+(WEB / "market_analog_map.js").write_bytes((ROOT / "market_analog_map.js").read_bytes())   # web/ is git-ignored: the page script's source lives in the repo root
 (WEB / "data" / "market_analog.js").write_text("window.MKT_ANALOG=" + json.dumps(payload, separators=(",", ":")) + ";", encoding="utf-8")
 
 # ---- summary json + console ----
@@ -184,3 +185,19 @@ for W in WINDOWS:
     k = f"{W}|{B_DEF:g}"; m = top[k]; q = null[k]["q"]
     print(f"  W{W:>2}: best {m[0]['d']} {m[0]['s']*100:.0f}% ({m[0]['ep']}) | an ordinary date's best match: median {q[2]*100:.0f}%, 10-90% {q[0]*100:.0f}-{q[4]*100:.0f}% | today beats {null[k]['pct']}% of dates")
 print(f"  top at W{W_DEF}: " + " | ".join(f"{m['d']} {m['s']*100:.0f}% {m['episode'] or 'no story yet'}" for m in summ[:5]))
+
+# ---- the standalone page (Brad 2026-11-21: "a standalone tab that has some of the interactiveness and design like the screenshot") ----
+try:
+    sys.path.insert(0, str(ROOT))
+    from export_dashboard import _build_research_nav_html, _aq_chrome_header, _aq_chrome_footer, _fmt_stamp
+except Exception as e:
+    print(f"  page chrome unavailable ({str(e)[:60]}) - writing the page without the site menu")
+    _build_research_nav_html = lambda *a, **k: ""; _aq_chrome_header = lambda *a, **k: ""; _aq_chrome_footer = lambda *a, **k: ""; _fmt_stamp = lambda: datetime.now().strftime("%b %d, %Y")
+v = datetime.now().strftime("%Y%m%d%H%M")
+page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Analog Map - Alpha Query</title></head><body>"
+        + _aq_chrome_header("Analog Map", f"When has the market looked like this before? A history project, not a signal - {_fmt_stamp()}")
+        + _build_research_nav_html("TESTING", "🗺 Analog Map")
+        + f"<div id='amap'></div><script src='market_analog_map.js?v={v}'></script><script>window.addEventListener('load',()=>analogMapInit());</script>"
+        + _aq_chrome_footer(f"Analog Map - {_fmt_stamp()} - data through {payload['asof']} - display only") + "</body></html>")
+(WEB / "analog_map.html").write_text(page, encoding="utf-8")
+print(f"Saved: {WEB / 'analog_map.html'}")

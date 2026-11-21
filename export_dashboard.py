@@ -465,6 +465,7 @@ _RESEARCH_NAV = [
         ("name_report.html",   "📑 Name Report"),
         ("cockpit.html",       "🧭 Research Cockpit"),
         ("regime_protocol.html","🧭 Regime Protocol"),
+        ("analog_map.html","🗺 Analog Map"),
         ("weekly_testing.html", "🗓 Weekly Ideas"),
         ("weekly_spreads.html", "🧩 Weekly Spreads"),
         ("ratio_regime.html",  "🔀 Fade vs Momentum"),
