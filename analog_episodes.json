@@ -666,21 +666,35 @@
   },
   {
    "id": "2026_hawkish_fed",
-   "name": "War-26, the second leg - fighting resumes and the Fed hikes (current)",
+   "name": "War-26, the second leg - fighting resumes and the Fed hikes",
    "start": "2026-07-07",
-   "end": null,
-   "exit_type": "open",
+   "end": "2026-10-06",
+   "exit_type": "none",
    "status": "draft",
-   "priced": "The ceasefire broke down in the week of July 7: tankers were attacked in the strait, the US struck Iran again and said it would reimpose its blockade. Oil went back to the mid-$80s and above $100 in October. With energy feeding inflation, the Fed held on a 9-3 vote in July, then raised rates on September 16 to 3.75-4.00%, its first hike since 2023. The 2-year reached 4.9% in late September and the 10-year 5.3% on October 5. Stocks made an all-time high on October 6 anyway. The Fed held on October 28 with two dissents for another hike. On November 5, two days after Democrats won Congress, the S&P fell 4.4% and the Nasdaq 5.5% in a rout led by AI and chip shares. Gold has fallen about a third from its January record to below $4,000, and the dollar is at a 19-month high.",
-   "turn": "Open. As of November 19 the S&P is about 8% below its October high, the VIX is near 28, and the market expects another hike on December 9.",
-   "exit": "Open. This is the episode we are trying to find the way out of. Note what is different from the spring: then, the way out was political and the Fed was on hold. Now the Fed is tightening into the sell-off, and oil has already fallen back to the low $80s without helping.",
+   "priced": "The ceasefire broke down in the week of July 7: tankers were attacked in the strait, the US struck Iran again and said it would reimpose its blockade. Oil went back to the mid-$80s and reached about $90 by the end of September. With energy feeding inflation, the Fed held on a 9-3 vote in July, then raised rates on September 16 to 3.75-4.00%, its first hike since 2023. The 2-year reached 4.9% in late September and the 10-year 5.3% on October 5.",
+   "turn": "Stocks did not need a way out. The index looked through the war and the hike because AI leadership carried it: the S&P and Nasdaq both made all-time highs on October 6, the day after the 10-year peaked. Underneath, the chip index had already topped on June 22.",
+   "exit": "It ended at the high. What followed was not about the war.",
    "sources": [
     "https://www.cnbc.com/2026/07/08/oil-prices-brent-wti-iran-us-hormuz.html",
     "https://www.aljazeera.com/economy/2026/7/13/oil-prices-jump-as-us-and-iran-trade-attacks-over-strait-of-hormuz",
     "https://www.cnbc.com/2026/09/16/fed-rate-decision-september-2026.html",
-    "https://www.cnbc.com/2026/10/28/us-treasurys-bonds-yields-federal-reserve.html",
+    "https://www.cnbc.com/2026/10/28/us-treasurys-bonds-yields-federal-reserve.html"
+   ]
+  },
+  {
+   "id": "2026_ai_reversal",
+   "name": "The AI reversal (current)",
+   "start": "2026-10-07",
+   "end": null,
+   "exit_type": "open",
+   "status": "draft",
+   "priced": "Brad's read (November 22, 2026): the war is now secondary; this is an AI reversal with Nvidia at the centre. The prices agree. From the October 6 high to November 20, Nvidia fell about 47%, the semiconductor ETF about 37% and the Nasdaq-100 about 20%, while the S&P fell about 11%, the equal-weight S&P about 2% and financials rose. The equal-weight index made a record on November 4. The unwind began a month before the crash day: by November 4 Nvidia was already down 16% and chips 20% with the average stock up. On November 5 the chip index fell more than 12% and the S&P 4.4%, on a weak Qualcomm forecast, a paused Micron plant, doubt about returns on AI spending, and fear that a Democratic Congress would tighten data-centre rules. On November 20 it went again: Nvidia fell 14%, the chip ETF 11% and the S&P 3.7% in one session.",
+   "turn": "Open. The backdrop is tight money, not easy money: the Fed hiked in September, two officials wanted another hike in October, a December hike is priced, the 10-year is near 5% and the dollar is at a 19-month high. Oil has fallen back to the low $80s and gold is down about a third from its record, so neither the war premium nor a haven bid explains the tape.",
+   "exit": "Open. This is the episode we are trying to find the way out of. The question it poses is narrower than a macro shock: what ends a leadership unwind when the Fed is tightening? The episodes to study are the ones where one crowded theme broke while the average stock held up, above all the dot-com bust of 2000, when the Fed was also still hiking.",
+   "sources": [
     "https://spectrumlocalnews.com/us/snplus/business/2026/11/05/stock-market-ai-chip-selloff",
-    "https://www.fxstreet.com/news/gold-falls-below-4-000-as-fed-rate-hike-bets-grow-202611112326"
+    "https://www.fxstreet.com/news/gold-falls-below-4-000-as-fed-rate-hike-bets-grow-202611112326",
+    "https://www.bbntimes.com/global-economy/s-p-500-plunges-4-36-to-7-353-73-in-worst-day-since-april-2025-as-ai-chip-wipeout-erases-post-midterm-rally"
    ]
   }
  ]
