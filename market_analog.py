@@ -9,7 +9,8 @@ so we can theorise about the ways out of this one.  It is a deliberate exception
 because it is history, not evidence for a trade.
 
 The method (all of it also runs in the browser, market_analog_map.js, so the dials are live):
-  1. 13 CORE legs, daily, from 1995:  S&P 500, Nasdaq, Russell 2000 | 2y, 10y, 3m yields | Baa and Aaa spreads over the
+  1. 14 CORE legs, daily, from 1995:  S&P 500, Nasdaq, Russell 2000, CHIPS vs the S&P (semiconductor index / S&P, the
+     leadership leg, added 2026-11-22; its volatility needs a year of history, so scoring starts May 1995) | 2y, 10y, 3m yields | Baa and Aaa spreads over the
      10y | dollar index, dollar-yen | WTI, GSCI | VIX.   Gold, copper (2000+) and MOVE (2002+) are SHOWN, never scored,
      so every comparison uses the same legs.
   2. For a window W, each leg's move over W sessions (log return for prices, change for yields / spreads / vol) is
@@ -45,6 +46,8 @@ MIN_AGE, MIN_GAP, TOP_N = 63, 42, 8
 HORIZONS = [21, 63, 126, 252]
 # key, label, group, kind ("r" = log return %, "d" = change), unit, scored
 LEGS = [("spx", "S&P 500", "Equities", "r", "%", 1), ("ndq", "Nasdaq Comp", "Equities", "r", "%", 1), ("rut", "Russell 2000", "Equities", "r", "%", 1),
+        ("soxr", "Chips vs S&P", "Equities", "r", "%", 1),      # LEADERSHIP (Brad 2026-11-22: "an AI reversal, NVDA thematic"): the broad legs cannot see one theme breaking
+       
         ("y2", "2y yield", "Rates", "d", "bp", 1), ("y10", "10y yield", "Rates", "d", "bp", 1), ("y3m", "3m yield", "Rates", "d", "bp", 1),
         ("baa", "Baa spread", "Credit", "d", "bp", 1), ("aaa", "Aaa spread", "Credit", "d", "bp", 1),
         ("dxy", "Dollar index", "FX", "r", "%", 1), ("jpy", "Dollar-yen", "FX", "r", "%", 1),
@@ -89,7 +92,8 @@ def extend(main, tail):                                    # main is the record;
     return pd.concat([main, t * (float(main.iloc[-1]) / float(k))]) if len(t) and np.isfinite(k) and k > 0 else main
 
 print("market analog: pulling data ...")
-raw = {"spx": yahoo("^GSPC"), "ndq": yahoo("^IXIC"), "rut": yahoo("^RUT"), "dxy": yahoo("DX-Y.NYB"), "gsci": yahoo("^SPGSCI"), "vix": yahoo("^VIX"),
+_spx = yahoo("^GSPC"); _sox = yahoo("^SOX")           # PHLX semiconductor index, from 1994-05-04 (checked 2026-11-22: no gaps, no bad prints)
+raw = {"soxr": (_sox / _spx.reindex(_sox.index)).dropna() * 1000, "spx": _spx, "ndq": yahoo("^IXIC"), "rut": yahoo("^RUT"), "dxy": yahoo("DX-Y.NYB"), "gsci": yahoo("^SPGSCI"), "vix": yahoo("^VIX"),
        "y2": fred("DGS2") * 100, "y10": fred("DGS10") * 100, "y3m": fred("DGS3MO") * 100, "baa": fred("BAA10Y") * 100, "aaa": fred("AAA10Y") * 100,
        # yen: FRED's H.10 rate is the record (Yahoo JPY=X has bad prints, e.g. +17.7% on 2008-12-08); Yahoo only carries the last few days FRED lags
        "jpy": extend(fred("DEXJPUS"), yahoo("JPY=X")),
