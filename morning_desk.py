@@ -166,6 +166,9 @@ def gap_rows(trades):
     return rows, flags, True, G
 
 
+MACRO_DROPPED = []
+
+
 def macro_rows():
     rows = []
     R = load(ROOT / "research_macro/global_rates_ideas.json", {}) or {}
@@ -173,13 +176,29 @@ def macro_rows():
         if i.get("setup_key") not in (i.get("setups_firing_today") or []): continue
         if i.get("setup_key") == "state": continue
         p, ok = house(i["win"], i["n"], i["base"])
+        rec = ((i.get("regime") or {}).get("since_2025") or {})
+        if ok and i["win"] > i["base"] and (rec.get("n") or 0) >= 5 and (rec.get("edge") or 0) <= -5:   # Brad 2026-11-23: drop setups the since-2025 record contradicts
+            MACRO_DROPPED.append(f"{i['id']} (since 2025 {rec.get('win')}% vs {rec.get('base')}%, n{rec.get('n')})"); continue
         if ok and i["win"] > i["base"]:
             lad = ladder.macro_spread_rungs(i["sigma_h"]) if i.get("kind") in ("spread", "curve") and i.get("sigma_h") else None
             lv = {f"t{j + 1}": (lad["tp"][j] if lad else None) for j in range(4)}
             lv.update(l1=lad["l1"] if lad else None, l2=lad["l2"] if lad else None, sigma=i.get("sigma_h"), exit_date=str(np.busday_offset(np.datetime64(R.get("asof")), int(i.get("primary_horizon") or 21), roll="forward")))
             rows.append({**lv, "id": i["id"], "market": i.get("instrument"), "read": f"{i.get('direction', '')}, {i.get('primary_horizon')} sessions".strip(), "setup": (i.get("setup_rule") or "").split(" - ")[0], "win": i["win"], "base": i["base"], "n": i["n"], "p": round(p, 3),
                          "vehicle": i.get("vehicle") or "No vehicle on file", "mandate": "On mandate" if i.get("setup_key") in ("washout", "lo65") else "Check mandate", "exits": "" if lad else "Outrights use the futures margin ladder, not the spread ladder.", "asof": R.get("asof")})
-    rows.sort(key=lambda x: x["p"])
+    F = load(ROOT / "research_macro/fx_exhaustion.json", {}) or {}                  # Brad 2026-11-23: sized FX exhaustion fades join the macro section
+    for r in F.get("rows", []):
+        z = r.get("sizing_10d") or {}
+        if not r.get("firing_today") or not z.get("blend"): continue
+        f = r["full"]["10d"]; s25 = (r.get("since_2025") or {}).get("10d") or {}
+        pair = r["instrument"]; usd_base = pair.startswith("USD")
+        rows.append({"t1": None, "t2": None, "t3": None, "t4": None, "l1": None, "l2": None, "sigma": None,
+                     "exit_date": str(np.busday_offset(np.datetime64(str(F.get("generated", ""))[:10]), 10, roll="forward")),
+                     "id": r["id"], "market": pair, "read": f"fade the dollar's stretch ({'sell' if usd_base else 'buy'} {pair}), 10 sessions",
+                     "setup": r.get("rule"), "win": f["win"], "base": f["base_win"], "n": f["n"], "p": None,
+                     "vehicle": f"{'sell' if usd_base else 'buy'} {pair} spot / CME future; Brier size {z['blend']:.0f}% NAV (probe)",
+                     "mandate": "On mandate (exhaustion fade)", "exits": f"No rung ladder for FX yet: 10-session time exit; worst 10th pct {f['p10']}%. Since 2025 n{s25.get('n')} {s25.get('win')}% vs {s25.get('base_win')}%.",
+                     "asof": str(F.get("generated", ""))[:10]})
+    rows.sort(key=lambda x: (x["p"] is None, x["p"] or 0))
     return rows[:8]
 
 
@@ -365,6 +384,7 @@ def main():
     order = {"act": 0, "watch": 1, "info": 2}
     flags.sort(key=lambda f: order[f["level"]])
     macro = macro_rows()
+    if MACRO_DROPPED: flags.append({"level": "info", "text": "Macro setups left off because their since-2025 record disagrees: " + "; ".join(MACRO_DROPPED) + "."})
 
     tn = len(trades)
     gtxt = ("Gaps are read at 9:35." if not gap_fresh else "No name triggered in the gap read." if not gaps else
