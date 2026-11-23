@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-23|research|vix_curve|skip", ts="2026-11-23 12:00", kind="skip", position_id="", sym="VX", dir="",
+         source="vix_studies.py (AQI-ES-2026-VIX-01, pre-registered research_vix/prereg_2026-11-23.json)", who="rule", rule_says="fails the house test = no structure, no size; one pass in 15 tests = shadow only",
+         decided="no VX trade from the curve signals (H1a/H1b/H2/H5 fail); H3 contango calendar passes odds at 10d (75.9 vs 64.9, p 0.045) -> shadow-track only; desk plumbing (step 3) not started", override=0,
+         why="Brad asked for volatility trades tied to the VIX futures curve. Short VX wins 62-71% on carry alone; no curve timing reliably beats it; Nov 5 cross / Nov 9 turn shorts lost 28% / 46% by Nov 20."),
     dict(dec_id="2026-11-20|research|ytd_round_qqq|skip", ts="2026-11-20 16:30", kind="skip", position_id="", sym="QQQ", dir="long",
          source="Query Machine ytd_round + ytd_roundtrip_pooled.py (AQI-ES-2026-QQQ-01)", who="rule", rule_says="fails the house test (>=10 episodes, >=5 pts over base, p<0.10) = no structure, no size",
          decided="no trade on the YTD round trip (QQQ up 20%+ YTD, now negative, Q4); NDX + SOX + semis subset + 1980 history all fail too", override=0,
