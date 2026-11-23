@@ -1,0 +1,16 @@
+{
+  "registered": "2026-11-23",
+  "owner": "AQI research (Brad 2026-11-22: VIX futures curve trades, steps 1-2)",
+  "note": "Written BEFORE any result was computed. Only the pre-ETF ad-hoc check of Nov 22 (VIXY/SVXY after a first VIX/VIX3M cross >= 1.10/1.15, 2011+) was seen; H1a overlaps it and is marked seen.",
+  "instrument": "VX futures, CBOE settlements. For horizon h the position is held in ONE contract: the nearest contract with at least h+3 trading sessions left before its final settlement. Return = settle(t+h)/settle(t) - 1 on that contract. Spot VIX is never traded.",
+  "base": "the same contract rule and horizon on EVERY trading day of the hypothesis's own data window (the base for short-vol = share of all days the contract fell).",
+  "test": "house test: >= 10 episodes, win share >= base + 5 pts, two-sided binomial p < 0.10 (odds route); OR payoff route: event median vs medians of 2000 random same-size samples of all days, two-sided p < 0.10, median pointing the same way. Episodes = first signal day after the gap shown. Reported in full and since 2020-01-01.",
+  "hypotheses": [
+    {"id": "H1a", "name": "Backwardation first cross", "seen": true, "signal": "VIX/VIX3M close >= 1.10 with no close >= 1.10 in the prior 21 sessions", "side": "short VX", "h": [5, 10, 21], "window": "2006-07-17+ (VIX3M)"},
+    {"id": "H1b", "name": "Backwardation turn", "seen": false, "signal": "VIX/VIX3M closes back below 1.00 after a close >= 1.10 within the prior 30 sessions; first per 21 sessions", "side": "short VX", "h": [5, 10, 21], "window": "2006-07-17+"},
+    {"id": "H2", "name": "Contango carry, calm vol-of-vol", "seen": false, "signal": "VX2/VX1 - 1 >= +8% and VVIX below its trailing 252-session median; first day of the state after 10+ sessions out of it", "side": "short VX", "h": [10, 21], "window": "2007+ (VVIX)"},
+    {"id": "H3", "name": "Calendar roll-down", "seen": false, "signal": "same state as H2", "side": "short the h-eligible contract, long the next one (1:1); win = spread P&L > 0 in points", "h": [10, 21], "window": "2007+"},
+    {"id": "H4", "name": "VXN over VIX stretch", "seen": false, "signal": "VXN - VIX spread z-score >= 2 vs its trailing 252 sessions; first per 21 sessions", "side": "outcome A: the spread narrows; outcome B: QQQ beats SPY (Nasdaq fear fades)", "h": [10, 21], "window": "2002+"},
+    {"id": "H5", "name": "Cheap hedge", "seen": false, "signal": "VIX at or below the 20th percentile of its trailing 252 sessions; first day after 10+ sessions out", "side": "long VX; also reported: share of cases with a rise >= 20%", "h": [21], "window": "2005+"}
+  ]
+}
