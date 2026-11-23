@@ -205,3 +205,27 @@ page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' 
         + _aq_chrome_footer(f"Analog Map - {_fmt_stamp()} - data through {payload['asof']} - display only") + "</body></html>")
 (WEB / "analog_map.html").write_text(page, encoding="utf-8")
 print(f"Saved: {WEB / 'analog_map.html'}")
+
+# ---- the CLIENT site (Brad 2026-11-23: "create our own standalone site to deliver to clients ... just want an address I can forward to people") ----
+# web_analog/ = the Analog Map ALONE: no research menu, no link back to the research site, nothing from the desk. Its own Cloudflare Pages
+# project (aq-analog-map), no login - anyone with the address can open it - and noindex so search engines leave it alone.
+# The disclosure below is a DRAFT: it has not been signed off by the CCO.
+CL = ROOT / "web_analog"; (CL / "data").mkdir(parents=True, exist_ok=True)
+(CL / "market_analog_map.js").write_bytes((ROOT / "market_analog_map.js").read_bytes())
+(CL / "data" / "market_analog.js").write_bytes((WEB / "data" / "market_analog.js").read_bytes())
+DISCLOSURE = ("For informational and educational purposes only. This page is not investment advice, a recommendation, or an offer to buy or sell any security, "
+              "and it does not take account of any person's objectives or circumstances. Historical analogues describe what followed similar market conditions "
+              "in the past; they are not forecasts, the number of comparable episodes is small, and past performance does not indicate future results. "
+              "Data comes from public sources believed to be reliable but is not guaranteed and may be revised. Episode narratives are drafts under review.")
+client = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+          "<meta name='robots' content='noindex,nofollow'><title>Analog Map - Alpha Query</title>"
+          "<style>html,body{margin:0;background:#0A0F1E}.aqh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding:14px 26px;border-bottom:1px solid #22304F;"
+          "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}.aqh b{color:#fff;font-size:15px;letter-spacing:.14em}.aqh span{color:#8FA0BF;font-size:12px}"
+          ".aqf{padding:4px 26px 34px;color:#8FA0BF;font:11.5px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;max-width:1100px}@media(max-width:600px){.aqh,.aqf{padding-left:16px;padding-right:16px}}</style></head><body>"
+          f"<div class='aqh'><b>ALPHA QUERY</b><span>Analog Map &middot; data through {payload['asof']} &middot; updated {datetime.now().strftime('%b %d, %Y')}</span></div>"
+          f"<div id='amap'></div><div class='aqf'>{DISCLOSURE} &copy; {datetime.now().year} Alpha Query.</div>"
+          f"<script>window.AMAP_CLIENT=true;</script><script src='market_analog_map.js?v={v}'></script><script>window.addEventListener('load',()=>analogMapInit());</script></body></html>")
+(CL / "index.html").write_text(client, encoding="utf-8")
+(CL / "404.html").write_text("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='robots' content='noindex,nofollow'><title>Not found</title></head>"
+                             "<body style='margin:0;background:#0A0F1E;color:#8FA0BF;font:14px -apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:40px'>Nothing here. <a style='color:#4FD1E8' href='/'>Open the Analog Map</a></body></html>", encoding="utf-8")   # without this, Pages serves the map for ANY path
+print(f"Saved: {CL / 'index.html'} (client site bundle: index.html + market_analog_map.js + data/market_analog.js)")

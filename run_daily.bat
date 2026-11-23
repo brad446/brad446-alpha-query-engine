@@ -188,4 +188,6 @@ rem build_radar_slate.py retired 2026-10-28 (Brad: Radar removed from the termin
 %PY% aqi_trading.py >> %LOG% 2>&1
 if exist web_trading\.netlify rmdir /s /q web_trading\.netlify
 powershell -NoProfile -Command "$p=Start-Process -FilePath '%WRANGLER%' -ArgumentList 'pages','deploy','web_trading','--project-name=aqi-trading','--branch=main','--commit-dirty=true' -NoNewWindow -PassThru -RedirectStandardOutput '%WROUT%' -RedirectStandardError '%WRERR%'; if(-not $p.WaitForExit(600000)){ $p.Kill($true); Add-Content '%LOG%' '[deploy terminal] TIMED OUT - killed' } else { Add-Content '%LOG%' ('[deploy terminal] exit ' + $p.ExitCode) }"
+:: Analog Map client site (Brad 2026-11-23: 'just want an address I can forward to people') - web_analog built by market_analog.py; wrangler.toml must not exist here
+powershell -NoProfile -Command "$p=Start-Process -FilePath '%WRANGLER%' -ArgumentList 'pages','deploy','web_analog','--project-name=aq-analog-map','--branch=main','--commit-dirty=true' -NoNewWindow -PassThru -RedirectStandardOutput '%WROUT%' -RedirectStandardError '%WRERR%'; if(-not $p.WaitForExit(600000)){ $p.Kill($true); Add-Content '%LOG%' '[deploy analog map] TIMED OUT - killed' } else { Add-Content '%LOG%' ('[deploy analog map] exit ' + $p.ExitCode) }"
 echo [%date% %time%] All done >> %LOG%

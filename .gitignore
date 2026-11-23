@@ -24,6 +24,7 @@ logs/
 # ── generated pages + bulk data (every pipeline rebuilds them) ──
 data/
 web_trading/
+web_analog/
 studies/
 _archive_breadth/
 *.pdf
