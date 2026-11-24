@@ -59,8 +59,8 @@ def run(path, lv, h):
     for d, x in enumerate(path, 1):
         while ti < 4 and x >= lv["tk"][ti]: pnl += FR[ti] * lv["tk"][ti]; sold += FR[ti]; ti += 1
         if sold >= .999: return pnl
-        if not l1d and x <= lv["l1"]: q = min(.2, 1 - sold); pnl += q * lv["l1"]; sold += q; l1d = True
-        if x <= lv["l2"]: return pnl + (1 - sold) * lv["l2"]
+        if not l1d and x <= lv["l1"]: q = min(.2, 1 - sold); pnl += q * x; sold += q; l1d = True      # closes only: a stop fills at the close that fired it (QC 2026-11-24: filling at the level was look-ahead)
+        if x <= lv["l2"]: return pnl + (1 - sold) * x
         if lv.get("mid") and d == lv["mid"] and x < lv["pace"]: return pnl + (1 - sold) * x
     return pnl + (1 - sold) * path[-1]
 
