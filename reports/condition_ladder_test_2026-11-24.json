@@ -1,0 +1,120 @@
+{
+ "ideas": 220,
+ "full": {
+  "A_fixed": {
+   "mean": 1.197,
+   "median": 1.048,
+   "beats_hold": 38,
+   "t_hold": -3.57,
+   "beats_fixed": 0,
+   "t_fixed": 0
+  },
+  "B_hold": {
+   "mean": 1.502,
+   "median": 1.006,
+   "beats_hold": 0,
+   "t_hold": 0,
+   "beats_fixed": 58,
+   "t_fixed": 3.57
+  },
+  "C_cond_v1": {
+   "mean": 0.634,
+   "median": 0.35,
+   "beats_hold": 7,
+   "t_hold": -13.54,
+   "beats_fixed": 7,
+   "t_fixed": -12.71
+  },
+  "D_cond_high": {
+   "mean": 1.078,
+   "median": 0.719,
+   "beats_hold": 20,
+   "t_hold": -9.09,
+   "beats_fixed": 23,
+   "t_fixed": -2.15
+  },
+  "E_cond_hp": {
+   "mean": 0.884,
+   "median": 0.578,
+   "beats_hold": 14,
+   "t_hold": -10.72,
+   "beats_fixed": 14,
+   "t_fixed": -6.45
+  },
+  "F_stops_only": {
+   "mean": 1.533,
+   "median": 1.15,
+   "beats_hold": 63,
+   "t_hold": 1.15,
+   "beats_fixed": 75,
+   "t_fixed": 4.85
+  },
+  "G_sigma": {
+   "mean": 1.093,
+   "median": 0.814,
+   "beats_hold": 29,
+   "t_hold": -7.43,
+   "beats_fixed": 25,
+   "t_fixed": -2.3
+  }
+ },
+ "since_2025": {
+  "A_fixed": {
+   "mean": 1.217,
+   "median": 1.099,
+   "beats_hold": 37,
+   "t_hold": -3.81,
+   "beats_fixed": 0,
+   "t_fixed": 0
+  },
+  "B_hold": {
+   "mean": 1.551,
+   "median": 1.157,
+   "beats_hold": 0,
+   "t_hold": 0,
+   "beats_fixed": 59,
+   "t_fixed": 3.81
+  },
+  "C_cond_v1": {
+   "mean": 0.66,
+   "median": 0.399,
+   "beats_hold": 11,
+   "t_hold": -13.01,
+   "beats_fixed": 8,
+   "t_fixed": -11.18
+  },
+  "D_cond_high": {
+   "mean": 1.123,
+   "median": 0.795,
+   "beats_hold": 26,
+   "t_hold": -8.95,
+   "beats_fixed": 26,
+   "t_fixed": -1.48
+  },
+  "E_cond_hp": {
+   "mean": 0.918,
+   "median": 0.637,
+   "beats_hold": 19,
+   "t_hold": -10.22,
+   "beats_fixed": 17,
+   "t_fixed": -5.44
+  },
+  "F_stops_only": {
+   "mean": 1.603,
+   "median": 1.29,
+   "beats_hold": 62,
+   "t_hold": 1.84,
+   "beats_fixed": 75,
+   "t_fixed": 5.24
+  },
+  "G_sigma": {
+   "mean": 1.14,
+   "median": 0.921,
+   "beats_hold": 31,
+   "t_hold": -7.51,
+   "beats_fixed": 25,
+   "t_fixed": -1.45
+  }
+ },
+ "verdict": "REPLACE the fixed ladder with F_stops_only"
+}
