@@ -1,0 +1,28 @@
+{
+  "registered": "2026-11-28",
+  "owner": "AQI research (Brad 2026-11-27: 'a crossover ... examine the ETFs through the lens of Momentum ... gaining strength and losing strength through a key area of Relative Strength'; 'also ... single names in the top 50 S&P 500 against the XLG')",
+  "note": "Written BEFORE any result. The Oct 17 Compass Lookbook already tested peer-RSI EXTREMES (fade): stretched no edge, washed-out modest bounce since 2021, 0 BH survivors. That is the only related result seen; hypothesis B builds on it and is marked partly seen.",
+  "universes": {
+    "U1_compass": "the Sector Compass members (web/data/peer_rsi/<T>.json, ~61 funds). RS gauge = the existing 21-day PEER RSI (RSI on the fund's line vs its leave-one-out peer basket). Outcome = the fund's return relative to its proxy: SPY for cap-weighted sectors, RSP for sub-sectors / thematics (same as the lookbook).",
+    "U2_top50": "the 50 largest US-domiciled names in web/data/earnings_universe.json by market cap today (an XLG stand-in; SURVIVORSHIP-BIASED: today's top 50). RS gauge = 21-day Wilder RSI of the name / XLG close ratio. Outcome = the name's return relative to XLG."
+  },
+  "signals": {
+    "A_up": "momentum, gaining strength: RSI21 closes above 50 after closing below 50 the session before, and its lowest close in the prior 10 sessions was below 40. Thesis: OUTPERFORMS the proxy.",
+    "A_down": "momentum, losing strength: RSI21 closes below 50 after closing above 50 the session before, and its highest close in the prior 10 sessions was above 60. Thesis: UNDERPERFORMS the proxy.",
+    "B_up": "washout then turn (TEF timing): RSI21's causal percentile (expanding over the instrument's own history, 504+ sessions) was at or below 5 within the prior 10 sessions, and today RSI21 closes above 40 after closing at or below 40 the session before. Thesis: OUTPERFORMS.",
+    "B_down": "stretch then turn: the causal percentile was at or above 95 within the prior 10 sessions, and today RSI21 closes below 60 after closing at or above 60 the session before. Thesis: UNDERPERFORMS."
+  },
+  "test": {
+    "horizons": [5, 10, 21, 63],
+    "events": "per instrument, signal days spaced more than h sessions apart",
+    "unit": "one observation per calendar week across instruments (mean relative return of that week's events); hit = the week went the thesis way",
+    "base": "share of ALL instrument-days in the same window whose h-session relative return went the thesis way",
+    "p": "one-sided binomial (greater) of weekly hits against the base, as in the Compass Lookbook",
+    "house_bar": "weekly edge >= +5 pts and p < 0.10",
+    "multiple_testing": "Benjamini-Hochberg across every cell of this registration (2 universes x 4 signals x 2 windows x 4 horizons = 64); survive = q <= 0.20",
+    "family_rule": "a signal x universe x window family counts only if its mean edge across the 4 horizons is >= +3 pts AND at least one horizon passes the house bar",
+    "windows": ["since 2021-01-01", "full history"],
+    "placebo": "each instrument's signal dates replaced by the same number of random dates in its window (200 draws); report the placebo weekly hit mean and 95th percentile per cell",
+    "verdicts": "PASS = family counts and a cell survives BH in BOTH windows' direction (since-2021 edge > 0); LEAD = family counts but nothing survives BH; FAIL = otherwise. PASS -> Compass 'Crossovers' section + idea ledger + Auto Zone shadow pairs; LEAD/FAIL -> descriptive list only, no size. A_up/A_down are OFF the TEF mandate (continuation) regardless of result; Brad decides."
+  }
+}
