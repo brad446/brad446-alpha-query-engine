@@ -261,12 +261,22 @@ def a_weekly_unusual(j):
             for r in (j or {}).get("ideas", [])]
 
 
+def a_rs_turn(j):
+    """rs_turn_feed.py (Brad 2026-11-28, ledger only): Compass stretch-then-turn fade, 'FUND vs PROXY' short for 63 sessions - a FORWARD test
+    (research_rs/prereg_rs_turn_forward_2026-11-28.json); win / base / n / med are the in-sample cell that suggested it, already favourable"""
+    return [dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=int(r.get("h") or 63), win=_num(r.get("win")), base=_num(r.get("base")), n=_num(r.get("n")),
+                 med=_num(r.get("med")), px=_num(r.get("px")), signal=str(r.get("signal") or ""), extra={k: r.get(k) for k in ("fund", "proxy", "date", "rsi21", "peak_pct_10d")})
+            for r in (j or {}).get("ideas", [])]
+
+
 _DT_NEED = ["t", "dir", "favw", "favm", "n"]
 _ASOF = lambda j: (j or {}).get("asof")
 LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unusual_moves.json", read=a_unusual, rows=lambda j: (j or {}).get("rows", []),
                     need=["t", "side", "tier", "pct", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
                dict(key="weekly_unusual", protocol="Weekly Unusual Moves (strategy)", file="weekly_unusual.json", read=a_weekly_unusual, rows=lambda j: (j or {}).get("ideas", []),
                     need=["t", "dir", "h", "win", "base", "n", "med", "px"], asof=_ASOF, expect=False),
+               dict(key="rs_turn", protocol="Compass stretch roll-over (forward test)", file="rs_turn.json", read=a_rs_turn, rows=lambda j: (j or {}).get("ideas", []),
+                    need=["t", "dir", "h", "win", "base", "n", "med"], asof=_ASOF, expect=False),
                dict(key="theme_rev", protocol="Theme Reversals (energy regime + SMH)", file="theme_reversals.json", read=a_theme, rows=theme_rows,
                     need=["t", "side", "h", "win", "base", "n", "med", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
                # Brad 2026-11-09: the board's passes and everything Daily Testing dropped keep a forward record; none of it reaches Flash's trade lists or the funnel

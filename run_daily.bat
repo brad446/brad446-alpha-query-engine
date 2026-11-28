@@ -43,6 +43,8 @@ echo [%date% %time%] Building research analytics pages + landing >> %LOG%
 %PY% compass_lookbook.py >> %LOG% 2>&1
 %PY% lookbook_vol.py >> %LOG% 2>&1
 %PY% compass_lookbook.py >> %LOG% 2>&1
+:: forward test of the Compass stretch roll-over (rs_turn_feed.py, Brad 2026-11-28; ledger only)
+%PY% rs_turn_feed.py >> %LOG% 2>&1
 :: weekly_extremes.py + fourday_lookbook.py RETIRED 2026-11-13 (Brad: 'retire what you think we should') - unusual_moves.py's 5-day and 4-day lenses cover them (morning_refresh)
 %PY% bounce_watch.py --arm >> %LOG% 2>&1
 %PY% research_referee.py run >> %LOG% 2>&1

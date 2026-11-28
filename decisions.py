@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-28|research|rs_crossover|restate", ts="2026-11-28 12:00", kind="restate", position_id="", sym="COMPASS", dir="",
+         source="rs_crossover.py (pre-registered research_rs/prereg_2026-11-28.json)", who="brad", rule_says="all 8 crossover verdicts FAIL = no Compass section, no size",
+         decided="no Crossovers section; the stretch-then-turn fade (+63d only) re-registered as a forward test, ledger only (rs_turn_feed.py, prereg_rs_turn_forward_2026-11-28)", override=0,
+         why="Brad asked for momentum RS crossovers on the Compass ETFs + top-50 vs XLG for more outputs. 2 of 64 cells passed (chance ~6); momentum crossovers leaned to fade; Brad chose option 1: track the +63d stretch roll-over forward."),
     dict(dec_id="2026-11-23|research|vix_curve|skip", ts="2026-11-23 12:00", kind="skip", position_id="", sym="VX", dir="",
          source="vix_studies.py (AQI-ES-2026-VIX-01, pre-registered research_vix/prereg_2026-11-23.json)", who="rule", rule_says="fails the house test = no structure, no size; one pass in 15 tests = shadow only",
          decided="no VX trade from the curve signals (H1a/H1b/H2/H5 fail); H3 contango calendar passes odds at 10d (75.9 vs 64.9, p 0.045) -> shadow-track only; desk plumbing (step 3) not started", override=0,

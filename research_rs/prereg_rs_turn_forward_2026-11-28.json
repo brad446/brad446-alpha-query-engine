@@ -1,0 +1,16 @@
+{
+  "registered": "2026-11-28",
+  "owner": "AQI research (Brad 2026-11-28: '1' = re-register the Compass stretch-then-turn fade at 63 sessions and track it forward, ledger only)",
+  "seen": "YES - this hypothesis was FOUND in rs_crossover.py (research_rs/prereg_2026-11-28.json, cell U1_compass B_down +63: since 2021 62.6% vs 53.1%, full 59.5% vs 53.7%; it failed the family rule because 5/10-day horizons went the other way). It can only earn on signals AFTER this registration date.",
+  "signal": "Sector Compass member (web/data/peer_rsi/<T>.json): the 21-day peer RSI's causal percentile (expanding over the fund's own history, 504+ sessions) was at or above 95 within the prior 10 sessions, and today the 21-day peer RSI closes below 60 after closing at or above 60 the session before.",
+  "trade_for_tracking": "short the fund / long its proxy (SPY for cap-weighted sectors, RSP for sub-sectors / thematics), dollar-neutral, held 63 sessions from the signal close. No size, no desk route, ledger only (idea_ledger feed rs_turn, 'A vs P' ratio, short).",
+  "evaluation": {
+    "sample": "signals dated after 2026-11-28 only, one per fund per 63 sessions, ONE observation per calendar week across funds (mean relative return of that week's signals)",
+    "hit": "the week's mean relative return (fund / proxy) is negative over 63 sessions",
+    "base": "53.1% = the share of all Compass fund-days since 2021 whose 63-session relative return was negative (fixed at registration)",
+    "decision_point": "the first date with 30 completed signal-weeks, or 2027-12-31, whichever comes first",
+    "pass": "hit >= 58.1% (base + 5) and one-sided binomial p < 0.10 against 53.1%",
+    "on_pass": "Compass 'Stretch roll-over' section + Auto Zone shadow pairs; desk use still needs Brad's call",
+    "on_fail": "retire the feed"
+  }
+}
