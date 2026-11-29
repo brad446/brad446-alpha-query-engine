@@ -319,7 +319,7 @@ LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unus
 _PR_NEED = ["t", "dir", "h", "win", "base", "n", "med", "routes"]
 LEDGER_ONLY += [dict(key=f"pr_{k}", protocol=f"Second route (size of move): {lab}", file=f"payoff_route_{k}.json", read=a_payoff_route,
                      rows=lambda j: (j or {}).get("ideas", []), need=_PR_NEED, asof=_ASOF, expect=False)
-                for k, lab in (("dt", "Daily Testing"), ("dt_c", "Daily Testing - commodities"), ("wk", "Weekly Ideas"), ("rc", "Range-Close"))]
+                for k, lab in (("dt", "Daily Testing"), ("dt_c", "Daily Testing - commodities"), ("wk", "Weekly Ideas"), ("rc", "Range-Close"), ("wks_c", "Weekly Spreads - commodities"), ("wks_r", "Weekly Spreads - ratios"))]
 
 
 def mtime_date(name):

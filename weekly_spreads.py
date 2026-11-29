@@ -20,7 +20,11 @@ import yfinance as yf
 import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
 sys.path.insert(0, str(Path(__file__).parent))
-from regime_blend import regime_for, blend, pack   # THEME regime defaults (energy Mar-2026 · memory/semis Aug-2025), Brad 2026-09-18
+import math
+import tw_model as TWM                   # HOUSE TEST (Brad 2026-11-29: 'yes put weekly spreads on the house test'): time-weighted 10/8/6/1, weighted base, +5 pts & p < 0.10 on eff. n
+import payoff_route as PR               # size-of-move second route, LEDGER ONLY (Brad 2026-11-29)
+PR_C = {"future": PR.Collector("wks_c", "Weekly Spreads - commodities"), "ratio": PR.Collector("wks_r", "Weekly Spreads - ratios")}
+EDGE_MIN, P_MAX = TWM.EDGE_MIN, TWM.P_MAX
 from export_dashboard import (_build_research_nav_html, _aq_chrome_header, _aq_chrome_footer, _fmt_stamp)
 from pairs_study import load_pairs
 
@@ -56,7 +60,11 @@ def _metrics(o, h, l, c, pc):
             "net": (c - pc) / pc * 100}
 
 
-def study(cw, hw, lw, cat, inst=None):
+def study(cw, hw, lw, cat, inst=None, unit="future"):
+    """Weekly forward-return study on the HOUSE MODEL (Brad 2026-11-29; was unweighted with no test - favw >= 50 and favm >= 0.4 only):
+    every analog week time-weighted 10/8/6/1 (tw_model), win / median vs the line's own WEIGHTED weekly base, and the house truth test
+    (edge >= +5 pts and one-sided p < 0.10 on the effective n) - the same rules as weekly_testing.study. The theme regime blend is dropped
+    here as it was on Weekly Ideas: the time weights ARE the recency model, blending too would count it twice."""
     pc = cw.shift(1); rng = (hw - lw); clr = (cw - lw) / rng
     lexc = (lw - pc) / pc * 100; hexc = (hw - pc) / pc * 100; net = (cw - pc) / pc * 100
     masks = {"hammer": (lexc < 0) & (clr >= 0.60), "star": (hexc > 0) & (clr <= 0.40),
@@ -68,37 +76,36 @@ def study(cw, hw, lw, cat, inst=None):
     long = CATS[cat][1] == "long"; sgn = 1 if long else -1
     vals = cw.values
     idx = [i for i in np.where(mask.values)[0] if i < len(vals) - 1]
+    dts = [str(x.date()) for x in cw.index]
     best = None
     for k in HZ:
-        fr = [(vals[i + k] / vals[i] - 1) * 100 * sgn for i in idx if i + k < len(vals) and vals[i] > 0 and np.isfinite(vals[i + k])]
-        if len(fr) < 8:
+        ii = [i for i in idx if i + k < len(vals) and vals[i] > 0 and np.isfinite(vals[i + k])]
+        raw_ = [(vals[i + k] / vals[i] - 1) * 100 for i in ii]
+        if len(raw_) < 8:
             continue
-        favw = sum(1 for x in fr if x > 0) / len(fr) * 100; favm = float(np.median(fr))
-        _b = None
-        _rg = regime_for(inst) if inst is not None else None
-        if _rg:          # energy leg anywhere in the instrument / ratio -> regime-blended default
-            _b = blend([(str(cw.index[i].date()), (vals[i + k] / vals[i] - 1) * 100 * sgn) for i in idx
-                        if i + k < len(vals) and vals[i] > 0 and np.isfinite(vals[i + k])], regime=_rg["start"])
-            favw, favm = _b["win"], _b["med"]
-        if favm < 0.4 or favw < 50:
+        wts = [TWM.tw(dts[i]) for i in ii]
+        favm, favw, p25, p75, neff = TWM.wstats(raw_, wts, sgn)
+        uw = sum(1 for x in raw_ if x * sgn > 0) / len(raw_) * 100; um = float(np.median([x * sgn for x in raw_]))   # unweighted, reference
+        jj = [i for i in range(len(vals) - k) if vals[i] > 0 and np.isfinite(vals[i + k])]
+        if not jj:
             continue
-        esc = favm * min(len(fr), 40) / 40 * (0.5 + favw / 200)
+        _bv = [(vals[i + k] / vals[i] - 1) * 100 for i in jj]
+        bfm, bfw, _, _, _ = TWM.wstats(_bv, [TWM.tw(dts[i]) for i in jj], sgn)
+        ok, edge, _p = TWM.truth(favw, bfw, neff)
+        if favm < 0.4 or favw < 50 or not ok:
+            if inst is not None and favm > 0 and round(favw) >= round(bfw):   # failed the odds test: the size question (ledger only); horizons in sessions
+                PR_C[unit].add(inst, CATS[cat][1], 5 * k, CATS[cat][0], PR.route(list(zip([dts[i] for i in ii], raw_)), list(zip([dts[i] for i in jj], _bv)), sgn,
+                                                                         gap=0, seed=f"wks|{inst}|{cat}|{k}|{len(raw_)}"), px=round(float(vals[-1]), 4))
+            continue
+        esc = abs(favm) * (favw - bfw) / 10         # ranked by the edge over base (10 pts = 1) x median, as Weekly Ideas
         if best is None or esc > best["esc"]:
-            best = {"h": k, "favw": round(favw), "favm": round(favm, 2), "n": len(fr), "dur": DUR[k], "esc": round(esc, 2),
-                    "p25": round(float(np.percentile(fr, 25)), 1), "p75": round(float(np.percentile(fr, 75)), 1),
-                    "blend": (pack(_b, _rg) if _b else None)}
+            best = {"h": k, "favw": round(favw), "favw_x": round(favw, 2), "favm": round(favm, 2), "n": len(raw_),
+                    "neff": round(neff, 1), "pval": round(_p, 3), "edge": edge, "dur": DUR[k], "esc": round(esc, 2),
+                    "p25": round(float(p25), 1), "p75": round(float(p75), 1),
+                    "base_favw": round(bfw), "base_favm": round(bfm, 2), "uw_favw": round(uw), "uw_favm": round(um, 2), "blend": None,
+                    "focus": TWM.focus(list(zip([dts[i] for i in ii], raw_)), list(zip([dts[i] for i in jj], _bv)), sgn)}
     if best is None:
         return None
-    k = best["h"]
-    allfr = [(vals[i + k] / vals[i] - 1) * 100 * sgn for i in range(len(vals) - k) if vals[i] > 0 and np.isfinite(vals[i + k])]
-    best["base_favw"] = round(sum(1 for x in allfr if x > 0) / len(allfr) * 100) if allfr else 50
-    best["base_favm"] = round(float(np.median(allfr)), 2) if allfr else 0.0
-    _bl = best.get("blend")                      # like-for-like (Rule 4): a blended signal needs a base blended at the SAME lambda,
-    if _bl:                                      # else edge = (mostly-history signal) - (mostly-regime base) and the theme's drift becomes fake edge
-        _bb = blend([(str(cw.index[i].date()), (vals[i + k] / vals[i] - 1) * 100 * sgn) for i in range(len(vals) - k)
-                     if vals[i] > 0 and np.isfinite(vals[i + k])], regime=_bl["regime"], lam=_bl["lam"])
-        if _bb["win"] is not None:
-            best["base_favw"] = round(_bb["win"]); best["base_favm"] = round(_bb["med"], 2)
     paths = []
     for i in idx:
         row = [str(cw.index[i].date())]
@@ -107,7 +114,6 @@ def study(cw, hw, lw, cat, inst=None):
         paths.append(row)
     best["paths"] = paths
     return best
-
 
 def build_brief(name, direction, cls, lead, b, struct, week_lbl, unit="return"):
     L = direction == "long"; winw = "moved in favour" if L else "moved in favour"
@@ -121,6 +127,8 @@ def build_brief(name, direction, cls, lead, b, struct, week_lbl, unit="return"):
       f'<p>{name} printed a <b>{lead}</b> on the <b>{week_lbl}</b> weekly candle. In {n} prior weekly instances of this '
       f'setup, the {unit} ran in the trade&rsquo;s favour <b>{favw}%</b> of the time over ~{h} week(s) with a '
       f'<b>{"+" if favm>=0 else ""}{favm}%</b> median — a <b>{"+" if edge>=0 else ""}{edge:.0f} pt</b> lift over its {b["base_favw"]}% weekly base rate.</p>'
+      f'<p style="font-size:12.5px;color:#6b665a"><b>House test passed</b>: time-weighted ({TWM.TW_LABEL}), edge &ge; +{EDGE_MIN} pts over the weighted base with '
+      f'one-sided p {b.get("pval", 0):.3f} &lt; {P_MAX:.2f} on the effective n {b.get("neff", n):g}. Unweighted, all history: {b.get("uw_favw")}% / {b.get("uw_favm", 0):+.2f}%.</p>'
       f'<div class="brfk">The evidence</div>'
       f'<p>Forward ~{h} week(s): median <b>{"+" if favm>=0 else ""}{favm}%</b>, win <b>{favw}%</b> vs a {b["base_favw"]}% '
       f'base. Middle-half of outcomes: <b>{b["p25"]:+.1f}%</b> to <b>{b["p75"]:+.1f}%</b>.</p>'
@@ -150,7 +158,7 @@ def scan(Ow, Hw, Lw, Cw, week_end, cls_map, name_map, struct_fn, unit):
             continue
         best = None
         for cat in hits:
-            st = study(cw, hw, lw, cat, inst=t)
+            st = study(cw, hw, lw, cat, inst=t, unit=unit)
             if st and (best is None or st["esc"] > best["esc"]):
                 best = {**st, "cat": cat}
         if not best:
@@ -250,6 +258,8 @@ def _slim(rows):
                 "commodities": _slim(commod_top), "ratios": _slim(ratio_top)}, ensure_ascii=False, indent=1),
     encoding="utf-8")
 print(f"dt_ideas_weekly_spreads.json: {len(commod_top)} commodities + {len(ratio_top)} ratios")
+PR_C["future"].write(week_end.date(), listed=[x["key"] for x in commod])     # second route, ledger only
+PR_C["ratio"].write(r_week_end.date(), listed=[x["key"] for x in ratios])
 
 # ── research page (two sections, shared detail pane + forward chart) ──────────
 BYID = {r["key"]: {"brief": r["brief"], "paths": r["paths"], "wkp": WK_PATHS, "n": r["n"],
@@ -391,6 +401,8 @@ body = (f'<div class="wrap"><style>{CSS}</style>'
         f'<p class="intro"><b>Weekly Spreads &amp; Commodities — the same reversal/trend family, read on the weekly candle of futures and price ratios.</b> '
         f'For the week ending <b>{week_end.strftime("%b %d, %Y")}</b>, each future and each A/B ratio that printed a weekly '
         f'hammer, star, reversal or 4%/10% intra-week reversal is run through its own <b>weekly</b> forward-return history. '
+        f'Only ideas that pass the <b>house test</b> are listed: time-weighted analogs (2026 x10, Tariffs x8, Apr 2023 x6, earlier x1), '
+        f'<b>+{EDGE_MIN} pts or more</b> over the line&rsquo;s weighted weekly base with one-sided <b>p &lt; {P_MAX:.2f}</b> on the effective n. '
         f'Ranked by edge; click any idea for its brief and the forward-return study.</p>'
         f'<div class="grid"><div class="list">{lists}</div>'
         f'<div class="detail" id="detail"><div class="dempty">Select an idea for its brief and forward-return study.</div></div></div>'
@@ -419,3 +431,4 @@ page = ("<!doctype html><html><head><meta charset='utf-8'>"
         + body + _aq_chrome_footer("Weekly Spreads & Commodities · week ending " + week_end.strftime("%b %d, %Y")) + "</body></html>")
 (WEB / "weekly_spreads.html").write_text(page, encoding="utf-8")
 print(f"weekly_spreads.html: {len(commod_top)} commodities + {len(ratio_top)} ratios, week ending {week_end.date()}")
+
