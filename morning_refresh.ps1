@@ -53,3 +53,31 @@ foreach ($s in @("dt_shadow_stretch.py", "dt_shadow_stretch.py --commodities", "
     & C:\Python314\python.exe run_step.py 25 @a *>> $log
     "-- $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 }
+# WAKE-UP GUARD (Brad 2026-11-29: "yes add the wake-up guard"). The laptop in standby can skip the 18:30 nightly entirely (Nov 27: no build,
+# no catch-up despite StartWhenAvailable). If AQ_Daily_Build has not started since the last weekday's 18:00, run the nightly steps that feed the
+# daily reports and the idea ledger, then publish the research site again. Runs at the END so it never delays the 07:00 Flash.
+$prev = (Get-Date).Date.AddDays(-1)
+while ($prev.DayOfWeek -eq 'Saturday' -or $prev.DayOfWeek -eq 'Sunday') { $prev = $prev.AddDays(-1) }
+$prev = $prev.AddHours(18)
+$lastBuild = (Get-ScheduledTask -TaskName "AQ_Daily_Build" | Get-ScheduledTaskInfo).LastRunTime
+if ($lastBuild -lt $prev) {
+    "-- WAKE GUARD: nightly missed (AQ_Daily_Build last started $lastBuild, expected after $prev) - catching up" | Out-File -Append -Encoding utf8 $log
+    foreach ($s in @("build_rc_history.py", "sector_compass.py", "compass_lookbook.py", "lookbook_vol.py", "compass_lookbook.py", "rs_turn_feed.py", "accel_fade_feed.py", "commodity_accel_feed.py", "idea_ledger.py", "cockpit_export.py", "cockpit.py")) {
+        $a = $s.Split(" ")
+        & C:\Python314\python.exe run_step.py 25 @a *>> $log
+        "-- wake guard: $s exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+    }
+    $mtx = New-Object System.Threading.Mutex($false, "Global\AQI_Pages_Deploy")
+    if ($mtx.WaitOne(600000)) {
+        try {
+            $busy = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'pages deploy' }).Count
+            if ($busy -eq 0 -and -not (Test-Path $live) -and (Test-Path $adv)) {
+                Move-Item -Force $adv $live
+                & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web/ --project-name=alphaquery-research --branch=main --commit-dirty=true *>> $log 2>&1
+                if (Test-Path $live) { Move-Item -Force $live $adv }
+                "-- wake guard: deploy (research) exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+            } else { "-- wake guard: deploy skipped (another deploy running or toml state unexpected)" | Out-File -Append -Encoding utf8 $log }
+        } finally { $mtx.ReleaseMutex() }
+    } else { "-- wake guard: deploy lock timeout" | Out-File -Append -Encoding utf8 $log }
+    "-- WAKE GUARD done $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log
+}
