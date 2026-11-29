@@ -285,6 +285,15 @@ def a_rs_turn(j):
             for r in (j or {}).get("ideas", [])]
 
 
+def a_payoff_route(j):
+    """payoff_route.py (Brad 2026-11-29, ledger only): ideas that FAILED the odds test but pass a size-of-move test (median or win size vs
+    era-matched random dates); win / base / med are time-weighted and already favourable"""
+    return [dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=int(r.get("h") or 10), win=_num(r.get("win")), base=_num(r.get("base")), n=_num(r.get("n")),
+                 med=_num(r.get("med")), px=_num(r.get("px")), signal=f"{r.get('signal') or ''} - second route: {' + '.join(r.get('routes') or [])}",
+                 extra={"routes": r.get("routes"), "read": r.get("read"), "test": r.get("test")})
+            for r in (j or {}).get("ideas", [])]
+
+
 _DT_NEED = ["t", "dir", "favw", "favm", "n"]
 _ASOF = lambda j: (j or {}).get("asof")
 LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unusual_moves.json", read=a_unusual, rows=lambda j: (j or {}).get("rows", []),
@@ -306,6 +315,11 @@ LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unus
                dict(key="dts_stretch_c", protocol="Daily Testing, dropped: moves + stretch", file="dt_shadow_stretch_commodities.json", read=a_dropped, rows=_dropped, need=_DT_NEED, asof=_ASOF, expect=False),
                dict(key="dts_setups", protocol="Daily Testing, dropped: candle setups", file="dt_shadow_setups.json", read=a_dropped, rows=_dropped, need=_DT_NEED, asof=_ASOF, expect=False),
                dict(key="dts_setups_c", protocol="Daily Testing, dropped: candle setups", file="dt_shadow_setups_commodities.json", read=a_dropped, rows=_dropped, need=_DT_NEED, asof=_ASOF, expect=False)]
+# Brad 2026-11-29 ('build option 2 with 1, ledger only first'): the size-of-move SECOND ROUTE - failed the odds test, passed median / win size vs random dates
+_PR_NEED = ["t", "dir", "h", "win", "base", "n", "med", "routes"]
+LEDGER_ONLY += [dict(key=f"pr_{k}", protocol=f"Second route (size of move): {lab}", file=f"payoff_route_{k}.json", read=a_payoff_route,
+                     rows=lambda j: (j or {}).get("ideas", []), need=_PR_NEED, asof=_ASOF, expect=False)
+                for k, lab in (("dt", "Daily Testing"), ("dt_c", "Daily Testing - commodities"), ("wk", "Weekly Ideas"), ("rc", "Range-Close"))]
 
 
 def mtime_date(name):

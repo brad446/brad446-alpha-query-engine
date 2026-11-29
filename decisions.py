@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-29|research|payoff_route|rule_change", ts="2026-11-29 19:00", kind="rule_change", position_id="", sym="FEEDS", dir="",
+         source="payoff_route.py (Daily Testing, Weekly Ideas, Range-Close)", who="brad", rule_says="odds test only (+5 pts, p<0.10) decides a trade idea",
+         decided="add a size-of-move SECOND ROUTE (median vs era-matched random dates; avg win bigger with avg loss not worse) to the trade-idea feeds, LEDGER ONLY - no size, no Flash, until the forward record shows it pays", override=0,
+         why="Brad: a 55% vs 52% signal fails the odds test even when its gains are significantly larger. Placebo: daily stretched lows pass 30% vs 9-10% random (vol-matched too); weekly candles 7% vs 9% random = nothing."),
     dict(dec_id="2026-11-29|research|ride_triggers|skip", ts="2026-11-29 12:00", kind="skip", position_id="", sym="TEF", dir="",
          source="ride_study.py (pre-registered research_ride/prereg_2026-11-29.json)", who="rule", rule_says="no trigger PASSES = no ride sleeve, no TEF filter",
          decided="no momentum ride sleeve and no Hurst filter from this study; accelerating-breakout underperformance (T2 long reversed) flagged as a lead for a fresh registration", override=0,

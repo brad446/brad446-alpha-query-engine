@@ -235,6 +235,8 @@ def _rd_occ(t, dr):                                   # prior identical setups +
     return occ
 from regime_blend import regime_for, blend, pack   # THEME regime defaults (energy Mar-2026 · memory/semis Aug-2025), Brad 2026-09-18
 REVDAY = []
+import payoff_route as PR                              # size-of-move second route, LEDGER ONLY (Brad 2026-11-29)
+PR_C = PR.Collector("rc", "Range-Close completed reversals")
 import tw_model as TWM                                 # house time-weighted model + truth test (Brad 2026-10-13: Range-Close = a PRIMARY feed)
 _RD_BASE = {}
 def _rd_base(t, h, ds):
@@ -279,6 +281,9 @@ def _rd_score(occ, dr, t=None):
                    pval=round(pv, 3), p25=round(p25, 1), p75=round(p75, 1), passed=bool(ok and favm >= 0.3),
                    focus=TWM.focus([(o[0], o[col]) for o in rows], _rd_rows(t, h), ds) if t else None)   # recency focus (Brad 2026-11-05)
         if first is None or h == 21: first = rec
+        if t and not rec["passed"] and favm > 0 and round(favw) >= round(bfw):   # failed the odds test: the size question (ledger only)
+            PR_C.add(t, "long" if dr == "bull" else "short", h, f"Completed reversal from the {'low' if dr == 'bull' else 'high'}",
+                     PR.route([(o[0], o[col]) for o in rows], _rd_rows(t, h), ds, gap=0, seed=f"rc|{t}|{dr}|{h}|{len(vals)}"))
         if rec["passed"]:
             rec["score"] = round(abs(favm) * edge / 10, 2)
             if best is None or rec["score"] > best["score"]: best = rec
@@ -296,6 +301,7 @@ for r in fresh:
                        net=round(r["net"], 1), rng=round(r["rngpct"], 1), occ=occ, **_rd_score(occ, dr, r["t"])))
 REVDAY.sort(key=lambda x: (-x["score"], -abs(x["exc"])))               # the day's ranking: edge first, size of the reversal second
 for i, x in enumerate(REVDAY, 1): x["rank"] = i
+PR_C.write(asof, listed=[f"{x['t']}|{'long' if x['dir'] == 'bull' else 'short'}" for x in REVDAY if x.get("passed")])   # second route, ledger only
 revday_near = sum(1 for r in fresh if (r["low_exc"] < 0 and r["clr"] >= 0.90) or (r["high_exc"] > 0 and r["clr"] <= 0.10))
 REVDAY_JSON = json.dumps(REVDAY, separators=(",", ":"))
 print(f"Completed reversals: {len(REVDAY)} on {asof.date()} · {revday_near} closed in an extreme decile (incl. those that didn't flip the sign) · "

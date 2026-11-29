@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
+import payoff_route as PR               # size-of-move second route, LEDGER ONLY (Brad 2026-11-29: 'build option 2 with 1, ledger only first')
 import tw_model as TWM                   # recency focus (Brad 2026-11-05): recent vs older split of the winning horizon
 from regime_blend import regime_for, blend, pack   # THEME regime defaults (energy Mar-2026 · memory/semis Aug-2025): adaptive blend with all history (Brad 2026-09-18)
 def _regline(best, sym="", dirw=""):
@@ -217,6 +218,7 @@ def wstats(vals, wts, sg):
     favw = sum(w for v, w in zip(fav, wts) if v > 0) / tot * 100
     return (wpct(fav, wts, .5), favw, wpct(vals, wts, .25), wpct(vals, wts, .75), tot * tot / sum(w * w for w in wts))
 
+PR_C = PR.Collector("dt_c" if COMMO else "dt", "Daily Testing - commodities" if COMMO else "Daily Testing")
 N_TESTS = [0]                                     # every name x signal x direction x horizon actually tested today (shown on the page)
 def study(t, cat, direction):
     """Best-horizon forward-return study for this signal on this name's own history.
@@ -249,6 +251,9 @@ def study(t, cat, direction):
         _z = (favw - bfw) / 100 / math.sqrt(max(bfw / 100 * (1 - bfw / 100), 1e-9) / neff)
         _p = 0.5 * math.erfc(_z / math.sqrt(2))
         if favm < 0.3 or favw < 50 or round(favw) - round(bfw) < EDGE_MIN or _p >= P_MAX:
+            if favm > 0 and round(favw) >= round(bfw):   # failed the odds test but wins at least as often as normal: ask the size question (ledger only)
+                PR_C.add(t, direction, h, CATS[cat][0], PR.route(list(zip([dts[i] for i in idx], vals)), list(zip(dts[:N - h], allv)), _sg,
+                                                                 gap=GAP, seed=f"dt|{t}|{cat}|{h}|{len(vals)}"), px=round(c[-1], 4))
             continue
         esc = abs(favm) * (favw - bfw) / 10         # ranked by the edge over base (10 pts = 1), not the raw win rate
         if best is None or esc > best["esc"]:
@@ -443,6 +448,7 @@ _slate_fn = "dt_ideas_commodities.json" if COMMO else "dt_ideas.json"
     json.dumps({"asof": str(asof), "mode": ("commodities" if COMMO else "equities"),
                 "ideas": _slate}, separators=(",", ":")), encoding="utf-8")
 print(f"wrote data/{_slate_fn} ({len(_slate)} ideas)")
+PR_C.write(asof, listed=[x["key"] for x in ideas])   # second route, ledger only: names the odds route already lists are dropped
 
 # master-list rows = every candidate group (whether or not it made the ranked ideas)
 _mdir = {x["t"]: x["dir"] for x in ideas}

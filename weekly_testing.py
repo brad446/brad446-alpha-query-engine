@@ -10,6 +10,8 @@ scan_rangeclose OHLC cache. Run after build_rc_history / daily_testing in the ni
 """
 import sys, json, math
 import tw_model as TWM                   # recency focus (Brad 2026-11-05)
+import payoff_route as PR               # size-of-move second route, LEDGER ONLY (Brad 2026-11-29)
+PR_C = PR.Collector("wk", "Weekly Ideas")
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -139,6 +141,9 @@ def study(cw, hw, lw, ow, cat, inst=None):
         _z = (favw - bfw) / 100 / math.sqrt(max(bfw / 100 * (1 - bfw / 100), 1e-9) / neff)
         _p = 0.5 * math.erfc(_z / math.sqrt(2))
         if favm < 0.5 or favw < 50 or round(favw) - round(bfw) < EDGE_MIN or _p >= P_MAX:
+            if inst is not None and favm > 0 and round(favw) >= round(bfw):   # failed the odds test: ask the size question (ledger only); weekly horizons in sessions
+                PR_C.add(inst, CATS[cat][1], 5 * k, CATS[cat][0], PR.route(list(zip([dts[i] for i in ii], raw_)), list(zip([dts[i] for i in jj], _bv)), sgn,
+                                                                     gap=0, seed=f"wk|{inst}|{cat}|{k}|{len(raw_)}"), px=round(float(vals[-1]), 4))
             continue
         esc = abs(favm) * (favw - bfw) / 10         # ranked by the edge over base (10 pts = 1) x median, as daily
         if best is None or esc > best["esc"]:
@@ -253,6 +258,7 @@ for t in tickers:
 
 ideas.sort(key=lambda x: -x["rank"])
 top = ideas[:30]
+PR_C.write(week_end.date(), listed=[x["key"] for x in ideas])   # second route, ledger only
 
 # slim JSON for the Radar (drop the heavy brief + paths)
 slim = [{k: v for k, v in r.items() if k not in ("brief", "paths")} for r in top]
