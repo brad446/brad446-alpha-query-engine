@@ -1,0 +1,31 @@
+{
+  "registered": "2026-11-29",
+  "owner": "AQI research (Brad 2026-11-28/29: apply the scaling ideas of Geoffrey West / SFI and Bill Miller to bring a momentum side to the TEF - 'momentum trigger functions that allow us to go for the ride'; 'yes' to pre-registering three triggers + a plain-momentum control)",
+  "note": "Written BEFORE any result. Seen so far: the Nov 28 RS crossover test (short-horizon relative-strength turns; momentum crossovers leaned to fade on Compass funds) and the Nov 24 exit test (take-profit ladders lose to holding). Neither tested these triggers.",
+  "universe": {
+    "stocks": "web/data/rangeclose_universe.json stocks (today's ~250 largest US names: SURVIVORSHIP-BIASED, flagged)",
+    "etfs": "web/data/rangeclose_universe.json ETFs (~75)",
+    "sectors": "for T3 only: equal-weight member baskets per sector from web/data/earnings_universe.json (top-400 US-listed, sector field), sectors with >= 8 members; benchmark = equal-weight of all 400",
+    "futures": "EXCLUDED in v1 - IBKR continuous history is short / zero-volume before ~2025 (fut_base notes); said in the readout",
+    "data": "Yahoo adjusted daily closes from 2005"
+  },
+  "sampling": "the last session of each calendar week; forward close-to-close return over h sessions; EXCESS = the name's forward return minus the equal-weight mean of every name in its class with data that date (strips market drift - the book's long bias is not counted as edge)",
+  "horizons": [21, 63, 126],
+  "windows": ["since 2020-01-01 (PRIMARY - recency rule)", "full history 2007+"],
+  "control": {
+    "C0": "plain time-series momentum 12-1: return from 252 to 21 sessions before the sample date > 0 = LONG state (thesis: excess > 0); < 0 = SHORT state (thesis: excess < 0)."
+  },
+  "triggers": {
+    "T1": "SCALING EXPONENT AS A FADE / RIDE SWITCH (filter inside the TEF). Events = 21-day SMA stretch at the top or bottom 5% of the name's own causal (expanding, 504+ sessions) history, episode starts 10 sessions apart (the MA Stretch Lab / Daily Testing signal). H = Hurst exponent from the trailing 252 daily log returns by variance scaling: slope of log(sd of k-day summed returns) on log(k), k = 1, 2, 4, 8, 16. Groups at the event: REVERTING H <= 0.45, PERSISTENT H >= 0.55. Fade hit = excess return AGAINST the stretch. Thesis: the fade hit rate in the reverting group exceeds the persistent group by >= 5 pts (two-proportion test on calendar-week observations, p < 0.10). Reported alongside: continuation hit in the persistent group.",
+    "T2": "ACCELERATION BREAKOUT (superlinear growth = the ride). LONG state: during the sample week the name closed at its highest close of the prior 126 sessions, AND at week end its 63-session return > 0 AND acceleration > 0 (return over the last 31 sessions minus the return over the 32 before them). SHORT state mirror: 126-session closing low, 63-session return < 0, acceleration < 0. Thesis: excess in the state's direction.",
+    "T3": "PARTICIPATION (increasing returns). Sector basket closed at a 63-session closing high during the sample week; breadth = share of members whose close is above their own 50-day SMA. RIDE: breadth change over the last 21 sessions >= +15 pts (thesis: basket beats the all-member benchmark). NARROWING: breadth change <= -15 pts (thesis: basket lags the benchmark = exhaustion). Few sectors (~11): thin, flagged."
+  },
+  "test": {
+    "selection_tests": "C0, T2, T3: weekly observation = the mean excess of every name/basket in the state that week; hit = the week went the thesis way. BASE + p from a PLACEBO: each week the same number of names drawn at random from those with data (300 draws) - the placebo inherits the same overlapping-window dependence, so its p is honest. House bar: hit >= placebo mean + 5 pts and placebo p < 0.10.",
+    "T1": "two-proportion test, weekly observations per group (a week counts once per group: the mean fade excess of that group's events that week).",
+    "multiple_testing": "Benjamini-Hochberg across every cell of this registration; survive = q <= 0.20",
+    "verdicts": "PASS = since-2020 cell passes the house bar AND survives BH at one or more horizons, the full-history cell agrees in sign, AND (T2 / T3-ride only) its since-2020 mean excess beats the C0 long state at the same horizon (beat plain momentum, or it is decoration). LEAD = passes the bar but not BH, or fails to beat C0. FAIL otherwise.",
+    "on_pass": "T1 PASS -> proposed as a TEF filter (do not fade PERSISTENT names) - Brad decides; T2 / T3 PASS -> a ride-sleeve design (trailing exits, adds to winners) for Brad, shadow first. Nothing reaches the desk without Brad.",
+    "not_tested_here": "a critical-time / LPPLS exhaustion exit for T2 (needs its own registration after T2 is known)"
+  }
+}
