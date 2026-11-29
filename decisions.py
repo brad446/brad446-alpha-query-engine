@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-29|research|ride_triggers|skip", ts="2026-11-29 12:00", kind="skip", position_id="", sym="TEF", dir="",
+         source="ride_study.py (pre-registered research_ride/prereg_2026-11-29.json)", who="rule", rule_says="no trigger PASSES = no ride sleeve, no TEF filter",
+         decided="no momentum ride sleeve and no Hurst filter from this study; accelerating-breakout underperformance (T2 long reversed) flagged as a lead for a fresh registration", override=0,
+         why="Brad asked for momentum trigger functions (West/SFI scaling, Miller) so the TEF can ride trends. 3 of 72 cells passed the bar (chance ~7); post-2020 momentum flat; accelerating breakouts lagged in all 12 cells."),
     dict(dec_id="2026-11-28|research|rs_crossover|restate", ts="2026-11-28 12:00", kind="restate", position_id="", sym="COMPASS", dir="",
          source="rs_crossover.py (pre-registered research_rs/prereg_2026-11-28.json)", who="brad", rule_says="all 8 crossover verdicts FAIL = no Compass section, no size",
          decided="no Crossovers section; the stretch-then-turn fade (+63d only) re-registered as a forward test, ledger only (rs_turn_feed.py, prereg_rs_turn_forward_2026-11-28)", override=0,
