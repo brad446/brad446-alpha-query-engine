@@ -640,7 +640,21 @@ async function qlRun(spec){
 //    points of edge, p < ENG.P_MAX)
 //  - every signal day / baseline / full history columns, so a thin or overlapping sample is visible, not hidden.
 // Kinds: ath, atl, new_high, new_low, ma_dist, ma_cross, move, gap, day_range, streak, weekday, month.
-const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "period_high", "drought", "tdom", "cycle", "peer_rsi", "ret_rank", "ytd_giveback", "ytd_round", "close_open", "earnings", "inside_run"];
+const QC_KINDS = ["ath", "atl", "new_high", "new_low", "ma_dist", "ma_cross", "move", "gap", "day_range", "streak", "weekday", "month", "excursion", "cluster", "period", "period_high", "drought", "tdom", "cycle", "peer_rsi", "ret_rank", "ytd_giveback", "ytd_round", "close_open", "earnings", "inside_run", "candle"];
+// CANDLES (2026-11-29 Brad: "RB=F printed a candlestick weekly hammer ... put this type of language into the Query Machine. It is used in the workshop"):
+// the Workshop's own candle setups (weekly_testing.py / weekly_spreads.py CATS; Range-Close uses the same hammer / star on days), judged on a
+// session, a calendar week or a calendar month built from daily bars: open = first open, high / low = the extremes, close = the last close, prior =
+// the previous period's last close. clr = close in range (0 low .. 1 high); lexc / hexc = low / high vs the prior close, %; net = close vs prior, %.
+const QC_CANDLES = {
+  hammer:        { dir: "long",  name: "hammer",                 says: "traded below the prior close, then closed in the top 40% of its range",               t: m => m.lexc < 0 && m.clr >= 0.60 },
+  star:          { dir: "short", name: "shooting star",          says: "traded above the prior close, then closed in the bottom 40% of its range",            t: m => m.hexc > 0 && m.clr <= 0.40 },
+  reversal_up:   { dir: "long",  name: "bullish reversal",       says: "traded 5%+ below the prior close, then closed in the top 15% of its range and up",    t: m => m.lexc <= -5 && m.clr >= 0.85 && m.net > 0 },
+  reversal_down: { dir: "short", name: "bearish reversal",       says: "traded 5%+ above the prior close, then closed in the bottom 15% of its range and down", t: m => m.hexc >= 5 && m.clr <= 0.15 && m.net < 0 },
+  tf_up:         { dir: "long",  name: "4%/10% reversal up",     says: "closed up 4%+ on the prior close after a 10%+ swing up off its low",                   t: m => m.net >= 4 && (m.net - m.lexc) >= 10 },
+  tf_down:       { dir: "short", name: "4%/10% reversal down",   says: "closed down 4%+ on the prior close after a 10%+ swing down off its high",              t: m => m.net <= -4 && (m.hexc - m.net) >= 10 },
+  og_up:         { dir: "long",  name: "Open & Go up",           says: "opened in the bottom 8% of its range, closed in the top 12%, 5%+ above its open",     t: m => m.olr <= 8 && m.clr >= 0.88 && m.cfo >= 5 },
+  og_down:       { dir: "short", name: "Open & Go down",         says: "opened in the top 8% of its range, closed in the bottom 12%, 5%+ below its open",     t: m => m.olr >= 92 && m.clr <= 0.12 && m.cfo <= -5 },
+};
 // EARNINGS DAY (Brad 2026-10-21, DHR: "finished up over 3% today after being down at least 3% on the opening ... on its earnings release day"):
 // the session is the FIRST to trade on a report (after-close report -> the next session; before-open -> that session). web/data/earn_sess/<T>.json,
 // written by earnings_export.py (2019+, top 400 + Range-Close + held + watch list). The baseline becomes every earnings session of the name.
@@ -715,6 +729,10 @@ function qcClean(b){
       if(c.n != null && c.n !== "" && +c.n > 0) o.n = int(c.n, 5, 2520, "The high/low lookback");     // none = all-time
       if(c.ref === "back") o.ref = "back";                         // and the period closed back on the old side of the record (failed breakout / breakdown)
     }
+    if(kind === "candle"){                         // Workshop candle setups (2026-11-29)
+      o.per = sideOf(c.per == null || c.per === "none" ? "week" : c.per, ["day", "week", "month"], "Candle period");
+      o.pattern = String(c.pattern || "").toLowerCase(); if(!QC_CANDLES[o.pattern]) throw new Error(`Pick a candle: ${Object.keys(QC_CANDLES).join(", ")}.`);
+    }
     if(kind === "peer_rsi"){                       // Query Machine (2026-10-17): Sector Compass peer-relative RSI, by percentile or level
       o.n = int(c.n == null ? 21 : c.n, 10, 65, "The peer-RSI length"); if(![10, 21, 65].includes(o.n)) throw new Error("Peer RSI comes in 10, 21 or 65 days.");
       o.side = sideOf(c.side, ["above", "below"], "Peer RSI"); o.basis = ["level", "pctile_full"].includes(c.basis) ? c.basis : "pctile";
@@ -752,8 +770,9 @@ function qcClean(b){
     if(late.length){ spec.entry = "close"; spec.entry_note = `Entry moved to the signal day's CLOSE: "${qcLabel(late[0])}" is only known at the close, so an open entry would trade on information the open did not have. Tick "prior session" on it to enter at the next open instead.`; } }
   if(spec.entry === "open" && spec.ticker.includes("/")) throw new Error("Entry at the open needs a single symbol (a ratio has only closes).");
   if(spec.entry === "open" && qmSpreadKey(spec.ticker)) throw new Error("Calendar spreads run on closes only - entry is at the signal close.");
-  const perC = spec.conditions.find(x => x.kind === "period_high") || spec.conditions.find(x => x.kind === "period" && x.per !== "week");
-  const perH = perC ? { week: [5, 10, 21, 63], month: [5, 21, 63, 126, 252], quarter: [21, 63, 126, 252] }[perC.per] : null;   // ~1 wk, 1 / 3 / 6 / 12 months
+  const candC = spec.conditions.find(x => x.kind === "candle" && x.per !== "day");
+  const perC = spec.conditions.find(x => x.kind === "period_high") || candC || spec.conditions.find(x => x.kind === "period" && x.per !== "week");
+  const perH = perC ? (perC === candC && perC.per === "week" ? [5, 10, 15, 20, 63] : { week: [5, 10, 21, 63], month: [5, 21, 63, 126, 252], quarter: [21, 63, 126, 252] }[perC.per]) : null;   // ~1 wk, 1 / 3 / 6 / 12 months
   const hz = (Array.isArray(b.horizons) && b.horizons.length ? b.horizons : perH && spec.entry !== "open" ? perH : (spec.entry === "open" ? [0].concat(QL.HORIZONS) : QL.HORIZONS)).map(Number)
     .filter(h => Number.isInteger(h) && h >= (spec.entry === "open" ? 0 : 1) && h <= 252);
   spec.horizons = [...new Set(hz)].sort((a, c) => a - c).slice(0, 8);
@@ -796,6 +815,8 @@ function qcLabel0(c){
     case "period_high": { const rec = c.n ? (c.n === 252 ? "52-week" : c.n + "-session") : "all-time", hl = c.side === "down" ? "low" : "high";
       if(c.per === "day") return `trades to a new ${rec} ${hl} during the session (intraday ${hl} beats every prior ${hl})` + (c.ref === "back" ? ` and closes back ${c.side === "down" ? "above" : "below"} the old ${hl}` : "");
       return `trades to a new ${rec} ${hl} during a calendar ${c.per}` + (c.ref === "back" ? ` and closes the ${c.per} back ${c.side === "down" ? "above" : "below"} the old ${hl}` : ""); }
+    case "candle": { const k = QC_CANDLES[c.pattern], pw = c.per === "day" ? "session" : c.per;
+      return `prints a ${c.per === "day" ? "daily" : c.per + "ly"} ${k.name} (the ${pw} ${k.says})`; }
     case "peer_rsi": { const o = v => { const k = Math.round(v); return k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"); };
       return c.basis === "level" ? `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} ${c.pct}`
       : `closes with its ${c.n}-day peer RSI ${c.side === "above" ? "at or above" : "at or below"} the ${o(c.pct)} percentile of its ${c.basis === "pctile_full" ? "own full history (2008+)" : "history since 2021 (the Compass window)"}`; }
@@ -920,6 +941,24 @@ function qcMask(S, c){
       if(ext == null || !beats(ext, old)) continue;
       m[e] = c.ref === "back" ? +(up ? cl[e] < old : cl[e] > old) : 1;
     }
+  } else if(c.kind === "candle"){
+    // fires on the LAST session of each completed period (day = every session). A ratio has only closes: its week / month bar is built from the
+    // daily ratio closes (weekly_spreads.py does the same); a daily candle needs a real high / low. A bar 25%+ from its close is a data suspect.
+    const def = QC_CANDLES[c.pattern], noHL = !h || !l;
+    if(c.per === "day" && noHL) need("a session high and low");
+    if(c.per === "day" && /^og/.test(c.pattern) && !o) need("an open price");
+    const H = noHL ? cl : h, L = noHL ? cl : l, O = noHL || !o ? cl : o;
+    const ends = c.per === "day" ? Array.from({ length: N }, (_, i) => i) : qmPeriodEnds(d, c.per, S.openEnd);
+    for(let k = 1; k < ends.length; k++){
+      const s = ends[k - 1] + 1, e = ends[k], pc = cl[ends[k - 1]];
+      if(!(pc > 0) || !(cl[e] > 0)) continue;
+      let hi = -Infinity, lw = Infinity, bad = false;
+      for(let i = s; i <= e; i++){ const a = H[i], z = L[i]; if(!(a > 0) || !(z > 0) || !(cl[i] > 0) || Math.abs(a / cl[i] - 1) > 0.25 || Math.abs(z / cl[i] - 1) > 0.25){ bad = true; break; }
+        if(a > hi) hi = a; if(z < lw) lw = z; }
+      const op = O[s], rg = hi - lw; if(bad || !(rg > 0) || !(op > 0)) continue;
+      const mm = { clr: (cl[e] - lw) / rg, lexc: (lw / pc - 1) * 100, hexc: (hi / pc - 1) * 100, net: (cl[e] / pc - 1) * 100, olr: (op - lw) / rg * 100, cfo: (cl[e] / op - 1) * 100 };
+      m[e] = +def.t(mm);
+    }
   } else if(c.kind === "peer_rsi"){
     const pr = qmPeerAligned(S, c.n);
     if(!pr) throw new Error(`${S.tk || "This ticker"} is not in the Sector Compass peer-RSI universe (the 11 sector SPDRs and ~50 sub-sector / thematic ETFs).`);
@@ -1017,7 +1056,7 @@ function qmPeriodKey(per){                        // calendar period id for an I
 function qmMeasure(spec, c, d, i, PTS, PE){
   const ch = (a, b) => b < 0 || !(PTS || c[b] > 0) ? null : PTS ? +(c[a] - c[b]).toFixed(4) : +((c[a] / c[b] - 1) * 100).toFixed(2);
   const m = { day: i > 0 ? ch(i, i - 1) : null };
-  const pc = spec.conditions.find(x => ["period", "period_high", "ytd_giveback"].includes(x.kind) && x.per && x.per !== "day" && !x.lag);
+  const pc = spec.conditions.find(x => ["period", "period_high", "ytd_giveback", "candle"].includes(x.kind) && x.per && x.per !== "day" && !x.lag);
   let prev = null;
   if(pc){ const ix = PE[pc.per] || (PE[pc.per] = qmPeriodEnds(d, pc.per, true)), k = ix.indexOf(i);
     m.per = pc.per; if(k > 0){ prev = ix[k - 1]; m.pr = ch(i, prev); } }
@@ -1050,7 +1089,7 @@ function qmPeriodEnds(d, per, openEnd){          // indexes of the last session 
   }
   return out;
 }
-function qcWarm(c){ if(c.kind === "drought") return 1; if(c.kind === "inside_run") return c.n + 2; if(c.kind === "period_high") return (c.n || 252) + ({ day: 1, week: 5, month: 21, quarter: 63 }[c.per] || 5); if(c.kind === "period") return { week: 6, month: 23, quarter: 66 }[c.per] || 6; if(c.kind === "ytd_giveback") return { day: 2, week: 6, month: 23 }[c.per] || 6; if(c.kind === "ret_rank") return (c.lag ? 1 : 0) + c.n + 503; return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : c.kind === "cluster" ? c.n + 1 : 1); }   // excursion: 1
+function qcWarm(c){ if(c.kind === "drought") return 1; if(c.kind === "candle") return { day: 2, week: 6, month: 23 }[c.per] || 6; if(c.kind === "inside_run") return c.n + 2; if(c.kind === "period_high") return (c.n || 252) + ({ day: 1, week: 5, month: 21, quarter: 63 }[c.per] || 5); if(c.kind === "period") return { week: 6, month: 23, quarter: 66 }[c.per] || 6; if(c.kind === "ytd_giveback") return { day: 2, week: 6, month: 23 }[c.per] || 6; if(c.kind === "ret_rank") return (c.lag ? 1 : 0) + c.n + 503; return (c.lag ? 1 : 0) + (["ma_dist", "ma_cross"].includes(c.kind) ? c.n : ["new_high", "new_low", "move"].includes(c.kind) ? c.n : c.kind === "streak" ? c.n : c.kind === "cluster" ? c.n + 1 : 1); }   // excursion: 1
 function qcMaskL(S, c){ const m = qcMask(S, c); if(!c.lag) return m; const o = new Uint8Array(m.length); for(let i = 1; i < m.length; i++) o[i] = m[i - 1]; return o; }
 const QM_WIN = [["Full history", ""], ["Since 2011", "2011-01-01"], ["Nov 2021", "2021-11-01"], ["Apr 2023", "2023-04-01"], ["Oct 30 2023", "2023-10-30"],
                 ["Election 2024", "2024-11-05"], ["Tariffs Apr 2025", "2025-04-02"], ["Q4 2025", "2025-10-01"], ["Iran War 2026", "2026-03-01"]];
@@ -1589,7 +1628,7 @@ async function qcRun(spec, S0){
   const S = S0 || await ySeries(spec.ticker);
   const PTS = !!S.pts;
   if(PTS){                                                         // calendar spread: point changes, closes only
-    const bad = spec.conditions.find(x => ["gap", "excursion", "day_range", "close_open", "peer_rsi", "ytd_giveback", "ytd_round"].includes(x.kind));
+    const bad = spec.conditions.find(x => ["gap", "excursion", "day_range", "close_open", "peer_rsi", "ytd_giveback", "ytd_round", "candle"].includes(x.kind));
     if(bad) throw new Error(`"${qcLabel(bad)}" is not available for calendar spreads: IBKR's spread opens, highs and lows are thin-market prints, so spreads are tested on closes only (moves, MA distance, highs/lows, streaks, return rank, calendar).`);
     spec.conditions.forEach(x => { if(["move", "cluster", "period", "ret_rank", "ma_dist"].includes(x.kind)) x.unit = "pts"; });
   }
@@ -1704,7 +1743,7 @@ async function qcRun(spec, S0){
   // THE PERIOD IN PROGRESS (2026-10-30): a calendar-period condition only fires once its week / month / quarter is over; judge the current one as
   // if it closed at the latest print, so the page can say 'this month qualifies so far' (or which piece is missing)
   let forming = null;
-  const pc0 = spec.conditions.find(x => x.kind === "period_high" || x.kind === "period");
+  const pc0 = spec.conditions.find(x => x.kind === "period_high" || x.kind === "period" || (x.kind === "candle" && x.per !== "day"));
   if(pc0){
     const S2 = Object.assign({}, S, { openEnd: true }), fm = spec.conditions.map(x => qcMaskL(S2, x)), ends = qmPeriodEnds(d, pc0.per);
     const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), td = et.getFullYear() + "-" + String(et.getMonth() + 1).padStart(2, "0") + "-" + String(et.getDate()).padStart(2, "0");
@@ -1888,7 +1927,7 @@ function qmMissedPeriod(q, spec){
   const lo = String(q || "").toLowerCase();
   const m = lo.match(/\bcalendar\s+(week|month|quarter)\b|\b(?:during|on|for|within|inside|that|this|each)\s+(?:the\s+|that\s+|a\s+)?(week|month|quarter)\b|\b(monthly|weekly|quarterly)\b|\b(?:down|up|red|green)\s+(week|month|quarter)\b|\bintra[- ]?(week|month|quarter)\b|\b(week|month|quarter)s?\s+(?:that|which|when|where|with|in\s+which)\b/);
   if(!m) return null;
-  if(spec.conditions.some(c => ["period", "period_high", "ytd_giveback", "month", "tdom"].includes(c.kind) || (c.kind === "move" && [5, 21, 63].includes(c.n)))) return null;
+  if(spec.conditions.some(c => ["period", "period_high", "ytd_giveback", "month", "tdom"].includes(c.kind) || (c.kind === "candle" && c.per !== "day") || (c.kind === "move" && [5, 21, 63].includes(c.n)))) return null;
   const per = m[1] || m[2] || m[4] || m[5] || m[6] || { monthly: "month", weekly: "week", quarterly: "quarter" }[m[3]];
   return `Your question mentions a calendar ${per}, but nothing tested below is a ${per}: it was read as "${spec.conditions.map(qcLabel).join(", and ")}". Change the conditions before trusting this answer.`;
 }
@@ -2248,9 +2287,31 @@ function qcParseRules(q){
                          : `Read as: a run of ${nm ? nm[1] : "N"} sessions in a row without a ${mv} (close to close); it fires once per run, the day the run reaches that length. Forward returns run from that close.`);
     }
   }
+  // CANDLES (2026-11-29 Brad: "RB=F printed a candlestick weekly hammer"): the Workshop's setups by name; period from weekly / monthly / daily words
+  { const cs = lo.match(/\bhammers?\b|\bshooting\s+stars?\b|\b(?:daily|weekly|monthly|week|month|day)\s+(?:candle(?:stick)?\s+)?stars?\b|\bstar\s+candle|\b(?:bull(?:ish)?|bear(?:ish)?)\s+(?:daily\s+|weekly\s+|monthly\s+)?(?:candle(?:stick)?\s+)?reversal|\b(?:daily|weekly|monthly)\s+reversal\s+(?:up|higher|down|lower)\b|\b(?:4|four)\s*%?\s*\/\s*10\s*%?\s+reversal|\bopen\s*(?:and|&|n)\s*go\b/);
+    if(/\b(?:morning|evening)\s+star|\bdoji|\bengulf|\bharami|\bpiercing|\bdark\s+cloud|\bhanging\s+man|\binverted\s+hammer|\bthree\s+(?:white|black)/.test(lo))
+      out.notes.push("Only the Workshop's candles are built (hammer, shooting star, bullish / bearish reversal, 4%/10% reversal, Open & Go). Other candlestick names (doji, engulfing, morning / evening star, hanging man, inverted hammer ...) were not tested.");
+    if(cs && !/\b(?:morning|evening)\s+star|\binverted\s+hammer/.test(lo)){
+      const t = cs[0], bear = /\bbear|\bdown\b|\blower\b|\bshort\b/.test(lo), bull = /\bbull|\bup\b|\bhigher\b|\blong\b/.test(lo);
+      let pat = /hammer/.test(t) ? "hammer" : /star/.test(t) ? "star" : /bear/.test(t) || /reversal\s+(?:down|lower)/.test(t) ? "reversal_down" : /bull/.test(t) || /reversal\s+(?:up|higher)/.test(t) ? "reversal_up"
+              : /10/.test(t) ? (bear && !bull ? "tf_down" : bull && !bear ? "tf_up" : null) : (bear && !bull ? "og_down" : bull && !bear ? "og_up" : null);
+      const lp = lo.replace(/\b(?:over\s+the\s+next|the\s+next|next|out|forward|within|after|later)\s+(?:a\s+|one\s+|\d{1,3}\s+)?(?:trading\s+)?(?:weeks?|months?)\b|\b\d{1,3}\s+(?:weeks?|months?)\s+(?:later|forward|out|ahead)\b/g, " ");   // horizon words are not the candle's period
+      const per = /\bweekly\b|\bweek\b/.test(lp) ? "week" : /\bmonthly\b|\bmonth\b/.test(lp) ? "month" : "day";
+      if(!pat) out.notes.push(`"${t}" needs a direction (up or down, bullish or bearish) - not tested.`);
+      else {
+        if(/^(tf|og)/.test(pat)) out.conditions = out.conditions.filter(c => !(c.kind === "move" || c.kind === "gap" || c.kind === "close_open"));
+        out.conditions = out.conditions.filter(c => !(c.kind === "day_range" || c.kind === "excursion"));
+        C({ kind: "candle", per, pattern: pat });
+        const k = QC_CANDLES[pat], pw = per === "day" ? "session" : per;
+        out.notes.push(`Read as the Workshop's ${per === "day" ? "daily" : per + "ly"} ${k.name}: the ${pw} ${k.says}` + (per === "day" ? "" : ` (the ${per} built from daily bars, judged on its last session; the ${per} in progress counts only once it is over)`) +
+          `. The Workshop trades it ${k.dir}; the test reads both directions.` + (per === "day" && !/\bdaily\b|\bsession\b|\bday\b/.test(lo) ? " No period named, so it is read as a DAILY candle: say weekly or monthly for those." : ""));
+        if(!out.featured) out.horizons = per === "week" ? [5, 10, 15, 20, 63] : per === "month" ? [5, 21, 63, 126, 252] : out.horizons;
+      }
+    }
+  }
   if(qsIntent(lo)) out.notes.push("Option structures: priced on the delayed CBOE chain at the expiry nearest the horizon and scored on every past episode (see the Option structures panel).");
   // 2026-11-16: "intraday" alone is no longer a dropped idea when the session high / low IS tested (excursion, a new high during the session)
-  const ixTested = out.conditions.some(c => c.kind === "excursion" || (c.kind === "period_high" && c.per === "day"));
+  const ixTested = out.conditions.some(c => c.kind === "excursion" || c.kind === "candle" || (c.kind === "period_high" && c.per === "day"));
   if(/volume|implied|\biv\b|news|\beps\b|revenue|minute/.test(lo) || (/intraday/.test(lo) && !ixTested) || (/options?\b/.test(lo) && !qsIntent(lo)))
     out.notes.push("Only daily prices are available here, so anything about volume, EPS figures, options or intraday moves was left out of the condition.");
   if(spd){                                          // CALENDAR SPREAD (2026-10-21): sizes are POINTS in the spread's own quote, no % sign needed
@@ -2284,14 +2345,15 @@ const QC_SCHEMA = {
   required: ["ticker", "conditions", "start", "end", "horizons", "featured", "notes", "unsupported", "entry"],
   properties: {
     ticker: { type: "string" },
-    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "max", "gain", "side", "days", "lag", "unit", "k", "nonconsec", "per", "basis", "ref", "exact"],
+    conditions: { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "n", "pct", "max", "gain", "side", "days", "lag", "unit", "k", "nonconsec", "per", "basis", "ref", "exact", "pattern"],
       properties: { kind: { type: "string", enum: QC_KINDS }, n: { anyOf: [{ type: "integer" }, { type: "null" }] }, lag: { type: "boolean" },
                     pct: { anyOf: [{ type: "number" }, { type: "null" }] }, max: { anyOf: [{ type: "number" }, { type: "null" }] }, gain: { anyOf: [{ type: "number" }, { type: "null" }] },
                     side: { type: "string", enum: ["above", "below", "up", "down", "either", "top", "bottom", "first", "last", "none"] },
                     days: { type: "array", items: { type: "integer" } }, unit: { type: "string", enum: ["pct", "pts"] },
                     k: { anyOf: [{ type: "integer" }, { type: "null" }] }, nonconsec: { type: "boolean" },
                     per: { type: "string", enum: ["day", "week", "month", "quarter", "none"] }, basis: { type: "string", enum: ["pctile", "pctile_full", "level", "none"] },
-                    ref: { type: "string", enum: ["prior", "open", "back", "reach", "break", "none"] }, exact: { type: "boolean" } } } },
+                    ref: { type: "string", enum: ["prior", "open", "back", "reach", "break", "none"] }, exact: { type: "boolean" },
+                    pattern: { type: "string", enum: Object.keys(QC_CANDLES).concat(["none"]) } } } },
     start: { anyOf: [{ type: "string" }, { type: "null" }] }, end: { anyOf: [{ type: "string" }, { type: "null" }] },
     horizons: { type: "array", items: { type: "integer" } }, featured: { anyOf: [{ type: "integer" }, { type: "null" }] },
     notes: { type: "array", items: { type: "string" } }, unsupported: { anyOf: [{ type: "string" }, { type: "null" }] },
@@ -2327,6 +2389,7 @@ const QC_SYSTEM = [
   "  SEASONAL WINDOW: the return OVER a calendar window = the event is the close just BEFORE it and the horizon is its length. \"SPY returns over the first 10 days of November in a midterm year\" = tdom side last n 1 exact true AND month days [10] AND cycle days [2], horizons [5, 10, 21], featured 10. \"the last 5 trading days of December\" = tdom last n 6 exact true AND month [12], featured 5.",
   "  lag: true when a condition describes the state BEFORE the event day, so it is judged on the previous session (\"fell 5% while it was ALREADY below its 65-day MA\" = move n 1 down 5 with lag false, plus ma_dist n 65 below pct 0 with lag true). Otherwise false.",
   "  A plain \"below / above its N-day MA\" with no distance is ma_dist with pct 0.",
+  "  candle: the Workshop's candle setups on a session (per day), a calendar week (per week) or a calendar month (per month); pattern = hammer (traded below the prior close, closed in the top 40% of its range) | star (shooting star: traded above the prior close, closed in the bottom 40%) | reversal_up (5%+ below the prior close, closed in the top 15% and up) | reversal_down | tf_up (the 4%/10% reversal: closed up 4%+ after a 10%+ swing off the low) | tf_down | og_up (Open & Go: opened in the bottom 8% of the range, closed in the top 12%, 5%+ above the open) | og_down. \"RB=F printed a weekly hammer\" = candle per week pattern hammer. No period named = per day. Doji, engulfing, morning / evening star and other names are NOT available: say so in unsupported. Use pattern \"none\" for every other kind.",
   "  inside_run: side down|up, pct = the BIG day's close-to-close move in % (positive), n = how many sessions after it each traded inside its high-low range. Fires on the next session (n + 1 after the big day) when it also closes inside the range. \"After a -4% SPY day the next 6 sessions stayed inside its range, then day 7 closed -1.5% lower but still within the range\" = inside_run side down pct 4 n 6 + move n 1 side down pct 1.5.",
   "  excursion: side down|up, pct = how far the session LOW (down) or HIGH (up) got from the PRIOR CLOSE. \"Traded down 30/32 then finished up 14/32\" = excursion down 0.9375 + move n 1 up 0.4375, both unit pts.",
   "  unit: \"pts\" when the user gives price points, ticks or 32nds (Treasury futures quote in 32nds of a point: 30/32 = 0.9375; a tick = 1/32), else \"pct\". Applies to move and excursion; use \"pct\" for other kinds.",
