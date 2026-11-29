@@ -13,6 +13,9 @@ import sys, json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from datetime import datetime as _dt, time as _tm
+def _week_done(fri):   # 2026-11-29 (Brad: fix both weekly pages): a W-FRI week counts only after its Friday 17:00 ET (machine clock = ET; futures settle by then).
+    return _dt.now() >= _dt.combine(fri.date(), _tm(17, 0))   # A Thursday-night build used to judge the week in progress (RB=F "weekly hammer" Nov 27 was not one at the close)
 import yfinance as yf
 import ibkr_yf  # noqa - IBKR-first daily bars behind yf.download (ibkr_yf.py; flag file IBKR_PRIMARY)
 
@@ -171,7 +174,7 @@ def scan(Ow, Hw, Lw, Cw, week_end, cls_map, name_map, struct_fn, unit):
 def weekly_ohlc(H, L, C, O, last):
     Hw = H.resample("W-FRI").max(); Lw = L.resample("W-FRI").min()
     Cw = C.resample("W-FRI").last(); Ow = O.resample("W-FRI").first()
-    while len(Cw) and Cw.index[-1].date() > last.date():
+    while len(Cw) and (Cw.index[-1].date() > last.date() or not _week_done(Cw.index[-1])):
         Hw, Lw, Cw, Ow = Hw.iloc[:-1], Lw.iloc[:-1], Cw.iloc[:-1], Ow.iloc[:-1]
     return Ow, Hw, Lw, Cw
 
@@ -228,7 +231,7 @@ for a, b, label, group in PAIRS:
     rcls[tk] = group; rname[tk] = f"{a}/{b}"; rdir_pair[tk] = (a, b)
 rOw = pd.DataFrame(rOh); rHw = pd.DataFrame(rHh); rLw = pd.DataFrame(rLh); rCw = pd.DataFrame(rCh)
 # align to the same completed week
-while len(rCw) and rCw.index[-1].date() > _last.date():
+while len(rCw) and (rCw.index[-1].date() > _last.date() or not _week_done(rCw.index[-1])):
     rOw, rHw, rLw, rCw = rOw.iloc[:-1], rHw.iloc[:-1], rLw.iloc[:-1], rCw.iloc[:-1]
 r_week_end = rCw.index[-1] if len(rCw) else week_end
 def _rstruct(tk, d, b):

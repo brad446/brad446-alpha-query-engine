@@ -13,6 +13,9 @@ import tw_model as TWM                   # recency focus (Brad 2026-11-05)
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from datetime import datetime as _dt, time as _tm
+def _week_done(fri):   # 2026-11-29 (Brad: fix both weekly pages): a W-FRI week counts only after its Friday 17:00 ET (machine clock = ET; futures settle by then).
+    return _dt.now() >= _dt.combine(fri.date(), _tm(17, 0))   # A Thursday-night build used to judge the week in progress (RB=F "weekly hammer" Nov 27 was not one at the close)
 
 sys.path.insert(0, str(Path(__file__).parent))
 # (regime_blend no longer used here - Brad 2026-10-12: the time-weighted model below replaces it; blending too would double-count recency)
@@ -35,8 +38,8 @@ H, L, C, O = raw["High"], raw["Low"], raw["Close"], raw["Open"]
 last = C.dropna(how="all").index[-1]
 Hw = H.resample("W-FRI").max(); Lw = L.resample("W-FRI").min()
 Cw = C.resample("W-FRI").last(); Ow = O.resample("W-FRI").first()
-# drop an incomplete current week (Friday later than the last printed session)
-while len(Cw) and Cw.index[-1].date() > last.date():
+# drop an incomplete current week (Friday later than the last printed session, or its Friday close not yet passed)
+while len(Cw) and (Cw.index[-1].date() > last.date() or not _week_done(Cw.index[-1])):
     Hw, Lw, Cw, Ow = Hw.iloc[:-1], Lw.iloc[:-1], Cw.iloc[:-1], Ow.iloc[:-1]
 week_end = Cw.index[-1]
 print(f"latest complete week ending {week_end.date()}  ({len(Cw)} weekly bars)")
