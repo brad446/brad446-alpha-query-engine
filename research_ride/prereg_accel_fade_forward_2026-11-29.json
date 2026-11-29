@@ -1,0 +1,18 @@
+{
+  "registered": "2026-11-29",
+  "owner": "AQI research (Brad 2026-11-29: 'yes' to a forward test of fading accelerating breakouts)",
+  "seen": "YES - found REVERSED in ride_study.py (research_ride/prereg_2026-11-29.json, T2 long): names at a new 126-session closing high with a rising, accelerating 63-session run LAGGED their class in all 12 cells (since 2020 stocks +63: 42.8% beat the class vs 48.7% for random picks). Only signals after this registration can earn.",
+  "universe": "web/data/rangeclose_universe.json stocks + ETFs, EXCLUDING cash-like funds (252-session annualized volatility below 3%: BIL, SGOV and the like).",
+  "signal": "today's close is the highest close of the prior 126 sessions, the 63-session return is > 0, and acceleration > 0 (return over the last 31 sessions minus the return over the 32 before them); first day of a spell (no signal for that name in the prior 10 sessions).",
+  "trade_for_tracking": "short the name against RSP, dollar-neutral, 63 sessions from the signal close (idea_ledger feed accel_fade, 'X vs RSP', short). No size, no desk route, ledger only.",
+  "evaluation": {
+    "measure": "the name's 63-session return minus the equal-weight mean of its class (Range-Close stocks or ETFs) over the same sessions - the study's own measure, recomputed from prices",
+    "sample": "signals after 2026-11-29 only; one observation per calendar week (mean excess of that week's signals)",
+    "hit": "the week's mean excess is negative (the fade worked)",
+    "base": "51.3% = 100 - 48.7 (random-pick weeks beating the class since 2020 at +63, fixed at registration)",
+    "decision_point": "30 completed signal-weeks or 2027-06-30, whichever comes first",
+    "pass": "hit >= 56.3% and one-sided binomial p < 0.10 against 51.3%",
+    "on_pass": "proposed to Brad as a TEF fade feed (Range-Close / Flash), shadow first",
+    "on_fail": "retire the feed"
+  }
+}

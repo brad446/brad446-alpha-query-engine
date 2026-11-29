@@ -261,6 +261,14 @@ def a_weekly_unusual(j):
             for r in (j or {}).get("ideas", [])]
 
 
+def a_accel_fade(j):
+    """accel_fade_feed.py (Brad 2026-11-29, ledger only): fade accelerating breakouts, 'X vs RSP' short for 63 sessions - a FORWARD test
+    (research_ride/prereg_accel_fade_forward_2026-11-29.json); win / base / n / med are the in-sample reversed cell, already favourable"""
+    return [dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=int(r.get("h") or 63), win=_num(r.get("win")), base=_num(r.get("base")), n=_num(r.get("n")),
+                 med=_num(r.get("med")), px=_num(r.get("px")), signal=str(r.get("signal") or ""), extra={k: r.get(k) for k in ("name", "date", "r63", "acc")})
+            for r in (j or {}).get("ideas", [])]
+
+
 def a_rs_turn(j):
     """rs_turn_feed.py (Brad 2026-11-28, ledger only): Compass stretch-then-turn fade, 'FUND vs PROXY' short for 63 sessions - a FORWARD test
     (research_rs/prereg_rs_turn_forward_2026-11-28.json); win / base / n / med are the in-sample cell that suggested it, already favourable"""
@@ -275,6 +283,8 @@ LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unus
                     need=["t", "side", "tier", "pct", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
                dict(key="weekly_unusual", protocol="Weekly Unusual Moves (strategy)", file="weekly_unusual.json", read=a_weekly_unusual, rows=lambda j: (j or {}).get("ideas", []),
                     need=["t", "dir", "h", "win", "base", "n", "med", "px"], asof=_ASOF, expect=False),
+               dict(key="accel_fade", protocol="Fade accelerating breakouts (forward test)", file="accel_fade.json", read=a_accel_fade, rows=lambda j: (j or {}).get("ideas", []),
+                    need=["t", "dir", "h", "win", "base", "n", "med"], asof=_ASOF, expect=False),
                dict(key="rs_turn", protocol="Compass stretch roll-over (forward test)", file="rs_turn.json", read=a_rs_turn, rows=lambda j: (j or {}).get("ideas", []),
                     need=["t", "dir", "h", "win", "base", "n", "med"], asof=_ASOF, expect=False),
                dict(key="theme_rev", protocol="Theme Reversals (energy regime + SMH)", file="theme_reversals.json", read=a_theme, rows=theme_rows,
