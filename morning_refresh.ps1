@@ -16,6 +16,11 @@ for ($i = 0; $i -lt 40; $i++) {
     if ($i -eq 0) { "-- nightly still running, waiting" | Out-File -Append -Encoding utf8 $log }
     Start-Sleep -Seconds 30
 }
+# Forward-test scoreboard (Brad 2026-11-29): Saturdays, before the Flash build so the page carries it. Status only.
+if ((Get-Date).DayOfWeek -eq 'Saturday') {
+    & C:\Python314\python.exe run_step.py 3 forward_scoreboard.py *>> $log
+    "-- forward_scoreboard.py exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+}
 foreach ($s in @("theme_reversals.py", "range_close.py", "range_close.py --commodities", "daily_testing.py", "daily_testing.py --commodities", "signal_board.py", "candidates.py", "flash.py")) {
     $a = $s.Split(" ")
     & C:\Python314\python.exe run_step.py 12 @a *>> $log

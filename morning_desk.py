@@ -357,6 +357,12 @@ def main():
     ev_names = lambda m: str(m[2])[:40]
     for m in macro_ev: flags.append({"level": "act", "text": f"{ev_names(m)} is today. Expect wider moves around the release."})
     for u in uncovered_shorts(): flags.append({"level": "act", "text": f"{u} have no long option or stock behind them. House rule is no naked short options."})
+    if date.today().weekday() == 0:                      # Mondays: the Saturday forward-test scoreboard, one status line (Brad 2026-11-29)
+        try:
+            import forward_scoreboard; _fs = forward_scoreboard.summary()
+            if _fs: flags.append({"level": "watch", "text": _fs})
+        except Exception:
+            pass
     try:
         import flash
         held = flash.held_book()
