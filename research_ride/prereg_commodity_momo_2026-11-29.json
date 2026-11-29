@@ -1,0 +1,25 @@
+{
+  "registered": "2026-11-29",
+  "owner": "AQI research (Brad 2026-11-29: 'wouldnt USO have been a large winner this year ... I would like to test downside Momentum (SLV for example). I feel Momo goes both ways.')",
+  "seen": "USO and SLV in 2025-26 were looked at before registration (USO's Feb 19 breakout +78% at 63d; SLV's 2025 breakouts worked, its 2026 crash was missed by 12-1 momentum and caught late by the 126-day breakdown). They are in the sample, so this test is not fresh for 2025-26; the read rests on the whole history and every instrument. The large-cap ride study (research_ride/prereg_2026-11-29.json) had NO commodity instruments except GLD.",
+  "universe": {
+    "A_etfs": "commodity ETFs (Yahoo adjusted): USO, UNG, UGA, GLD, SLV, PPLT, PALL, CPER, DBB, DBA, CORN, WEAT, SOYB, DBC, URA - the PRIMARY universe (tradeable, roll economics inside the fund)",
+    "B_futures": "Yahoo continuous front-month futures: CL, HO, RB, NG, GC, SI, HG, PL, PA, ZC, ZW, ZS, ZL, ZM, KC, SB, CT, CC, LE, HE (=F) - SECONDARY: unadjusted splices carry roll jumps; read only as a check on A"
+  },
+  "sampling": "last session of each calendar week; forward close-to-close return over h sessions, ABSOLUTE (time-series momentum: each instrument's own direction; the placebo below carries the same commodity drift)",
+  "horizons": [21, 63],
+  "windows": ["since 2020-01-01 (PRIMARY)", "full history 2007+"],
+  "triggers": {
+    "C0": "12-1 momentum: return from 252 to 21 sessions before the sample date > 0 = LONG (thesis: forward > 0); < 0 = SHORT (thesis: forward < 0)",
+    "T2": "acceleration: LONG = during the week a close at the highest close of the prior 126 sessions, with 63-session return > 0 and acceleration > 0 (last 31 sessions minus the 32 before); SHORT = mirror at the 126-session closing low, 63-session return < 0, acceleration < 0",
+    "FAST": "fast trend: LONG = during the week a close at the highest close of the prior 63 sessions with a 21-session return > 0; SHORT = a close at the lowest close of the prior 63 sessions with a 21-session return < 0 (the faster downside trigger SLV needed)"
+  },
+  "test": {
+    "unit": "weekly observation = mean forward return of the instruments in the state that week; hit = the week went the thesis way",
+    "base_and_p": "PLACEBO: each week the same number of instruments drawn at random from those with data (300 draws); base = placebo hit mean; p = share of draws at or above the observed hit",
+    "house_bar": "hit >= placebo base + 5 pts and p < 0.10",
+    "multiple_testing": "Benjamini-Hochberg over all 48 cells (3 triggers x 2 sides x 2 universes x 2 horizons x 2 windows); survive = q <= 0.20",
+    "verdict": "per trigger x side, on universe A: PASS = since-2020 cell passes the bar and survives BH at a horizon, full history agrees in sign, and universe B does not disagree in sign; LEAD = passes the bar only; FAIL otherwise. Small universe (15 ETFs), stated.",
+    "on_pass": "a commodity momentum sleeve design for Brad (both directions, trailing exits), shadow first; the TEF mandate question (momentum is off-mandate) is Brad's"
+  }
+}
