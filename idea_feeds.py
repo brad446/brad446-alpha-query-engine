@@ -261,6 +261,14 @@ def a_weekly_unusual(j):
             for r in (j or {}).get("ideas", [])]
 
 
+def a_commodity_accel(j):
+    """commodity_accel_feed.py (Brad 2026-11-29, ledger only): commodity-ETF acceleration both ways - long breakouts 21 sessions, breakdowns as
+    'X vs DBC' short 63 sessions; a FORWARD test (research_ride/prereg_commodity_accel_forward_2026-11-29.json); evidence = in-sample cells"""
+    return [dict(sym=r.get("t"), dir=_dir(r.get("dir")), horizon=int(r.get("h") or 21), win=_num(r.get("win")), base=_num(r.get("base")), n=_num(r.get("n")),
+                 med=_num(r.get("med")), px=_num(r.get("px")), signal=str(r.get("signal") or ""), extra={k: r.get(k) for k in ("etf", "date", "r63", "acc")})
+            for r in (j or {}).get("ideas", [])]
+
+
 def a_accel_fade(j):
     """accel_fade_feed.py (Brad 2026-11-29, ledger only): fade accelerating breakouts, 'X vs RSP' short for 63 sessions - a FORWARD test
     (research_ride/prereg_accel_fade_forward_2026-11-29.json); win / base / n / med are the in-sample reversed cell, already favourable"""
@@ -283,6 +291,8 @@ LEDGER_ONLY = [dict(key="unusual", protocol="Unusual Moves (screen)", file="unus
                     need=["t", "side", "tier", "pct", "px"], asof=lambda j: (j or {}).get("asof"), expect=False),
                dict(key="weekly_unusual", protocol="Weekly Unusual Moves (strategy)", file="weekly_unusual.json", read=a_weekly_unusual, rows=lambda j: (j or {}).get("ideas", []),
                     need=["t", "dir", "h", "win", "base", "n", "med", "px"], asof=_ASOF, expect=False),
+               dict(key="commodity_accel", protocol="Commodity acceleration, both ways (forward test)", file="commodity_accel.json", read=a_commodity_accel, rows=lambda j: (j or {}).get("ideas", []),
+                    need=["t", "dir", "h", "win", "base", "n", "med"], asof=_ASOF, expect=False),
                dict(key="accel_fade", protocol="Fade accelerating breakouts (forward test)", file="accel_fade.json", read=a_accel_fade, rows=lambda j: (j or {}).get("ideas", []),
                     need=["t", "dir", "h", "win", "base", "n", "med"], asof=_ASOF, expect=False),
                dict(key="rs_turn", protocol="Compass stretch roll-over (forward test)", file="rs_turn.json", read=a_rs_turn, rows=lambda j: (j or {}).get("ideas", []),

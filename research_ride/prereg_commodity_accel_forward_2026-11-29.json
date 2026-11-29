@@ -1,0 +1,18 @@
+{
+  "registered": "2026-11-29",
+  "owner": "AQI research (Brad 2026-11-29: 'yes' to a ledger-only forward test of commodity ETF acceleration, both directions)",
+  "seen": "YES - both sides are leads from commodity_momo.py (research_ride/prereg_commodity_momo_2026-11-29.json): since 2020 accelerating breakouts rose over 21 sessions in 62.1% of weeks vs 56.7% for random commodity ETFs (p 0.02, not BH); accelerating breakdowns fell over 63 sessions in 49.3% vs 38.6% (q 0.16) but with ~zero average return, hence the pair version below (not tested before). Only signals after this registration count.",
+  "universe": "USO, UNG, UGA, GLD, SLV, PPLT, PALL, CPER, DBB, DBA, CORN, WEAT, SOYB, DBC, URA (Yahoo adjusted closes)",
+  "signals": {
+    "LONG": "today's close is the highest close of the prior 126 sessions, 63-session return > 0, acceleration > 0 (last 31 sessions minus the 32 before); first day of a spell (none in the prior 10 sessions). Tracked as LONG the ETF for 21 sessions.",
+    "SHORT_PAIR": "today's close is the lowest close of the prior 126 sessions, 63-session return < 0, acceleration < 0; first day of a spell. Tracked as SHORT the ETF against DBC (dollar-neutral) for 63 sessions; a DBC signal itself is tracked as an outright short."
+  },
+  "evaluation": {
+    "sample": "signals after 2026-11-29; one observation per calendar week per side (mean return of that week's signals)",
+    "LONG": {"hit": "the week's mean 21-session return > 0", "base": "56.7% (random commodity-ETF weeks rising over 21 sessions since 2020, fixed at registration)", "pass": "hit >= 61.7% and one-sided binomial p < 0.10"},
+    "SHORT_PAIR": {"hit": "the week's mean 63-session return of ETF / DBC < 0", "base": "51.1% (all commodity-ETF weeks since 2020 whose ratio to DBC fell over 63 sessions, n 4,872, measured at registration)", "pass": "hit >= 56.1% and one-sided binomial p < 0.10"},
+    "decision_point": "per side: 30 completed signal-weeks or 2027-12-31, whichever comes first (signals are rare: ~2 ETFs in either state in a typical week)",
+    "on_pass": "a commodity momentum sleeve design for Brad (outside the TEF: momentum is off-mandate), shadow first",
+    "on_fail": "retire that side"
+  }
+}
