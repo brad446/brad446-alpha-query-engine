@@ -174,7 +174,8 @@ def ch_card(c):
     ax.axhline(0, color=MUTE, lw=.5); ax.yaxis.set_major_formatter(PCT); ax.set_title(f"vs {c['proxy']} after each past episode · {wn} · n{len(ev)}", fontsize=8); ax.tick_params(labelsize=6.5)
     return side_by_side(a, fig_img(f, 3.35))
 
-doc = BaseDocTemplate(str(OUTD / f"Compass_Lookbook_{date.today()}.pdf"), pagesize=letter, leftMargin=.75 * inch, rightMargin=.75 * inch, topMargin=.7 * inch, bottomMargin=.85 * inch,
+_DATA_DATE = max(str(M["d"][-1].date()) for M in MEM.values())   # 2026-11-29: name the PDF by the session it covers, not the run date (a catch-up run on a weekend named Friday's book by Sunday)
+doc = BaseDocTemplate(str(OUTD / f"Compass_Lookbook_{_DATA_DATE}.pdf"), pagesize=letter, leftMargin=.75 * inch, rightMargin=.75 * inch, topMargin=.7 * inch, bottomMargin=.85 * inch,
                       title="Sector Compass Peer-RSI Lookbook", author="AlphaQuery Intelligence")
 nT, nS, nW = (sum(c["verdict"] == v for c in cards) for v in ("TRADE", "SHADOW", "WATCH"))
 doc.addPageTemplates([PageTemplate("cover", [Frame(0, 0, 8.5 * inch, 11 * inch)], onPage=cover(
