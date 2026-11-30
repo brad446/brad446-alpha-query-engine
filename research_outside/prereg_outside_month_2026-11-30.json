@@ -1,0 +1,27 @@
+{
+ "id": "AQI-RN-2026-OUTSIDE-01",
+ "registered": "2026-11-30 13:50 ET",
+ "author": "Claude for Brad (client research piece, Advisor Research Library)",
+ "question": "After a stock or ETF prints a monthly OUTSIDE REVERSAL, does it beat its own normal month over the next 1 / 3 / 6 / 12 months?",
+ "definition": "outside_reversal.py: month high > prior month high AND month low < prior month low; bullish = close > prior month high; bearish = close < prior month low. Monthly bars from daily (yfinance, split/dividend adjusted). Signal dated the month's last session; forward returns from that close.",
+ "universe": "outside_reversal.py STOCKS (100 large caps) + index ETFs SPY QQQ IWM DIA MDY + 11 sector SPDRs (XLK XLF XLE XLV XLI XLY XLP XLU XLB XLRE XLC); 2000-01 to 2026-10 (the Nov 2026 month is excluded - unfinished at registration)",
+ "horizons_sessions": [
+  21,
+  63,
+  126,
+  252
+ ],
+ "measures": {
+  "odds": "share of signals finishing in the trade's direction vs the same name's share over ALL month-ends (pooled: observed wins vs sum of each name's base rate)",
+  "payoff": "mean and median EXCESS return = signal forward return minus the same name's median forward return over all month-ends, signed for the trade"
+ },
+ "placebo": "calendar shift: all signal months moved by the SAME random offset (12-120 months, either way, wrapped within each name's history), 1000 draws - keeps the cross-name clustering of real signals; p = share of draws at least as good as observed",
+ "pass": "a direction x horizon cell PASSES when win edge >= +5 pts over base AND placebo p < 0.10 (odds route), OR mean excess > 0 with placebo p < 0.10 (payoff route). 8 cells (2 directions x 4 horizons): ~0.8 false passes expected by chance per route.",
+ "splits_reported_not_tested": [
+  "class: stocks / index ETFs / sector ETFs",
+  "period: before vs since Oct 30 2023 (house stop point)",
+  "since 2020"
+ ],
+ "use": "client research only (Advisor library). No size, no desk route, no AQI positions or P&L shown.",
+ "sha256": "563b3a2bf54235a6f7cc00edfb7ac66a68accacafe8af7f1cba0554241025729"
+}

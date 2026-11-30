@@ -1,0 +1,6 @@
+{
+ "erratum_to": "prereg_outside_month_2026-11-30.json",
+ "written": "2026-11-30 (after independent QC)",
+ "correction": "The 'registered' field reads 2026-11-30 13:50 ET. That time was typed wrong. The file was actually written at 15:45 ET (file system time). The first study run that produced results started at 15:47 ET, so registration still came before any result was seen. The registered file and its sha256 are left untouched so the record cannot look edited after the fact.",
+ "also": "The first run used the live (unfinished) Nov 30 session in a few forward endpoints; the study is re-run after the Nov 30 close and the note is built from that run."
+}
