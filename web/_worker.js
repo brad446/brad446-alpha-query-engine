@@ -654,6 +654,10 @@ const QC_CANDLES = {
   tf_down:       { dir: "short", name: "4%/10% reversal down",   says: "closed down 4%+ on the prior close after a 10%+ swing down off its high",              t: m => m.net <= -4 && (m.hexc - m.net) >= 10 },
   og_up:         { dir: "long",  name: "Open & Go up",           says: "opened in the bottom 8% of its range, closed in the top 12%, 5%+ above its open",     t: m => m.olr <= 8 && m.clr >= 0.88 && m.cfo >= 5 },
   og_down:       { dir: "short", name: "Open & Go down",         says: "opened in the top 8% of its range, closed in the bottom 12%, 5%+ below its open",     t: m => m.olr >= 92 && m.clr <= 0.12 && m.cfo <= -5 },
+  // OUTSIDE REVERSAL (Brad 2026-11-30: "TSLA bullish outside reversal month") - outside_reversal.py's definition: the bar takes out the PRIOR bar's high AND
+  // low, then closes beyond it (bullish above the prior high, bearish below the prior low)
+  outside_up:    { dir: "long",  name: "bullish outside reversal", says: "took out the prior one's high and low, then closed above the prior high",            t: m => m.ohi && m.olo && m.cph },
+  outside_down:  { dir: "short", name: "bearish outside reversal", says: "took out the prior one's high and low, then closed below the prior low",             t: m => m.ohi && m.olo && m.cpl },
 };
 // EARNINGS DAY (Brad 2026-10-21, DHR: "finished up over 3% today after being down at least 3% on the opening ... on its earnings release day"):
 // the session is the FIRST to trade on a report (after-close report -> the next session; before-open -> that session). web/data/earn_sess/<T>.json,
@@ -949,15 +953,18 @@ function qcMask(S, c){
     if(c.per === "day" && /^og/.test(c.pattern) && !o) need("an open price");
     const H = noHL ? cl : h, L = noHL ? cl : l, O = noHL || !o ? cl : o;
     const ends = c.per === "day" ? Array.from({ length: N }, (_, i) => i) : qmPeriodEnds(d, c.per, S.openEnd);
+    let ph = null, pl = null;                                       // the PRIOR period's high / low (outside reversals); a bad or missing period resets them
     for(let k = 1; k < ends.length; k++){
       const s = ends[k - 1] + 1, e = ends[k], pc = cl[ends[k - 1]];
-      if(!(pc > 0) || !(cl[e] > 0)) continue;
+      if(!(pc > 0) || !(cl[e] > 0)){ ph = pl = null; continue; }
       let hi = -Infinity, lw = Infinity, bad = false;
       for(let i = s; i <= e; i++){ const a = H[i], z = L[i]; if(!(a > 0) || !(z > 0) || !(cl[i] > 0) || Math.abs(a / cl[i] - 1) > 0.25 || Math.abs(z / cl[i] - 1) > 0.25){ bad = true; break; }
         if(a > hi) hi = a; if(z < lw) lw = z; }
-      const op = O[s], rg = hi - lw; if(bad || !(rg > 0) || !(op > 0)) continue;
-      const mm = { clr: (cl[e] - lw) / rg, lexc: (lw / pc - 1) * 100, hexc: (hi / pc - 1) * 100, net: (cl[e] / pc - 1) * 100, olr: (op - lw) / rg * 100, cfo: (cl[e] / op - 1) * 100 };
+      const op = O[s], rg = hi - lw; if(bad || !(rg > 0) || !(op > 0)){ ph = pl = null; continue; }
+      const mm = { clr: (cl[e] - lw) / rg, lexc: (lw / pc - 1) * 100, hexc: (hi / pc - 1) * 100, net: (cl[e] / pc - 1) * 100, olr: (op - lw) / rg * 100, cfo: (cl[e] / op - 1) * 100,
+                   ohi: ph != null && hi > ph, olo: pl != null && lw < pl, cph: ph != null && cl[e] > ph, cpl: pl != null && cl[e] < pl };
       m[e] = +def.t(mm);
+      ph = hi; pl = lw;
     }
   } else if(c.kind === "peer_rsi"){
     const pr = qmPeerAligned(S, c.n);
@@ -2288,12 +2295,12 @@ function qcParseRules(q){
     }
   }
   // CANDLES (2026-11-29 Brad: "RB=F printed a candlestick weekly hammer"): the Workshop's setups by name; period from weekly / monthly / daily words
-  { const cs = lo.match(/\bhammers?\b|\bshooting\s+stars?\b|\b(?:daily|weekly|monthly|week|month|day)\s+(?:candle(?:stick)?\s+)?stars?\b|\bstar\s+candle|\b(?:bull(?:ish)?|bear(?:ish)?)\s+(?:daily\s+|weekly\s+|monthly\s+)?(?:candle(?:stick)?\s+)?reversal|\b(?:daily|weekly|monthly)\s+reversal\s+(?:up|higher|down|lower)\b|\b(?:4|four)\s*%?\s*\/\s*10\s*%?\s+reversal|\bopen\s*(?:and|&|n)\s*go\b/);
+  { const cs = lo.match(/\boutside\s+(?:reversal|bar|candle|day|week|month|session)s?\b|\b(?:daily|weekly|monthly|day|week|month)\s+outside\b|\bhammers?\b|\bshooting\s+stars?\b|\b(?:daily|weekly|monthly|week|month|day)\s+(?:candle(?:stick)?\s+)?stars?\b|\bstar\s+candle|\b(?:bull(?:ish)?|bear(?:ish)?)\s+(?:daily\s+|weekly\s+|monthly\s+)?(?:candle(?:stick)?\s+)?reversal|\b(?:daily|weekly|monthly)\s+reversal\s+(?:up|higher|down|lower)\b|\b(?:4|four)\s*%?\s*\/\s*10\s*%?\s+reversal|\bopen\s*(?:and|&|n)\s*go\b/);
     if(/\b(?:morning|evening)\s+star|\bdoji|\bengulf|\bharami|\bpiercing|\bdark\s+cloud|\bhanging\s+man|\binverted\s+hammer|\bthree\s+(?:white|black)/.test(lo))
-      out.notes.push("Only the Workshop's candles are built (hammer, shooting star, bullish / bearish reversal, 4%/10% reversal, Open & Go). Other candlestick names (doji, engulfing, morning / evening star, hanging man, inverted hammer ...) were not tested.");
+      out.notes.push("Only the Workshop's candles are built (hammer, shooting star, bullish / bearish reversal, 4%/10% reversal, Open & Go, outside reversal). Other candlestick names (doji, engulfing, morning / evening star, hanging man, inverted hammer ...) were not tested.");
     if(cs && !/\b(?:morning|evening)\s+star|\binverted\s+hammer/.test(lo)){
       const t = cs[0], bear = /\bbear|\bdown\b|\blower\b|\bshort\b/.test(lo), bull = /\bbull|\bup\b|\bhigher\b|\blong\b/.test(lo);
-      let pat = /hammer/.test(t) ? "hammer" : /star/.test(t) ? "star" : /bear/.test(t) || /reversal\s+(?:down|lower)/.test(t) ? "reversal_down" : /bull/.test(t) || /reversal\s+(?:up|higher)/.test(t) ? "reversal_up"
+      let pat = /outside/.test(t) ? (bear && !bull ? "outside_down" : bull && !bear ? "outside_up" : null) : /hammer/.test(t) ? "hammer" : /star/.test(t) ? "star" : /bear/.test(t) || /reversal\s+(?:down|lower)/.test(t) ? "reversal_down" : /bull/.test(t) || /reversal\s+(?:up|higher)/.test(t) ? "reversal_up"
               : /10/.test(t) ? (bear && !bull ? "tf_down" : bull && !bear ? "tf_up" : null) : (bear && !bull ? "og_down" : bull && !bear ? "og_up" : null);
       const lp = lo.replace(/\b(?:over\s+the\s+next|the\s+next|next|out|forward|within|after|later)\s+(?:a\s+|one\s+|\d{1,3}\s+)?(?:trading\s+)?(?:weeks?|months?)\b|\b\d{1,3}\s+(?:weeks?|months?)\s+(?:later|forward|out|ahead)\b/g, " ");   // horizon words are not the candle's period
       const per = /\bweekly\b|\bweek\b/.test(lp) ? "week" : /\bmonthly\b|\bmonth\b/.test(lp) ? "month" : "day";
@@ -2389,7 +2396,7 @@ const QC_SYSTEM = [
   "  SEASONAL WINDOW: the return OVER a calendar window = the event is the close just BEFORE it and the horizon is its length. \"SPY returns over the first 10 days of November in a midterm year\" = tdom side last n 1 exact true AND month days [10] AND cycle days [2], horizons [5, 10, 21], featured 10. \"the last 5 trading days of December\" = tdom last n 6 exact true AND month [12], featured 5.",
   "  lag: true when a condition describes the state BEFORE the event day, so it is judged on the previous session (\"fell 5% while it was ALREADY below its 65-day MA\" = move n 1 down 5 with lag false, plus ma_dist n 65 below pct 0 with lag true). Otherwise false.",
   "  A plain \"below / above its N-day MA\" with no distance is ma_dist with pct 0.",
-  "  candle: the Workshop's candle setups on a session (per day), a calendar week (per week) or a calendar month (per month); pattern = hammer (traded below the prior close, closed in the top 40% of its range) | star (shooting star: traded above the prior close, closed in the bottom 40%) | reversal_up (5%+ below the prior close, closed in the top 15% and up) | reversal_down | tf_up (the 4%/10% reversal: closed up 4%+ after a 10%+ swing off the low) | tf_down | og_up (Open & Go: opened in the bottom 8% of the range, closed in the top 12%, 5%+ above the open) | og_down. \"RB=F printed a weekly hammer\" = candle per week pattern hammer. No period named = per day. Doji, engulfing, morning / evening star and other names are NOT available: say so in unsupported. Use pattern \"none\" for every other kind.",
+  "  candle: the Workshop's candle setups on a session (per day), a calendar week (per week) or a calendar month (per month); pattern = hammer (traded below the prior close, closed in the top 40% of its range) | star (shooting star: traded above the prior close, closed in the bottom 40%) | reversal_up (5%+ below the prior close, closed in the top 15% and up) | reversal_down | tf_up (the 4%/10% reversal: closed up 4%+ after a 10%+ swing off the low) | tf_down | og_up (Open & Go: opened in the bottom 8% of the range, closed in the top 12%, 5%+ above the open) | og_down | outside_up (bullish outside reversal: took out the prior period's high AND low, closed above the prior high) | outside_down (bearish: closed below the prior low). \"RB=F printed a weekly hammer\" = candle per week pattern hammer; \"TSLA bullish outside reversal month\" = candle per month pattern outside_up. No period named = per day. Doji, engulfing, morning / evening star and other names are NOT available: say so in unsupported. Use pattern \"none\" for every other kind.",
   "  inside_run: side down|up, pct = the BIG day's close-to-close move in % (positive), n = how many sessions after it each traded inside its high-low range. Fires on the next session (n + 1 after the big day) when it also closes inside the range. \"After a -4% SPY day the next 6 sessions stayed inside its range, then day 7 closed -1.5% lower but still within the range\" = inside_run side down pct 4 n 6 + move n 1 side down pct 1.5.",
   "  excursion: side down|up, pct = how far the session LOW (down) or HIGH (up) got from the PRIOR CLOSE. \"Traded down 30/32 then finished up 14/32\" = excursion down 0.9375 + move n 1 up 0.4375, both unit pts.",
   "  unit: \"pts\" when the user gives price points, ticks or 32nds (Treasury futures quote in 32nds of a point: 30/32 = 0.9375; a tick = 1/32), else \"pct\". Applies to move and excursion; use \"pct\" for other kinds.",
@@ -3007,3 +3014,4 @@ export default {
     return new HTMLRewriter().on("head", new HeadInject(brandSnippet(client))).transform(res);
   }
 };
+
