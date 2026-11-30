@@ -127,6 +127,11 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-29|QQQ|call_backspread|override", ts="2026-11-29 20:00", kind="override", position_id="", sym="QQQ", dir="long",
+         source="Query Machine: QQQ up >= 5.5% over 4 sessions (live Nov 27, part of the Nov 11 episode)", who="brad",
+         rule_says="Brier size 0 (fails the odds test; payoff pass at +5d is to the DOWNSIDE) = no trade",
+         decided="deliberate sizing OVERRIDE at probe size (house option cap 0.75% NAV = about 1 spread): Jan 15 2027 call backspread, sell 1 650C / buy 2 685C for ~4.66 credit, max loss ~30.3 at 685, profit above ~715; recheck on Monday Nov 30's live chain before any order (Brad places it)", override=1,
+         why="Brad wants to own the outlier asymmetry after the rally (2 of 6 episodes since Oct 2023 moved 12-17% in 33 sessions). Long straddles/strangles lost in every window (implied 28-31% vs 23.5% realized); the backspread sells the rich ATM call and buys the cheaper upside wing: since Oct 2023 n6 50% win +2% of max loss, since 2011 53% win -10% (median +9%). The iron condor (the opposite bet) scored best."),
     dict(dec_id="2026-11-29|research|payoff_route|rule_change", ts="2026-11-29 19:00", kind="rule_change", position_id="", sym="FEEDS", dir="",
          source="payoff_route.py (Daily Testing, Weekly Ideas, Range-Close)", who="brad", rule_says="odds test only (+5 pts, p<0.10) decides a trade idea",
          decided="add a size-of-move SECOND ROUTE (median vs era-matched random dates; avg win bigger with avg loss not worse) to the trade-idea feeds, LEDGER ONLY - no size, no Flash, until the forward record shows it pays", override=0,
