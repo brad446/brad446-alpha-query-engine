@@ -4,7 +4,7 @@ Before: Desk Today -$6,642 vs Live Today -$2,114; P&L headline +$8,297 vs the ch
 grey 'as of' to say how old any of it was. Every tab now shows the same strip, computed here and nowhere else:
 
     Since go-live = IBKR net liquidation - starting capital (the Activity Statement's Starting Value; first sync's NLV if no statement is on file)
-                  = Open (IBKR unrealized) + Realized (the fill ledger, net of commissions) + Interest & other (the statement) + UNRECONCILED
+                  = Open (marks vs the price paid; IBKR's unrealized is on its wash-sale tax basis) + Realized (the fill ledger, net of commissions) + Interest & other (the statement) + UNRECONCILED
 
 UNRECONCILED is whatever the ledger cannot explain - it is shown, never absorbed (a large one means fills are missing: live_desk's fills_gap rows).
 Today = NLV now - NLV at the prior session's close (last sync at or before 16:15 ET on the previous weekday), labelled with the sync it is measured from.
@@ -113,7 +113,7 @@ def strip_html(n=None):
     h = '<div class="bn">' + cell("Net liquidation", _m(n["nlv"], False), "IBKR", "big")
     h += cell("Since go-live", _m(n["since"]), f"from {_m(n['capital'], False)}", "big", _c(n["since"]))
     h += cell("Today", _m(n["today"]), f"since {trl}" if trl else "no prior close", "", _c(n["today"]))
-    h += cell("Open", _m(n["open"]), "IBKR unrealized", "", _c(n["open"]))
+    h += cell("Open", _m(n["open"]), "vs price paid" + (f" (IBKR {_m(n['open_ibkr'])})" if n.get("open_ibkr") is not None and abs(n["open_ibkr"] - n["open"]) >= 50 else ""), "", _c(n["open"]))   # IBKR's figure is on its wash-sale tax basis
     h += cell("Realized", _m(n["realized"]), "ledger, net of commissions", "", _c(n["realized"]))
     h += cell("Interest &amp; other", _m(n["carry"]), f"statement to {n['carry_thru']}" if n["carry_thru"] else "no statement", "", _c(n["carry"]))
     h += cell("Unreconciled", _m(u), f"{len(n['gaps'])} trades missing fills" if n["gaps"] else "ledger vs account", "warn" if flag else "")
