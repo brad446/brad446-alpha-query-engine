@@ -127,6 +127,11 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-11-30|CVX|iron_condor|override", ts="2026-11-30 10:25", kind="override", position_id="", sym="CVX", dir="neutral",
+         source="chat study: CVX spike-and-fade (high >= +1.5% over prior close, close in bottom 25% of range) fired Fri Nov 27; episodes since Q4 2025 (Brad's window, Iran war)", who="brad",
+         rule_says="trigger never ran through the house test = no size (Brier 0)",
+         decided="deliberate OVERRIDE: SELL 9 CVX Dec 11 2026 197.5/205/222.5/230 iron condors at LMT 1.80 credit (floor 1.55), max loss ~5.70/condor = ~$5.1k = 0.69% NAV (option cap 0.75%); take profit buy back at 0.45, close if CVX closes outside 205/222.5, time exit Dec 10 close; Brad places the order", override=1,
+         why="Since Q4 2025 the 10 episodes moved a median 2.1% in 10 sessions vs 3.5% normal, none >= 6.5%; the Dec 11 straddle priced 3.95%. Replay at Nov 30 prices: iron condor 10/10 wins, +36% avg of max loss. n10, reconstructed trigger, thin Dec 11 strikes."),
     dict(dec_id="2026-11-29|QQQ|call_backspread|override", ts="2026-11-29 20:00", kind="override", position_id="", sym="QQQ", dir="long",
          source="Query Machine: QQQ up >= 5.5% over 4 sessions (live Nov 27, part of the Nov 11 episode)", who="brad",
          rule_says="Brier size 0 (fails the odds test; payoff pass at +5d is to the DOWNSIDE) = no trade",
