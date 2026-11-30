@@ -233,11 +233,52 @@ def dedupe_alloc(fs):
     return [f for f in fs if f.get("exec_id") not in drop]
 
 
-def merged(api_fills):
-    """the fills live_desk uses: statement rows up to the cut + the API's fills after it (API only when no statement is on file)"""
+def recover(api_fills, rec, positions, cut):
+    """API fills the record LEFT OUT (Brad 2026-11-30: 'realized losses seem too high'). The record trusts the statement / trade report up to the cut and
+    drops the API before it, but a report can miss an order: GS sold 20 @ 822.05 pre-market Nov 27 04:01 (on the API, not on the Nov 27 report), the
+    ZFZ6 1-lot close Nov 27 12:47, and IBKR's own expiry records for the NQ Nov 10 puts (API executions at 0.00). Their P&L sat in 'unreconciled'.
+    Taken back ONLY where the ledger is out of balance with IBKR's position for that contract (net fills != position), only trading-account (U...)
+    executions after the master/allocation de-dupe, only ones with no record row of the same contract and side within 2 minutes, and only up to the
+    size of the imbalance in the direction that closes it - so an API duplicate (FAST Nov 17: 4 extra on the API, ledger already balanced) never gets in."""
+    from collections import defaultdict
+    from datetime import datetime as _dt
+    ts = lambda s: _dt.strptime(s[:19], "%Y-%m-%d %H:%M:%S")
+    lk = lambda x: x.get("local_symbol") or x.get("symbol")                 # live_desk.leg_key
+    sq = lambda x: (x.get("qty") or 0) * (1 if x.get("side") == "BOT" else -1)
+    net = defaultdict(float)
+    for f in rec:
+        if f.get("sec_type") != "BAG": net[lk(f)] += sq(f)
+    pos = defaultdict(float)
+    for p in positions or []: pos[lk(p)] += p.get("qty") or 0
+    when = defaultdict(list)
+    for f in rec:
+        if f.get("time_et"): when[(lk(f), f.get("side"))].append(ts(f["time_et"]))
+    cand = dedupe_alloc([f for f in api_fills if (f.get("acct") or "")[:1] == "U" and f.get("sec_type") not in ("BAG", "CASH")
+                         and f.get("time_et") and f["time_et"] <= cut])
+    out = []
+    for k in sorted({lk(f) for f in cand}):
+        gap = round(net.get(k, 0.0) - pos.get(k, 0.0), 6)                  # live_desk's fills_gap: + = the record holds more than IBKR
+        if not gap: continue
+        need = -gap; got = 0.0
+        for f in sorted((f for f in cand if lk(f) == k), key=lambda g: g["time_et"]):
+            q = sq(f)
+            if q * need <= 0 or abs(got + q) > abs(need) + 1e-9: continue
+            t = ts(f["time_et"])
+            if any(abs((t - x).total_seconds()) <= 120 for x in when.get((k, f.get("side")), [])): continue
+            out.append(dict(f, source="IBKR API (left out of the trade report)")); got += q
+            if abs(got - need) < 1e-9: break
+    return out
+
+
+def merged(api_fills, positions=None):
+    """the fills live_desk uses: statement rows up to the cut + the API's fills after it (API only when no statement is on file) + recover(): API fills
+    the report left out, where the ledger is out of balance with IBKR (positions = live/positions.json 'positions'; None = skip)"""
     cut, st = load(api_fills)
     if not cut: return api_fills, None
-    return st + dedupe_alloc([f for f in api_fills if (f.get("time_et") or "") > cut]), cut
+    rec = st + dedupe_alloc([f for f in api_fills if (f.get("time_et") or "") > cut])
+    if positions is not None:
+        rec += recover(api_fills, rec, positions, cut)
+    return rec, cut
 
 
 if __name__ == "__main__":
@@ -250,3 +291,4 @@ if __name__ == "__main__":
     miss = [f for f in st if (f["con_id"], f["time_et"]) not in api_keys]
     print(f"statement orders with NO API fill at that conid + second: {len(miss)}")
     for f in miss: print(f"   {f['time_et']} {f['local_symbol']:24s} {f['side']} {f['qty']:g} @ {f['price']} {f['currency']}  code {f['code']}")
+

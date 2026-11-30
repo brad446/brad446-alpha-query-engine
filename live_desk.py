@@ -55,7 +55,7 @@ def describe(x):
 def build():
     F = jl(LIVE / "fills.json", {"fills": []})["fills"]; P = jl(LIVE / "positions.json", {"positions": []}); A = jl(LIVE / "account.json", {})
     # 2026-11-05: IBKR Activity Statements (live/import/*.csv) are the record up to their last trade; the API fills only after it (ibkr_statement.py)
-    import ibkr_statement; F, STMT_CUT = ibkr_statement.merged(F)
+    import ibkr_statement; F, STMT_CUT = ibkr_statement.merged(F, P.get("positions", []))   # 2026-11-30: + API fills the trade report left out (recover)
     # 2026-11-07: positions, marks and NLV are all as of the last sync, so the ledger stops there too. A trade report can run past it (Fri Nov 6: TWS down from 09:05, TAN + XLP
     # closed later): applied against the stale positions those would read as missing fills. They go in by themselves on the next sync; until then they are listed, not lost.
     _upto = P.get("updated") or ""; _later = [f for f in F if (f.get("time_et") or "") > _upto and f.get("sec_type") != "BAG"] if _upto else []
@@ -246,3 +246,4 @@ def build():
 
 if __name__ == "__main__":
     build()
+
