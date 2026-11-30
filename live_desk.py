@@ -164,8 +164,13 @@ def build():
                "con_id": ref.get("con_id"), "sec_type": st, "sym": f'{describe(ref)} {"long" if sgn > 0 else "short"} {abs(qty or orig):g}'
                + (" (covered)" if covered else "") + (f' - {tag["feed"]}' if tag.get("feed") else "") + (f' ⚠ close not on file ({abs(gap):g})' if gap else ""),
                "side": "Long" if sgn > 0 else "Short", "structure": structure, "premium_kind": "debit" if sgn > 0 else "credit",
-               "mult": mult, "price_magnifier": mag, "currency": ref.get("currency") or "USD", "fx_usd": fxr, "fx_missing": (ref.get("currency") or "USD") in FX_MISS, "entry_prem": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,
+               "mult": mult, "price_magnifier": mag, "currency": ref.get("currency") or "USD", "fx_usd": fxr, "fx_missing": (ref.get("currency") or "USD") in FX_MISS, "entry_prem": round(avg, 6) if (npos and not gap) else (round(entry, 6) if entry is not None else None),   # 2026-11-30: price PAID when the fills net to IBKR
+               "entry_ibkr": round(entry, 6) if entry is not None else None, "open_dt": (fl[0].get("time_et") or "")[:10] if fl else None,   # entry_ibkr = IBKR avg cost (tax basis)
                "fills_gap": gap, "realized_incomplete": bool(gap),
+               # 2026-11-30 (Brad: 'realized losses seem too high'): the price ACTUALLY paid for what is held, from the fill walk (average cost, the same
+               # method as realized). IBKR's avg cost is its TAX basis: a wash sale moves the disallowed loss into it (GDX Nov 10 -4,274 -> Nov 25 rebuy,
+               # IBKR cost 79.19 vs 73.7 paid), so IBKR's unrealized counted a loss the ledger had already realized. None when the fills don't net to IBKR.
+               "entry_fills": round(avg, 6) if (npos and not gap) else None,
                "status": "filled", "closed": not qty, "realized": round(realized, 2), "commission": round(comm, 2), "orig_qty": orig,
                "feed": tag.get("feed"), "group": group, "pair_ladder": tag.get("pair"), "horizon_d": tag.get("horizon_d"),
                "exit_levels": tag.get("exit_levels"), "note": tag.get("note") or f"LIVE (IBKR {A.get('account', '')}). Untagged - add the research source to live/tags.json.",
@@ -190,7 +195,8 @@ def build():
             marks[rid] = {"entry": row["entry_prem"], "entry_dt": row["open_dt"], "mark": mk, "asof": P.get("updated", now)[:16] + " IBKR", "spot": spot, "spot_src": spot_src,
                           "structure": structure, "premium_kind": row["premium_kind"], "detail": f'{"long" if sgn > 0 else "short"} {abs(qty):g} @ {mk}',
                           "contracts": abs(qty), "mult": mult, "ibkr_unrealized": round(p["unrealized_pnl"] * fxr, 2) if p.get("unrealized_pnl") is not None else None,
-                          "ibkr_market_value": round(p["market_value"] * fxr, 2) if p.get("market_value") is not None else None}
+                          "ibkr_market_value": round(p["market_value"] * fxr, 2) if p.get("market_value") is not None else None,
+                          "fills_unrealized": round((mk - avg) * npos * mult * fxr, 2) if (npos and not gap and mk is not None) else None}
         for g in fl:
             frz, opening = fill_rlz.get(g.get("exec_id"), (None, (g.get("side") == "BOT") == (sgn > 0)))   # opening vs closing from the running position
             act = ("buy" if g["side"] == "BOT" else "short") if opening else ("sell" if g["side"] == "SLD" else "cover")
@@ -207,14 +213,15 @@ def build():
     nlv = A.get("nlv") or 0.0; live_items = []
     for r in rows:
         m = marks.get(r["id"], {}); q = (r.get("shares") or r.get("contracts") or 0); sg = 1 if r["side"] == "Long" else -1
-        opn = round((m["mark"] - r["entry_prem"]) * q * r["mult"] * sg * (r.get("fx_usd") or 1), 2) if (m.get("mark") is not None and r["entry_prem"] is not None and q) else 0.0
+        ep = r.get("entry_fills") if r.get("entry_fills") is not None else r["entry_prem"]          # 2026-11-30: price paid (fills), not IBKR's wash-sale tax basis
+        opn = round((m["mark"] - ep) * q * r["mult"] * sg * (r.get("fx_usd") or 1), 2) if (m.get("mark") is not None and ep is not None and q) else 0.0
         pnl = round(opn + (r["realized"] or 0), 2)
         mv = abs(m.get("ibkr_market_value") or 0)
         live_items.append({"id": r["id"], "sym": r["sym"], "side": r["side"], "kind": "options" if r["sec_type"] in ("OPT", "FOP") else "index",
                            "size": "closed" if r["closed"] else (f"{mv / nlv * 100:.1f}%" if nlv and mv else ""),
-                           "entry": _px(r["entry_prem"], r.get("currency")), "mark": _px(m.get("mark"), r.get("currency")),
+                           "entry": _px(ep, r.get("currency")), "mark": _px(m.get("mark"), r.get("currency")),
                            "open_pct": 0 if r["closed"] else 100, "pnl": pnl, "open_pnl": opn, "realized": r["realized"],
-                           "fills": [{"pct": 100, "kind": "open", "px": r["entry_prem"], "dt": r["open_dt"]}], "since": r["open_dt"] or "", "manual": False,
+                           "fills": [{"pct": 100, "kind": "open", "px": ep, "dt": r["open_dt"]}], "since": r["open_dt"] or "", "manual": False,
                            "closed": r["closed"], "tp_fired": [], "cl_fired": [], "pending": False, "note": r["note"], "group": r["group"], "feed": r["feed"]})
     opn = [x for x in live_items if not x["closed"]]
     mvs = {r["id"]: (marks.get(r["id"], {}).get("ibkr_market_value") or 0) for r in rows}

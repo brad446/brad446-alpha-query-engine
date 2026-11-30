@@ -117,9 +117,31 @@ def _parse_opt(sym):
     return m.group(1), f"20{m.group(4)}{_MON[m.group(3)]}{m.group(2)}", float(m.group(5)), m.group(6)
 
 
+def _newest_cover(files):
+    """Activity Statement files minus any whose period is covered by another file's period (same account history, the longer file wins; equal periods:
+    the later file name). A statement IBKR re-issues for a longer range therefore REPLACES the shorter one instead of overlapping it."""
+    from datetime import datetime
+    per = {}
+    for p in files:
+        try:
+            for r in csv.reader(open(p, encoding="utf-8-sig")):
+                if r[:3] == ["Statement", "Data", "Period"] and " - " in r[3]:
+                    a, b = [datetime.strptime(x.strip(), "%B %d, %Y") for x in r[3].split(" - ")]; per[p] = (a, b); break
+        except Exception: pass
+    keep = []
+    for p in files:
+        if p not in per: keep.append(p); continue
+        a, b = per[p]
+        if any(q != p and q in per and per[q][0] <= a and per[q][1] >= b and (per[q] != per[p] or q.name > p.name) for q in files): continue
+        keep.append(p)
+    return keep
+
+
 def load(api_fills=None):
     """-> (cut 'YYYY-MM-DD HH:MM:SS' or None, [fill-shaped rows]) from every statement CSV in live/import (later files win on overlap)"""
     files = [p for p in (sorted(IMPORT.glob("*.csv")) if IMPORT.exists() else []) if not p.name.startswith("tradereport_")]
+    files = _newest_cover(files)                                         # 2026-11-30: a statement whose period sits inside another one is skipped (the Nov 4 file
+                                                                         # under the Nov 27 one double-counted 18 trades: the two print prices to different precision)
     reports = sorted(IMPORT.glob("tradereport_*.csv")) if IMPORT.exists() else []
     if not files and not reports: return None, []
     by_cid = {}
@@ -157,7 +179,10 @@ def load(api_fills=None):
             und = meta.get("Underlying") or sym.split()[0]
             exp = api.get("expiry")
             if not exp and meta.get("Expiry"):
-                m, d_, y = meta["Expiry"].split("/"); exp = f"{y}{int(m):02d}{int(d_):02d}"
+                e_ = meta["Expiry"].strip()                                  # 11/6/2026 (Nov 4 statement) or 2026-11-25 (Nov 27 statement, 2026-11-30)
+                if "/" in e_: m, d_, y = e_.split("/")
+                else: y, m, d_ = e_.split("-")
+                exp = f"{y}{int(m):02d}{int(d_):02d}"
             right = api.get("right") or ((meta.get("Type") or "")[:1] if st in ("OPT", "FOP") else None)
             strike = api.get("strike") if api.get("strike") is not None else (_num(meta.get("Strike")) if st in ("OPT", "FOP") else None)
             loc = api.get("local_symbol") or (_occ(und, exp, right, strike) if st == "OPT" and exp and right and strike else sym)
@@ -184,8 +209,10 @@ def load(api_fills=None):
         for h in _held:
             if h.get("sec_type") in ("OPT", "FOP"): api_opt.setdefault((h.get("symbol"), h.get("expiry"), float(h.get("strike") or 0), h.get("right")), h)
             elif h.get("local_symbol"): api_loc.setdefault(h["local_symbol"], h)
-        for path in reports:
-            for r in csv.DictReader(open(path, encoding="utf-8")):
+        stmt_cut = cut                                                  # 2026-11-30: a statement is COMPLETE for its period - report rows only after its last trade.
+        for path in reports:                                            # (IWD Nov 12: the statement books one 680 order, the report 266 + 414 - the (symbol, second, qty)
+            for r in csv.DictReader(open(path, encoding="utf-8")):    # check let both in; SMH Nov 23 and FAST Nov 17 the same; USD.MXN conversions are not positions)
+                if stmt_cut and r["time"][:19] <= stmt_cut: continue
                 cat, sym, t, qty, px, cur = r["category"], r["symbol"], r["time"], float(r["qty"]), float(r["price"]), r["currency"]
                 if (sym, t, round(qty, 6)) in raw: continue             # also in a statement or an earlier report
                 raw.add((sym, t, round(qty, 6)))

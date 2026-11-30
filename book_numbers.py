@@ -43,17 +43,25 @@ def compute():
     now = datetime.strptime(pts[-1]["ts"][:19], "%Y-%m-%d %H:%M:%S") if pts else datetime.now(); cut = _prior_close(now).strftime("%Y-%m-%d %H:%M:%S")
     ref = next((p for p in reversed(pts) if p["ts"] <= cut), None)
     today = (nlv - ref["nlv"]) if nlv is not None and ref else None
-    unreal = (A.get("pnl") or {}).get("unrealized")
-    if unreal is None:
-        M = _jl(LIVE / "desk" / "option_marks.json", {})
-        unreal = sum((M.get(r["id"], {}).get("ibkr_unrealized") or 0) for r in rows if not r.get("closed"))
+    # OPEN = mark vs the price actually paid (live_desk fills_unrealized), the same cost method as Realized, so the two add up. 2026-11-30: IBKR's
+    # unrealized is measured from its TAX basis, which carries wash-sale-deferred losses (GDX: the Nov 10 -4,274 sat in the Nov 25 rebuy's cost) - the
+    # strip counted those losses twice (Realized + Open). A row whose fills don't net to IBKR (fills_gap) falls back to IBKR's own figure.
+    M = _jl(LIVE / "desk" / "option_marks.json", {})
+    open_rows = [r for r in rows if not r.get("closed")]
+    unreal_ibkr = (A.get("pnl") or {}).get("unrealized")
+    if unreal_ibkr is None: unreal_ibkr = sum((M.get(r["id"], {}).get("ibkr_unrealized") or 0) for r in open_rows)
+    if open_rows and any(M.get(r["id"], {}).get("fills_unrealized") is not None for r in open_rows):
+        unreal = sum((M.get(r["id"], {}).get("fills_unrealized") if M.get(r["id"], {}).get("fills_unrealized") is not None
+                      else (M.get(r["id"], {}).get("ibkr_unrealized") or 0)) for r in open_rows)
+    else:
+        unreal = unreal_ibkr
     realized = sum(r.get("realized") or 0 for r in rows)
     since = (nlv - capital) if nlv is not None and capital is not None else None
     unrec = (since - unreal - realized - carry) if since is not None else None
     gaps = [r.get("ticker") or r.get("sym") for r in rows if r.get("fills_gap")]
     later = _jl(LIVE / "desk" / "after_sync_fills.json", {}).get("fills", [])   # on IBKR's trade report but past the last sync: go in by themselves when TWS next syncs
     synced = now if pts else None                                       # the last sync that actually read a net liquidation
-    return {"nlv": nlv, "capital": capital, "since": since, "today": today, "today_ref": ref["ts"][:16] if ref else None, "open": unreal, "realized": realized,
+    return {"nlv": nlv, "capital": capital, "since": since, "today": today, "today_ref": ref["ts"][:16] if ref else None, "open": unreal, "open_ibkr": unreal_ibkr, "realized": realized,
             "closed_realized": sum(r.get("realized") or 0 for r in rows if r.get("closed")), "carry": carry, "carry_thru": st["thru"] if st else None,
             "unreconciled": unrec, "gaps": gaps, "later": later, "synced": synced.strftime("%Y-%m-%d %H:%M:%S") if synced else None,
             "synced_ts": int(synced.timestamp()) if synced else None, "connected": A.get("connected"), "ibkr_daily": (A.get("pnl") or {}).get("daily")}
@@ -125,3 +133,4 @@ if __name__ == "__main__":
     n = compute()
     for k, v in n.items(): print(f"{k:16s} {v}")
     print(f"check: open {n['open']:,.2f} + realized {n['realized']:,.2f} + carry {n['carry']:,.2f} + unreconciled {n['unreconciled']:,.2f} = {n['open'] + n['realized'] + n['carry'] + n['unreconciled']:,.2f} vs since {n['since']:,.2f}")
+
