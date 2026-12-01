@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-12-01|research|qm_small_samples|rule_change", ts="2026-12-01 10:00", kind="rule_change", position_id="", sym="QUERY MACHINE", dir="",
+         source="web/_worker.js qmLean (Query Machine pass rule)", who="brad", rule_says="engine verdict text uses a 10-episode minimum; the pass rule (tested) has none",
+         decided="small samples accepted going forward: the Query Machine pass rule keeps no minimum episode count", override=0,
+         why="QQQ down-3% month with a +3% final-3-day rally (Nov 2026): 8 past cases, +5d 25% vs 61% (p 0.063) reads tested; Brad chose to keep accepting small samples (post-COVID recency preference)."),
     dict(dec_id="2026-11-30|CVX|iron_condor|override", ts="2026-11-30 10:25", kind="override", position_id="", sym="CVX", dir="neutral",
          source="chat study: CVX spike-and-fade (high >= +1.5% over prior close, close in bottom 25% of range) fired Fri Nov 27; episodes since Q4 2025 (Brad's window, Iran war)", who="brad",
          rule_says="trigger never ran through the house test = no size (Brier 0)",
