@@ -2271,13 +2271,23 @@ function qcParseRules(q){
   // month's LAST session (the N days end there) - not "any of the last N days". Up words: rallied / rose / gained / climbed / jumped / up; down: fell / dropped / lost / slid / down.
   let lastNMove = false;
   { const NN = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-    const lm = lo.match(/\b(rall(?:y|ied|ies|ying)|ros[e]|ris(?:es|ing|en)|gain(?:ed|s|ing)?|climb(?:ed|s|ing)?|jump(?:ed|s|ing)?|up|fell|fall(?:s|ing)?|drop(?:ped|s|ping)?|declin(?:ed|es|ing)|lost|los(?:es|ing)|slid|slump(?:ed|s)?|down)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|by\s+)?([-+]?\d+(?:\.\d+)?)\s*%\s+(?:in|over|during|across)\s+(?:the\s+)?(?:final|last|closing)\s+(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?:trading\s+|business\s+)?(?:days|sessions)\s+(?:of|in)\s+(?:the|a|each|every|that)\s+(?:calendar\s+)?month\b/);
+    const lm = lo.match(/\b(rall(?:y|ied|ies|ying)|ros[e]|ris(?:es|ing|en)|gain(?:ed|s|ing)?|climb(?:ed|s|ing)?|jump(?:ed|s|ing)?|up|fell|fall(?:s|ing)?|drop(?:ped|s|ping)?|declin(?:ed|es|ing)|lost|los(?:es|ing)|slid|slump(?:ed|s)?|down)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|by\s+)?([-+]?\d+(?:\.\d+)?)\s*%\s+(?:(?:in|over|during|across|for|on)\s+)?(?:the\s+)?(?:final|last|closing)\s+(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?:trading\s+|business\s+)?(?:days|sessions)\s+(?:of|in)\s+(?:the|a|each|every|that)\s+(?:calendar\s+)?month\b/);
     if(lm){
       const up = !/fell|fall|drop|declin|lost|los|slid|slump|down/.test(lm[1]) && !/^-/.test(lm[2]), pct = Math.abs(+lm[2]), n = NN[lm[3]] || +lm[3];
       out.conditions = out.conditions.filter(c => !(c.kind === "move" && Math.abs((c.pct || 0) - pct) < 1e-9 && (c.n === 1 || c.n === n)) && c.kind !== "tdom");
+      // "QQQ down at least -3% for a month but up 3% the last 3 days of the month" (Brad 2026-12-01): the month here is the calendar month, so a rolling
+      // 21-session move read from "for a / the month" becomes the month's close vs the prior month's close (same side, same size)
+      const roll = out.conditions.find(c => c.kind === "move" && c.n === 21);
+      if(roll && !out.conditions.some(c => c.kind === "period") && /\b(?:for|over|in|during|on)\s+(?:a|the|that)\s+(?:calendar\s+)?month\b|\b(?:a|the)\s+month\s+(?:down|lower|up|higher)\b|\bmonthly\b/.test(lo.replace(lm[0], " "))){
+        out.conditions = out.conditions.filter(c => c !== roll);
+        C({ kind: "period", per: "month", side: roll.side, pct: roll.pct || 0 });
+        out.notes = out.notes.filter(t => !/ROLLING 21-session move/.test(t));
+        out.notes.push(`Read "${roll.side} ${roll.pct || 0}% for a month" as the CALENDAR month (the month's close vs the previous month's last close), since the question is about that month's last days.`);
+      }
       C({ kind: "move", n, side: up ? "up" : "down", pct });
       C({ kind: "tdom", side: "last", n: 1, exact: 1 });
       lastNMove = true;
+      if(out.conditions.some(c => c.kind === "period") && !base.featured) out.horizons = [];   // a calendar-month question -> the monthly defaults (~1 wk, 1 / 3 / 6 / 12 mo)
       out.notes.push(`Read as: ${up ? "up" : "down"} at least ${pct}% over the month's final ${n} trading days (from the close ${n} sessions before the month ends to the month's last close), judged on the last trading day of the month. Normal = every month-end.`);
     }
   }
@@ -2411,7 +2421,7 @@ const QC_SYSTEM = [
   "  drought: a run of sessions WITHOUT a big one-day close-to-close move: side down|up|either (the move's direction), pct = the move size in % (positive), n = the run length in sessions (null = today's run). ref reach = fires the day the run reaches n (one signal per run); ref break = the first such move after n+ sessions without one. \"SPY 100 sessions without a -2% down day\" = drought side down pct 2 n 100 ref reach; \"SPY's first 2% drop after 100 sessions\" = ref break.",
   "  cluster: k = how many big one-day moves, n = the rolling window in sessions, side up|down, pct = the one-day move size in % (positive), nonconsec true when the counted days must not be back-to-back. It fires on the day the k-th such move lands inside the window. \"2 down days of at least 1.5% in a rolling 5-day window, non consecutive\" = cluster k 2, n 5, side down, pct 1.5, nonconsec true. Use k null and nonconsec false for every other kind.",
   "  weekday: days = 1 Monday ... 5 Friday.   month: days = 1-12.",
-  "  tdom: the session's place in its calendar month: side last|first, n = how many sessions from that end count (1 = only the last / first trading day; \"the last 3 trading days of the month\" = n 3). \"QQQ closes down 3% on the last trading day of the month\" = move n 1 down 3 AND tdom side last n 1. Like weekday / month it is a calendar filter: normal = the same days in every month. exact true = exactly the n-th session from that end (false for every other kind).",
+  "  tdom: the session's place in its calendar month: side last|first, n = how many sessions from that end count (1 = only the last / first trading day; \"the last 3 trading days of the month\" = n 3). A MOVE OVER the month's final N days is NOT tdom n N: \"QQQ finished the month down at least 3% and rallied (was up) at least 3% in / over the last 3 days of the month\" = period per month side down pct 3 AND move n 3 side up pct 3 AND tdom side last n 1 exact true (the 3-day move ends on the month's last session); \"down 3% for a month\" in such a question is the CALENDAR month (period), not a 21-session move. \"QQQ closes down 3% on the last trading day of the month\" = move n 1 down 3 AND tdom side last n 1. Like weekday / month it is a calendar filter: normal = the same days in every month. exact true = exactly the n-th session from that end (false for every other kind).",
   "  cycle: the US presidential cycle by calendar year, days = [year % 4]: 0 presidential-election year, 1 post-election, 2 midterm, 3 pre-election. NOT a baseline filter: normal = the same calendar window in every year.",
   "  SEASONAL WINDOW: the return OVER a calendar window = the event is the close just BEFORE it and the horizon is its length. \"SPY returns over the first 10 days of November in a midterm year\" = tdom side last n 1 exact true AND month days [10] AND cycle days [2], horizons [5, 10, 21], featured 10. \"the last 5 trading days of December\" = tdom last n 6 exact true AND month [12], featured 5.",
   "  lag: true when a condition describes the state BEFORE the event day, so it is judged on the previous session (\"fell 5% while it was ALREADY below its 65-day MA\" = move n 1 down 5 with lag false, plus ma_dist n 65 below pct 0 with lag true). Otherwise false.",
