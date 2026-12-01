@@ -1,0 +1,9 @@
+{
+  "amends": "research_ride/prereg_commodity_momo_2026-11-29.json (file and SHA unchanged)",
+  "date": "2026-12-01",
+  "owner": "Brad 2026-12-01: 'please use IBKR for futures' -> 'yes rebuild the commodity momentum study on IBKR'",
+  "why": "Universe B was Yahoo continuous =F futures, which the registration itself called suspect (unadjusted roll splices). On 2026-12-01, a roll day, Yahoo read NG +4.6% with a +22% 63-day run (IBKR: -9%), wheat +6.1% (IBKR +0.9%), corn +4.8% (IBKR +1.0%), Brent -4.1% against WTI +4.2%.",
+  "change": "DATA SOURCE ONLY for universe B: IBKR continuous front month (ib_fetch.hist_cont, 15 Y requested), each root kept from its first session with real volume (earlier IBKR CONTFUT bars carry zero volume), aligned to the ETF universe's NYSE calendar. Universe A (Yahoo ETFs), triggers, horizons, windows, placebo, BH family, bar and verdict rule are unchanged. Run: python commodity_momo.py --ibkr -> research_ride/commodity_momo_ibkr.json; the Yahoo run (commodity_momo.json) is kept beside it.",
+  "consequence": "IBKR real-volume history starts 2019-2023 depending on the root, so universe B's 'full history' window is effectively the same as 'since 2020' and much shorter than the Yahoo version; B stays a sign check on A, as registered.",
+  "not_fresh": "Written after the Yahoo results were seen; this re-run checks a data problem, it is not a new test."
+}

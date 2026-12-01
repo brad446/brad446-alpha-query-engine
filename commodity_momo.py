@@ -1,6 +1,7 @@
 """commodity_momo.py - two-way COMMODITY MOMENTUM test (Brad 2026-11-29: 'Momo goes both ways' - USO up, SLV down). Runs the PRE-REGISTERED spec
 research_ride/prereg_commodity_momo_2026-11-29.json (SHA in the .sha256; committed before results). Research only. Output research_ride/commodity_momo.json.
-    python commodity_momo.py
+    python commodity_momo.py          (universe B = Yahoo =F, the registered source)
+    python commodity_momo.py --ibkr   (universe B = IBKR continuous futures; 2026-12-01 amendment, writes commodity_momo_ibkr.json)
 """
 import hashlib, json, sys, tempfile, warnings
 from pathlib import Path
@@ -16,8 +17,19 @@ UB = [r + "=F" for r in ("CL", "HO", "RB", "NG", "GC", "SI", "HG", "PL", "PA", "
 HZ = (21, 63); WINS = (("since 2020", pd.Timestamp("2020-01-01")), ("full history", pd.Timestamp("2007-01-01"))); NDRAW = 300
 rng = np.random.default_rng(20261129)
 
-C = yf.download(UA + UB, start="2005-01-01", auto_adjust=True, progress=False, threads=True)["Close"]
+IBKR = "--ibkr" in sys.argv     # 2026-12-01 amendment (research_ride/amendment_commodity_momo_ibkr_2026-12-01.json): universe B from IBKR, not Yahoo
+C = yf.download(UA if IBKR else UA + UB, start="2005-01-01", auto_adjust=True, progress=False, threads=True)["Close"]
 C.index = pd.to_datetime(C.index).tz_localize(None); C = C.sort_index()
+if IBKR:   # IBKR continuous front month (ib_fetch.hist_cont, 15 Y asked), each root kept from its first REAL-volume session; on the ETFs' NYSE calendar
+    sys.path.insert(0, str(BASE)); import ib_fetch as IBF
+    ib, _p = IBF.connect(client_id=31); ib.RequestTimeout = 120; IBINFO = {}
+    for t in UB:
+        r = t[:-2]; df = IBF.hist_cont(ib, r, IBF._CONT_EXCH[r], duration="15 Y")
+        if df is None or df.empty: IBINFO[t] = "no data"; continue
+        v = df["Volume"]; st = v[v > 0].index.min(); c = df.loc[st:, "Close"]; c = c[~c.index.duplicated(keep="last")]
+        C[t] = c.reindex(C.index); IBINFO[t] = f"{st.date()}..{df.index[-1].date()} served {df.attrs.get('served')}"
+        print(f"  IBKR {t}: {IBINFO[t]}")
+    ib.disconnect()
 C = C.where(C > 0)                                                   # WTI went negative in Apr 2020: a non-positive close is not a usable price
 UA = [t for t in UA if t in C and C[t].notna().sum() > 300]; UB = [t for t in UB if t in C and C[t].notna().sum() > 300]
 print(f"universe A {len(UA)} ETFs, B {len(UB)} futures; {C.index[0].date()}..{C.index[-1].date()}")
@@ -77,7 +89,8 @@ last = SAMPLE[-1]
 now = {f"{trig}|{side}": sorted([t for t in UA + UB if bool(STATES[(trig, side)].reindex(SAMPLE).loc[last].get(t, False))]) for (trig, side) in STATES}
 out = {"sha": sha, "built": str(pd.Timestamp.today().date()), "asof": str(C.index[-1].date()), "n_cells": Mn, "n_bar": sum(c["bar"] for c in cells),
        "n_bh": sum(c["bh"] for c in cells), "cells": cells, "verdicts": verd, "now": now, "universe": {"A": UA, "B": UB}}
-(R / "commodity_momo.json").write_text(json.dumps(out, default=str), encoding="utf-8")
+if IBKR: out["source_B"] = {"src": "IBKR continuous futures (CONTFUT), from first real-volume session", "roots": IBINFO, "amendment": "research_ride/amendment_commodity_momo_ibkr_2026-12-01.json"}
+(R / ("commodity_momo_ibkr.json" if IBKR else "commodity_momo.json")).write_text(json.dumps(out, default=str), encoding="utf-8")
 print(f"cells {Mn}: {out['n_bar']} pass the bar, {out['n_bh']} survive BH (chance ~{round(Mn * .1)})")
 for c in sorted(cells, key=lambda c: (c["uni"], c["trig"], c["side"], c["h"], c["win"])):
     print(f"  {c['uni']:<9} {c['trig']:<4} {c['side']:<5} +{c['h']:<2} {c['win']:<12} wk {c['weeks']:>4} n {c['avg_n']:>4} hit {c['hit']:>5} base {c['base']:>5} edge {c['edge']:>+5} p {c['p']:.3f} q {c['q']:.2f} ret {c['mean_ret']:+.2f}")
