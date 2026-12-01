@@ -1,4 +1,4 @@
-# AQI Trading - THE terminal update, every 10 minutes 07:30-16:00 Mon-Fri (task AQI_PnL15).
+# AQI Trading - THE terminal update, every 10 minutes 06:30-16:30 Mon-Fri (task AQI_PnL15; window extended to 16:30 on 2026-11-10, Brad).
 # 2026-11-05 (Brad: "move the updated times to 10 minutes for PNL etc into AQI Trading"): this pass is now the ONLY writer of the live P&L
 # chain and the ONLY terminal deploy, at EVERY slot including :00 / :30. Before, it stood aside at :00 / :30 and whenever hourly_update.ps1
 # was running (15-35 min), and the terminal only refreshed at the END of the half-hour pass - the real cadence was 20-60 minutes.
@@ -24,6 +24,15 @@ foreach ($s in @("live_sync.py", "live_desk.py", "risk_model.py", "pm_margin.py"
 $mx = New-Object System.Threading.Mutex($false, "Global\AQI_Pages_Deploy")
 $got = $false
 try { $got = $mx.WaitOne(240000) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+if ($got) {
+  # 2026-12-01: a research deploy killed mid-swap (hourly_update ran past its 25-min limit at 08:25) left the advisor config as wrangler.toml and
+  # every terminal deploy skipped. Holding the lock, with no pages deploy running and no wrangler.advisor.toml, that file is stale: put it back.
+  $stale = Join-Path $repo "wrangler.toml"; $advf = Join-Path $repo "wrangler.advisor.toml"
+  if ((Test-Path $stale) -and -not (Test-Path $advf)) {
+    $busy = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'pages deploy' }).Count
+    if ($busy -eq 0) { Move-Item -Force $stale $advf; "-- restored a stale wrangler.toml -> wrangler.advisor.toml (research deploy killed mid-swap)" | Out-File -Append -Encoding utf8 $log }
+  }
+}
 if (-not $got) {
   "-- deploy SKIPPED: another Pages deploy held the lock for 4 minutes" | Out-File -Append -Encoding utf8 $log
 } elseif (Test-Path (Join-Path $repo "wrangler.toml")) {
@@ -36,6 +45,11 @@ if (-not $got) {
     $t0 = Get-Date
     & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
     "-- deploy (trading) exit $LASTEXITCODE ($([int]((Get-Date) - $t0).TotalSeconds)s)" | Out-File -Append -Encoding utf8 $log
+    if ($LASTEXITCODE -ne 0) {   # 2026-11-13: one retry after 20 s (a Cloudflare "Unknown internal error" left the 10:20 build unpublished)
+      Start-Sleep -Seconds 20; $t0 = Get-Date
+      & C:\Python314\python.exe run_step.py 10 "C:\Program Files\nodejs\npx.cmd" wrangler pages deploy web_trading/ --project-name=aqi-trading --branch=main --commit-dirty=true *>> $log 2>&1
+      "-- deploy (trading) RETRY exit $LASTEXITCODE ($([int]((Get-Date) - $t0).TotalSeconds)s)" | Out-File -Append -Encoding utf8 $log
+    }
   } finally { $mx.ReleaseMutex() }
 }
 "-- PNL15 DONE $(Get-Date -Format 'HH:mm:ss')" | Out-File -Append -Encoding utf8 $log
