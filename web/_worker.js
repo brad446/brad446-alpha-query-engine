@@ -2116,8 +2116,12 @@ function qcParseRules(q){
       const per2 = cper || (g && g.per) || "month", side2 = /lower|down|negative|red|losing|below|under/.test(cdir) ? "down" : "up";
       const pc2 = { kind: "period", per: per2, side: side2, pct: 0 };
       if(openRef) pc2.ref = "open";
+      // SIZE (2026-12-01 Brad: "finished the month down at least -3%"): a % right after the close phrase is the period's move, not a one-day move
+      const csz = cm.index != null ? lo.slice(cm.index, cm.index + cm[0].length + 32).match(/^[^%]*?\b(?:down|lower|up|higher|red|green|negative|positive|in\s+the\s+(?:red|green))\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|by\s+)?([-+]?\d+(?:\.\d+)?)\s*%/) : null;
+      if(csz){ pc2.pct = Math.abs(+csz[1]); out._pbar = { side: side2, pct: pc2.pct }; }
+      out._pbarKeep = true;                                           // an explicit 'closes / finished the month ...' is a monthly BAR: the trading-day rule keeps it
       C(pc2);
-      out.notes.push(`Read as: the calendar ${per2} CLOSED ${side2 === "down" ? "lower" : "higher"} than ${pc2.ref === "open" ? "its own first open" : `the previous ${per2}'s last close (say 'below its open' to measure from the ${per2}'s own open instead)`}.`);
+      out.notes.push(`Read as: the calendar ${per2} CLOSED ${side2 === "down" ? "lower" : "higher"}${pc2.pct ? ` by at least ${pc2.pct}%` : ""} than ${pc2.ref === "open" ? "its own first open" : `the previous ${per2}'s last close (say 'below its open' to measure from the ${per2}'s own open instead)`}.`);
     }
     if((g || cm) && !base.featured) out.horizons = [];                // -> qcClean's calendar defaults: ~1 week, 1 / 3 / 6 / 12 months for a month
   }
@@ -2263,14 +2267,28 @@ function qcParseRules(q){
            : /\b(?:presidential\s+)?election\s+years?\b/.test(lo) ? 0 : null;
     if(cy != null){ C({ kind: "cycle", days: [cy] }); out.notes.push(`Read as: the US presidential cycle - a ${QC_CYC[cy]} (calendar years ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(k => new Date().getFullYear() - k).filter(y => y % 4 === cy).join(", ")} ...). Normal = the same calendar window in EVERY year, so the test asks whether this year type differs.`); }
   }
+  // A MOVE OVER THE MONTH'S FINAL N DAYS (2026-12-01 Brad: "rallied at least 3% in the final 3 days of the month"): an N-session move judged on the
+  // month's LAST session (the N days end there) - not "any of the last N days". Up words: rallied / rose / gained / climbed / jumped / up; down: fell / dropped / lost / slid / down.
+  let lastNMove = false;
+  { const NN = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    const lm = lo.match(/\b(rall(?:y|ied|ies|ying)|ros[e]|ris(?:es|ing|en)|gain(?:ed|s|ing)?|climb(?:ed|s|ing)?|jump(?:ed|s|ing)?|up|fell|fall(?:s|ing)?|drop(?:ped|s|ping)?|declin(?:ed|es|ing)|lost|los(?:es|ing)|slid|slump(?:ed|s)?|down)\s+(?:by\s+)?(?:at\s+least\s+|more\s+than\s+|over\s+|by\s+)?([-+]?\d+(?:\.\d+)?)\s*%\s+(?:in|over|during|across)\s+(?:the\s+)?(?:final|last|closing)\s+(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?:trading\s+|business\s+)?(?:days|sessions)\s+(?:of|in)\s+(?:the|a|each|every|that)\s+(?:calendar\s+)?month\b/);
+    if(lm){
+      const up = !/fell|fall|drop|declin|lost|los|slid|slump|down/.test(lm[1]) && !/^-/.test(lm[2]), pct = Math.abs(+lm[2]), n = NN[lm[3]] || +lm[3];
+      out.conditions = out.conditions.filter(c => !(c.kind === "move" && Math.abs((c.pct || 0) - pct) < 1e-9 && (c.n === 1 || c.n === n)) && c.kind !== "tdom");
+      C({ kind: "move", n, side: up ? "up" : "down", pct });
+      C({ kind: "tdom", side: "last", n: 1, exact: 1 });
+      lastNMove = true;
+      out.notes.push(`Read as: ${up ? "up" : "down"} at least ${pct}% over the month's final ${n} trading days (from the close ${n} sessions before the month ends to the month's last close), judged on the last trading day of the month. Normal = every month-end.`);
+    }
+  }
   // TRADING DAY OF THE MONTH (2026-10-30 Brad: "QQQ closes at least -3% and its the last trading day of the month")
   { const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, two: 2, three: 3, four: 4, five: 5 };
     const tm = lo.match(/\b(last|final|first|opening)\s+(?:(\d|two|three|four|five)\s+)?(?:trading\s+|business\s+)?(?:days?|sessions?)\s+(?:of|in)\s+(?:the|a|each|every|any)\s+(?:calendar\s+)?month\b/)
             || lo.match(/\bthe\s+month'?s\s+(last|final|first|opening)\s+(?:(\d|two|three|four|five)\s+)?(?:trading\s+)?(?:days?|sessions?)\b/);
     const me = !tm && /\bmonth[- ]end\b|\bend\s+of\s+(?:the\s+)?month\b/.test(lo) && !/end\s+of\s+(?:the\s+)?month\s+(?:return|close|bar)/.test(lo);
-    if(tm || me){
+    if((tm || me) && !lastNMove){
       const side = tm ? (/first|opening/.test(tm[1]) ? "first" : "last") : "last", n = tm && tm[2] ? (ORD[tm[2]] || +tm[2]) : 1;
-      out.conditions = out.conditions.filter(c => c.kind !== "period");          // "of the month" here is a day in the month, not a monthly bar
+      if(!out._pbarKeep) out.conditions = out.conditions.filter(c => c.kind !== "period");   // "of the month" here is a day in the month, not a monthly bar (kept when the question says the month CLOSED ...)
       C({ kind: "tdom", side, n });
       out.notes.push(`Read as: ${n === 1 ? `the ${side} trading day of the month` : `any of the ${side} ${n} trading days of the month`}. Normal = ${n === 1 ? `every ${side} trading day of the month` : `those same days in every month`}, so ordinary month-end / month-start drift cannot pass for an edge.`);
     }
@@ -2341,6 +2359,8 @@ function qcParseRules(q){
   }
   // 2026-11-17: the month-to-date rule's month, if the general month rule did not add it; and no condition twice
   if(mtdS && mtdS.month > 0 && !out.conditions.some(c => c.kind === "month")) out.conditions.push({ kind: "month", days: [mtdS.month] });
+  if(out._pbar) out.conditions = out.conditions.filter(c => !(c.kind === "move" && c.n === 1 && c.side === out._pbar.side && Math.abs((c.pct || 0) - out._pbar.pct) < 1e-9));
+  delete out._pbar; delete out._pbarKeep;
   { const seen = new Set(); out.conditions = out.conditions.filter(c => { const k = JSON.stringify(c); if(seen.has(k)) return false; seen.add(k); return true; }); }
   return out;
 }
