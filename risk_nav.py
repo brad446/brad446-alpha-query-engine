@@ -48,6 +48,9 @@ FUT_META = {   # root -> (name, sector, industry, country)
     "ZB": ("30Y Treasury bond futures", "Rates", "US Treasuries", "United States"), "ZN": ("10Y Treasury note futures", "Rates", "US Treasuries", "United States"),
     "ZF": ("5Y Treasury note futures", "Rates", "US Treasuries", "United States"), "ZT": ("2Y Treasury note futures", "Rates", "US Treasuries", "United States"),
 }
+# micro / mini contracts track the same index or commodity as the full-size root: history, beta and sector come from the root
+FUT_ALIAS = {"MNQ": "NQ", "MES": "ES", "M2K": "RTY", "MYM": "YM", "MGC": "GC", "SIL": "SI", "MCL": "CL", "QM": "CL", "MNG": "NG", "M6E": "6E", "M6A": "6A", "M6B": "6B",
+             "XC": "ZC", "XW": "ZW", "XK": "ZS", "YK": "ZS", "VXM": "VIX"}
 ETF_COUNTRY = {"FXI": "China", "MCHI": "China", "KWEB": "China", "EEM": "Emerging markets", "VWO": "Emerging markets", "EWJ": "Japan", "EWZ": "Brazil",
                "INDA": "India", "EWG": "Germany", "EFA": "Developed ex-US", "VEA": "Developed ex-US", "EWY": "South Korea", "EWT": "Taiwan"}
 
@@ -162,9 +165,9 @@ def main():
         if not q: continue
         mult = float(r.get("multiplier") or 1) if st != "STK" else 1.0
         ccy = r.get("currency") or "USD"; fxu = 1.0 if ccy == "USD" else (fx.get(ccy) or {}).get("usd") if isinstance(fx.get(ccy), dict) else fx.get(ccy)
-        root = "VIX" if sym in VOL_ROOTS else sym
+        root = "VIX" if sym in ("VIX", "VX") else sym
         tab = ("Volatility Products" if root in VOL_ROOTS else "FX" if root in FX_ROOTS else "Bonds" if root in RATE_ROOTS
-               else "Equities" if st in ("STK", "OPT") or root in EQ_INDEX_FUT else "Commodities")
+               else "Equities" if st in ("STK", "OPT") or FUT_ALIAS.get(root, root) in EQ_INDEX_FUT else "Commodities")
         mark = r.get("mark"); mark = float(mark) if mark is not None else None
         pid = id_of.get(int(r["con_id"])) if r.get("con_id") else None
         exp = r.get("expiry"); T = None
@@ -224,7 +227,7 @@ def main():
                 u["ret"] = rr; u["n_hist"] = int(rr.notna().sum())
             else: u["ret"] = None; u["n_hist"] = 0
         else:
-            s = hist_fut(k) if u["st"] in ("FUT", "FOP") else hist_stock(k)
+            s = hist_fut(FUT_ALIAS.get(k, k)) if u["st"] in ("FUT", "FOP") else hist_stock(k)
             src = ("IBKR continuous futures (front month, roll-adjusted)" if u["st"] in ("FUT", "FOP") else "IBKR bar store (adjusted closes)") if s is not None else None
             u["ret"] = s.reindex(sdates).pct_change().iloc[1:] if s is not None else None
             u["n_hist"] = int(u["ret"].notna().sum()) if u["ret"] is not None else 0
@@ -253,8 +256,9 @@ def main():
             notes.append(f"{k}: {filled} of {NSCEN} VAR days had no price - filled with beta x SPX")
         # meta
         m = meta.get(k)
-        if k in FUT_META or k in VOL_ROOTS:
-            nm, sec, ind, ctry = FUT_META.get(k, (k, "Other", "Other", "United States")); m = {"name": nm, "sector": sec, "industry": ind, "country": ctry}
+        if FUT_ALIAS.get(k, k) in FUT_META or k in VOL_ROOTS:
+            nm, sec, ind, ctry = FUT_META.get(FUT_ALIAS.get(k, k), (k, "Other", "Other", "United States"))
+            m = {"name": ("Micro " + nm) if k in FUT_ALIAS else nm, "sector": sec, "industry": ind, "country": ctry}
         elif not m:
             m = {"name": k, "sector": "Unclassified", "industry": "Unclassified", "country": ETF_COUNTRY.get(k, "United States")}
             try:
