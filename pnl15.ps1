@@ -24,7 +24,7 @@ if ($lastHdr -and $lastHdr -match "^PNL15 (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})"
 }
 "==================================================================" | Out-File -Append -Encoding utf8 $log
 "PNL15 $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')" | Out-File -Append -Encoding utf8 $log
-foreach ($s in @("live_sync.py", "live_desk.py", "risk_model.py", "pm_margin.py", "pnl_history.py", "integrity_check.py", "macro_dials.py", "aqi_trading.py")) {
+foreach ($s in @("live_sync.py", "live_desk.py", "risk_model.py", "pm_margin.py", "pnl_history.py", "risk_nav.py", "integrity_check.py", "macro_dials.py", "aqi_trading.py")) {
   $t0 = Get-Date
   & C:\Python314\python.exe run_step.py 8 $s *>> $log
   "-- $s exit $LASTEXITCODE ($([int]((Get-Date) - $t0).TotalSeconds)s)" | Out-File -Append -Encoding utf8 $log
