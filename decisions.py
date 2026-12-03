@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-12-02|terminal|risk_navigation|build", ts="2026-12-02 22:00", kind="rule_change", position_id="", sym="AQI TERMINAL", dir="",
+         source="risk_nav.py + risk_nav_view.py (terminal tab Risk Navigation, risknav.html)", who="brad", rule_says="no position-level risk navigator in the terminal (Risk tab = account-level model)",
+         decided="new top-level terminal tab 'Risk Navigation' laid out like IBKR's TWS Risk Navigator (dashboard, product tabs, drill-down reports, custom scenario, relative P&L graph, Edit Beta, what-if include/add), fed by the read-only sync; AQI model numbers, labelled as not IBKR's", override=0,
+         why="Brad: IBKR released a strong risk tool under Risk Navigator; mimic its structure for our connector and account in a separate new tab. Display only - nothing stages or sends an order."),
     dict(dec_id="2026-12-01|research|qm_small_samples|rule_change", ts="2026-12-01 10:00", kind="rule_change", position_id="", sym="QUERY MACHINE", dir="",
          source="web/_worker.js qmLean (Query Machine pass rule)", who="brad", rule_says="engine verdict text uses a 10-episode minimum; the pass rule (tested) has none",
          decided="small samples accepted going forward: the Query Machine pass rule keeps no minimum episode count", override=0,
@@ -346,3 +350,4 @@ def main():
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     main()
+

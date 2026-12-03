@@ -217,6 +217,21 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   ratios). Nightly after pairs_study -> web/data/ratio_regime.json + research page web/ratio_regime.html (TESTING > Fade vs Momentum: regime map,
   today's regime-consistent candidates with Blend + HELD markers, every stretched ratio by window). Day one: all ratios FADE, strengthening (-3.6 Apr-23 ... -10.5 War-26).
 
+## RISK NAVIGATION tab (terminal, Brad 2026-12-02: "mimic the exact structure of [IBKR's Risk Navigator] for our connector and account ... a totally separate and new tab")
+- `risk_nav.py` (pnl15, after pnl_history, ~6 s) -> live/desk/risk_nav.json; `risk_nav_view.py` -> web_trading/risknav.html (aqi_trading.py writes it; nav item
+  "Risk Navigation" next to Risk). Layout = IBKR's guide: menus Portfolio/Edit/Report/Dimensions/Metrics/View/Settings/Margin, dashboard (NLV, P&L, maint,
+  init, VAR, ES, Average Beta, Portfolio Beta, warning/refresh/info), product tabs, report selector, drill-down viewer, custom scenario panel, relative P&L graph.
+- NUMBERS ARE OURS, said on the page: BS (equity opts) / Black-76 (FOP), r 4%, IV solved from the IBKR mark (unreachable mark -> 30d hist vol + warning);
+  betas/corr 504 equal-weighted daily returns vs ^GSPC/^NDX/^RUT (bar store; futures ibkr_hist; VIX = CBOE vx_panel front month, stale since its last
+  update - gaps filled with beta x SPX and counted in notes); < 60 sessions -> beta 1.00 + warning. VAR/ES = historical simulation, 504 days, FULL
+  revaluation, 1 day of decay, vols held; the page's JS re-runs it and checks itself against the Python figure (info icon; >1% gap = a warning).
+- Dashboard P&L = book_numbers Today (one set of headline numbers); rows' P&L for Day = pnl_history per position; the tile shows open-position sum + "other".
+  Unrealized P&L = IBKR's, or qty x (mark x mult - avg_cost) tagged "calc" when the sync sent none (reproduces IBKR exactly where it has one).
+  Futures: Value/Gross blank (IBKR GPV excludes them; Gross total = account gross_position_value), Futures Notional column instead.
+- Average Beta = betas weighted by |delta $|; Portfolio Beta = beta-weighted delta $ / NLV. Vol-coordinated curve is an AQI version (stated in the info popup).
+- What-if (untick, add position, edit betas, scenario) is browser-only; nothing stages or sends an order. Meta (sector/industry/country) cached in
+  live/desk/risk_nav_meta.json (yfinance once per new name; futures/VIX hand-mapped in FUT_META).
+
 ## Margin - PORTFOLIO MARGIN is the basis (Risk tab 4b, Brad 2026-10-05: the AQI account will be an IBKR PM account)
 - **LIVE PM MODEL FIXED (2026-11-07; tests: `python tests_pm_margin.py`, no TWS)**: it read tot.maint = $0 from go-live on while IBKR's real maintenance was $81,237. Three causes. (1) live_sync's underlying quote built an unqualified Stock, ib_async can't hash a contract without a conId, a bare except hid the ValueError on every pass, so und_price was never written. Now `live_sync.und_prices`: underlying conId from the option's contract details (cached in live/contracts.json), latest IBKR daily bar by conId (works closed + weekends; in session the forming bar, delayed on this account), fallback the IBKR bar store's close, labelled; und_price + und_src on the row, spot + spot_src in option_marks. FOPs get their underlying FUTURE per contract. (2) FOP rows carry no asset_class, so they would have been stressed as securities: routed on sec_type. (3) Futures read only the frozen demo's what-if file: LIVE now takes IBKR's commodities-segment requirement (account.json, one figure for the segment, no per-contract split). NO FALSE TOTAL: a position nothing can price goes in `not_stressed` with the reason, `status` = incomplete, every tot figure depending on it is None, `partial` = the floor; Risk tab + buying_power show the list, not a number. `ibkr` / `vs_ibkr` (live only, so never in public web/data) carry IBKR's figures. buying_power now compares securities to securities (sec_maint / sec_init) and `regime_of` needs a clear winner: on a small options book the two rebuilds land close in total while disagreeing by name. First run: IBKR securities $76,749 vs rule-based $76,439 (0.4%) vs PM model $73,488 (4.2%), so the account reads REG T; by name rule-based vs model CAT 34.0k/28.0k, LLY 20.0k/18.8k, CRWD 17.4k/13.0k, MU 5.0k/10.4k, AMZN 0/3.2k. So the 4.2% is NOT validation of the TIMS model: only a real PM account or a PM what-if can check it. Not yet seen in a live session (built on a Saturday, closed market).
 - `pm_margin.py` (pnl15, after risk_model) -> <desk>/pm_margin.json (live/desk on LIVE). SECURITIES on IBKR's published PM method run on desk marks:
@@ -644,3 +659,4 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
 - **git**: this folder is a repo (local only). Commit after each change set; secrets (.dev.vars, .aqr_d1, clients.local.json)
   are ignored — never force-add them. Hand `.bak` copies are no longer needed.
 - Memory notes live in `~/.claude/projects/C--Users-bsul/memory/` (MEMORY.md index).
+
