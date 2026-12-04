@@ -1,0 +1,33 @@
+{
+  "registered": "2026-12-04",
+  "owner": "AQI research (Brad 2026-12-04: 'start design now' - the commodity momentum sleeve the 2026-11-29 registration's on_pass names, shadow first)",
+  "seen": "The T2 cells (research_ride/commodity_momo.json, commodity_momo_ibkr.json) were seen; the trade-level replay below, the exit rules and every sleeve number have NOT been run before this file was hashed. USO/SLV 2025-26 were looked at on 2026-11-29 and are in the sample.",
+  "status": "DESIGN + REPLAY ONLY. Shadow, own ledger, no desk, no Auto Zone (the forward feed's registration keeps commodity_accel out of Auto Zone; this sleeve reads the same trigger under its own registration). Momentum is off the TEF fade mandate: the sleeve sits OUTSIDE the TEF risk budget unless Brad decides otherwise.",
+  "universe": "15 commodity ETFs (Yahoo adjusted): USO, UNG, UGA, GLD, SLV, PPLT, PALL, CPER, DBB, DBA, CORN, WEAT, SOYB, DBC, URA",
+  "complexes": {"energy": ["USO", "UNG", "UGA", "URA"], "precious": ["GLD", "SLV", "PPLT", "PALL"], "base": ["CPER", "DBB"], "ags": ["DBA", "CORN", "WEAT", "SOYB"], "broad": ["DBC"]},
+  "entry": {
+    "trigger": "T2 exactly as registered 2026-11-29: LONG = close at the highest close of the prior 126 sessions, 63-session return > 0, acceleration > 0; SHORT = mirror at the 126-session low. A FRESH spell only: no same-side trigger in the prior 10 sessions (as commodity_accel_feed.py).",
+    "vehicle": "LONG = long the ETF. SHORT = 'X vs DBC' (short X, long DBC, equal dollars; DBC itself = short DBC outright) - the short edge is relative only (thesis-signed mean -0.28% absolute), so the sleeve never takes naked commodity shorts.",
+    "fill": "next session's close after the trigger close (no same-close fills: the 2026-11-24 condition-ladder look-ahead lesson)"
+  },
+  "exits_compared": {
+    "E0_fixed": "the tested horizons: LONG out at the 21st session after entry, SHORT pair out at the 63rd",
+    "E1_trail21": "trailing: out at the next close after a close below the lowest close of the prior 21 sessions (LONG; mirror on the pair ratio for SHORT); max hold 126 sessions",
+    "E2_trail63": "trailing: same with the 63-session low/high; max hold 252 sessions",
+    "fills": "every exit fills at the NEXT session's close after the exit condition closes"
+  },
+  "book": {
+    "capital": "$1,000,000 shadow",
+    "size": "equal notional 10% of starting capital per position (a pair = 10% each leg); no compounding (fixed $100k a position) so the replay reads in dollars",
+    "caps": "max 6 open positions; max 2 per complex; a trigger that would break a cap is skipped (logged); one position per ETF",
+    "costs": "5 bp a side per leg"
+  },
+  "windows": ["since 2020-01-01 (PRIMARY)", "full history 2007+"],
+  "placebo": "per exit rule: 300 draws of the same number of entries per calendar year at random dates and random ETFs (same side mix, same vehicle, same exit rule, same caps not applied); edge = signal mean trade return minus placebo mean; p = share of draws at or above the signal mean",
+  "decision": {
+    "exit_choice": "A trailing exit (E1 or E2) REPLACES E0 in the sleeve only if, since 2020, its mean trade return beats E0's by >= 1.0 pt AND its edge over its own placebo is larger than E0's edge over E0's placebo AND full history agrees in sign. Otherwise E0 stays. Judged per side.",
+    "sleeve_viable": "since 2020, the chosen exit: edge over placebo > 0 with p < 0.10 per side, total sleeve P&L > 0. A side that fails is DROPPED from the sleeve design (no size).",
+    "promotion": "nothing reaches the desk from the replay. Shadow ledger runs forward; promotion to the desk needs (a) the forward feed commodity_accel to pass its own registered evaluation and (b) >= 20 closed shadow trades with positive total P&L, then Brad's yes and Brier sizing (size 0 = no trade).",
+    "kill": "shadow drawdown worse than -8% of the $1M, or the forward feed failing its evaluation -> sleeve retired."
+  }
+}
