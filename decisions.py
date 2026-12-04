@@ -127,6 +127,10 @@ def sweep(c):
 
 # ── 2. this week's decisions made in chat (backfill, Brad 2026-10-12..14) ──────────────────────────────────────────────
 MANUAL = [
+    dict(dec_id="2026-12-04|research|commodity_sleeve|design", ts="2026-12-04 12:00", kind="rule_change", position_id="", sym="COMMODITY MOMENTUM SLEEVE", dir="",
+         source="research_ride/prereg_commodity_sleeve_2026-12-04.json + commodity_sleeve.py", who="brad", rule_says="on a T2 PASS the registration offers a commodity momentum sleeve design, shadow first (momentum is off the TEF fade mandate)",
+         decided="Brad: start the shadow design now rather than wait for the forward feed; pre-registered trade-level replay (next-close fills, 3 exits, random-entry placebo) -> neither side viable by its own rule (long +1.1 pts p 0.12, short pair -0.3) -> no shadow book built; forward feed commodity_accel keeps running", override=0,
+         why="trigger PASS was on weekly cross-sectional samples; traded on next-close fills vs random entry dates the edge is not significant"),
     dict(dec_id="2026-12-02|terminal|risk_navigation|build", ts="2026-12-02 22:00", kind="rule_change", position_id="", sym="AQI TERMINAL", dir="",
          source="risk_nav.py + risk_nav_view.py (terminal tab Risk Navigation, risknav.html)", who="brad", rule_says="no position-level risk navigator in the terminal (Risk tab = account-level model)",
          decided="new top-level terminal tab 'Risk Navigation' laid out like IBKR's TWS Risk Navigator (dashboard, product tabs, drill-down reports, custom scenario, relative P&L graph, Edit Beta, what-if include/add), fed by the read-only sync; AQI model numbers, labelled as not IBKR's", override=0,
