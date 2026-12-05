@@ -37,8 +37,10 @@ export const NOTE = "Episodes are signal days collapsed within the episode gap, 
   "later part: before 2023-01-01 when both sides have episodes, otherwise the first 60% of that window. " +
   "q is Benjamini-Hochberg across every window and horizon in this question, on the discovery-sample p-values. " +
   "It does not include other questions. Under 10 episodes is a small sample and is not an edge. " +
-  "Called an edge only when All History clears 5 points, the holdout agrees in sign, q is at or under 0.20, " +
-  "and every regime with at least 10 episodes shows the same direction.";
+  "A positive edge that clears is a long candidate. A negative edge that clears is a short candidate. " +
+  "If direction does not clear but the forward range of the close path does, that is a neutral candidate: " +
+  "a reliably narrower range points to a premium-selling spread, a reliably wider range to a long-volatility structure. " +
+  "No strike is chosen. The event itself is not a trade.";
 
 export function tCrit(df){ if(df == null || df < 1) return null; if(df <= T90.length) return T90[df - 1]; return Z; }
 export function rdigits(x, d){
@@ -100,21 +102,26 @@ export function bhQ(pvals){
   return out;
 }
 function inWindow(day, start, end){ if(start && day < start) return false; if(end && day > end) return false; return true; }
-function hitEdge(rets, base){
+function hitEdge(rets, base, mode){
   const n = rets.length, bn = base.length;
-  const k = rets.filter(r => r > 0).length, bk = base.filter(r => r > 0).length;
+  const rawMed = n ? median(rets) : null, rawAvg = n ? rets.reduce((s, v) => s + v, 0) / n : null;
+  const rawBmed = bn ? median(base) : null, rawBavg = bn ? base.reduce((s, v) => s + v, 0) / bn : null;
+  let k, bk;
+  if(mode === "range"){
+    if(rawBmed == null) return { n, k: 0, hit: null, base_n: bn, base_hit: null, edge: null, p: null, med: rawMed, avg: rawAvg, base_med: null, base_avg: rawBavg };
+    k = rets.filter(r => r > rawBmed).length; bk = base.filter(r => r > rawBmed).length;
+  } else {
+    k = rets.filter(r => r > 0).length; bk = base.filter(r => r > 0).length;
+  }
   const hit = n ? k / n * 100 : null, bup = bn ? bk / bn * 100 : null;
   const edge = hit != null && bup != null ? hit - bup : null;
   const p = n && bup != null ? binomP(k, n, bup / 100) : null;
-  const avg = n ? rets.reduce((s, v) => s + v, 0) / n : null;
-  const bavg = bn ? base.reduce((s, v) => s + v, 0) / bn : null;
-  return { n, k, hit, base_n: bn, base_hit: bup, edge, p, med: n ? median(rets) : null, avg,
-           base_med: bn ? median(base) : null, base_avg: bavg };
+  return { n, k, hit, base_n: bn, base_hit: bup, edge, p, med: rawMed, avg: rawAvg, base_med: rawBmed, base_avg: rawBavg };
 }
 function sidePub(s){
   return { n: s.n, hit: rdigits(s.hit, 1), edge: rdigits(s.edge, 1), p: rdigits(s.p, 4), med: rdigits(s.med, 2) };
 }
-function oos(eventPairs, basePairs, split){
+function oos(eventPairs, basePairs, split, mode){
   const empty = { n: 0, hit: null, edge: null, p: null, med: null };
   if(eventPairs.length < 2) return { kind: "within-window", status: "thin", discover: empty, validate: { ...empty }, _p: null, _dn: 0 };
   let disc = eventPairs.filter(p => p[0] < split), val = eventPairs.filter(p => p[0] >= split);
@@ -131,7 +138,7 @@ function oos(eventPairs, basePairs, split){
     bd = basePairs.filter(p => p[0] < cut).map(p => p[1]);
     bv = basePairs.filter(p => p[0] >= cut).map(p => p[1]);
   }
-  const ds = hitEdge(de.map(p => p[1]), bd), vs = hitEdge(ve.map(p => p[1]), bv);
+  const ds = hitEdge(de.map(p => p[1]), bd, mode), vs = hitEdge(ve.map(p => p[1]), bv, mode);
   let status;
   if(ds.n < MIN_N || vs.n < N_OOS) status = "thin";
   else if(ds.edge == null || Math.abs(ds.edge) < EDGE) status = "none";
@@ -153,10 +160,10 @@ function basePairs(dates, series, start, end){
   }
   return pairs;
 }
-function rowRaw(spec, dates, kept, fwdH, baseH, split){
+function rowRaw(spec, dates, kept, fwdH, baseH, split, mode){
   const ev = kept.filter(i => inWindow(dates[i], spec.start, spec.end));
   const epairs = collect(dates, ev, fwdH), bpairs = basePairs(dates, baseH, spec.start, spec.end);
-  const st = hitEdge(epairs.map(p => p[1]), bpairs.map(p => p[1]));
+  const st = hitEdge(epairs.map(p => p[1]), bpairs.map(p => p[1]), mode);
   const [lo, hi] = wilson(st.k, st.n), [mlo, mhi] = meanCi(epairs.map(p => p[1]));
   return {
     id: spec.id, label: spec.label, vote: spec.vote, start: spec.start, end: spec.end, description: spec.description,
@@ -166,7 +173,7 @@ function rowRaw(spec, dates, kept, fwdH, baseH, split){
     edge: st.edge, edge_lo: lo != null && st.base_hit != null ? lo * 100 - st.base_hit : null,
     edge_hi: hi != null && st.base_hit != null ? hi * 100 - st.base_hit : null,
     edge_med: st.med == null || st.base_med == null ? null : st.med - st.base_med,
-    p: st.p, small: st.n < MIN_N, base_thin: st.base_n < MIN_BASE, oos: oos(epairs, bpairs, split),
+    p: st.p, small: st.n < MIN_N, base_thin: st.base_n < MIN_BASE, oos: oos(epairs, bpairs, split, mode),
   };
 }
 export function consistency(rows){
@@ -205,11 +212,21 @@ function cellPass(row){
   return true;
 }
 function fmtEdge(edge){ if(edge == null) return "n/a"; return (edge < 0 ? "-" : "+") + Math.abs(edge).toFixed(1) + " pts"; }
-function horizonText(cons, all, calls){
+function decideAction(cons, allRow, rangeCons, rangeRow){
+  const directional = cellPass(allRow) && cons.verdict === "holds" && allRow.edge != null;
+  if(directional && allRow.edge > 0) return { action: "long", structure: null, calls: true };
+  if(directional && allRow.edge < 0) return { action: "short", structure: null, calls: true };
+  if(rangeRow && rangeCons && rangeRow.edge != null && cellPass(rangeRow) && rangeCons.verdict === "holds"){
+    if(rangeRow.edge <= -EDGE) return { action: "neutral", structure: "premium-selling spread", calls: false };
+    if(rangeRow.edge >= EDGE) return { action: "neutral", structure: "long-volatility structure", calls: false };
+  }
+  return { action: "none", structure: null, calls: false };
+}
+function horizonText(cons, all, action, structure, rangeRow){
   let lead;
-  if(all.small) lead = `All History has ${all.n} episodes. That is a small sample, not an edge.`;
+  if(all.small) lead = `All History has ${all.n} episodes. That is a small sample.`;
   else if(all.hit == null || all.base_hit == null) lead = `All History: ${all.n} episodes.`;
-  else lead = `All History: ${all.hit.toFixed(1)}% hit vs ${all.base_hit.toFixed(1)}% normal (${fmtEdge(all.edge)}, ${all.n} episodes).`;
+  else lead = `All History: ${all.hit.toFixed(1)}% finished up vs ${all.base_hit.toFixed(1)}% normally (${fmtEdge(all.edge)}, ${all.n} episodes).`;
   let detail = cons.detail || "";
   if(detail && detail[0] === detail[0].toLowerCase()) detail = detail[0].toUpperCase() + detail.slice(1);
   const bits = [lead, detail.endsWith(".") ? detail : detail + "."];
@@ -220,9 +237,15 @@ function horizonText(cons, all, calls){
   else if(status === "thin") bits.push("The holdout is too small to confirm anything.");
   else if(status === "none") bits.push("The early sample does not clear a 5 point gap, so there is nothing to confirm.");
   if(all.q != null && all.q > Q_MAX) bits.push(`It does not survive the multiple-testing check (q ${all.q.toFixed(2)}).`);
-  else if(all.q != null && calls) bits.push(`It survives the multiple-testing check (q ${all.q.toFixed(2)}).`);
-  bits.push(calls ? "Called an edge: the regimes with a real sample agree, the holdout agrees, and q is at or under 0.20."
-                  : "Not called an edge.");
+  else if(all.q != null && (action === "long" || action === "short" || action === "neutral")) bits.push(`It survives the multiple-testing check (q ${all.q.toFixed(2)}).`);
+  if(action === "long") bits.push("Long candidate. What followed finished higher than normal.");
+  else if(action === "short") bits.push("Short candidate. What followed finished lower than normal.");
+  else if(action === "neutral"){
+    const way = structure === "premium-selling spread" ? "narrower" : "wider";
+    bits.push(`Neutral candidate. Direction does not clear. The forward range was reliably ${way} than a normal session, which points to a ${structure}. No strike is chosen.`);
+  } else bits.push("No action.");
+  if(rangeRow && rangeRow.med != null && (action === "long" || action === "short")) bits.push(`Forward range median ${rangeRow.med.toFixed(2)} versus ${rangeRow.base_med.toFixed(2)} normally.`);
+  bits.push("The event itself is not a trade. It is an unusual reading, and this check only asks whether what followed is something to trade.");
   return bits.join(" ");
 }
 function publish(row){
@@ -268,37 +291,55 @@ export function scoreStudy(input){
     const fh = seriesOf(input.fwd, h), bh = seriesOf(input.base, h);
     if(fh.length !== n || bh.length !== n) throw new Error("horizon " + h + " series length does not match the dates");
     const kept = decluster(clustered, h);
-    const rows = specs.map(spec => rowRaw(spec, dates, kept, fh, bh, split));
-    for(const row of rows) family.push([h, row.id, row.oos._dn >= MIN_N ? row.oos._p : null]);
-    blocks.push({ h, rows });
+    const rows = specs.map(spec => rowRaw(spec, dates, kept, fh, bh, split, "return"));
+    for(const row of rows) family.push([h, row.id, "return", row.oos._dn >= MIN_N ? row.oos._p : null]);
+    let rrows = null;
+    if(input.rng){
+      const rh = seriesOf(input.rng, h);
+      if(rh.length !== n) throw new Error("horizon " + h + " range length does not match the dates");
+      rrows = specs.map(spec => rowRaw(spec, dates, kept, rh, rh, split, "range"));
+      for(const row of rrows) family.push([h, row.id, "range", row.oos._dn >= MIN_N ? row.oos._p : null]);
+    }
+    blocks.push({ h, rows, range_rows: rrows });
   }
-  const qs = bhQ(family.map(f => f[2]));
+  const qs = bhQ(family.map(f => f[3]));
   const qOf = {};
-  family.forEach((f, i) => { qOf[f[0] + "|" + f[1]] = qs[i]; });
+  family.forEach((f, i) => { qOf[f[0] + "|" + f[1] + "|" + f[2]] = qs[i]; });
   const published = [];
   for(const block of blocks){
-    for(const row of block.rows) row.q = qOf[block.h + "|" + row.id];
+    for(const row of block.rows) row.q = qOf[block.h + "|" + row.id + "|return"];
+    let rrows = null;
+    if(block.range_rows){
+      rrows = block.range_rows;
+      for(const row of rrows) row.q = qOf[block.h + "|" + row.id + "|range"];
+    }
     const cons = consistency(block.rows);
     const allRow = block.rows.find(r => r.id === "all");
-    const calls = cellPass(allRow) && cons.verdict === "holds";
+    const rcons = rrows ? consistency(rrows) : null;
+    const rall = rrows ? rrows.find(r => r.id === "all") : null;
+    const decided = decideAction(cons, allRow, rcons, rall);
     const pubRows = block.rows.map(publish);
+    const pubRange = rrows ? rrows.map(publish) : null;
     const allPub = pubRows.find(r => r.id === "all");
+    const rallPub = pubRange ? pubRange.find(r => r.id === "all") : null;
     published.push({ h: block.h, verdict: cons.verdict, detail: cons.detail, reason: cons.reason,
-                     calls_edge: calls, text: horizonText(cons, allPub, calls), rows: pubRows });
+                     calls_edge: decided.calls, action: decided.action, structure: decided.structure,
+                     text: horizonText(cons, allPub, decided.action, decided.structure, rallPub), rows: pubRows,
+                     range_rows: pubRange, range_verdict: rcons ? rcons.verdict : null, range_reason: rcons ? rcons.reason : null });
   }
   let headline;
-  if(!published.length) headline = { horizon: null, verdict: "not robust", detail: "not robust", calls_edge: false, text: "No horizon to test. Not called an edge." };
+  if(!published.length) headline = { horizon: null, verdict: "not robust", detail: "not robust", calls_edge: false, action: "none", structure: null, text: "No horizon to test. No action. The event itself is not a trade." };
   else {
     const primary = published.slice().sort((a, b) => {
       const an = a.rows.find(r => r.id === "all"), bn = b.rows.find(r => r.id === "all");
       if(bn.n !== an.n) return bn.n - an.n;
       return (an.p == null ? 1 : an.p) - (bn.p == null ? 1 : bn.p);
     })[0];
-    headline = { horizon: primary.h, verdict: primary.verdict, detail: primary.detail, calls_edge: primary.calls_edge, text: primary.text };
+    headline = { horizon: primary.h, verdict: primary.verdict, detail: primary.detail, calls_edge: primary.calls_edge, action: primary.action, structure: primary.structure, text: primary.text };
   }
   return {
     gap, split, min_n: MIN_N, edge_pts: EDGE, q_max: Q_MAX, n_oos: N_OOS,
-    family: family.filter(f => f[2] != null).length, signal_days: cleanIdx(input.eventIdx, n).length, episodes: clustered.length,
+    family: family.filter(f => f[3] != null).length, signal_days: cleanIdx(input.eventIdx, n).length, episodes: clustered.length,
     headline, horizons: published, regimes: regs.map(r => ({ id: r.id, label: r.label, start: r.start, end: r.end || null, description: r.description, vote: r.vote !== false })),
     note: NOTE,
   };

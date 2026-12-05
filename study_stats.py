@@ -5,8 +5,9 @@ ratio, then we measure what happened next. This module does the measuring.
 
     python study_stats.py --demo
     python study_stats.py --symbol QQQ --down 3
-    python study_stats.py --symbol MTUM/SPYV --down 5 --over 10
-    python study_stats.py --symbol QQQ --down 3 --freq W
+    python study_stats.py --symbol QQQ/SPY --ma 65 --below 3
+    python study_stats.py --catalog
+    python study_stats.py --catalog --json catalog_honest.json
     python study_stats.py --symbol QQQ --rank 5 --tail 5 --side bottom
     python study_stats.py --symbol CL=F --z 63 --above 2
 
@@ -96,8 +97,10 @@ NOTE = (
     "later part: before 2023-01-01 when both sides have episodes, otherwise the first 60% of that window. "
     "q is Benjamini-Hochberg across every window and horizon in this question, on the discovery-sample p-values. "
     "It does not include other questions. Under 10 episodes is a small sample and is not an edge. "
-    "Called an edge only when All History clears 5 points, the holdout agrees in sign, q is at or under 0.20, "
-    "and every regime with at least 10 episodes shows the same direction."
+    "A positive edge that clears is a long candidate. A negative edge that clears is a short candidate. "
+    "If direction does not clear but the forward range of the close path does, that is a neutral candidate: "
+    "a reliably narrower range points to a premium-selling spread, a reliably wider range to a long-volatility structure. "
+    "No strike is chosen. The event itself is not a trade."
 )
 
 
@@ -236,21 +239,41 @@ def _in_window(day, start, end):
     return True
 
 
-def _hit_edge(rets, base_rets):
+def _hit_edge(rets, base_rets, mode="return"):
+    """mode 'return': share finishing above zero, versus the base's own share.
+    mode 'range': share wider than the base median range. A negative edge is a
+    compressed range. The median and average stay in the raw units of `rets`.
+    """
     n = len(rets)
     bn = len(base_rets)
-    k = sum(1 for r in rets if r > 0)
-    bk = sum(1 for r in base_rets if r > 0)
-    hit = (k / n * 100.0) if n else None
-    bup = (bk / bn * 100.0) if bn else None
-    edge = (hit - bup) if hit is not None and bup is not None else None
-    p = binom_p(k, n, (bup / 100.0) if bup is not None else None) if n and bup is not None else None
+    raw_med = median(rets) if n else None
+    raw_avg = (sum(rets) / n) if n else None
+    raw_bmed = median(base_rets) if bn else None
+    raw_bavg = (sum(base_rets) / bn) if bn else None
+    if mode == "range":
+        cut = raw_bmed
+        if cut is None:
+            k = bk = 0
+            hit = bup = edge = p = None
+        else:
+            k = sum(1 for r in rets if r > cut)
+            bk = sum(1 for r in base_rets if r > cut)
+            hit = (k / n * 100.0) if n else None
+            bup = (bk / bn * 100.0) if bn else None
+            edge = (hit - bup) if hit is not None and bup is not None else None
+            p = binom_p(k, n, (bup / 100.0) if bup is not None else None) if n and bup is not None else None
+    else:
+        k = sum(1 for r in rets if r > 0)
+        bk = sum(1 for r in base_rets if r > 0)
+        hit = (k / n * 100.0) if n else None
+        bup = (bk / bn * 100.0) if bn else None
+        edge = (hit - bup) if hit is not None and bup is not None else None
+        p = binom_p(k, n, (bup / 100.0) if bup is not None else None) if n and bup is not None else None
     return {"n": n, "k": k, "hit": hit, "base_n": bn, "base_hit": bup, "edge": edge,
-            "p": p, "med": median(rets) if n else None, "avg": (sum(rets) / n) if n else None,
-            "base_med": median(base_rets) if bn else None, "base_avg": (sum(base_rets) / bn) if bn else None}
+            "p": p, "med": raw_med, "avg": raw_avg, "base_med": raw_bmed, "base_avg": raw_bavg}
 
 
-def _oos(event_pairs, base_pairs, split):
+def _oos(event_pairs, base_pairs, split, mode="return"):
     """event_pairs and base_pairs are (date, return), sorted by date."""
     if len(event_pairs) < 2:
         empty = {"n": 0, "hit": None, "edge": None, "p": None, "med": None}
@@ -270,8 +293,8 @@ def _oos(event_pairs, base_pairs, split):
         cut = ve[0][0]
         bd = [r for d, r in base_pairs if d < cut]
         bv = [r for d, r in base_pairs if d >= cut]
-    ds = _hit_edge([r for _, r in de], bd)
-    vs = _hit_edge([r for _, r in ve], bv)
+    ds = _hit_edge([r for _, r in de], bd, mode)
+    vs = _hit_edge([r for _, r in ve], bv, mode)
     if ds["n"] < MIN_N or vs["n"] < N_OOS:
         status = "thin"
     elif ds["edge"] is None or abs(ds["edge"]) < EDGE:
@@ -312,16 +335,16 @@ def _base_pairs(dates, series, start, end):
     return pairs
 
 
-def _row_raw(spec, dates, kept, fwd_h, base_h, split):
+def _row_raw(spec, dates, kept, fwd_h, base_h, split, mode="return"):
     ev = [i for i in kept if _in_window(dates[i], spec["start"], spec["end"])]
     epairs = _collect(dates, ev, fwd_h)
     bpairs = _base_pairs(dates, base_h, spec["start"], spec["end"])
-    st = _hit_edge([r for _, r in epairs], [r for _, r in bpairs])
+    st = _hit_edge([r for _, r in epairs], [r for _, r in bpairs], mode)
     lo, hi = wilson(st["k"], st["n"])
     mlo, mhi = mean_ci([r for _, r in epairs])
     elo = (lo * 100.0 - st["base_hit"]) if lo is not None and st["base_hit"] is not None else None
     ehi = (hi * 100.0 - st["base_hit"]) if hi is not None and st["base_hit"] is not None else None
-    oos = _oos(epairs, bpairs, split)
+    oos = _oos(epairs, bpairs, split, mode)
     return {
         "id": spec["id"], "label": spec["label"], "vote": spec["vote"],
         "start": spec["start"], "end": spec["end"], "description": spec["description"],
@@ -395,13 +418,33 @@ def _fmt_edge(edge):
     return f"{edge:+.1f} pts"
 
 
-def horizon_text(cons, all_row, calls):
+def decide_action(cons, all_row, range_cons=None, range_row=None):
+    """A positive edge that clears is a long. A negative edge that clears is a short.
+    No direction, but a range that clears, is a neutral options structure. Otherwise no action.
+    The event itself is never the trade.
+    """
+    directional = (_cell_pass(all_row) and cons["verdict"] == "holds"
+                   and all_row.get("edge") is not None)
+    if directional and all_row["edge"] > 0:
+        return "long", None, True
+    if directional and all_row["edge"] < 0:
+        return "short", None, True
+    if range_row is not None and range_cons is not None and range_row.get("edge") is not None:
+        if _cell_pass(range_row) and range_cons["verdict"] == "holds":
+            if range_row["edge"] <= -EDGE:
+                return "neutral", "premium-selling spread", False
+            if range_row["edge"] >= EDGE:
+                return "neutral", "long-volatility structure", False
+    return "none", None, False
+
+
+def horizon_text(cons, all_row, action, structure=None, range_row=None):
     if all_row["small"]:
-        lead = f"All History has {all_row['n']} episodes. That is a small sample, not an edge."
+        lead = f"All History has {all_row['n']} episodes. That is a small sample."
     elif all_row["hit"] is None or all_row["base_hit"] is None:
         lead = f"All History: {all_row['n']} episodes."
     else:
-        lead = (f"All History: {all_row['hit']:.1f}% hit vs {all_row['base_hit']:.1f}% normal "
+        lead = (f"All History: {all_row['hit']:.1f}% finished up vs {all_row['base_hit']:.1f}% normally "
                 f"({_fmt_edge(all_row['edge'])}, {all_row['n']} episodes).")
     detail = cons["detail"] or ""
     if detail[:1].islower():
@@ -421,12 +464,20 @@ def horizon_text(cons, all_row, calls):
     q = all_row.get("q")
     if q is not None and q > Q_MAX:
         bits.append(f"It does not survive the multiple-testing check (q {q:.2f}).")
-    elif q is not None and calls:
+    elif q is not None and action in ("long", "short", "neutral"):
         bits.append(f"It survives the multiple-testing check (q {q:.2f}).")
-    if calls:
-        bits.append("Called an edge: the regimes with a real sample agree, the holdout agrees, and q is at or under 0.20.")
+    if action == "long":
+        bits.append("Long candidate. What followed finished higher than normal.")
+    elif action == "short":
+        bits.append("Short candidate. What followed finished lower than normal.")
+    elif action == "neutral":
+        way = "narrower" if structure == "premium-selling spread" else "wider"
+        bits.append(f"Neutral candidate. Direction does not clear. The forward range was reliably {way} than a normal session, which points to a {structure}. No strike is chosen.")
     else:
-        bits.append("Not called an edge.")
+        bits.append("No action.")
+    if range_row is not None and range_row.get("med") is not None and action in ("long", "short"):
+        bits.append(f"Forward range median {range_row['med']:.2f} versus {range_row['base_med']:.2f} normally.")
+    bits.append("The event itself is not a trade. It is an unusual reading, and this check only asks whether what followed is something to trade.")
     return " ".join(bits)
 
 
@@ -471,7 +522,7 @@ def _series(mapping, h):
     raise KeyError(h)
 
 
-def score_study(dates, event_idx, fwd, base, horizons, gap=10, regimes=None, split=SPLIT):
+def score_study(dates, event_idx, fwd, base, horizons, gap=10, regimes=None, split=SPLIT, rng=None):
     """Score one study.
 
     dates: ISO date per session.
@@ -495,42 +546,68 @@ def score_study(dates, event_idx, fwd, base, horizons, gap=10, regimes=None, spl
         if len(fh) != n or len(bh) != n:
             raise ValueError(f"horizon {h} series length does not match the dates")
         kept = decluster(clustered, h)
-        rows = [_row_raw(spec, dates, kept, fh, bh, split) for spec in specs]
+        rows = [_row_raw(spec, dates, kept, fh, bh, split, "return") for spec in specs]
         for row in rows:
             p = row["oos"]["_p"] if row["oos"]["_dn"] >= MIN_N else None
-            family.append((h, row["id"], p))
-        blocks.append({"h": h, "rows": rows})
-    qs = bh_q([p for _, _, p in family])
+            family.append((h, row["id"], "return", p))
+        rrows = None
+        if rng is not None:
+            rh, rb = _series(rng, h), _series(rng, h)
+            if len(rh) != n:
+                raise ValueError(f"horizon {h} range length does not match the dates")
+            # The unconditional comparison uses the same series as the event ranges.
+            rrows = [_row_raw(spec, dates, kept, rh, rb, split, "range") for spec in specs]
+            for row in rrows:
+                p = row["oos"]["_p"] if row["oos"]["_dn"] >= MIN_N else None
+                family.append((h, row["id"], "range", p))
+        blocks.append({"h": h, "rows": rows, "range_rows": rrows})
+    qs = bh_q([p for _, _, _, p in family])
     q_of = {}
-    for (h, rid, _), q in zip(family, qs):
-        q_of[(h, rid)] = q
+    for (h, rid, kind, _), q in zip(family, qs):
+        q_of[(h, rid, kind)] = q
     published = []
     for block in blocks:
         rows = []
         for row in block["rows"]:
-            row["q"] = q_of[(block["h"], row["id"])]
+            row["q"] = q_of[(block["h"], row["id"], "return")]
             rows.append(row)
+        rrows = None
+        if block["range_rows"] is not None:
+            rrows = []
+            for row in block["range_rows"]:
+                row["q"] = q_of[(block["h"], row["id"], "range")]
+                rrows.append(row)
         cons = consistency(rows)
         all_row = next(r for r in rows if r["id"] == "all")
-        calls = _cell_pass(all_row) and cons["verdict"] == "holds"
+        rcons = consistency(rrows) if rrows else None
+        rall = next((r for r in rrows if r["id"] == "all"), None) if rrows else None
+        action, structure, calls = decide_action(cons, all_row, rcons, rall)
         pub_rows = [_publish(row) for row in rows]
+        pub_range = [_publish(row) for row in rrows] if rrows else None
         all_pub = next(r for r in pub_rows if r["id"] == "all")
-        text = horizon_text(cons, all_pub, calls)
+        rall_pub = next((r for r in pub_range if r["id"] == "all"), None) if pub_range else None
+        text = horizon_text(cons, all_pub, action, structure, rall_pub)
         published.append({"h": block["h"], "verdict": cons["verdict"], "detail": cons["detail"],
-                          "reason": cons["reason"], "calls_edge": calls, "text": text, "rows": pub_rows})
+                          "reason": cons["reason"], "calls_edge": calls, "action": action,
+                          "structure": structure, "text": text, "rows": pub_rows,
+                          "range_rows": pub_range,
+                          "range_verdict": None if rcons is None else rcons["verdict"],
+                          "range_reason": None if rcons is None else rcons["reason"]})
     if not published:
         headline = {"horizon": None, "verdict": "not robust", "detail": "not robust", "calls_edge": False,
-                    "text": "No horizon to test. Not called an edge."}
+                    "action": "none", "structure": None,
+                    "text": "No horizon to test. No action. The event itself is not a trade."}
     else:
         def rank(b):
             allr = next(r for r in b["rows"] if r["id"] == "all")
             return (allr["n"], -(allr["p"] if allr["p"] is not None else 1))
         primary = max(published, key=rank)
         headline = {"horizon": primary["h"], "verdict": primary["verdict"], "detail": primary["detail"],
-                    "calls_edge": primary["calls_edge"], "text": primary["text"]}
+                    "calls_edge": primary["calls_edge"], "action": primary["action"],
+                    "structure": primary["structure"], "text": primary["text"]}
     return {
         "gap": int(gap), "split": split, "min_n": MIN_N, "edge_pts": EDGE, "q_max": Q_MAX,
-        "n_oos": N_OOS, "family": sum(1 for _, _, p in family if p is not None),
+        "n_oos": N_OOS, "family": sum(1 for item in family if item[-1] is not None),
         "signal_days": len(_clean_idx(event_idx, n)), "episodes": len(clustered),
         "headline": headline, "horizons": published,
         "regimes": [r.as_dict() for r in regs],
@@ -539,6 +616,53 @@ def score_study(dates, event_idx, fwd, base, horizons, gap=10, regimes=None, spl
 
 
 # ── flags and loaders (local runs; the Query Machine already flags in the worker) ──
+
+def ma_dist_flag(closes, n, pct, side):
+    """Query Machine ma_dist. The average is the last n closes, including today.
+
+    Nothing after today enters the average. `pct` is a positive percent, the same
+    number the worker stores. Below means the close is at least that far under
+    the average; above means at least that far over it.
+    """
+    n = int(n)
+    pct = abs(float(pct))
+    if n < 2:
+        raise ValueError("the moving average needs at least 2 sessions")
+    out = []
+    for i in range(n - 1, len(closes)):
+        window = closes[i - n + 1:i + 1]
+        if len(window) != n or any(v is None or v <= 0 for v in window):
+            continue
+        sma = sum(window) / n
+        dist = (window[-1] / sma - 1.0) * 100.0
+        if side == "above" and dist >= pct:
+            out.append(i)
+        elif side == "below" and dist <= -pct:
+            out.append(i)
+    return out
+
+
+def path_ranges(closes, horizons):
+    """High-to-low of the close path over the next h sessions, as a percent of the starting close.
+
+    This is not the intraday high and low. A ratio has no intraday range, and the
+    Query Machine scores ratios on closes. The same path is what the forward return uses.
+    """
+    n = len(closes)
+    out = {h: [None] * n for h in horizons}
+    for i in range(n):
+        if closes[i] is None or closes[i] <= 0:
+            continue
+        for h in horizons:
+            j = i + h
+            if j >= n:
+                continue
+            window = closes[i:j + 1]
+            if any(v is None or v <= 0 for v in window):
+                continue
+            out[h][i] = (max(window) - min(window)) / window[0] * 100.0
+    return out
+
 
 def move_flag(closes, n, pct, side):
     """Fixed threshold. Uses only the close n bars back and today's close."""
@@ -737,12 +861,13 @@ def forward_maps(closes, horizons):
 
 def run_study(dates, closes, event_idx, horizons, gap):
     fwd, base = forward_maps(closes, horizons)
-    return score_study(dates, event_idx, fwd, base, horizons, gap=gap)
+    return score_study(dates, event_idx, fwd, base, horizons, gap=gap, rng=path_ranges(closes, horizons))
 
 
 def format_report(study, title):
     h0 = study["headline"].get("horizon")
-    lines = [title, (f"+{h0} bars. " if h0 is not None else "") + study["headline"]["text"], ""]
+    action = study["headline"].get("action") or "none"
+    lines = [title, (f"+{h0} bars. " if h0 is not None else "") + action.replace("_", " ") + ". " + study["headline"]["text"], ""]
     for block in study["horizons"]:
         detail = block["detail"] or ""
         if detail[:1].islower():
@@ -788,6 +913,46 @@ def demo_series(n_sessions=3400, seed=7):
     return dates, closes
 
 
+def _catalog_report(horizons, gap, json_path):
+    import study_catalog as cat
+    rows, missing = [], []
+    for s in cat.studies():
+        try:
+            dates, closes = load_series(s.symbol)
+        except FileNotFoundError as e:
+            missing.append({"id": s.id, "symbol": s.symbol, "label": s.label, "error": str(e).split("\n")[0]})
+            print(f"MISSING  {s.label}")
+            continue
+        if s.freq.upper() != "D":
+            dates, closes = resample(dates, closes, s.freq)
+        if s.kind == "ma_dist":
+            idx = ma_dist_flag(closes, s.n, s.pct, s.side)
+        elif s.kind == "move":
+            idx = move_flag(closes, s.n, s.pct, s.side)
+        else:
+            missing.append({"id": s.id, "symbol": s.symbol, "label": s.label, "error": f"unknown kind {s.kind}"})
+            continue
+        study = run_study(dates, closes, idx, horizons, gap)
+        head = study["headline"]
+        allr = next(r for r in study["horizons"][0]["rows"] if r["id"] == "all") if study["horizons"] else {"n": 0, "edge": None}
+        rows.append({"id": s.id, "label": s.label, "symbol": s.symbol, "kind": s.kind, "freq": s.freq,
+                     "action": head["action"], "structure": head["structure"], "calls_edge": head["calls_edge"],
+                     "horizon": head["horizon"], "verdict": head["verdict"], "n": allr["n"], "edge": allr["edge"],
+                     "text": head["text"]})
+        struct = f" ({head['structure']})" if head.get("structure") else ""
+        print(f"{head['action'].upper():<8} {s.label}  n {allr['n']}  edge {allr['edge']}{struct}")
+    payload = {"studies": rows, "missing": missing, "note": NOTE}
+    print(f"\n{len(rows)} scored, {len(missing)} missing a price file.")
+    if missing:
+        need = sorted({leg for m in missing for leg in m["symbol"].split("/")})
+        print("Backfill an equity ETF into rc_hist (ibkr_hist is futures only):")
+        print("  python build_rc_history.py --symbols " + " ".join(need))
+    if json_path:
+        Path(json_path).write_text(json.dumps(payload, indent=1), encoding="utf-8")
+        print(f"wrote {json_path}")
+    return 0 if not missing else 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Score one event study on All History and each regime.")
     p.add_argument("--symbol", help="Ticker, or A/B for a ratio. Reads the nightly price store.")
@@ -799,14 +964,18 @@ def main(argv=None):
     p.add_argument("--rank", type=int, help="Flag when the N-bar return's causal percentile is in the tail.")
     p.add_argument("--tail", type=float, default=5.0, help="Tail width for --rank, in percent (default 5).")
     p.add_argument("--side", choices=("top", "bottom"), default="bottom")
+    p.add_argument("--ma", type=int, help="Flag a Query Machine MA distance: the close versus its own N-day average.")
     p.add_argument("--z", type=int, help="Flag a causal z-score of this lookback.")
-    p.add_argument("--above", type=float, help="Z-score at or above this (with --z).")
-    p.add_argument("--below", type=float, help="Z-score at or below the negative of this (with --z).")
+    p.add_argument("--above", type=float, help="With --ma, percent above the average. With --z, the z-score.")
+    p.add_argument("--below", type=float, help="With --ma, percent below the average. With --z, the z-score.")
+    p.add_argument("--catalog", action="store_true", help="Score every study in study_catalog.py and print one verdict each.")
     p.add_argument("--horizons", default="5,10,21,63", help="Forward horizons in bars, comma-separated.")
     p.add_argument("--gap", type=int, default=10, help="Episode gap in bars (default 10, the Query Machine's gap).")
     p.add_argument("--json", help="Also write the study JSON to this path.")
     args = p.parse_args(argv)
     horizons = [int(x) for x in args.horizons.split(",") if x.strip()]
+    if args.catalog:
+        return _catalog_report(horizons, args.gap, args.json)
     if args.demo:
         dates, closes = demo_series()
         symbol = "DEMO"
@@ -825,7 +994,8 @@ def main(argv=None):
         print("\nAdd a regime: one Regime(...) line in regimes.py, in date order, then: python regimes.py")
         print("Score a series: python study_stats.py --demo")
         print("                python study_stats.py --symbol QQQ --down 3")
-        print("                python study_stats.py --symbol MTUM/SPYV --down 5 --over 10 --freq W")
+        print("                python study_stats.py --symbol QQQ/SPY --ma 65 --below 3")
+        print("                python study_stats.py --catalog")
         return 0
     if args.freq.upper() != "D":
         dates, closes = resample(dates, closes, args.freq)
@@ -836,18 +1006,29 @@ def main(argv=None):
         rules.append(("up", args.up))
     if args.rank is not None:
         rules.append(("rank", args.rank))
+    if args.ma is not None:
+        rules.append(("ma", args.ma))
     if args.z is not None:
         rules.append(("z", args.z))
     if args.demo and not rules:
         rules = [("down", 3.0)]
         args.down = 3.0
     if len(rules) != 1:
-        print("Name one rule: --down, --up, --rank, or --z.", file=sys.stderr)
+        print("Name one rule: --down, --up, --ma, --rank, or --z.", file=sys.stderr)
         return 2
     kind, val = rules[0]
     if kind in ("down", "up"):
         event_idx = move_flag(closes, args.over, val, kind)
         rule = f"{kind} {val:g}% over {args.over} {args.freq.upper()} bar(s)"
+    elif kind == "ma":
+        if (args.below is None) == (args.above is None):
+            print("--ma needs exactly one of --below or --above, as a positive percent.", file=sys.stderr)
+            return 2
+        side = "below" if args.below is not None else "above"
+        pct = args.below if args.below is not None else args.above
+        event_idx = ma_dist_flag(closes, val, pct, side)
+        sign = "-" if side == "below" else "+"
+        rule = f"{sign}{pct:g}% {side} its {val}-day MA"
     elif kind == "rank":
         rets = [None] * len(closes)
         n = args.rank

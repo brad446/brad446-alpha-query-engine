@@ -47,6 +47,10 @@ VONG VTWO IWR IWS IWP EEM GDX SLV IAU IEF SHY BIL SGOV SHV VGIT VGSH VCIT HYG JN
 SPYG SPYV JEPQ SCHP FTEC QQQM VOOG ARKK MOAT VONV VBR VBK IJK IJJ IWN IWO VXF VNQI FNDX FNDF COWZ
 """.split()
 
+# Always kept, even when the top-75 assets cut would drop them. The honest-check
+# catalog scores MTUM/SPYV, and MTUM is not large enough to be guaranteed a slot.
+PINNED_ETFS = ["MTUM"]
+
 import pandas as pd
 
 def chunked_prices(pool, period="3mo", size=40):
@@ -144,6 +148,11 @@ def rank_etfs(pool, n):
 def main():
     stocks = rank_stocks(STOCK_POOL, N_STOCKS)
     etfs   = rank_etfs(ETF_POOL, N_ETFS)
+    have = {s for s, _ in etfs}
+    for sym in PINNED_ETFS:
+        if sym not in have:
+            etfs.append((sym, 0.0))
+            print(f"  pinned {sym}: kept for the study catalog even if it is outside the top {N_ETFS} by assets")
     out = {
         "asof": datetime.now().strftime("%Y-%m-%d"),
         "n_stocks": len(stocks), "n_etfs": len(etfs),

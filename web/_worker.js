@@ -1815,7 +1815,7 @@ async function qcRun(spec, S0){
     monthly: qmMonthly(c, d, i0, i1, PTS),
     chart, marks: epW.map(e => d[e.i]),
     regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap, O, cal, PTS),
-    study: qmStudy(d, sigDays, H, fwd, cal, i0, i1, N, spec.gap),
+    study: qmStudy(d, c, sigDays, H, fwd, cal, i0, i1, N, spec.gap, PTS),
     rolling: qmRolling(spec, c, d),
     paths: qmPaths(c, d, epW, i0, i1, H, O, cal, PTS),
     entry: spec.entry,
@@ -1827,21 +1827,27 @@ async function qcRun(spec, S0){
 }
 // Honest check for one query: All History plus each named regime, a holdout, and Benjamini-Hochberg.
 // An episode is counted in the regime of its event date. See study_stats.py.
-function qmStudy(d, sigDays, H, fwd, cal, i0, i1, N, gap){
+function qmStudy(d, closes, sigDays, H, fwd, cal, i0, i1, N, gap, pts){
   try {
-    const F = {}, B = {};
+    const F = {}, B = {}, Rng = {};
     for(const h of H){
-      const f = new Array(N).fill(null), b = new Array(N).fill(null);
+      const f = new Array(N).fill(null), b = new Array(N).fill(null), rg = new Array(N).fill(null);
       for(let i = i0; i <= i1; i++){
         if(i + h >= N) break;
         const v = fwd(i, h);
-        if(v == null) continue;
-        f[i] = v;
-        if(!cal || cal[i]) b[i] = v;
+        if(v != null){ f[i] = v; if(!cal || cal[i]) b[i] = v; }
+        let hi = -Infinity, lo = Infinity, ok = true;
+        for(let k = i; k <= i + h; k++){
+          const px = closes[k];
+          if(px == null || (!pts && !(px > 0))){ ok = false; break; }
+          if(px > hi) hi = px; if(px < lo) lo = px;
+        }
+        const start = closes[i];
+        if(ok && hi > -Infinity && (pts || start > 0)) rg[i] = pts ? (hi - lo) : (hi - lo) / start * 100;
       }
-      F[h] = f; B[h] = b;
+      F[h] = f; B[h] = b; Rng[h] = rg;
     }
-    return scoreStudy({ dates: d, eventIdx: sigDays, fwd: F, base: B, horizons: H, gap });
+    return scoreStudy({ dates: d, eventIdx: sigDays, fwd: F, base: B, rng: Rng, horizons: H, gap });
   } catch(e) {
     return { error: String(e && e.message || e) };
   }
