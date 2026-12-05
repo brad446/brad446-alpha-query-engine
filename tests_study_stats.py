@@ -354,8 +354,31 @@ def test_catalog_uses_the_moving_average_rule_and_names_mtum():
     assert "MTUM" in C.symbols_needed()
     uni = (HERE / "build_rangeclose_universe.py").read_text(encoding="utf-8")
     hist = (HERE / "build_rc_history.py").read_text(encoding="utf-8")
-    assert 'PINNED_ETFS = ["MTUM", "XLY", "SLV", "HYG"]' in uni
+    assert 'PINNED_ETFS = ["MTUM", "XLY", "SLV", "HYG", "QQQE", "SPHB", "SPLV", "SPMO", "COPX", "LQD"]' in uni
     assert "--symbols" in hist and "ibkr_hist is futures only" in hist
+
+
+def test_compass_ratio_spreads_are_in_the_catalog():
+    import study_catalog as C
+    pairs = ["SPY/RSP", "MTUM/RSP", "SMH/QQQE", "QQQ/QQQE", "SPHB/SPLV", "IJR/IWM",
+             "SPYV/SPY", "SPMO/SPY", "COPX/GLD", "HYG/LQD", "SPYV/SPMO"]
+    assert len(pairs) == 11
+    rows = [s for s in C.studies() if s.symbol in pairs]
+    assert len(rows) == 44
+    grid = {("ma_dist", 65, side, float(pct), "D") for side in ("below", "above") for pct in (3, 6)}
+    for sym in pairs:
+        cells = [s for s in rows if s.symbol == sym]
+        assert len(cells) == 4
+        assert {(s.kind, s.n, s.side, s.pct, s.freq) for s in cells} == grid
+    assert C.COMPASS_LEGS == ["QQQE", "SPHB", "SPLV", "SPMO", "COPX", "LQD"]
+    for leg in C.COMPASS_LEGS:
+        assert leg in C.symbols_needed()
+    hint = S.price_file_hint(pairs, C.COMPASS_LEGS)
+    assert hint.startswith("python build_rc_history.py --symbols ")
+    for leg in C.COMPASS_LEGS:
+        assert leg in hint.split()
+    assert S.price_file_hint(C.COMPASS_LEGS, C.COMPASS_LEGS) == (
+        "python build_rc_history.py --symbols QQQE SPHB SPLV SPMO COPX LQD")
 
 
 def test_the_catalog_number_is_the_headline_horizon():
