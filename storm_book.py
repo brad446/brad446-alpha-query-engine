@@ -9,7 +9,8 @@ Take-It scaled-exit skeleton (20/30/30/20 profit rungs + mirror loss-taker sized
 off its own historical 21-day edge) and a hard stop. Re-ranks every build.
 
 Consumes web/data/cand_*.json emitted by the three scanners.
-Output: web/storm_book.html
+Output: web/storm_book.html and web/data/storm_book.json.
+Both are desk-only on the public site (web/desk_gate.js). The nightly rewrite does not un-gate them.
 """
 import sys, os, json, glob, re
 from pathlib import Path

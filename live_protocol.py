@@ -12,7 +12,11 @@ Seed book (triggered / live as of Jul 2026):
   2. AAPL/NVDA Breakout-After-Base ........ Trade Execution Proposal (long AAPL / short NVDA ratio)
   3. IWF/IWD STORM short .................. AQI-RN-2026-0707 (short IWF/IWD = long IWD / short IWF)
 
-Outputs: web/live_protocol.html   Source dossiers: web/reports/*.pdf
+Outputs: web/live_protocol.html, blotter.html, ladders.html, storm_blotter.html, production.html, prod_pnl.html, portfolio.html.
+Those pages and the book JSON under web/data are desk-only on the public site (web/desk_gate.js).
+A rebuild still writes them; the worker refuses them without the desk session. Renaming a file
+requires the same name in desk_gate.js or the next deploy publishes it.
+Source dossiers: web/reports/*.pdf
 """
 import vehicle; vehicle.guard(__file__)     # DEMO frozen at the 2026-10-21 close - live trading reads IBKR (vehicle.py)
 import sys, os, json

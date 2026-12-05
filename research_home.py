@@ -18,40 +18,16 @@ WEB.mkdir(exist_ok=True)
 
 # ── registry: (title, blurb, color, [cards]) per pillar ──────────────────────
 SECTIONS = [
- ("Portfolio", "Production is where committed capital lives; the Model Book is the funnel of signals and modeling into it", "#1E7B3F", [
-    dict(f="production.html", t="🟢 Production — the live book",
-         h="Where we make our living. Only trades committed to with real capital appear here — the exact live-mark + Take-It take/cut card flow, with a bold money-book header (positions, avg P&amp;L, committed exposure). Everything else on the platform is modeling, signals, or waiting to go live. Promote a trade with <code>python promote.py &lt;id&gt;</code>.",
-         badges=[("LIVE","#0d3b1e"),("REAL CAPITAL","#B22222")]),
-    dict(f="prod_pnl.html", t="💵 Production P&amp;L — the equity curve",
-         h="The live money book's cumulative dollar P&amp;L, marked every build off a $500k capital base and running from each position's entry. Per-position contribution, best/worst day, max drawdown. Options are proxied off the underlying (flagged); closed positions fold into realized as they exit.",
-         badges=[("$ P&L","#0d3b1e"),("DAILY","#B26A00")]),
+ # Position books (production, model book, blotter, ladders, risk report, STORM execution book)
+ # are not linked from this public page. They still build, and web/desk_gate.js serves them
+ # only to a desk session. Re-adding a card here publishes the link on the next home rebuild.
+ ("Notes", "The mandate, and one page that unions the extreme readings.", "#5A7302", [
     dict(f="thesis.html", t="◆ First Principles — the TEF thesis",
          h="Naming is not understanding. The intellectual-honesty core beneath the whole model, through Feynman's lens — you can name why a stock moved ('momentum', 'mean reversion') and still know nothing about whether it repeats. Real edge means saying why from the mechanism up and naming what would break it. Includes the free BBC Feynman film.",
          badges=[("THESIS","#B26A00"),("TEF","#5A7302")]),
     dict(f="the_board.html", t="◎ The Board — Extremes Command",
          h="One landing page that unions every extreme reading the scanners emit — Trigger Portal, Large Movers, High/Low Breaks and 65d Touch — de-duped to one line per instrument (rewarding multi-scanner confluence), scored by STORM, gated by the TEF thesis, and sorted into buckets. Bucket 1 = high-conviction, thesis-cleared; momentum earns a seat only when its own study clears win ≥60% &amp; n ≥8 (the Soybean rule).",
          badges=[("COMMAND","#1E7B3F"),("STORM · TEF","#6554C0")]),
-    dict(f="live_protocol.html", t="📋 Model Book",
-         h="The modeling &amp; on-deck layer — every published trade dossier converted into a tracked position and re-marked against price each build: entry, direction-adjusted P&amp;L, sessions-in-trade, targets, stops, time-stops, invalidation, and each trade's Take-It scaled-exit ladder. These are signals running, waiting, or being evaluated; commit capital to one and promote it to Production.",
-         badges=[("MODEL","#6554C0"),("AUTO-MARKED","#1E7B3F")]),
-    dict(f="portfolio.html", t="📈 Live Portfolio",
-         h="Every open position marked to the latest price, with the size remaining after any scaled exits, the next armed Take-It rung to take profit into, and each trade's own hard stop — plus a signal-based execution log that timestamps every 20/30/30/20 take-profit or loss rung as a daily close crosses its level. The realized record of the mechanical exit plan.",
-         badges=[("LIVE","#1E7B3F"),("EXEC LOG","#B26A00")]),
-    dict(f="risk_report.html", t="🛡 Trading Risk Model",
-         h="Risk &amp; results carved from Grant's <i>Trading Risk</i> — Sharpe/Sortino with a standard-error band, drawdown discipline, the closed-trade distribution &amp; per-strategy attribution, and forward risk (margin-blended exposure, parametric + historical VaR, a scenario grid, and the alpha-vs-beta test). Answers the one question: are we paid for the risk we take?",
-         badges=[("RISK","#C0392B"),("GRANT","#0E5A8A")]),
-    dict(f="storm_book.html", t="🎯 STORM Book",
-         h="The weighted top-10 model portfolio — every Trading-Ideas signal scored by outcome potential (its own 21-day edge × sample × win-conviction, boosted on multi-scanner confluence), the best 10 conviction-weighted into a book with entries, Take-It ladders and stops. Re-ranks each build.",
-         badges=[("MODEL BOOK","#1E7B3F"),("RE-RANKS","#6554C0")]),
-    dict(f="storm_blotter.html", t="🎯 STORM Live Book",
-         h="A dedicated execution book for the STORM top-10 — $125,000 account, 2× margin ($250,000 buying power), each name pre-sized to its STORM weight. Full fills ledger, execution timeline and Live/Library archive, independent of the main blotter.",
-         badges=[("EXECUTION","#1E7B3F"),("125K · 2×","#6554C0")]),
-    dict(f="ladders.html", t="🪜 Take-It Ladders",
-         h="The same scaled-exit strategy applied to every live position: enter 100%, scale out 20/30/30/20 into strength at rising profit deviations, with a mirror loss-taker at the same distances on the downside — capped by each dossier's hard stop. Levels recompute from the locked entry each build.",
-         badges=[("STRATEGY","#5A7302")]),
-    dict(f="blotter.html", t="📒 Blotter",
-         h="Your working positions spreadsheet — log the fills you actually got (price paid, sold, size) and it computes cost, proceeds and P&amp;L $/% (sign-adjusted for shorts), Open vs Closed. Editable, saves in your browser, seeded with the live-book trades, with CSV import/export.",
-         badges=[("EDITABLE","#2D6A9F"),("SAVES LOCALLY","#6554C0")]),
  ]),
  ("Trading Ideas", "Actionable spread &amp; event trades — each with a live trade tracker and a scaled-exit (Take-It) bracket", "#6554C0", [
     dict(f="sector_compass.html", t="🧭 Sector Compass",
