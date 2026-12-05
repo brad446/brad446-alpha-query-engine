@@ -1,7 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";      // Name Report question reader (qcParseClaude)
+import { accessFor, isDeskPage, isDeskUser as deskUser, isHomePath, isSoft404, normPath, rateLimit, ROBOTS_TAG, ASK_WINDOW_MS, ASK_LIMIT, SERIES_LIMIT, GATE_LIMIT, ASK_MAX_BODY } from "./desk_gate.js";
 import { scoreStudy } from "./study_panel.js"; // regime table, holdout, BH — port of study_stats.py
 // AlphaQuery Advisor — MULTI-TENANT access gate. Cloudflare Pages advanced-mode Worker.
-// Gated: advisor.html + advisor_*.html + sector_compass.html. Everything else stays PUBLIC.
+// Research and Advisor pages stay public. A firm session only adds its branding.
+// Live and model books (positions, fills, P&L, risk, deploy plans) require the desk
+// session — the same check as /api/brief (master, or a username in DESK_USERS).
+// The path list is web/desk_gate.js, so a nightly rebuild cannot republish those files
+// just by rewriting the HTML. /__series requires any signed-in session. /api/ask stays
+// public and is rate-limited. Unknown paths return 404. Every response is noindex.
 //
 // Each advisor firm ("client") gets its own username + password and its own branding.
 // Credentials live in a D1 database (binding: CLIENTS_DB), table `clients`:
@@ -2568,7 +2574,12 @@ function isGated(pathname){
   return name === "advisor" || name.startsWith("advisor_") || name === "sector_compass" || name === "query_lab" || name === "name_report" || name === "candidates" || name === "cockpit" || name === "flash";
 }
 function safeNext(next){
-  return (typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && isGated(next)) ? next : HOME;
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//")) return HOME;
+  const path = normPath(next);
+  // Advisor pages and the desk books may be the page we send someone back to. Nothing else
+  // (an off-site URL, or a public page) is accepted as `next`.
+  if (isGated(path) || isDeskPage(path)) return path;
+  return HOME;
 }
 function getCookie(request, name){
   const raw = request.headers.get("cookie") || "";
@@ -2577,10 +2588,11 @@ function getCookie(request, name){
 }
 
 // ---- login page -------------------------------------------------------------
-function gatePage(msg, next){
+function gatePage(msg, next, status){
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AlphaQuery for Advisors</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
 <style>
  html,body{height:100%;margin:0;background:#0E2340;color:#FAF7F0;font-family:"Inter",-apple-system,system-ui,sans-serif}
  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -2607,8 +2619,8 @@ function gatePage(msg, next){
  <div class="err">${esc(msg)}</div>
  <div class="foot">Authorized viewers only · for informational use, not investment advice.</div>
 </form></div></body></html>`;
-  return new Response(html, { status: msg ? 401 : 200,
-    headers: { "content-type":"text/html;charset=utf-8", "cache-control":"no-store" } });
+  return new Response(html, { status: status || (msg ? 401 : 200),
+    headers: { "content-type":"text/html;charset=utf-8", "cache-control":"no-store", "x-robots-tag": ROBOTS_TAG } });
 }
 
 function sessionCookie(value, maxAge){
@@ -2714,12 +2726,112 @@ function brandSnippet(client){
   return `<script>window.__TENANT=${JSON.stringify(t)};try{if(window.__TENANT.accent)document.documentElement.style.setProperty('--accent',window.__TENANT.accent);}catch(e){}</script>`;
 }
 
+// Same rule as /api/brief: the master session, or a username listed in DESK_USERS.
+// An advisor firm login is not the desk (firewall).
+function isDeskUser(env, session){
+  return deskUser(session, env && env.DESK_USERS);
+}
+
+const RL = new Map();
+function tooFast(request, bucket, limit){
+  const ip = (request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+  if(RL.size > 5000) RL.clear();
+  return rateLimit(RL, bucket + "|" + ip, limit, ASK_WINDOW_MS);
+}
+function tooFastResponse(hit){
+  return new Response(JSON.stringify({ error:"Too many requests. Try again in a few minutes." }), {
+    status: 429,
+    headers: { "content-type":"application/json", "cache-control":"no-store", "retry-after": String(hit.retry || 60), "x-robots-tag": ROBOTS_TAG },
+  });
+}
+async function readJsonLimited(request){
+  const cl = Number(request.headers.get("content-length") || 0);
+  if(cl > ASK_MAX_BODY) return { error:"too_large" };
+  // Stop reading once the cap is passed, so a missing Content-Length cannot buffer a huge body.
+  let raw = "";
+  if(request.body && request.body.getReader){
+    const reader = request.body.getReader();
+    const dec = new TextDecoder();
+    try {
+      while(true){
+        const step = await reader.read();
+        if(step.done) break;
+        raw += dec.decode(step.value, { stream:true });
+        if(raw.length > ASK_MAX_BODY) return { error:"too_large" };
+      }
+      raw += dec.decode();
+    } finally { try { await reader.cancel(); } catch(e){} }
+  } else {
+    raw = await request.text();
+    if(raw.length > ASK_MAX_BODY) return { error:"too_large" };
+  }
+  try { return { json: raw ? JSON.parse(raw) : null }; }
+  catch(e){ return { error:"bad" }; }
+}
+
+class RobotsInject {
+  element(el){ el.append('<meta name="robots" content="noindex, nofollow, noarchive">', { html: true }); }
+}
+function stamp(res, nostore){
+  const h = new Headers(res.headers);
+  h.set("x-robots-tag", ROBOTS_TAG);
+  if(nostore){ h.set("cache-control", "private, no-store"); h.set("cdn-cache-control", "no-store"); h.set("vary", "cookie"); }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+function notFound(){
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><title>Not found</title></head><body><p>Not found.</p></body></html>`;
+  return new Response(html, { status: 404, headers: { "content-type":"text/html; charset=utf-8", "cache-control":"no-store", "x-robots-tag": ROBOTS_TAG } });
+}
+function robotsTxt(){
+  return new Response("User-agent: *\nDisallow: /\n", { status: 200, headers: { "content-type":"text/plain; charset=utf-8", "cache-control":"public, max-age=3600", "x-robots-tag": ROBOTS_TAG } });
+}
+let PROBE = null;
+async function fallbackProbe(env, origin){
+  if(PROBE) return PROBE;
+  const res = await env.ASSETS.fetch(new Request(origin + "/__aq_missing_probe"));
+  const buf = await res.arrayBuffer();
+  // 480 bytes separates the research home (the catch-all body) from every other page checked on 2026-12-05.
+  PROBE = { status: res.status, len: buf.byteLength, head: new TextDecoder().decode(buf.slice(0, 480)) };
+  return PROBE;
+}
+async function readHead(res, n){
+  if(!res.body || !res.body.getReader) return "";
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let head = "";
+  try {
+    while(head.length < n){
+      const step = await reader.read();
+      if(step.done) break;
+      head += dec.decode(step.value, { stream: true });
+    }
+  } finally { try { await reader.cancel(); } catch(e){} }
+  return head.slice(0, n);
+}
+function decorateHtml(res, client){
+  const ct = res.headers.get("content-type") || "";
+  if(!ct.includes("text/html")) return res;
+  let rw = new HTMLRewriter().on("head", new RobotsInject());
+  if(client) rw = rw.on("head", new HeadInject(brandSnippet(client)));
+  return rw.transform(res);
+}
+
 export default {
   async fetch(request, env){
+    const res = await handleFetch(request, env);
+    const h = new Headers(res.headers);
+    if(!h.has("x-robots-tag")) h.set("x-robots-tag", ROBOTS_TAG);
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  }
+};
+
+async function handleFetch(request, env){
     const url = new URL(request.url);
 
     // ---- login submission -------------------------------------------------
     if(request.method === "POST" && url.pathname === "/__gate"){
+      const hit = tooFast(request, "gate", GATE_LIMIT);
+      if(!hit.ok) return gatePage("Too many attempts. Wait a few minutes and try again.", HOME, 429);
       const form = await request.formData();
       const code = (form.get("code")||"").toString();
       const next = safeNext((form.get("next")||"").toString());
@@ -2916,8 +3028,14 @@ export default {
     if(url.pathname === "/api/query"){
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       if(request.method !== "POST") return J({ error:"POST a question." }, 405);
-      // OPEN TO ALL (Brad 2026-10-12: "i want everything public") - rules-only parser, nothing stored
-      let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
+      // Public research tool (rules parser, nothing stored). Rate-limited so one caller cannot
+      // run the history engine without bound. The Claude reader is not on this route.
+      const hit = tooFast(request, "ask", ASK_LIMIT);
+      if(!hit.ok) return tooFastResponse(hit);
+      const got = await readJsonLimited(request);
+      if(got.error === "too_large") return J({ error:"Request too large." }, 413);
+      if(got.error) return J({ error:"Bad request." }, 400);
+      let b = got.json; if(!b || typeof b !== "object") return J({ error:"Bad request." }, 400);
       let spec, parsed = null;
       try {
         if(b.spec) spec = qlClean(b.spec);
@@ -2941,10 +3059,16 @@ export default {
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       if(request.method !== "POST") return J({ error:"POST only." }, 405);
       const s = await readSession(env, getCookie(request, COOKIE));
-      // OPEN TO ALL (Brad 2026-10-12: "i want everything public"). The Claude reader (paid API) runs only for signed-in firm / master
+      // Public research tool. The Claude reader (paid API) runs only for signed-in firm / master
       // sessions; anonymous and free-look visitors get the built-in rules reader, so a public page cannot run up the API bill.
+      // A per-IP cap and a body-size cap stop a single caller from running the history engine without bound.
+      const hit = tooFast(request, "ask", ASK_LIMIT);
+      if(!hit.ok) return tooFastResponse(hit);
+      const got = await readJsonLimited(request);
+      if(got.error === "too_large") return J({ error:"Request too large." }, 413);
+      if(got.error) return J({ error:"Bad request." }, 400);
+      let b = got.json; if(!b || typeof b !== "object") return J({ error:"Bad request." }, 400);
       const useClaude = !!(s && s.u !== "_demo" && env.ANTHROPIC_API_KEY);
-      let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
       if(url.pathname === "/api/report"){
         const tk = String(b.ticker || "").toUpperCase().replace(/[^A-Z0-9.\-=^\/]/g, "").slice(0, 25);
         if(!tk) return J({ error:"Name a ticker." }, 400);
@@ -3008,8 +3132,7 @@ export default {
     if(url.pathname === "/api/brief"){
       const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       const s = await readSession(env, getCookie(request, COOKIE));
-      const desk = !!(s && (s.u === "_master" || String(env.DESK_USERS || "").split(",").map(x => x.trim()).filter(Boolean).includes(s.u)));
-      if(!desk) return J({ error:"Sign in as the desk to send briefs to the trading system." }, 403);
+      if(!isDeskUser(env, s)) return J({ error:"Sign in as the desk to send briefs to the trading system." }, 403);
       if(!(env.CLIENTS_DB && env.CLIENTS_DB.prepare)) return J({ error:"The brief store is not bound on this deploy." }, 500);
       await env.CLIENTS_DB.prepare("CREATE TABLE IF NOT EXISTS qm_briefs (id TEXT PRIMARY KEY, created TEXT, username TEXT, ticker TEXT, direction TEXT, horizon INTEGER, verdict TEXT, payload TEXT, status TEXT)").run();
       if(request.method === "GET"){
@@ -3042,7 +3165,12 @@ export default {
     // adjusted-close, ~6y, cached ~12h at the edge. Session required so it is
     // not an open proxy; ticker is sanitized to block SSRF/abuse.
     if(url.pathname === "/__series" || url.pathname === "/__px"){
-      // OPEN TO ALL (Brad 2026-10-12) - ticker sanitized below, responses edge-cached 12h
+      // Any signed-in session (firm, master, or free-look). Anonymous callers are not an open
+      // Yahoo proxy. In-universe pairs still come from /data/pair_universe.json with no call here.
+      const hit = tooFast(request, "series", SERIES_LIMIT);
+      if(!hit.ok) return tooFastResponse(hit);
+      const s = await readSession(env, getCookie(request, COOKIE));
+      if(!s) return new Response(JSON.stringify({ error:"Sign in to look up a price series." }), { status:401, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
       const t = (url.searchParams.get("t")||"").toUpperCase().replace(/[^A-Z0-9.\-=^]/g,"").slice(0,12);
       if(!t) return new Response(JSON.stringify({ error:"bad ticker" }), { status:400, headers:{ "content-type":"application/json" } });
       const useCache = (typeof caches !== "undefined") && caches.default;
@@ -3065,7 +3193,7 @@ export default {
           close.push(Math.round(c*1e4)/1e4);
         }
         if(!close.length) throw new Error("empty series for " + t);
-        const out = new Response(JSON.stringify({ t, dates, close }), { headers:{ "content-type":"application/json", "cache-control":"max-age=43200" } });
+        const out = new Response(JSON.stringify({ t, dates, close }), { headers:{ "content-type":"application/json", "cache-control":"private, max-age=43200" } });
         if(useCache) await caches.default.put(ckey, out.clone());
         return out;
       }catch(e){
@@ -3073,21 +3201,48 @@ export default {
       }
     }
 
-    // ---- public pages pass straight through -------------------------------
-    if(!isGated(url.pathname)) return env.ASSETS.fetch(request);
+    // ---- desk books (positions, fills, P&L, risk, plans) -------------------
+    // Same session as /api/brief. Research pages are not in this list. The check
+    // runs on the path, so a rebuild that rewrites production.html stays gated.
+    if(accessFor(url.pathname) === "desk"){
+      const s = await readSession(env, getCookie(request, COOKIE));
+      if(!isDeskUser(env, s)){
+        const path = normPath(url.pathname);
+        if(request.method === "GET" && !path.toLowerCase().startsWith("/data/"))
+          return gatePage("Sign in with the desk access code to view this book.", path);
+        return new Response(JSON.stringify({ error:"Sign in as the desk to view this." }), { status:403, headers:{ "content-type":"application/json", "cache-control":"no-store" } });
+      }
+      return serveAsset(request, env, url, null, true);
+    }
 
-    // ---- gated: require a valid session -----------------------------------
-    const session = await readSession(env, getCookie(request, COOKIE));
-    // EVERYTHING PUBLIC (Brad 2026-10-12): no login wall on any page. A firm session still gets its branding; visitors see it unbranded.
-    // Candidates + Research Cockpit: any signed-in session (Brad 2026-10-11 opened them to all; were master-only)
+    // Research and Advisor pages stay public. isGated only means "add the firm's
+    // branding when that firm is signed in". It is not a login wall.
+    let client = null;
+    if(isGated(url.pathname)){
+      const session = await readSession(env, getCookie(request, COOKIE));
+      client = (!session || session.u === "_master") ? null : await getClient(env, session.u);
+    }
+    return serveAsset(request, env, url, client, false);
+}
 
-    // resolve branding (master = unbranded); always current from the store
-    const client = (!session || session.u === "_master") ? null : await getClient(env, session.u);
-
-    const res = await env.ASSETS.fetch(request);
-    const ct = res.headers.get("content-type") || "";
-    if(!ct.includes("text/html")) return res;                 // only rewrite HTML
-    return new HTMLRewriter().on("head", new HeadInject(brandSnippet(client))).transform(res);
+async function serveAsset(request, env, url, client, nostore){
+  if(request.method !== "GET" && request.method !== "HEAD") return notFound();
+  const path = normPath(url.pathname);
+  if(path.toLowerCase() === "/robots.txt") return robotsTxt();
+  const getReq = request.method === "HEAD" ? new Request(request.url, { method:"GET", headers: request.headers }) : request;
+  const res = await env.ASSETS.fetch(getReq);
+  if(res.status === 404 || res.status === 410) return notFound();
+  const home = isHomePath(path);
+  if(!home && res.status === 200){
+    const probe = await fallbackProbe(env, url.origin);
+    const clen = res.headers.get("content-length");
+    const len = clen == null ? null : Number(clen);
+    let head = null;
+    if(probe.status === 200 && (len == null || len === probe.len)) head = await readHead(res.clone(), probe.head.length);
+    if(isSoft404(path, res.status, len, head, probe)) return notFound();
   }
-};
+  let out = decorateHtml(stamp(res, nostore), client);
+  if(request.method === "HEAD") return new Response(null, { status: out.status, headers: out.headers });
+  return out;
+}
 

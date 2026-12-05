@@ -70,15 +70,11 @@ Python pipelines in this folder.
   Weekends: scheduled task `AQ_Intake_Weekend` runs intake_run.py hourly 08:00-20:00 Sat/Sun (13 fixed weekly triggers).
 - D1 access from Python: node + wrangler.js with `--config wrangler.advisor.toml` (no rename, no shell quoting). Public `/__health` = booleans.
 - FIREWALL: no AQI script may read `intake` (integrity_check fails if one does).
-- DECISION (Brad 2026-10-11): web/data desk files (option_positions, order_log, trading_book, P&L history, plans, testing15, best_trades ...)
-  stay PUBLICLY readable on the research site - 'leave it totally open'. Flagged once; do not re-raise. Cockpit, Candidates and the Name
-  Report API are open to ANY signed-in session (Brad approved 2026-10-11).
+- DECISION (Brad 2026-10-11): web/data desk files were left publicly readable. SUPERSEDED 2026-12-05 for anything that is a live or model book: positions, fills, marks, P&L, account checks, deploy plans, and the portfolio / risk pages. Those require the desk session (web/desk_gate.js — same rule as /api/brief). Research files stay public, including cockpit.json, the scanners, and testing15 / best_trades. Do not put the book back on the public site.
 
-## EVERYTHING PUBLIC (Brad 2026-10-12: "i want everything public")
-- web/_worker.js: no login wall on ANY research/Advisor page (Flash, Cockpit, Name Report, Advisor, Sector Compass ...). A firm session only
-  adds its branding. /api/query, /api/report, /api/ask, /__series are open; the Claude reader (paid) runs only for signed-in firm/master
-  sessions - anonymous + free-look get qcParseRules. Still login-only: /api/intake (per-firm private briefs), /__admin, /__whoami.
-  Older notes below that say 'any signed-in session' / 'gated' are superseded.
+## RESEARCH PAGES PUBLIC, BOOKS GATED (Brad 2026-10-12 opened the research pages; 2026-12-05 closed the books)
+- web/_worker.js: no login wall on research or Advisor pages (Flash, Cockpit, Name Report, Query Machine, the scanners, Advisor, Sector Compass). A firm session only adds its branding. /api/query, /api/report and /api/ask stay public and are rate-limited (30 requests / 10 minutes / IP, 128KB body). The Claude reader (paid) still runs only for a signed-in firm or master session; anonymous and free-look get qcParseRules. /__series and /__px require any signed-in session (they proxy Yahoo). Still login-only: /api/intake, /__admin, /__whoami. Desk-only, same check as /api/brief: the book pages and the book JSON listed in web/desk_gate.js. Unknown paths return 404. The whole research site sends noindex (robots.txt and X-Robots-Tag).
+  Older notes that say 'leave the desk files totally open' or '/__series is open' are superseded.
 
 ## Two sites, two deploys (get this right)
 | Site | Project | Built by | Deploy |
