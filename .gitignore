@@ -35,6 +35,8 @@ _archive_breadth/
 # web/: generated, EXCEPT the hand-written auth worker and the ledgers of record
 web/*
 !web/_worker.js
+!web/study_panel.js
+!web/regimes.js
 !web/data/
 web/data/*
 !web/data/option_positions.json

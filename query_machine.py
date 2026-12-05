@@ -664,7 +664,7 @@ function rptHeader(){
     <div class="m">${meta}<br>Generated ${esc(now)} &middot; AlphaQuery research</div></div>`;
 }
 function rptFooter(){
-  return `<div class="rpt-foot">Research, not an order or a recommendation. Episodes are signal days more than the episode gap apart; up % and medians use independent episodes and are compared with every session in the same window. A read is TESTED only at p &lt; 0.10 with a gap of 5+ points; a read can also pass on PAYOFF, when its median beats random dates in the same condition at p &lt; 0.10; leans are untested. Several horizons are tested, which raises the chance that one clears by luck. Past episodes do not guarantee future results. Prices: Yahoo / IBKR daily bars as noted.</div>`;
+  return `<div class="rpt-foot">Research, not an order or a recommendation. Episodes are signal days more than the episode gap apart; up % and medians use independent episodes and are compared with every session in the same window. The house chip needs at least 10 episodes, a gap of 5+ points and p &lt; 0.10 (or a payoff pass at that size). The honest check is the one that can call an edge: it also wants the holdout to agree, the regimes with a real sample to agree, and a q-value at or under 0.20. An episode counts in the regime of its event date. Past episodes do not guarantee future results. Prices: Yahoo / IBKR daily bars as noted.</div>`;
 }
 function rptLayout(on){
   if(!window.Plotly) return;
@@ -683,7 +683,7 @@ function printReport(){
 window.addEventListener('beforeprint', () => { if(CLIENT){ rptLayout(true); return; } if(R || PR || IR){ if(R && !$('brief')) makeBrief(); else if(!R && IR && !$('brief')) makeIntradayBrief(); $('rptHead').innerHTML = rptHeader(); $('rptFoot').innerHTML = rptFooter(); rptLayout(true); } });
 window.addEventListener('afterprint', () => { rptLayout(false); if(CLIENT){ CLIENT = false; document.body.classList.remove('qm-client'); } });
 const PASSES = x => !!x && !!(x.tested || x.pays);
-const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${PASSES(x) ? '' : ' lean'}" title="${x.tested ? 'Tested: p < 0.10 and a gap of 5+ points' : x.pays ? 'Passed on payoff: the median beats the same condition at p < 0.10; the odds of finishing higher did not pass' : 'Untested lean: the direction the episodes point, without statistical confirmation'}">${esc(x.read)}</span>`;
+const vchip = x => !x || !x.read ? '' : `<span class="chip ${x.lean === 'up' ? 'up' : x.lean === 'down' ? 'dn' : 'no'}${PASSES(x) ? '' : ' lean'}" title="${x.tested ? 'House test: at least 10 episodes, p < 0.10 and a gap of 5+ points. The honest check is the panel below.' : x.pays ? 'Payoff pass, at least 10 episodes: the median beats the same condition at p < 0.10' : 'Lean: the direction the episodes point. A small sample is not an edge.'}">${esc(x.read)}</span>`;
 const arrow = x => !x || !x.lean || x.lean === 'none' || x.lean === 'flat' ? '' : (x.lean === 'up' ? '&#9650;' : '&#9660;') + (PASSES(x) ? '' : '<span style="font-size:10px">?</span>');
 const payVs = x => x.pay.vs === 'every session' ? 'any session' : x.pay.vs === 'the same calendar sessions' ? 'the same calendar sessions' : 'days where it ' + esc(x.pay.vs);
 // the odds of a big move, every horizon (Brad 2026-11-10). Display only: it does not change the test result, the size or the send button.
@@ -702,9 +702,41 @@ function payoffHtml(){
   const short = H.some(k => t[k].pay.short > 0), vs = payVs(t[H[0]]);
   return `<div class="panel"><h2>The payoff test</h2><div class="tw"><table><thead><tr><th>Horizon</th><th>Episodes</th><th>Median after the signal</th><th>Median on random dates</th><th>p</th><th>Result</th></tr></thead><tbody>` +
     H.map(k => { const y = t[k].pay; return `<tr><td><b>${HL(k)}</b></td><td>${y.n}</td><td class="${cl(y.med)}"><b>${pct(y.med, 1)}</b></td><td>${pct(y.cmp, 1)}</td><td>${pvF(y.p)}</td><td>${y.pass ? '<b>Passes</b>' : 'Does not pass'}</td></tr>`; }).join('') +
-    `</tbody></table></div><div class="note">The second way to pass. It asks whether the typical result is bigger than on <b>${vs}</b>, using ${H.length ? t[H[0]].pay.sims.toLocaleString() : ''} or so random sets of the same number of non-overlapping dates. Passes at p &lt; 0.10, two-sided, at any sample size, when the median points the same way. Two routes across several horizons raise the chance that one clears by luck.${short ? ' At least one horizon has too few eligible dates for fully non-overlapping draws.' : ''}</div></div>`;
+    `</tbody></table></div><div class="note">The second way to pass. It asks whether the typical result is bigger than on <b>${vs}</b>, using ${H.length ? t[H[0]].pay.sims.toLocaleString() : ''} or so random sets of the same number of non-overlapping dates. A pass needs p &lt; 0.10, two-sided, the median pointing the same way, and at least 10 episodes. Two routes across several horizons raise the chance that one clears by luck. The honest check below is what can call an edge.${short ? ' At least one horizon has too few eligible dates for fully non-overlapping draws.' : ''}</div></div>`;
 }
 
+// All History and each named regime, with a holdout and a multiple-testing check. The worker computes it (study_stats.py).
+function studyHtml(){
+  const S = R.study;
+  if(!S) return '';
+  if(S.error) return `<div class="panel" id="honest"><h2>Honest check</h2><div class="note">${esc(S.error)}</div></div>`;
+  const Hn = S.headline || {}, chip = Hn.calls_edge ? 'up' : (Hn.verdict === 'regime-specific' ? 'few' : 'no');
+  let h = `<div class="panel" id="honest"><h2>Honest check <span class="chip ${chip}">${esc(Hn.detail || '')}</span></h2>`;
+  h += `<p class="ans ${Hn.calls_edge ? 'pass' : 'fail'}">${esc(Hn.text || '')}</p>`;
+  for(const block of (S.horizons || [])){
+    h += `<h2 style="margin-top:14px">${HL(block.h)} <span class="chip ${block.calls_edge ? 'up' : 'no'}">${esc(block.detail)}</span></h2>`;
+    h += `<div class="tw"><table><thead><tr><th>Window</th><th>n</th><th>Hit rate</th><th>90% CI</th><th>Median</th><th>Average</th><th>Edge vs normal</th><th>Holdout</th><th>q</th></tr></thead><tbody>`;
+    for(const row of block.rows){
+      const ci = row.hit_lo == null ? '&mdash;' : `${(+row.hit_lo).toFixed(0)}&ndash;${(+row.hit_hi).toFixed(0)}%`;
+      const hit = row.hit == null ? '&mdash;' : `${(+row.hit).toFixed(1)}%`;
+      const edge = row.edge == null ? '&mdash;' : `${(+row.edge) > 0 ? '+' : ''}${(+row.edge).toFixed(1)} pts`;
+      const eci = row.edge_lo == null ? '' : `<span class="s">${(+row.edge_lo).toFixed(0)} to ${(+row.edge_hi).toFixed(0)}</span>`;
+      const qv = row.q == null ? '&mdash;' : (+row.q).toFixed(2);
+      const hold = {confirmed: 'agrees', failed: 'disagrees', thin: 'too few', none: 'no gap'}[row.oos.status] || row.oos.status;
+      const small = row.small ? ' <span class="chip few">small sample</span>' : '';
+      const when = row.start ? esc(row.start) + ' to ' + (row.end ? esc(row.end) : 'present') : 'full sample';
+      h += `<tr><td><b title="${esc(row.description || '')}">${esc(row.label)}</b>${small}<span class="s">${when}</span></td><td>${row.n}</td><td><b>${hit}</b></td><td>${ci}</td>` +
+        `<td class="${cl(row.med)}">${pct(row.med, 2)}</td><td class="${cl(row.avg)}">${pct(row.avg, 2)}</td><td class="${cl(row.edge)}"><b>${edge}</b>${eci}</td>` +
+        `<td>${esc(hold)}<span class="s">${row.oos.kind === 'within-window' ? 'split inside the window' : 'split 2023-01-01'}</span></td>` +
+        `<td>${row.q != null && row.q <= 0.2 ? '<b>' + qv + '</b>' : qv}</td></tr>`;
+    }
+    h += `</tbody></table></div>`;
+    if(block.reason) h += `<div class="note">${esc(block.reason)}</div>`;
+  }
+  h += `<div class="note">${esc(S.note || '')}</div>`;
+  if(S.regimes && S.regimes.length) h += `<div class="note"><b>Regimes, by event date.</b> ` + S.regimes.map(r => `${esc(r.label)} ${esc(r.start)} to ${r.end ? esc(r.end) : 'present'}`).join(' &middot; ') + `.</div>`;
+  return h + `</div>`;
+}
 // THE ANSWER (2026-10-30 Brad: "the best thing about the query machine is keeping ideas that you think might work out of the PNL ... make it as
 // intuitive for the user to ultimately find out"): one block on top - what was tested if the reading looks off, pass / fail on the house test,
 // whether every condition earns its place (or a simpler idea carries the evidence), and where the period in progress stands
@@ -718,7 +750,10 @@ function answerHtml(){
     const oth = tested.filter(z => z !== k).map(HL).join(', ');
     if(x.tested) s += `<p class="ans pass"><b>Passes the house test at ${HL(k)}${x.lean === 'down' ? ' (to the downside)' : ''}:</b> ${fx(x)}; median ${pct(x.med, 1)} vs ${pct(x.bmed, 1)} normally.${oth ? ' Also passes at ' + oth + '.' : ''}</p>`;
     else s += `<p class="ans pass"><b>Passes the payoff test at ${HL(k)}${x.lean === 'down' ? ' (to the downside)' : ''}:</b> median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}). The odds of finishing higher did not pass: ${fx(x)}.${oth ? ' Also passes at ' + oth + '.' : ''}</p>`; }
-  else s += `<p class="ans fail"><b>Fails the house test at every horizon &mdash; no trade.</b> ${best ? 'Strongest read: ' + HL(best.h) + ', ' + fx(best.x) + '.' : 'No completed episode yet.'} A pass needs a gap of 5+ points and p below 0.10 on the odds, or a median that beats the same condition at p below 0.10.</p>`;
+  else s += `<p class="ans fail"><b>Fails the house test at every horizon &mdash; no trade.</b> ${best ? 'Strongest read: ' + HL(best.h) + ', ' + fx(best.x) + '.' : 'No completed episode yet.'} A house pass needs at least 10 episodes, a gap of 5+ points and p below 0.10, or a median that beats the same condition at p below 0.10.</p>`;
+  if(R.study && R.study.headline && !R.study.error){ const Hn = R.study.headline;
+    s += `<p class="ans ${Hn.calls_edge ? 'pass' : 'fail'}"><b>Honest check${Hn.horizon == null ? '' : ', ' + HL(Hn.horizon)}:</b> ${esc(Hn.text)}</p>`; }
+  else if(R.study && R.study.error) s += `<p class="ans fail"><b>Honest check failed to run:</b> ${esc(R.study.error)}</p>`;
   if(parts.length && best){ const k = best.h;
     const lines = parts.map(p => { const y = p.h[k], a = p.add[k]; if(!y || !y.n || y.up == null) return '';
       return `Without &ldquo;${esc(p.drop)}&rdquo;, the rest alone reads ${fx(y)}${y.tested ? ' &mdash; <b>a tested edge on its own</b>' : ''}. Adding it back ${a.d == null ? 'changes nothing measurable' : 'moves the hit rate ' + (a.d > 0 ? '+' : '') + a.d.toFixed(0) + ' pts'}: ${a.real ? '<b>evidence it matters</b>' : 'not enough evidence it adds anything'} (p ${pvF(a.p)}).`; }).filter(Boolean);
@@ -801,7 +836,7 @@ function render(){
     h += `<tr><td><b>${HL(k)}</b>${k === 0 ? '<span class="s">open &rarr; close</span>' : ''}</td><td><b>${x.up == null ? '&mdash;' : x.up.toFixed(0) + '%'}</b></td><td>${x.bup == null ? '&mdash;' : x.bup.toFixed(0) + '%'}</td>
       <td class="${cl(x.med)}"><b>${pct(x.med)}</b></td><td>${pct(x.bmed)}</td><td>${pct(e.p25, 1)} / ${pct(e.p75, 1)}</td><td>${x.n}</td><td>${x.p}</td><td>${vchip(x)}</td></tr>`;
   }
-  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}. Every horizon gets a read: <b>tested</b> (solid) = p &lt; 0.10 and a gap of 5+ points at any sample size; <b>payoff edge</b> (solid) = the payoff test passed, see that panel; <b>lean</b> (dashed) = the direction the episodes point, untested. Testing several horizons raises the odds that one clears p &lt; 0.10 by chance.</div></div>` + partsHtml();
+  h += `</tbody></table></div><div class="note">Up % and median use independent episodes (signal days more than the horizon apart). Normal = every session in the same window${R.base_note ? ' (' + esc(R.base_note) + ')' : ''}. <b>Tested</b> (solid) needs at least 10 episodes, p &lt; 0.10 and a gap of 5+ points. <b>Payoff</b> (solid) is the payoff panel, also at 10 or more episodes. <b>Lean</b> (dashed) is a direction, including every small sample. The honest check below is what can call an edge.</div></div>` + studyHtml() + partsHtml();
   // DAY RETURN (2026-10-19): open -> close of every signal day, with the run-up and drawdown on the way
   if(R.day && R.day.sig.n){ const D = R.day, s = D.sig, b = D.base, f = (v, d) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d == null ? 2 : d) + '%';
     const tr = (lbl, a, bb, sub) => `<tr><td><b>${lbl}</b>${sub ? '<span class="s">' + sub + '</span>' : ''}</td><td class="${cl(a)}"><b>${typeof a === 'string' ? a : f(a)}</b></td><td>${typeof bb === 'string' ? bb : f(bb)}</td></tr>`;
@@ -832,7 +867,7 @@ function render(){
       H.map(k => { const x = g.h[k]; if(!x || !x.n) return '<td>&mdash;</td>';
         return `<td><b>${x.up.toFixed(0)}%</b> <span style="color:var(--mut)">vs ${x.bup == null ? '?' : x.bup.toFixed(0)}%</span> <span class="${cl(x.diff)}">${x.diff > 0 ? '+' : ''}${x.diff.toFixed(0)}</span><span class="s"><span class="${cl(x.med)}">med ${pct(x.med, 1)}</span> &middot; n${x.n} ${arrow(x)}</span></td>`; }).join('') + '</tr>';
   });
-  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes; <b>Focus &#9656;</b> re-runs the whole study on that window alone and compares it with everything before it. Recent windows share episodes with the longer ones. &#9650;/&#9660; = tested edge; with ? = untested lean.</div></div>`;
+  h += `</tbody></table></div><div class="note">Click a window to draw only its episodes; <b>Focus &#9656;</b> re-runs the whole study on that window alone. These are the older overlapping &ldquo;since this date&rdquo; windows, so later ones share episodes with the longer ones. The honest check above uses the named regimes, which do not overlap, and it is the one that can call an edge. &#9650;/&#9660; = house test; with ? = untested lean.</div></div>`;
   // spaghetti
   if(R.rolling && R.rolling.unit === 'sess'){ const rr = R.rolling;
     h += `<div class="panel"><h2>${esc(rr.label)} &middot; every run</h2>
@@ -940,8 +975,11 @@ function makeBrief(){
   const pk = pickHorizon(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
   const h = pk.h, x = pk.x, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none';
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
-  // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade' - an untested lean gets NO size and NO trade ideas
-  const passes = !!pk.edge;
+  // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade' - an untested lean gets NO size and NO trade ideas.
+  // The honest check can also refuse a size the house rule would have given. No order is sent from here.
+  const hzStudy = R.study && !R.study.error && (R.study.horizons || []).find(z => z.h === h);
+  const passesHouse = !!pk.edge, honestBlocks = !!(hzStudy && !hzStudy.calls_edge);
+  const passes = passesHouse && !honestBlocks;
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
   const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
   const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
@@ -954,8 +992,10 @@ function makeBrief(){
   const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
   const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
   const ideas = [];
-  if(passes && !x.tested) ideas.push(`<b>Passed on payoff, not on odds.</b> Median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}, ${x.pay.n} episode${x.pay.n === 1 ? '' : 's'}). It finished higher ${x.up}% of the time vs ${x.bup}% normally (p ${x.p}), so expect it to lose about as often as usual, with larger gains when it works.`);
-  if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs a gap of 5+ points AND p &lt; 0.10, or a median that beats the same condition at p &lt; 0.10. Keep it as research.`);
+  if(honestBlocks && passesHouse) ideas.push(`<b>No trade. The house rule would pass; the honest check does not.</b> ${esc(hzStudy.text)} Nothing is sized.`);
+  else if(passes && !x.tested) ideas.push(`<b>Passed on payoff, not on odds.</b> Median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}, ${x.pay.n} episode${x.pay.n === 1 ? '' : 's'}). It finished higher ${x.up}% of the time vs ${x.bup}% normally (p ${x.p}), so expect it to lose about as often as usual, with larger gains when it works.`);
+  if(honestBlocks && passesHouse){ /* the honest check already refused a size */ }
+  else if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs at least 10 episodes, a gap of 5+ points AND p &lt; 0.10, or a median that beats the same condition at p &lt; 0.10. Keep it as research.`);
   else if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
   else {
     if(h === 0) ideas.push(`<b>Same-day trade:</b> ${long ? 'buy' : 'sell short'} at the open, flatten at the close (market-on-close). Options are not used for a one-session hold.`);
