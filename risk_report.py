@@ -1,6 +1,9 @@
 """risk_report.py -> web/risk_report.html — the research-site writeup of the AQI Trading Risk model.
 Reads web/data/risk_model.json (built by risk_model.py) and renders a methodology + live-readings
 page carved from Grant, 'Trading Risk'. Uses the shared AQ research chrome.
+
+The page and risk_model.json are desk-only on the public site (web/desk_gate.js). Rewriting the
+HTML does not make it public; renaming the file does, unless desk_gate.js is updated to match.
 """
 import json
 from pathlib import Path

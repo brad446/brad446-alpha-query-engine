@@ -11,7 +11,8 @@ Answers five questions, in order:
                                 (adds to / offsets it); held names reporting in the next 10 sessions and their same-theme peers
   5 ARE OUR PROCEDURES WORKING?  claimed vs actual per protocol and for the Flash Report's own past picks (the idea ledger)
 plus WHAT CHANGED since the previous report. Drill-downs: Name Report, Research Cockpit. Research only - it places no trades.
-Any signed-in session can open it (worker isGated). candidates.html now redirects here.
+The page is public. It must not embed the live book: no held names, and no per-trade decision list
+(names, sizes, prices, dollar P&L). That list stays in ledger/scorecard.json. candidates.html redirects here.
 """
 import html, json, re, sqlite3, sys, warnings
 from datetime import date, datetime, timedelta
@@ -220,26 +221,33 @@ def section(o, book, mode):
     return "\n".join(out), len(trades), len(watch), alerts
 
 
+_HELD_NOTE = re.compile(r"\s*-\s*HELD in the live account")
+
+
+def public_gate_issues(issues):
+    """Text printed on the public Flash page. Drop the phrase that says a symbol is held in the live account."""
+    return [_HELD_NOTE.sub("", str(x)) for x in (issues or [])]
+
+
 def decision_scorecard_html():
-    """section 5a - the per-node scorecard of the decision function (scorecard.py -> ledger/scorecard.json, Brad 2026-10-14)."""
+    """Procedure verdicts only, for the public Flash page.
+
+    ledger/scorecard.json still holds the per-trade list (names, sizes, prices, who, dollar P&L).
+    Writing that list into flash.html published the live account. This page keeps the step, the
+    count and the verdict, and leaves the measured dollars and the trade list off the site.
+    """
     sc = load(ROOT / "ledger" / "scorecard.json")
     if not sc: return '<p class="note">Decision scorecard not built yet (decisions.py + scorecard.py run nightly).</p>'
-    def vcls(v): return "n" if v.startswith("FLAG") else ("p" if v.startswith("ahead") else "")
-    rows = "".join(f'<tr><td><b>{E(n["node"])}</b><small> {E(n["score"])}</small></td><td>{n["n"]}</td><td class="wrap">{E(n["detail"])}</td>'
+    def vcls(v):
+        v = str(v or "")
+        return "n" if v.startswith("FLAG") else ("p" if v.startswith("ahead") else "")
+    rows = "".join(f'<tr><td><b>{E(n["node"])}</b><small> {E(n["score"])}</small></td><td>{n["n"]}</td>'
                    f'<td class="{vcls(n["verdict"])}">{E(n["verdict"])}</td></tr>' for n in sc["nodes"])
-    src = "".join(f'<tr><td>{E(r["source"])}</td><td>{r["n"]}</td><td>{r.get("win")}%</td><td>{pct(r.get("median_ret"), 2)}</td><td>{r.get("realized", 0):+,}</td></tr>'
-                  for r in sc["by_source"] if r["n"] >= 5)
-    rec = "".join(f'<tr><td>{E(str(r["ts"])[:16])}</td><td>{E(r["kind"])}</td><td>{E(r["who"])}</td><td><b>{E(str(r["sym"]))}</b></td>'
-                  f'<td class="wrap">{E(str(r["rule_says"] or ""))}</td><td class="wrap">{E(str(r["decided"] or ""))}</td><td>{"override" if r["override"] else ""}</td></tr>'
-                  for r in sc["recent"][:12])
     return (f'<p class="note" style="margin-top:0">{sc["decisions"]} decisions on record ({sc["overrides"]} overrides of the house rules), '
             f'{sc["closed_entries"]} closed trades scored. Each step of the decision function is scored against a version without it; '
-            f'under {sc["min_n"]} decisions a step says "too few". The scorecard never changes a rule - FLAGs are for Brad.</p>'
-            '<div class="tw"><table><thead><tr><th>Step</th><th>n</th><th>Measured</th><th>Verdict</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-            '<h3 style="margin:16px 0 6px;font-size:15px">By research source (closed trades, n ≥ 5)</h3>'
-            '<div class="tw"><table><thead><tr><th>Source</th><th>n</th><th>Win</th><th>Median return</th><th>Realized</th></tr></thead><tbody>' + src + '</tbody></table></div>'
-            '<h3 style="margin:16px 0 6px;font-size:15px">Latest decisions</h3>'
-            '<div class="tw"><table><thead><tr><th>When</th><th>Kind</th><th>Who</th><th>Name</th><th>Rule said</th><th>Decided</th><th></th></tr></thead><tbody>' + rec + '</tbody></table></div>')
+            f'under {sc["min_n"]} decisions a step says "too few". The scorecard never changes a rule. '
+            f'The trade list — names, sizes, prices and dollar P&amp;L — is not on this page.</p>'
+            '<div class="tw"><table><thead><tr><th>Step</th><th>n</th><th>Verdict</th></tr></thead><tbody>' + rows + '</tbody></table></div>')
 
 
 def _fwd():
@@ -295,7 +303,7 @@ def build():
     verdict = pv + funnel + (f" · {alerts} book alert{'s' if alerts != 1 else ''}" if alerts else "")   # local flash_meta only
     verdict_pub = pvf(pub_prim) + funnel                                                                 # the public page
     gate = (f'<div class="gate {g["status"]}"><b>Data {g["status"]}.</b> ' + ("Nightly build complete, feeds and checks passed." if g["status"] == "clean"
-            else "Read with care: " + E("; ".join(g["issues"])[:500])) + "</div>")
+            else "Read with care: " + E("; ".join(public_gate_issues(g["issues"]))[:500])) + "</div>")
     chg = ('<p class="note">First Flash Report - nothing to compare yet.</p>' if not ch else
            f'<p class="note">Since {E(str(ch["prev"]))}: new trades {E(", ".join(f"{s} {x}" for s, x in ch["new_trades"]) or "none")} · '
            f'no longer trades {E(", ".join(f"{s} {x}" for s, x in ch["dropped_trades"]) or "none")} · new on watch {E(", ".join(f"{s} {x}" for s, x in ch["new_watch"]) or "none")}.</p>')
