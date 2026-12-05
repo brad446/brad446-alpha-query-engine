@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";      // Name Report question reader (qcParseClaude)
 import { accessFor, isDeskPage, isDeskUser as deskUser, isHomePath, isSoft404, normPath, rateLimit, ROBOTS_TAG, ASK_WINDOW_MS, ASK_LIMIT, SERIES_LIMIT, GATE_LIMIT, ASK_MAX_BODY } from "./desk_gate.js";
+import { scoreStudy } from "./study_panel.js"; // regime table, holdout, BH — port of study_stats.py
 // AlphaQuery Advisor — MULTI-TENANT access gate. Cloudflare Pages advanced-mode Worker.
 // Research and Advisor pages stay public. A firm session only adds its branding.
 // Live and model books (positions, fills, P&L, risk, deploy plans) require the desk
@@ -1722,9 +1723,10 @@ async function qcRun(spec, S0){
     for(const i of win){ if(i + h >= N || !cal[i] || !payK.every(k => masks[k][i])) continue; const v = fwd(i, h); if(v != null){ payI.push(i); payV.push(v); } }
     const pr = n ? qcPayoff(fr.filter(v => v != null), payI, payV, h, qmSeed(`${spec.ticker}|${h}|${n}|${spec.start || ""}|${spec.end || ""}`)) : null;
     if(pr){
+      const payOk = pr.pass && n >= ENG.MIN_EP;
       truth[h].pay = { n: pr.n, med: r2(pr.med), cmp: r2(pr.cmp), p: Math.round(pr.p * 1e4) / 1e4, dir: pr.dir, pass: pr.pass, sims: pr.sims, pool: pr.pool, short: pr.short, vs: payVs };
-      truth[h].pays = pr.pass;
-      if(pr.pass && !truth[h].tested){ truth[h].lean = pr.dir; truth[h].read = `Payoff edge: ${pr.dir === "up" ? "larger gains" : "larger losses"} than the same condition (${n} episode${n === 1 ? "" : "s"})`; }
+      truth[h].pays = payOk;
+      if(payOk && !truth[h].tested){ truth[h].lean = pr.dir; truth[h].read = `Payoff edge: ${pr.dir === "up" ? "larger gains" : "larger losses"} than the same condition (${n} episode${n === 1 ? "" : "s"})`; }
     }
     // THE ODDS OF A BIG MOVE (Brad 2026-11-10: "the probability of a significant directional movements for the reader"): finishing higher says nothing about how far. A big move = at least
     // the size of the largest quarter of the name's ordinary moves over this span, the SAME size up and down (a bottom-quarter cut on a rising market is only a small loss). Display only.
@@ -1813,6 +1815,7 @@ async function qcRun(spec, S0){
     monthly: qmMonthly(c, d, i0, i1, PTS),
     chart, marks: epW.map(e => d[e.i]),
     regimes: qmRegimes(sig, c, d, first, i1, H, spec.gap, O, cal, PTS),
+    study: qmStudy(d, sigDays, H, fwd, cal, i0, i1, N, spec.gap),
     rolling: qmRolling(spec, c, d),
     paths: qmPaths(c, d, epW, i0, i1, H, O, cal, PTS),
     entry: spec.entry,
@@ -1822,13 +1825,36 @@ async function qcRun(spec, S0){
     kind: PTS ? "spread" : spec.ticker.includes("/") ? "ratio" : /=F$/.test(spec.ticker) ? "future" : /^\^/.test(spec.ticker) ? "index" : "single",
   };
 }
+// Honest check for one query: All History plus each named regime, a holdout, and Benjamini-Hochberg.
+// An episode is counted in the regime of its event date. See study_stats.py.
+function qmStudy(d, sigDays, H, fwd, cal, i0, i1, N, gap){
+  try {
+    const F = {}, B = {};
+    for(const h of H){
+      const f = new Array(N).fill(null), b = new Array(N).fill(null);
+      for(let i = i0; i <= i1; i++){
+        if(i + h >= N) break;
+        const v = fwd(i, h);
+        if(v == null) continue;
+        f[i] = v;
+        if(!cal || cal[i]) b[i] = v;
+      }
+      F[h] = f; B[h] = b;
+    }
+    return scoreStudy({ dates: d, eventIdx: sigDays, fwd: F, base: B, horizons: H, gap });
+  } catch(e) {
+    return { error: String(e && e.message || e) };
+  }
+}
 // Query Machine (rare events, Brad 2026-10-15): every horizon gets a read however few episodes - the LEAN (direction of the hit-rate gap,
-// or of the median gap when hit rates tie) and whether it is TESTED (p < 0.10 and |gap| >= 5 pts, at any n). Small n is shown, never hidden.
+// or of the median gap when hit rates tie). TESTED needs the house bar AND at least ENG.MIN_EP episodes. A smaller sample is shown
+// and called a small sample, not an edge. The honest check (holdout, regimes, multiple testing) is qmStudy / study_stats.py.
 function qmLean(n, diff, p, med, bmed){
   if(!n || diff == null) return { lean: "none", tested: false, read: "No completed episode yet" };
   let dir = diff > 0 ? "up" : diff < 0 ? "down" : (med != null && bmed != null ? (med > bmed ? "up" : med < bmed ? "down" : "flat") : "flat");
-  const tested = Math.abs(diff) >= ENG.EDGE_PTS && p < ENG.P_MAX;
+  const tested = n >= ENG.MIN_EP && Math.abs(diff) >= ENG.EDGE_PTS && p < ENG.P_MAX;
   const read = dir === "flat" ? `No difference vs normal (${n} episode${n === 1 ? "" : "s"})`
+    : n < ENG.MIN_EP ? (dir === "up" ? "Upside lean" : "Downside lean") + ` (small sample, ${n} episode${n === 1 ? "" : "s"})`
     : tested ? (dir === "up" ? "Upside edge" : "Downside edge") + ` (tested, ${n} episode${n === 1 ? "" : "s"})`
     : (dir === "up" ? "Upside lean" : "Downside lean") + ` (untested, ${n} episode${n === 1 ? "" : "s"})`;
   return { lean: dir, tested, read };

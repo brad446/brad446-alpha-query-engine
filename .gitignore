@@ -36,6 +36,8 @@ _archive_breadth/
 web/*
 !web/_worker.js
 !web/desk_gate.js
+!web/study_panel.js
+!web/regimes.js
 !web/data/
 web/data/*
 !web/data/option_positions.json
