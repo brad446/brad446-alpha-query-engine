@@ -276,11 +276,16 @@ def main():
                     c.exchange = c.exchange or "SMART"; t = ib.reqMktData(c, "", True, False); ib.sleep(2.5)
                     mk = next((v for v in (num(t.last), num(t.close)) if v and v > 0), None)
                 except Exception: pass
+            msrc = o.get("mark_src") or ("IBKR snapshot" if mk is not None else None)
+            if mk is None and c.secType == "STK":                     # snapshot refused (no subscription): IBKR bar store close, labelled with its date
+                st = _store_close(c.symbol)
+                if st: mk, msrc = st[0], f"IBKR bar store close {st[1]} (account feed did not answer)"
+            if mk is None: print(f"live_sync: WARNING no mark for {c.localSymbol or c.symbol} - account feed did not answer, no snapshot, no stored close")
             mv = round(mk * q.position * mult, 2) if mk is not None else None
             pos.append({"con_id": c.conId, "symbol": c.symbol, "local_symbol": c.localSymbol, "sec_type": c.secType, "currency": c.currency,
                         "expiry": c.lastTradeDateOrContractMonth or None, "strike": num(c.strike) or None, "right": c.right or None, "multiplier": c.multiplier or None,
                         "qty": num(q.position), "avg_cost": num(q.avgCost), "mark": mk, "market_value": mv, "unrealized_pnl": None, "realized_pnl": None,
-                        "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId), "mark_stale": True,
+                        "pct_nlv": round(mv / nlv * 100, 2) if mv is not None and nlv else None, "first_fill": first.get(c.conId), "mark_stale": True, "mark_src": msrc,
                         "tag": tags.get(str(c.conId)) or tags.get(c.localSymbol) or tags.get(c.symbol)})
         print(f"live_sync: WARNING account-update feed incomplete - {len(missing)} of {len(held_now)} positions from IBKR's position list, marks from the last sync")
     # options on a name we don't hold as stock: the underlying's price from IBKR for the margin / risk repricing
