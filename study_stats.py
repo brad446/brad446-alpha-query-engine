@@ -929,6 +929,18 @@ def demo_series(n_sessions=3400, seed=7):
     return dates, closes
 
 
+def price_file_hint(missing_symbols, compass_legs):
+    """The catalog's missing-price line: one build_rc_history.py command.
+
+    Compass legs (QQQE, SPHB, SPLV, SPMO, COPX, LQD) are listed first whenever
+    one of their files is the gap, then every other missing leg.
+    """
+    need = {leg for sym in missing_symbols for leg in str(sym).split("/") if leg}
+    first = [s for s in compass_legs if s in need]
+    listed = first + sorted(s for s in need if s not in set(first))
+    return "python build_rc_history.py --symbols " + " ".join(listed)
+
+
 def _catalog_report(horizons, gap, json_path):
     import study_catalog as cat
     rows, missing = [], []
@@ -963,9 +975,16 @@ def _catalog_report(horizons, gap, json_path):
     payload = {"studies": rows, "missing": missing, "note": NOTE}
     print(f"\n{len(rows)} scored, {len(missing)} missing a price file.")
     if missing:
-        need = sorted({leg for m in missing for leg in m["symbol"].split("/")})
+        failed = [m["symbol"] for m in missing]
+        absent = []
+        for sym in failed:
+            for leg in str(sym).split("/"):
+                if leg and leg not in absent and not any(p.exists() for p in candidate_paths(leg)):
+                    absent.append(leg)
+        # A ratio can fail with both files present (too few shared sessions). Name those legs too.
+        names = absent or [leg for sym in failed for leg in str(sym).split("/") if leg]
         print("Backfill an equity ETF into rc_hist (ibkr_hist is futures only):")
-        print("  python build_rc_history.py --symbols " + " ".join(need))
+        print("  " + price_file_hint(names, cat.COMPASS_LEGS))
     if json_path:
         Path(json_path).write_text(json.dumps(payload, indent=1), encoding="utf-8")
         print(f"wrote {json_path}")

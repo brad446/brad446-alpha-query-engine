@@ -48,9 +48,10 @@ SPYG SPYV JEPQ SCHP FTEC QQQM VOOG ARKK MOAT VONV VBR VBK IJK IJJ IWN IWO VXF VN
 """.split()
 
 # Always kept, even when the top-75 assets cut would drop them. The honest-check
-# catalog scores MTUM/SPYV, XLY/XLP, GLD/SLV and HYG/TLT. MTUM is not in the pool
-# above; XLY, SLV and HYG are, but a volume cut can still drop them.
-PINNED_ETFS = ["MTUM", "XLY", "SLV", "HYG"]
+# catalog scores MTUM/SPYV, XLY/XLP, GLD/SLV and HYG/TLT, and the Compass ratio
+# panel (sector_compass.py). MTUM, QQQE, SPHB, SPLV, SPMO and COPX are not in the
+# pool above; XLY, SLV, HYG and LQD are, but a volume cut can still drop them.
+PINNED_ETFS = ["MTUM", "XLY", "SLV", "HYG", "QQQE", "SPHB", "SPLV", "SPMO", "COPX", "LQD"]
 
 import pandas as pd
 

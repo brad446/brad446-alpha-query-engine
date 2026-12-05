@@ -37,12 +37,21 @@ def _move(symbol, pct, freq, n=1):
 
 
 # Names the MA screen already treats as a book, plus the ratios Brad scored by hand.
-_MA_NAMES = ["QQQ", "SPY", "QQQ/SPY", "IWF/IWD", "MTUM/SPYV", "SPY/RSP", "SMH/SPY",
+_MA_NAMES = ["QQQ", "SPY", "QQQ/SPY", "IWF/IWD", "MTUM/SPYV", "SMH/SPY",
              "IWM/SPY", "XLK/XLF", "XLY/XLP", "GLD/SLV", "HYG/TLT"]
+
+# These come from the Compass ratio panel (sector_compass.py).
+# SPY/RSP was already on this grid; it lives here so the pair is scored once.
+_COMPASS_RATIOS = ["SPY/RSP", "MTUM/RSP", "SMH/QQQE", "QQQ/QQQE", "SPHB/SPLV", "IJR/IWM",
+                   "SPYV/SPY", "SPMO/SPY", "COPX/GLD", "HYG/LQD", "SPYV/SPMO"]
+
+# New Compass legs. The catalog's missing-price hint lists these for build_rc_history.py.
+COMPASS_LEGS = ["QQQE", "SPHB", "SPLV", "SPMO", "COPX", "LQD"]
 
 STUDIES = (
     [_move("QQQ", 3, "D"), _move("QQQ", 3, "W"), _move("SPY", 3, "D")]
     + [_ma(sym, side, pct) for sym in _MA_NAMES for side in ("below", "above") for pct in (3, 6)]
+    + [_ma(sym, side, pct) for sym in _COMPASS_RATIOS for side in ("below", "above") for pct in (3, 6)]
 )
 
 
