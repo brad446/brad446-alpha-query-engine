@@ -710,11 +710,16 @@ function studyHtml(){
   const S = R.study;
   if(!S) return '';
   if(S.error) return `<div class="panel" id="honest"><h2>Honest check</h2><div class="note">${esc(S.error)}</div></div>`;
-  const Hn = S.headline || {}, chip = Hn.calls_edge ? 'up' : (Hn.verdict === 'regime-specific' ? 'few' : 'no');
-  let h = `<div class="panel" id="honest"><h2>Honest check <span class="chip ${chip}">${esc(Hn.detail || '')}</span></h2>`;
-  h += `<p class="ans ${Hn.calls_edge ? 'pass' : 'fail'}">${esc(Hn.text || '')}</p>`;
+  const ACT = {long: 'Long candidate', short: 'Short candidate', neutral: 'Neutral candidate', none: 'No action'};
+  const Hn = S.headline || {}, act = Hn.action || 'none';
+  const chip = act === 'long' ? 'up' : act === 'short' ? 'dn' : act === 'neutral' ? 'few' : 'no';
+  let h = `<div class="panel" id="honest"><h2>Honest check <span class="chip ${chip}">${esc(ACT[act] || act)}</span></h2>`;
+  h += `<p class="ans ${act === 'none' ? 'fail' : 'pass'}">${esc(Hn.text || '')}</p>`;
+  h += `<div class="note">The event is not a trade. A long or a short candidate means the follow-through cleared the check in that direction. A neutral candidate is a range reading only: a premium-selling spread when the path was reliably narrower, a long-volatility structure when it was reliably wider. No strike is chosen.</div>`;
   for(const block of (S.horizons || [])){
-    h += `<h2 style="margin-top:14px">${HL(block.h)} <span class="chip ${block.calls_edge ? 'up' : 'no'}">${esc(block.detail)}</span></h2>`;
+    const ba = block.action || 'none';
+    const bc = ba === 'long' ? 'up' : ba === 'short' ? 'dn' : ba === 'neutral' ? 'few' : 'no';
+    h += `<h2 style="margin-top:14px">${HL(block.h)} <span class="chip ${bc}">${esc(ACT[ba] || ba)}</span></h2>`;
     h += `<div class="tw"><table><thead><tr><th>Window</th><th>n</th><th>Hit rate</th><th>90% CI</th><th>Median</th><th>Average</th><th>Edge vs normal</th><th>Holdout</th><th>q</th></tr></thead><tbody>`;
     for(const row of block.rows){
       const ci = row.hit_lo == null ? '&mdash;' : `${(+row.hit_lo).toFixed(0)}&ndash;${(+row.hit_hi).toFixed(0)}%`;
@@ -731,6 +736,19 @@ function studyHtml(){
         `<td>${row.q != null && row.q <= 0.2 ? '<b>' + qv + '</b>' : qv}</td></tr>`;
     }
     h += `</tbody></table></div>`;
+    if(block.range_rows){
+      h += `<div class="tw" style="margin-top:8px"><table><thead><tr><th>Forward range</th><th>n</th><th>Median</th><th>Normal</th><th>Wider than normal</th><th>Holdout</th><th>q</th></tr></thead><tbody>`;
+      for(const row of block.range_rows){
+        const hit = row.hit == null ? '&mdash;' : `${(+row.hit).toFixed(0)}%`;
+        const base = row.base_hit == null ? '&mdash;' : `${(+row.base_hit).toFixed(0)}%`;
+        const qv = row.q == null ? '&mdash;' : (+row.q).toFixed(2);
+        const hold = {confirmed: 'agrees', failed: 'disagrees', thin: 'too few', none: 'no gap'}[row.oos.status] || row.oos.status;
+        const small = row.small ? ' <span class="chip few">small sample</span>' : '';
+        h += `<tr><td><b>${esc(row.label)}</b>${small}</td><td>${row.n}</td><td>${pct(row.med, 2)}</td><td>${pct(row.base_med, 2)}</td><td>${hit} vs ${base}</td><td>${esc(hold)}</td><td>${qv}</td></tr>`;
+      }
+      h += `</tbody></table></div>`;
+      if(block.range_reason) h += `<div class="note">${esc(block.range_reason)}</div>`;
+    }
     if(block.reason) h += `<div class="note">${esc(block.reason)}</div>`;
   }
   h += `<div class="note">${esc(S.note || '')}</div>`;
@@ -973,13 +991,19 @@ function pickHorizon(){
 }
 function makeBrief(){
   const pk = pickHorizon(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
-  const h = pk.h, x = pk.x, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none';
-  const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
-  // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade' - an untested lean gets NO size and NO trade ideas.
-  // The honest check can also refuse a size the house rule would have given. No order is sent from here.
+  const h = pk.h, x = pk.x;
+  // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade'. The honest check decides the direction.
+  // A short candidate is sized short. A neutral candidate is a structure label only, with no size and no strike.
+  // Nothing here is sent. The event itself is not a trade.
   const hzStudy = R.study && !R.study.error && (R.study.horizons || []).find(z => z.h === h);
-  const passesHouse = !!pk.edge, honestBlocks = !!(hzStudy && !hzStudy.calls_edge);
-  const passes = passesHouse && !honestBlocks;
+  const action = hzStudy && hzStudy.action;
+  let long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none';
+  if(action === 'long' || action === 'short'){ dir = action; long = action === 'long'; }
+  const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
+  const passesHouse = !!pk.edge;
+  const approved = action === 'long' || action === 'short';
+  const neutral = action === 'neutral';
+  const passes = hzStudy ? approved : passesHouse;
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
   const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
   const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
@@ -992,9 +1016,10 @@ function makeBrief(){
   const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
   const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
   const ideas = [];
-  if(honestBlocks && passesHouse) ideas.push(`<b>No trade. The house rule would pass; the honest check does not.</b> ${esc(hzStudy.text)} Nothing is sized.`);
-  else if(passes && !x.tested) ideas.push(`<b>Passed on payoff, not on odds.</b> Median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}, ${x.pay.n} episode${x.pay.n === 1 ? '' : 's'}). It finished higher ${x.up}% of the time vs ${x.bup}% normally (p ${x.p}), so expect it to lose about as often as usual, with larger gains when it works.`);
-  if(honestBlocks && passesHouse){ /* the honest check already refused a size */ }
+  if(neutral) ideas.push(`<b>No directional size.</b> The event is not a trade. ${esc(hzStudy.text)} Nothing is sized, and no strike is chosen.`);
+  else if(hzStudy && !approved) ideas.push(`<b>No action.</b> ${esc(hzStudy.text)} Nothing is sized.`);
+  else if(passes && !x.tested && !(action === 'long' || action === 'short')) ideas.push(`<b>Passed on payoff, not on odds.</b> Median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}, ${x.pay.n} episode${x.pay.n === 1 ? '' : 's'}). It finished higher ${x.up}% of the time vs ${x.bup}% normally (p ${x.p}), so expect it to lose about as often as usual, with larger gains when it works.`);
+  if(neutral || (hzStudy && !approved)){ /* the honest check already refused a directional size */ }
   else if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs at least 10 episodes, a gap of 5+ points AND p &lt; 0.10, or a median that beats the same condition at p &lt; 0.10. Keep it as research.`);
   else if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
   else {

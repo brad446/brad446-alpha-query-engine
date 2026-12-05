@@ -129,7 +129,9 @@ def test_small_sample_is_not_an_edge():
     assert allr["n"] == 4 and allr["small"] and allr["hit"] == 100.0
     assert h["calls_edge"] is False
     assert "small sample" in h["text"].lower()
-    assert "Not called an edge." in h["text"]
+    assert "No action." in h["text"]
+    assert h["action"] == "none"
+    assert "not a trade" in h["text"].lower()
 
 
 def test_holdout_that_reverses_is_not_an_edge():
@@ -288,6 +290,62 @@ def test_page_engine_matches():
                 assert ra[key] == rb[key], (a["h"], ra["id"], key, ra[key], rb[key])
             assert ra["oos"]["status"] == rb["oos"]["status"]
             assert ra["oos"]["kind"] == rb["oos"]["kind"]
+
+
+def test_ma_distance_matches_the_query_machine_and_ignores_the_future():
+    # 64 closes at 100 and one at 90. The 65-day average includes today: (6400+90)/65.
+    # 90 is about 9.3% under that average, so a 3% below flag fires, and a later crash does not move it.
+    flat = [100.0] * 64 + [90.0]
+    assert S.ma_dist_flag(flat, 65, 3, "below") == [64]
+    assert 64 in S.ma_dist_flag(flat + [10.0], 65, 3, "below")
+    assert S.ma_dist_flag([100.0] * 64 + [99.0], 65, 3, "below") == []
+    # a ratio is just A/B, then the same average
+    dates = ["2020-01-02", "2020-01-03"]
+    # not enough for a 65-day average; the flag simply returns nothing rather than looking ahead
+    assert S.ma_dist_flag([1.0, 0.5], 65, 3, "below") == []
+
+
+def test_a_negative_edge_is_a_short_candidate():
+    study = _panel(12, lambda d: -4.0)
+    h = study["horizons"][0]
+    assert h["action"] == "short" and h["calls_edge"] is True
+    assert "Short candidate" in h["text"]
+    assert study["headline"]["action"] == "short"
+
+
+def test_a_compressed_range_with_no_direction_is_a_neutral_candidate():
+    dates = days("2012-01-01", "2026-12-01")
+    n = len(dates)
+    idx = list(range(0, n, 12))
+    # direction is a coin flip, the same shape as the base, so it is not a long or a short
+    ret = [0.2 if i % 2 == 0 else -0.2 for i in range(n)]
+    fwd, base = {10: list(ret)}, {10: list(ret)}
+    for j, i in enumerate(idx):
+        fwd[10][i] = 0.2 if j % 2 == 0 else -0.2
+    # most sessions have a wide close-path; the events are tight
+    width = [6.0 if i % 2 == 0 else 1.0 for i in range(n)]
+    for i in idx:
+        width[i] = 0.3
+    study = S.score_study(dates, idx, fwd, base, [10], gap=10, rng={10: width})
+    h = study["horizons"][0]
+    assert h["action"] == "neutral", h["text"]
+    assert h["structure"] == "premium-selling spread"
+    assert h["calls_edge"] is False
+    assert "No strike" in h["text"]
+    assert "not a trade" in h["text"].lower()
+
+
+def test_catalog_uses_the_moving_average_rule_and_names_mtum():
+    import study_catalog as C
+    labels = [s.label for s in C.studies()]
+    assert "QQQ/SPY · -3% below 65d MA" in labels
+    assert "IWF/IWD · -6% below 65d MA" in labels
+    assert any(s.symbol == "MTUM/SPYV" and s.kind == "ma_dist" for s in C.studies())
+    assert "MTUM" in C.symbols_needed()
+    uni = (HERE / "build_rangeclose_universe.py").read_text(encoding="utf-8")
+    hist = (HERE / "build_rc_history.py").read_text(encoding="utf-8")
+    assert 'PINNED_ETFS = ["MTUM"]' in uni
+    assert "--symbols" in hist and "ibkr_hist is futures only" in hist
 
 
 def test_t_table_is_the_same_list_in_the_page_engine():
