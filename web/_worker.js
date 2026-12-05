@@ -1207,6 +1207,7 @@ async function qhHedge(h){
   return { mode:"hedge", ticker:tk, shares:sh, contracts:n, spot:S, asof:C.asof, iv30:C.iv30, event:ev, past, expiry:ex, expiries:exps.slice(0, 6), implied_move:+(IM * 100).toFixed(2), straddle:+strad.toFixed(2), atm_k:atm.c.k,
            avg_abs_move:avgAbs != null ? +avgAbs.toFixed(2) : null, read, scen:scen.map(s => ({ l:s.l, x:+s.x.toFixed(2), pct:+((s.x / S - 1) * 100).toFixed(1) })), grid:grid.map(x => +x.toFixed(2)),
            unhedged:unh, structures:out, notes,
+           study: notScoredStudy("An earnings hedge prices option structures. It is not a daily episode study."),
            caveat:"CBOE delayed quotes (~15 min), not a licensed feed. Mid prices; fills are usually worse - the natural column is sell-the-bid / buy-the-ask. Expiry P&L only (no early assignment, dividends or taxes). An analysis of structures, not advice: suitability, the client's tax lots and compliance review stay with the advisor." };
 }
 // hedge intent in a plain-English question: a hedge word and a long position (shares) or an earnings mention
@@ -1447,6 +1448,7 @@ async function qePooled(spec){
            horizons: H, featured: fh, truth, years: ylist, events: sigSorted.slice(0, 80).map(ev), live: sigSorted.filter(i => C.d[i] === last).map(ev),
            day: { n: sig.length, oc_med: r2(median(sig.map(i => C.oc[i]).filter(v => v != null))), base_oc_med: r2(median(base.map(i => C.oc[i]).filter(v => v != null))) },
            notes: spec.notes || [],
+           study: notScoredStudy("A pooled earnings panel mixes many companies. The Honest check scores one series at a time."),
            base_note: `Normal = every earnings session in the panel${calK.length ? " in the same months / weekdays" : ""} (${base.length.toLocaleString()} reports, ${P.names} names, ${C.d.reduce((a, b) => a < b ? a : b, "9999")} to ${last}). ` +
              "The test is on the return MINUS SPY over the same days; raw returns are shown beside it. Survivorship: today's top 400, so names that fell out of it since 2019 are missing." };
 }
@@ -1600,6 +1602,7 @@ async function qiRun(spec){
            events: recent.slice(0, 80).map(i => ({ d: P.d[i], mv: r2(move(i)), off_hi: r2(offH(i)), rest: r2(restOf(i)), lo: BAR ? r2(aft(P.bl, i, Math.min)) : null,
                                                   f1: P.f1[i], f5: P.f5[i], f10: P.f10[i] })),
            today, notes: [],
+           study: notScoredStudy("An intraday checkpoint uses half-hour bars. The Honest check scores daily episodes."),
            base_note: `Normal = every full session ${spec.start ? "since " + spec.start : "in the panel"} (${base.length.toLocaleString()} sessions, ${P.d[0]} to ${P.d[N - 1]}), measured over the same window. ` +
              `Rest of the session runs from the ${spec.at} price (the close of the 30-min bar ending then) to the 16:00 close; half-days are left out. Days forward run from the signal day's close (adjusted daily closes); ` +
              `"from the entry" compounds the ${spec.at} -> close leg in. Forward reads use signal days more than h sessions apart. IBKR 30-min bars since 2020 (post-COVID).` };
@@ -1849,8 +1852,13 @@ function qmStudy(d, closes, sigDays, H, fwd, cal, i0, i1, N, gap, pts){
     }
     return scoreStudy({ dates: d, eventIdx: sigDays, fwd: F, base: B, rng: Rng, horizons: H, gap });
   } catch(e) {
-    return { error: String(e && e.message || e) };
+    const msg = String(e && e.message || e);
+    return { scored: false, action: "none", calls_edge: false, error: msg, reason: msg };
   }
+}
+function notScoredStudy(reason){
+  return { scored: false, action: "none", calls_edge: false, structure: null, reason,
+           text: "Not scored by the Honest check. " + reason };
 }
 // Query Machine (rare events, Brad 2026-10-15): every horizon gets a read however few episodes - the LEAN (direction of the hit-rate gap,
 // or of the median gap when hit rates tie). TESTED needs the house bar AND at least ENG.MIN_EP episodes. A smaller sample is shown
@@ -3148,6 +3156,12 @@ async function handleFetch(request, env){
       if(request.method !== "POST") return J({ error:"POST or GET." }, 405);
       let b; try { b = await request.json(); } catch(e){ return J({ error:"Bad request." }, 400); }
       const br = b && b.brief; if(!br || typeof br !== "object") return J({ error:"No brief." }, 400);
+      // A size is allowed only when the Honest check scored the idea and called it long or short.
+      const honest = br.honest, sized = honest && honest.scored === true && (honest.action === "long" || honest.action === "short");
+      if(!sized && br.sizing && typeof br.sizing === "object"){
+        br.sizing.blend = 0; br.sizing.kelly = 0; br.sizing.brier = 0; br.sizing.blend_raw = 0; br.sizing.tier = "skip";
+        if("risk_pct_nav" in br.sizing) br.sizing.risk_pct_nav = 0;
+      }
       const payload = JSON.stringify(br); if(payload.length > 400000) return J({ error:"The brief is too large." }, 413);
       const id = "qm_" + new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14) + "_" + bytesToHex(crypto.getRandomValues(new Uint8Array(3)));
       const now = new Date().toISOString().replace("T", " ").slice(0, 19);
