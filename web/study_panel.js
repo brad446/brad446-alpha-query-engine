@@ -231,20 +231,25 @@ function horizonText(cons, all, action, structure, rangeRow){
   if(detail && detail[0] === detail[0].toLowerCase()) detail = detail[0].toUpperCase() + detail.slice(1);
   const bits = [lead, detail.endsWith(".") ? detail : detail + "."];
   if(cons.reason) bits.push(cons.reason.endsWith(".") ? cons.reason : cons.reason + ".");
-  const status = all.oos.status;
+  const talked = (action === "neutral" && rangeRow) ? rangeRow : all;
+  const status = talked.oos.status;
   if(status === "confirmed") bits.push("The later holdout agrees in sign.");
   else if(status === "failed") bits.push("The later holdout does not agree.");
   else if(status === "thin") bits.push("The holdout is too small to confirm anything.");
   else if(status === "none") bits.push("The early sample does not clear a 5 point gap, so there is nothing to confirm.");
-  if(all.q != null && all.q > Q_MAX) bits.push(`It does not survive the multiple-testing check (q ${all.q.toFixed(2)}).`);
-  else if(all.q != null && (action === "long" || action === "short" || action === "neutral")) bits.push(`It survives the multiple-testing check (q ${all.q.toFixed(2)}).`);
+  if(talked.q != null && talked.q > Q_MAX) bits.push(`It does not survive the multiple-testing check (q ${talked.q.toFixed(2)}).`);
+  else if(talked.q != null && (action === "long" || action === "short" || action === "neutral")) bits.push(`It survives the multiple-testing check (q ${talked.q.toFixed(2)}).`);
   if(action === "long") bits.push("Long candidate. What followed finished higher than normal.");
   else if(action === "short") bits.push("Short candidate. What followed finished lower than normal.");
   else if(action === "neutral"){
     const way = structure === "premium-selling spread" ? "narrower" : "wider";
     bits.push(`Neutral candidate. Direction does not clear. The forward range was reliably ${way} than a normal session, which points to a ${structure}. No strike is chosen.`);
   } else bits.push("No action.");
-  if(rangeRow && rangeRow.med != null && (action === "long" || action === "short")) bits.push(`Forward range median ${rangeRow.med.toFixed(2)} versus ${rangeRow.base_med.toFixed(2)} normally.`);
+  if(rangeRow && rangeRow.n != null){
+    const rp = rangeRow.p == null ? "n/a" : rangeRow.p.toFixed(4);
+    const rq = rangeRow.q == null ? "n/a" : rangeRow.q.toFixed(2);
+    bits.push(`Range test: n ${rangeRow.n}, p ${rp}, q ${rq} (${fmtEdge(rangeRow.edge)} wider than normal).`);
+  }
   bits.push("The event itself is not a trade. It is an unusual reading, and this check only asks whether what followed is something to trade.");
   return bits.join(" ");
 }
@@ -328,14 +333,20 @@ export function scoreStudy(input){
                      range_rows: pubRange, range_verdict: rcons ? rcons.verdict : null, range_reason: rcons ? rcons.reason : null });
   }
   let headline;
-  if(!published.length) headline = { horizon: null, verdict: "not robust", detail: "not robust", calls_edge: false, action: "none", structure: null, text: "No horizon to test. No action. The event itself is not a trade." };
+  if(!published.length) headline = { horizon: null, verdict: "not robust", detail: "not robust", calls_edge: false, action: "none", structure: null, scored: true, text: "No horizon to test. No action. The event itself is not a trade." };
   else {
     const primary = published.slice().sort((a, b) => {
       const an = a.rows.find(r => r.id === "all"), bn = b.rows.find(r => r.id === "all");
       if(bn.n !== an.n) return bn.n - an.n;
       return (an.p == null ? 1 : an.p) - (bn.p == null ? 1 : bn.p);
     })[0];
-    headline = { horizon: primary.h, verdict: primary.verdict, detail: primary.detail, calls_edge: primary.calls_edge, action: primary.action, structure: primary.structure, text: primary.text };
+    const rall = (primary.range_rows || []).find(r => r.id === "all") || null;
+    const dall = primary.rows.find(r => r.id === "all");
+    headline = { horizon: primary.h, verdict: primary.verdict, detail: primary.detail, calls_edge: primary.calls_edge,
+                 action: primary.action, structure: primary.structure, text: primary.text, scored: true,
+                 n: dall.n, edge: dall.edge, p: dall.p, q: dall.q,
+                 range_n: rall ? rall.n : null, range_p: rall ? rall.p : null,
+                 range_q: rall ? rall.q : null, range_edge: rall ? rall.edge : null };
   }
   return {
     gap, split, min_n: MIN_N, edge_pts: EDGE, q_max: Q_MAX, n_oos: N_OOS,

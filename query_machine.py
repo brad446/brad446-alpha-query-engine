@@ -266,7 +266,8 @@ let HG = null, HON = new Set();
 function renderHedge(){
   const j = HG, f$ = v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(), fp = (v, d = 1) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%';
   const ev = j.event, evs = ev ? `earnings ${esc(ev.date)} ${ev.when === 'amc' ? 'after the close' : ev.when === 'bmo' ? 'before the open' : ev.when === 'during' ? 'during the session' : ev.when === 'non-session' ? 'on a non-trading day (the next session reacts)' : '(time not on file)'} &rarr; first reaction session ${esc(ev.react)}${ev.eps_est != null ? ' &middot; EPS estimate ' + ev.eps_est : ''}` : 'no earnings date on file';
-  let h = `<div class="panel"><div class="desc">${esc(j.ticker)} &middot; hedging ${j.shares.toLocaleString()} shares (${j.contracts} contract${j.contracts === 1 ? '' : 's'} per leg) into its report</div>
+  let h = notScoredBanner((j.study && (j.study.reason || j.study.error)) || 'An earnings hedge prices option structures. It is not a daily episode study, so the Honest check does not score it.');
+  h += `<div class="panel"><div class="desc">${esc(j.ticker)} &middot; hedging ${j.shares.toLocaleString()} shares (${j.contracts} contract${j.contracts === 1 ? '' : 's'} per leg) into its report</div>
     <div class="meta">${evs} &middot; chain as of ${esc(j.asof.replace('T', ' '))} ET (CBOE delayed)</div>
     <div class="row"><label>Shares <input id="hsh" type="number" min="100" step="100" value="${j.shares}" style="width:100px" aria-label="Shares held"></label>
       <label>Expiry <select id="hex" aria-label="Expiry">${j.expiries.map(e => `<option value="${e}" ${e === j.expiry ? 'selected' : ''}>${e}${ev && e === j.expiries[0] ? ' (first after the report)' : ''}</option>`).join('')}</select></label>
@@ -495,7 +496,8 @@ let PR = null;
 function renderPooled(){
   const j = PR, H = j.horizons, f = (v, d = 2) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%', pc = v => v == null ? '&mdash;' : v.toFixed(0) + '%';
   PU = null;
-  let h = `<div class="panel"><div class="desc">${esc(j.desc)}</div>
+  let h = notScoredBanner((j.study && (j.study.reason || j.study.error)) || 'A pooled earnings panel mixes many companies. The Honest check scores one series at a time, so this result is not scored.');
+  h += `<div class="panel"><div class="desc">${esc(j.desc)}</div>
     <div class="meta"><b>${j.n.events}</b> report days from <b>${j.n.names}</b> companies in <b>${j.n.weeks}</b> distinct weeks, out of ${j.n.base.toLocaleString()} earnings sessions
       (${j.panel.names} names, ${esc(j.panel.first)} to ${esc(j.panel.last)}) &middot; on the report day itself the close finished a median ${f(j.day.oc_med)} from the open (every report: ${f(j.day.base_oc_med)})
       ${j.n.top_week ? `&middot; busiest week ${esc(j.n.top_week.week)}: ${j.n.top_week.n} events` : ''} &middot; panel built ${esc(j.built)}</div>
@@ -526,7 +528,8 @@ function renderIntraday(){
   const j = IR, s = j.spec, f = (v, d = 2) => v == null ? '&mdash;' : (v > 0 ? '+' : '') + (+v).toFixed(d) + '%', pc = v => v == null ? '&mdash;' : (+v).toFixed(0) + '%';
   const CP = ['10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30'];
   const t = j.today, c = j.close, pv = v => v == null ? '&mdash;' : v < 0.001 ? '&lt;0.001' : (+v).toFixed(3);
-  let h = `<div class="panel"><h2>Ask it differently</h2><div class="bact" style="flex-wrap:wrap;gap:8px">
+  let h = notScoredBanner((j.study && (j.study.reason || j.study.error)) || 'An intraday checkpoint uses half-hour bars. The Honest check scores daily episodes, so this result is not scored.');
+  h += `<div class="panel"><h2>Ask it differently</h2><div class="bact" style="flex-wrap:wrap;gap:8px">
       <label>Ticker <input id="iTk" value="${esc(s.ticker)}" size="6"></label>
       <label>At <select id="iAt">${CP.map(x => `<option${x === s.at ? ' selected' : ''}>${x}</option>`).join('')}</select> ET</label>
       <label><select id="iSd"><option value="down"${s.side === 'down' ? ' selected' : ''}>down</option><option value="up"${s.side === 'up' ? ' selected' : ''}>up</option></select> at least
@@ -584,9 +587,9 @@ function pickIntraday(){
 }
 function makeIntradayBrief(){
   const j = IR, s = j.spec, pk = pickIntraday(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
-  const x = pk.x, h = pk.h, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none', passes = !!pk.edge;
-  const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
-  const sz = !passes ? {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'} : sizing(win, base, x.n, mv);
+  const x = pk.x, h = pk.h, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none', passes = false;
+  const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup;
+  const sz = {kelly: 0, brier: 0, blend: 0, blend_raw: 0, tier: 'skip'};
   const tk = s.ticker, hl = h === 0 ? `${s.at} → close` : `+${h} session${h === 1 ? '' : 's'}`;
   // same session: stop = the 90th-pct run-up (short) / 10th-pct further low (long) after the checkpoint, target = the 25th / 75th-pct rest of day.
   // A multi-day hold has no daily paths in the intraday panel: house exits and the time stop.
@@ -595,15 +598,10 @@ function makeIntradayBrief(){
   const against = h === 0 && dir !== 'none' ? recent.filter(g => (long ? g.up - g.bup : g.bup - g.up) < 0) : [];
   const td = j.today, live = !!(td && !td.pending && td.met), pc = v => v == null ? '&mdash;' : (+v).toFixed(0) + '%';
   const ideas = [];
-  if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} signal days lean ${long ? 'up' : 'down'} (${pc(x.up)} vs ${pc(x.bup)} normal, p ${pvF(x.p)}), but a trade needs a gap of 5+ points AND p &lt; 0.10. Keep it as research.`);
-  else if(dir === 'none') ideas.push(`<b>No trade.</b> No difference from normal in the rest of the session or any day forward. Keep it as research.`);
-  else {
-    if(h === 0) ideas.push(`<b>Same-session ${long ? 'long' : 'short'} ${esc(tk)}</b>: ${long ? 'buy' : 'sell short'} once the ${esc(s.at)} print confirms the condition, flat at the close (market-on-close). ${sz.blend ? 'house band ' + sz.tier + ' ' + sz.blend + '% NAV from Blend ' + sz.blend_raw + '%' : 'No house size (Brier 0) - any size is your override'}. Stop ${pct(stop, 1)} from the ${esc(s.at)} price (the ${long ? '10th-pct further low' : '90th-pct run-up'} after ${esc(s.at)}), target ${pct(target, 1)}. No options for a same-session hold.`);
-    else ideas.push(`<b>${esc(tk)} ${long ? 'long' : 'short'}</b> from the signal day's close, ${sz.blend ? 'house band ' + sz.tier + ' ' + sz.blend + '% NAV' : 'no house size (Brier 0)'}, held ${h} session${h === 1 ? '' : 's'}: house ladder and exits, time stop ${h} sessions. Entering at the ${esc(s.at)} print instead: ${pc(x.entry_up)} up, median ${pct(x.entry_med)}.`);
-    ideas.push(`The checkpoint is judged on the ${esc(s.at)} half-hour bar; IBKR bars on this account are ~15 min delayed, so confirm on a live quote before acting.`);
-    if(sz.blend === 0) ideas.unshift(`<b>Brier size 0 - placing this would OVERRIDE the sizing policy.</b> Brier ${sz.brier}% (Kelly ${sz.kelly}%, reference only). Only on your deliberate call, with the reason recorded.`);
-  }
+  ideas.push(`<b>Not scored by the Honest check.</b> An intraday checkpoint uses half-hour bars. The check scores daily episodes, so nothing here is sized.`);
+  ideas.push(`The checkpoint reading is still shown: ${x.n} signal days, ${pc(x.up)} finished higher vs ${pc(x.bup)} normally (p ${pvF(x.p)}). That is a description, not a size.`);
   const B = {v: 1, mode: 'intraday', created: new Date().toISOString(), question: $('q').value.trim() || j.desc, ticker: tk, kind: 'single', desc: j.desc, spec: s,
+    honest: {scored: false, action: 'none', reason: 'Intraday checkpoint studies are not scored by the daily Honest check.'},
     horizon: h, horizon_label: h === 0 ? s.at + ' to close' : '+' + h + 'd', direction: dir, verdict: x.read, tested: !!x.tested,
     now: {on: live, date: td ? td.d : null, move: td && !td.pending ? td.mv : null},
     stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, p25: x.p25, p75: x.p75, episodes: j.n.events},
@@ -630,7 +628,7 @@ function makeIntradayBrief(){
     <h3 style="font-size:14px;margin:14px 0 4px">Rest of the session by regime window</h3><div class="tw"><table><thead><tr><th>Window</th><th>Days</th><th>Finished higher</th><th>Normal</th><th>Median</th><th>Read</th></tr></thead><tbody>` +
     j.regimes.map(g => `<tr><td>${esc(g.label)}</td><td>${g.n}</td><td>${pc(g.up)}</td><td>${pc(g.bup)}</td><td class="${cl(g.med)}">${pct(g.med, 2)}</td><td>${vchip(g)}</td></tr>`).join('') +
     `</tbody></table></div>
-    <div class="note">Research, not an order. Sizing uses the house Kelly and Brier rules on the signal-day odds; the desk books only on your instruction.</div>
+    <div class="note">Research, not an order. Not scored by the Honest check, so the desk size is 0. The numbers above describe the checkpoint; they are not a size.</div>
     <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Full report (PDF)</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
     <div class="sent" id="sent"></div></div>`;
   $('briefWrap').innerHTML = hh;
@@ -640,7 +638,7 @@ function makeIntradayBrief(){
       td && !td.pending && td.path ? [{x: j.paths.x, y: td.path, type: 'scatter', mode: 'lines+markers', name: 'today', line: {color: '#12303A', width: 3}}] : []),
     {margin: {l: 52, r: 14, t: 10, b: 36}, paper_bgcolor: '#fff', plot_bgcolor: '#fff', yaxis: {title: `from the ${s.at} price`, ticksuffix: '%', gridcolor: '#EEF1F3', zerolinecolor: '#9AA7B0'},
      xaxis: {type: 'category'}, legend: {orientation: 'h', y: 1.02, yanchor: 'bottom', x: 1, xanchor: 'right'}}, {displaylogo: false, responsive: true});
-  if(!passes){ $('send').disabled = true; $('send').title = 'Fails the house test - no trade'; }
+  if(!passes){ $('send').disabled = true; $('send').title = 'Not scored by the Honest check'; }
   $('prn').onclick = printReport;
   $('dlj').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], {type:'application/json'})); a.download = `qm_brief_${tk.replace(/[^A-Z0-9]/g, '')}_${s.at.replace(':', '')}_${h}d.json`; a.click(); };
   $('send').onclick = async () => {
@@ -706,10 +704,15 @@ function payoffHtml(){
 }
 
 // All History and each named regime, with a holdout and a multiple-testing check. The worker computes it (study_stats.py).
+function notScoredBanner(why){
+  return `<div class="panel" id="honest"><h2>Honest check <span class="chip no">Not scored</span></h2><p class="ans fail"><b>Not scored by the Honest check.</b> ${esc(why)} Nothing from this result is sized.</p></div>`;
+}
 function studyHtml(){
-  const S = R.study;
-  if(!S) return '';
-  if(S.error) return `<div class="panel" id="honest"><h2>Honest check</h2><div class="note">${esc(S.error)}</div></div>`;
+  const S = R && R.study;
+  if(!S || S.scored === false || S.error){
+    const why = (S && (S.reason || S.error)) || 'This result did not go through the daily episode check.';
+    return notScoredBanner(why);
+  }
   const ACT = {long: 'Long candidate', short: 'Short candidate', neutral: 'Neutral candidate', none: 'No action'};
   const Hn = S.headline || {}, act = Hn.action || 'none';
   const chip = act === 'long' ? 'up' : act === 'short' ? 'dn' : act === 'neutral' ? 'few' : 'no';
@@ -737,14 +740,15 @@ function studyHtml(){
     }
     h += `</tbody></table></div>`;
     if(block.range_rows){
-      h += `<div class="tw" style="margin-top:8px"><table><thead><tr><th>Forward range</th><th>n</th><th>Median</th><th>Normal</th><th>Wider than normal</th><th>Holdout</th><th>q</th></tr></thead><tbody>`;
+      h += `<div class="tw" style="margin-top:8px"><table><thead><tr><th>Forward range</th><th>n</th><th>Median</th><th>Normal</th><th>Wider than normal</th><th>Holdout</th><th>p</th><th>q</th></tr></thead><tbody>`;
       for(const row of block.range_rows){
         const hit = row.hit == null ? '&mdash;' : `${(+row.hit).toFixed(0)}%`;
         const base = row.base_hit == null ? '&mdash;' : `${(+row.base_hit).toFixed(0)}%`;
+        const pv = row.p == null ? '&mdash;' : (+row.p).toFixed(4);
         const qv = row.q == null ? '&mdash;' : (+row.q).toFixed(2);
         const hold = {confirmed: 'agrees', failed: 'disagrees', thin: 'too few', none: 'no gap'}[row.oos.status] || row.oos.status;
         const small = row.small ? ' <span class="chip few">small sample</span>' : '';
-        h += `<tr><td><b>${esc(row.label)}</b>${small}</td><td>${row.n}</td><td>${pct(row.med, 2)}</td><td>${pct(row.base_med, 2)}</td><td>${hit} vs ${base}</td><td>${esc(hold)}</td><td>${qv}</td></tr>`;
+        h += `<tr><td><b>${esc(row.label)}</b>${small}</td><td>${row.n}</td><td>${pct(row.med, 2)}</td><td>${pct(row.base_med, 2)}</td><td>${hit} vs ${base}</td><td>${esc(hold)}</td><td>${pv}</td><td>${row.q != null && row.q <= 0.2 ? '<b>' + qv + '</b>' : qv}</td></tr>`;
       }
       h += `</tbody></table></div>`;
       if(block.range_reason) h += `<div class="note">${esc(block.range_reason)}</div>`;
@@ -995,15 +999,15 @@ function makeBrief(){
   // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade'. The honest check decides the direction.
   // A short candidate is sized short. A neutral candidate is a structure label only, with no size and no strike.
   // Nothing here is sent. The event itself is not a trade.
-  const hzStudy = R.study && !R.study.error && (R.study.horizons || []).find(z => z.h === h);
+  const scored = !!(R.study && R.study.scored !== false && !R.study.error && R.study.headline);
+  const hzStudy = scored && (R.study.horizons || []).find(z => z.h === h);
   const action = hzStudy && hzStudy.action;
   let long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none';
   if(action === 'long' || action === 'short'){ dir = action; long = action === 'long'; }
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup, mv = long ? x.med : -x.med;
-  const passesHouse = !!pk.edge;
   const approved = action === 'long' || action === 'short';
   const neutral = action === 'neutral';
-  const passes = hzStudy ? approved : passesHouse;
+  const passes = scored && approved;
   const eps = R.paths.eps.filter(e => e.p[h] != null), ends = eps.map(e => e.p[h]);
   const adverse = eps.map(e => { const s = e.p.slice(1, h + 1).filter(v => v != null); return long ? Math.min(...s) : Math.max(...s); });
   const stop0 = long ? q(adverse, 0.10) : q(adverse, 0.90), target = long ? q(ends, 0.75) : q(ends, 0.25);
@@ -1016,10 +1020,10 @@ function makeBrief(){
   const against = recent.filter(r => (long ? r.x.diff : -r.x.diff) < 0);
   const tk = R.spec.ticker, kind = R.kind, vol = R.vol;
   const ideas = [];
-  if(neutral) ideas.push(`<b>No directional size.</b> The event is not a trade. ${esc(hzStudy.text)} Nothing is sized, and no strike is chosen.`);
+  if(!scored) ideas.push(`<b>Not scored by the Honest check.</b> ${esc((R.study && (R.study.reason || R.study.error)) || 'This result did not go through the daily episode check.')} Nothing is sized.`);
+  else if(neutral) ideas.push(`<b>No directional size.</b> The event is not a trade. ${esc(hzStudy.text)} Nothing is sized, and no strike is chosen.`);
   else if(hzStudy && !approved) ideas.push(`<b>No action.</b> ${esc(hzStudy.text)} Nothing is sized.`);
-  else if(passes && !x.tested && !(action === 'long' || action === 'short')) ideas.push(`<b>Passed on payoff, not on odds.</b> Median ${pct(x.pay.med, 1)} vs ${pct(x.pay.cmp, 1)} on ${payVs(x)} (p ${pvF(x.pay.p)}, ${x.pay.n} episode${x.pay.n === 1 ? '' : 's'}). It finished higher ${x.up}% of the time vs ${x.bup}% normally (p ${x.p}), so expect it to lose about as often as usual, with larger gains when it works.`);
-  if(neutral || (hzStudy && !approved)){ /* the honest check already refused a directional size */ }
+  if(!scored || neutral || (hzStudy && !approved)){ /* the honest check refused a size, or it never ran */ }
   else if(dir !== 'none' && !passes) ideas.push(`<b>No trade - fails the house test.</b> ${x.n} episode${x.n === 1 ? '' : 's'} lean ${long ? 'up' : 'down'} (${x.up}% vs ${x.bup}% normal, p ${x.p}), but a trade needs at least 10 episodes, a gap of 5+ points AND p &lt; 0.10, or a median that beats the same condition at p &lt; 0.10. Keep it as research.`);
   else if(dir === 'none') ideas.push(`<b>No trade.</b> The episodes show no difference from normal at any horizon (best: +${h}d, ${x.up}% vs ${x.bup}% normal). Keep it as research.`);
   else {
@@ -1045,6 +1049,7 @@ function makeBrief(){
     if(sz.blend === 0) ideas.unshift(`<b>Brier size 0 - placing this would OVERRIDE the sizing policy.</b> Brier ${sz.brier}% (Kelly ${sz.kelly}%, reference only). Only on your deliberate call, with the reason recorded.`);
   }
   const B = {v:1, created: new Date().toISOString(), question: $('q').value.trim() || R.spec.q || R.desc, ticker: tk, kind, desc: R.desc, spec: R.spec,
+    honest: scored ? {scored: true, action: action || 'none', horizon: h, q: (R.study.headline || {}).q, range_q: (R.study.headline || {}).range_q} : {scored: false, action: 'none', reason: (R.study && (R.study.reason || R.study.error)) || 'not scored'},
     focus: FOCUS ? {label: FOCUS.label, start: FOCUS.start} : null,
     horizon: h, direction: dir, verdict: x.read, tested: !!x.tested, pass_route: x.tested ? 'odds' : x.pays ? 'payoff' : 'none', now: R.now, vol,
     stats: {up: x.up, base: x.bup, n: x.n, p: x.p, med: x.med, bmed: x.bmed, mean: e.mean, p25: e.p25, p75: e.p75, episodes: R.n.episodes, payoff: x.pay || null},
@@ -1076,7 +1081,7 @@ function makeBrief(){
     <div class="bact"><button type="button" id="send">Send to the trading desk</button><button type="button" class="sec" id="prn">Full report (PDF)</button><button type="button" class="sec" id="dlj">Download brief (JSON)</button></div>
     <div class="sent" id="sent"></div></div>`;
   $('briefWrap').innerHTML = hh; drawChart('bchart', h, 0);
-  if(!passes){ $('send').disabled = true; $('send').title = 'Fails the house test - no trade'; }
+  if(!passes){ $('send').disabled = true; $('send').title = scored ? 'The Honest check did not approve a long or a short' : 'Not scored by the Honest check'; }
   $('prn').onclick = printReport;
   $('dlj').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], {type:'application/json'})); a.download = `qm_brief_${tk.replace(/[^A-Z0-9]/g, '')}_${h}d.json`; a.click(); };
   $('send').onclick = async () => {

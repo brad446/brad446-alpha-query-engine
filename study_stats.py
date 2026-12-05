@@ -452,7 +452,9 @@ def horizon_text(cons, all_row, action, structure=None, range_row=None):
     bits = [lead, detail if detail.endswith(".") else detail + "."]
     if cons.get("reason"):
         bits.append(cons["reason"] if cons["reason"].endswith(".") else cons["reason"] + ".")
-    status = all_row["oos"]["status"]
+    # A Neutral call is the range test, so the holdout and q sentences quote that test.
+    talked = range_row if action == "neutral" and range_row is not None else all_row
+    status = talked["oos"]["status"]
     if status == "confirmed":
         bits.append("The later holdout agrees in sign.")
     elif status == "failed":
@@ -461,7 +463,7 @@ def horizon_text(cons, all_row, action, structure=None, range_row=None):
         bits.append("The holdout is too small to confirm anything.")
     elif status == "none":
         bits.append("The early sample does not clear a 5 point gap, so there is nothing to confirm.")
-    q = all_row.get("q")
+    q = talked.get("q")
     if q is not None and q > Q_MAX:
         bits.append(f"It does not survive the multiple-testing check (q {q:.2f}).")
     elif q is not None and action in ("long", "short", "neutral"):
@@ -475,8 +477,10 @@ def horizon_text(cons, all_row, action, structure=None, range_row=None):
         bits.append(f"Neutral candidate. Direction does not clear. The forward range was reliably {way} than a normal session, which points to a {structure}. No strike is chosen.")
     else:
         bits.append("No action.")
-    if range_row is not None and range_row.get("med") is not None and action in ("long", "short"):
-        bits.append(f"Forward range median {range_row['med']:.2f} versus {range_row['base_med']:.2f} normally.")
+    if range_row is not None and range_row.get("n") is not None:
+        rp = "n/a" if range_row.get("p") is None else f"{range_row['p']:.4f}"
+        rq = "n/a" if range_row.get("q") is None else f"{range_row['q']:.2f}"
+        bits.append(f"Range test: n {range_row['n']}, p {rp}, q {rq} ({_fmt_edge(range_row.get('edge'))} wider than normal).")
     bits.append("The event itself is not a trade. It is an unusual reading, and this check only asks whether what followed is something to trade.")
     return " ".join(bits)
 
@@ -595,16 +599,23 @@ def score_study(dates, event_idx, fwd, base, horizons, gap=10, regimes=None, spl
                           "range_reason": None if rcons is None else rcons["reason"]})
     if not published:
         headline = {"horizon": None, "verdict": "not robust", "detail": "not robust", "calls_edge": False,
-                    "action": "none", "structure": None,
+                    "action": "none", "structure": None, "scored": True,
                     "text": "No horizon to test. No action. The event itself is not a trade."}
     else:
         def rank(b):
             allr = next(r for r in b["rows"] if r["id"] == "all")
             return (allr["n"], -(allr["p"] if allr["p"] is not None else 1))
         primary = max(published, key=rank)
+        rall = next((r for r in (primary.get("range_rows") or []) if r["id"] == "all"), None)
+        dall = next(r for r in primary["rows"] if r["id"] == "all")
         headline = {"horizon": primary["h"], "verdict": primary["verdict"], "detail": primary["detail"],
                     "calls_edge": primary["calls_edge"], "action": primary["action"],
-                    "structure": primary["structure"], "text": primary["text"]}
+                    "structure": primary["structure"], "text": primary["text"], "scored": True,
+                    "n": dall["n"], "edge": dall["edge"], "p": dall["p"], "q": dall["q"],
+                    "range_n": None if rall is None else rall["n"],
+                    "range_p": None if rall is None else rall["p"],
+                    "range_q": None if rall is None else rall["q"],
+                    "range_edge": None if rall is None else rall["edge"]}
     return {
         "gap": int(gap), "split": split, "min_n": MIN_N, "edge_pts": EDGE, "q_max": Q_MAX,
         "n_oos": N_OOS, "family": sum(1 for item in family if item[-1] is not None),
@@ -886,6 +897,11 @@ def format_report(study, title):
                          f"{row['oos']['status']:>12}{q:>8}{flag}")
         if block["reason"]:
             lines.append(block["reason"])
+        rall = next((r for r in (block.get("range_rows") or []) if r["id"] == "all"), None)
+        if rall is not None:
+            rp = "—" if rall.get("p") is None else f"{rall['p']:.4f}"
+            rq = "—" if rall.get("q") is None else f"{rall['q']:.2f}"
+            lines.append(f"  range (All History): n {rall['n']}  edge {rall['edge']}  p {rp}  q {rq}  {rall['oos']['status']}")
         lines.append("")
     lines.append(study["note"])
     lines.append("")
@@ -934,13 +950,16 @@ def _catalog_report(horizons, gap, json_path):
             continue
         study = run_study(dates, closes, idx, horizons, gap)
         head = study["headline"]
-        allr = next(r for r in study["horizons"][0]["rows"] if r["id"] == "all") if study["horizons"] else {"n": 0, "edge": None}
         rows.append({"id": s.id, "label": s.label, "symbol": s.symbol, "kind": s.kind, "freq": s.freq,
                      "action": head["action"], "structure": head["structure"], "calls_edge": head["calls_edge"],
-                     "horizon": head["horizon"], "verdict": head["verdict"], "n": allr["n"], "edge": allr["edge"],
+                     "horizon": head["horizon"], "verdict": head["verdict"],
+                     "n": head.get("n"), "edge": head.get("edge"), "p": head.get("p"), "q": head.get("q"),
+                     "range_n": head.get("range_n"), "range_p": head.get("range_p"),
+                     "range_q": head.get("range_q"), "range_edge": head.get("range_edge"),
                      "text": head["text"]})
         struct = f" ({head['structure']})" if head.get("structure") else ""
-        print(f"{head['action'].upper():<8} {s.label}  n {allr['n']}  edge {allr['edge']}{struct}")
+        print(f"{head['action'].upper():<8} {s.label}  +{head.get('horizon')}d  n {head.get('n')}  edge {head.get('edge')}"
+              f"  range n {head.get('range_n')} p {head.get('range_p')} q {head.get('range_q')}{struct}")
     payload = {"studies": rows, "missing": missing, "note": NOTE}
     print(f"\n{len(rows)} scored, {len(missing)} missing a price file.")
     if missing:

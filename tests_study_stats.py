@@ -258,9 +258,11 @@ def test_page_engine_matches():
     n = len(dates)
     idx = list(range(0, n, 4))
     fwd, base = maps(n, [5, 10], fill=-0.1, at={i: (2.5 if i % 8 == 0 else -1.5) for i in idx})
-    py = S.score_study(dates, idx, fwd, base, [5, 10], gap=10)
+    rng = {h: [2.0] * n for h in (5, 10)}
+    py = S.score_study(dates, idx, fwd, base, [5, 10], gap=10, rng=rng)
     payload = {"dates": dates, "eventIdx": idx, "horizons": [5, 10], "gap": 10,
-               "fwd": {str(h): fwd[h] for h in fwd}, "base": {str(h): base[h] for h in base}}
+               "fwd": {str(h): fwd[h] for h in fwd}, "base": {str(h): base[h] for h in base},
+               "rng": {str(h): rng[h] for h in rng}}
     path = HERE / "web" / "study_panel.js"
     script = (
         "import { scoreStudy, wilson, bhQ, decluster, tCrit } from " + json.dumps(path.as_uri()) + ";\n"
@@ -333,6 +335,14 @@ def test_a_compressed_range_with_no_direction_is_a_neutral_candidate():
     assert h["calls_edge"] is False
     assert "No strike" in h["text"]
     assert "not a trade" in h["text"].lower()
+    rall = next(r for r in h["range_rows"] if r["id"] == "all")
+    assert f"Range test: n {rall['n']}" in h["text"]
+    assert f"p {rall['p']:.4f}" in h["text"]
+    assert f"q {rall['q']:.2f}" in h["text"]
+    assert study["headline"]["range_n"] == rall["n"]
+    assert study["headline"]["range_q"] == rall["q"]
+    assert study["headline"]["edge"] == next(r for r in h["rows"] if r["id"] == "all")["edge"]
+    assert f"{study['headline']['edge']:+.1f} pts" in study["headline"]["text"]
 
 
 def test_catalog_uses_the_moving_average_rule_and_names_mtum():
@@ -344,8 +354,55 @@ def test_catalog_uses_the_moving_average_rule_and_names_mtum():
     assert "MTUM" in C.symbols_needed()
     uni = (HERE / "build_rangeclose_universe.py").read_text(encoding="utf-8")
     hist = (HERE / "build_rc_history.py").read_text(encoding="utf-8")
-    assert 'PINNED_ETFS = ["MTUM"]' in uni
+    assert 'PINNED_ETFS = ["MTUM", "XLY", "SLV", "HYG"]' in uni
     assert "--symbols" in hist and "ibkr_hist is futures only" in hist
+
+
+def test_the_catalog_number_is_the_headline_horizon():
+    """JSON edge and the sentence must be the same horizon. The first horizon is often not that one."""
+    dates = days("2016-01-01", "2026-06-01")
+    n = len(dates)
+    idx = list(range(30, n, 15))
+    fwd5 = [None] * n
+    fwd21 = [0.05] * n
+    base5 = [0.05] * n
+    base21 = [0.05 if i % 2 == 0 else -0.05 for i in range(n)]
+    for j, i in enumerate(idx):
+        fwd21[i] = 6.0
+        if j % 5 == 0:
+            fwd5[i] = 0.2
+    study = S.score_study(dates, idx, {5: fwd5, 21: fwd21}, {5: base5, 21: base21}, [5, 21], gap=10)
+    head = study["headline"]
+    first = next(r for r in study["horizons"][0]["rows"] if r["id"] == "all")
+    named = next(b for b in study["horizons"] if b["h"] == head["horizon"])
+    named_all = next(r for r in named["rows"] if r["id"] == "all")
+    assert head["horizon"] != study["horizons"][0]["h"]
+    assert head["edge"] == named_all["edge"]
+    assert head["n"] == named_all["n"]
+    assert head["edge"] != first["edge"]
+    assert f"{head['edge']:+.1f} pts" in head["text"]
+
+
+def test_neutral_is_refused_when_the_range_test_fails():
+    cons = {"verdict": "not robust"}
+    direction = {"small": True, "base_thin": False, "edge": 0.0, "oos": {"status": "thin"}, "q": 1.0, "n": 2}
+    good = {"small": False, "base_thin": False, "edge": -20.0, "oos": {"status": "confirmed"}, "q": 0.05, "n": 40, "p": 0.01}
+    holds = {"verdict": "holds"}
+    assert S.decide_action(cons, direction, holds, good)[0] == "neutral"
+    assert S.decide_action(cons, direction, holds, dict(good, q=0.21))[0] == "none"
+    failed = dict(good)
+    failed["oos"] = {"status": "failed"}
+    assert S.decide_action(cons, direction, holds, failed)[0] == "none"
+    assert S.decide_action(cons, direction, {"verdict": "not robust"}, good)[0] == "none"
+
+
+def test_an_unscored_result_is_labelled_and_not_sized():
+    page = (HERE / "query_machine.py").read_text(encoding="utf-8")
+    worker = (HERE / "web" / "_worker.js").read_text(encoding="utf-8")
+    assert "Not scored by the Honest check" in page
+    assert "const passes = scored && approved" in page
+    assert "honest.scored === true" in worker
+    assert "notScoredStudy(" in worker
 
 
 def test_t_table_is_the_same_list_in_the_page_engine():

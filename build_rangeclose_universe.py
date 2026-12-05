@@ -48,8 +48,9 @@ SPYG SPYV JEPQ SCHP FTEC QQQM VOOG ARKK MOAT VONV VBR VBK IJK IJJ IWN IWO VXF VN
 """.split()
 
 # Always kept, even when the top-75 assets cut would drop them. The honest-check
-# catalog scores MTUM/SPYV, and MTUM is not large enough to be guaranteed a slot.
-PINNED_ETFS = ["MTUM"]
+# catalog scores MTUM/SPYV, XLY/XLP, GLD/SLV and HYG/TLT. MTUM is not in the pool
+# above; XLY, SLV and HYG are, but a volume cut can still drop them.
+PINNED_ETFS = ["MTUM", "XLY", "SLV", "HYG"]
 
 import pandas as pd
 
