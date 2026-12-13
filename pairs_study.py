@@ -1186,6 +1186,7 @@ function toRegime(){{
   const rb=[...document.querySelectorAll('.aq-tab')].find(x=>(x.getAttribute('onclick')||'').indexOf("'regime'")>=0);
   show('regime', rb); rlLoadSignal();
 }}
+function _ord(n){{var a=Math.abs(Math.round(+n))%100;if(a>=11&&a<=13)return 'th';var b=a%10;return b===1?'st':b===2?'nd':b===3?'rd':'th';}}
 async function runRegime(){{
   if(!REGIME_SERIES) return;
   const rc=REGIME_SERIES.rc, dates=REGIME_SERIES.dates, av=REGIME_SERIES.av, bv=REGIME_SERIES.bv, lbl=REGIME_SERIES.lbl;
@@ -1208,8 +1209,8 @@ async function runRegime(){{
   const thr=dir==='hi'?_pctl(pool,90):_pctl(pool,10);
   const firing=curV!=null&&(dir==='hi'?curV>=thr:curV<=thr);
   stt.innerHTML=(firing
-    ? '<span style="color:#C0392B;font-weight:800">● FIRING NOW</span> &mdash; <b>'+lbl+'</b> '+SW+' is in its <b>'+DW+' decile</b> as of '+curD+' (~'+pctile+'th pctile).'
-    : '<span style="color:#8B6F47;font-weight:700">○ not at an extreme</span> &mdash; <b>'+lbl+'</b> '+SW+' is ~'+pctile+'th pctile as of '+curD+' (extreme = '+(dir==='hi'?'≥90th':'≤10th')+').');
+    ? '<span style="color:#C0392B;font-weight:800">● FIRING NOW</span> &mdash; <b>'+lbl+'</b> '+SW+' is in its <b>'+DW+' decile</b> as of '+curD+' (~'+pctile+_ord(pctile)+' pctile).'
+    : '<span style="color:#8B6F47;font-weight:700">○ not at an extreme</span> &mdash; <b>'+lbl+'</b> '+SW+' is ~'+pctile+_ord(pctile)+' pctile as of '+curD+' (extreme = '+(dir==='hi'?'≥90th':'≤10th')+').');
   // construct chart: the ratio spread + the signal construct over time, with the conditioning decile marked
   const sc=document.getElementById('rlSignal'); sc.style.display='';
   const isCorr=RLST.sig==='corr', sScale=v=>v==null?null:(isCorr?v:v*100);

@@ -8,6 +8,7 @@
     "tests_order_stage.py",
     "tests_ibkr_compare.py",
     "tests_flash_public.py",
+    "tests_advisor_format.py",
     "tests_desk_gate.mjs",
     "allocation/tests/test_policy.py",
     "harness/test_core.py",

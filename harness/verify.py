@@ -23,6 +23,7 @@ COMMANDS = (
     ("core", [sys.executable, "harness/test_core.py"]),
     ("study_stats", [sys.executable, "tests_study_stats.py"]),
     ("flash_public", [sys.executable, "tests_flash_public.py"]),
+    ("advisor_format", [sys.executable, "tests_advisor_format.py"]),
     ("ibkr_compare", [sys.executable, "tests_ibkr_compare.py"]),
     ("order_stage", [sys.executable, "tests_order_stage.py"]),
     ("pm_margin", [sys.executable, "tests_pm_margin.py"]),

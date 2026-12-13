@@ -5,7 +5,7 @@ A stripped-back, client-appropriate view of the platform: Market Pulse, the
 Studies Library, the Factor Weekly, Sector Compass, etc. Self-contained chrome
 (NOT the trader nav); the execution/blotter/scanner engine stays hidden. E.g.:
   advisor.html          home / value prop
-  advisor_pulse.html    a sample co-brandable Market Pulse brief
+  advisor_pulse.html    a co-brandable Market Pulse brief
   advisor_factors.html  the Cross-Asset & Factor Weekly (wraps factor_weekly.py)
 """
 import sys, json
@@ -13,9 +13,20 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, str(Path(__file__).parent))
 from export_dashboard import _fmt_stamp, _fmt_date
+from advisor_format import ORD_JS, ma_phrase, ordinal, ordinal_suffix, signed_pct, xaw_pdf_for_issue, xaw_year
 import pandas as pd
 
 WEB = Path(__file__).parent / "web"
+# A note is on file only when web/audio/ holds a recording. An empty folder is not a page in the nav.
+_NOTE_EXT = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".aac"}
+
+def _daily_notes_on_file():
+    folder = WEB / "audio"
+    if not folder.is_dir():
+        return False
+    return any(p.is_file() and p.suffix.lower() in _NOTE_EXT for p in folder.iterdir())
+
+DAILY_NOTES = _daily_notes_on_file()
 NAVY, CREAM, GOLD, INK = "#0E2340", "#FAF7F0", "#B8935A", "#1A1508"
 updated = _fmt_stamp()
 
@@ -38,8 +49,10 @@ ne = mh.get("n_extremes", n_ext)
 lo = mh.get("n_ext_lo", 0)
 hi = mh.get("n_ext_hi", 0)
 part_s = str(part) if part is not None else "—"
-d200s = ("+%.1f%%" % d200) if d200 is not None else "above"
-d200s_neg = ("%.1f%%" % d200) if d200 is not None else "below"
+# signed_pct puts the sign in the format, so a down tape is "-3.8%" and never "+-3.8%".
+d200s = signed_pct(d200) if d200 is not None else "—"
+# Sentences need the word: "3.8% below its 200-day", not "-3.8% its 200-day".
+d200_rel = ma_phrase(d200) if d200 is not None else None
 c10 = mh.get("conc_top10")
 c1 = mh.get("conc_top1")
 cnames = mh.get("conc_names") or []
@@ -52,6 +65,8 @@ _sec_lo = [r for r in sc.get("sectors", []) if r["pct"] <= 25]
 _sec_hi = [r for r in sc.get("sectors", []) if r["pct"] >= 75]
 sec_lo_s = ", ".join(f'{r["name"]} ({r["t"]})' for r in _sec_lo[:3]) or "no sector stands out as washed-out"
 sec_hi_s = ", ".join(f'{r["name"]} ({r["t"]})' for r in _sec_hi[:3]) or "no sector stands out as extended"
+# One stamp, same place, on every advisor page. Compass date when the build has one.
+ASOF = sc.get("asof") or mh.get("asof") or updated
 
 # ── the auto-written house view (one advisor-ready sentence) ──────────────────
 _ow = ", ".join(r["name"] for r in _sec_lo[:3])
@@ -79,8 +94,12 @@ a{{color:{NAVY};text-decoration:none}} a:hover{{text-decoration:underline}}
 .top .in{{max-width:1080px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}}
 .brand{{font-size:17px;font-weight:800;letter-spacing:.2px;color:#fff}}
 .brand .aq{{color:{GOLD}}}
-.nav{{display:flex;gap:20px;margin-left:auto;flex-wrap:wrap}}
+.asof{{margin-left:auto;font-size:12px;font-weight:600;color:#AEBBCE;white-space:nowrap}}
+.nav{{display:flex;gap:8px 16px;flex-wrap:wrap;justify-content:flex-end}}
 .nav a{{color:#D7DEE8;font-size:13.5px;font-weight:600}} .nav a:hover{{color:#fff;text-decoration:none}} .nav a.on{{color:{GOLD}}}
+.navtog{{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}}
+.navbtn{{display:none;align-items:center;gap:8px;margin-left:12px;background:transparent;border:1px solid #7C8AA0;color:#fff;border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}}
+.navbtn .bars{{display:block;width:16px;height:2px;background:#fff;box-shadow:0 5px 0 #fff,0 -5px 0 #fff}}
 .wrap{{max-width:1080px;margin:0 auto;padding:30px 22px 40px}}
 .hero{{padding:46px 0 30px;border-bottom:1px solid #E6DDCB}}
 .hero h1{{font-size:40px;line-height:1.12;font-weight:800;letter-spacing:-.5px;max-width:16ch}}
@@ -125,6 +144,14 @@ a{{color:{NAVY};text-decoration:none}} a:hover{{text-decoration:underline}}
 .gauge.red .rd{{color:#B22222}} .gauge.amber .rd{{color:#B5730B}} .gauge.green .rd{{color:#1B7A43}}
 .gauge p{{font-size:13px;color:#4A4030}}
 @media(max-width:640px){{.hero h1{{font-size:30px}}}}
+@media(max-width:820px){{
+  .navbtn{{display:inline-flex}}
+  .asof{{order:3;flex:1 0 100%;margin:2px 0 0}}
+  .nav{{display:none;order:4;flex:1 0 100%;flex-direction:column;gap:0;margin:0;padding:4px 0 6px;border-top:1px solid #23406b}}
+  .nav a{{display:block;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}}
+  .navtog:checked ~ .nav{{display:flex}}
+  .navtog:focus-visible + .navbtn{{outline:2px solid {GOLD};outline-offset:2px}}
+}}
 /* ---- tenant / co-branding (driven by window.__TENANT, default = AlphaQuery gold) ---- */
 :root{{--accent:{GOLD}}}
 .brand .firm{{color:var(--accent);font-weight:800}}
@@ -179,29 +206,36 @@ TENANT_JS = r"""
 })();
 """
 
-def chrome(active, title, body, sub=""):
-    nav = "".join(f'<a href="{h}"{" class=on" if a==active else ""}>{t}</a>'
-                  for a, t, h in [("daily", "Daily Note", "advisor_daily.html"),
-                                  ("factors", "Factors", "advisor_factors.html"),
-                                  ("credit", "Credit Lens", "advisor_credit.html"),
-                                  ("stretch", "Stretch History", "advisor_stretch.html"),
-                                  ("compass", "Sector Compass", "advisor_sectors.html"),
-                                  ("rrg", "RRG", "advisor_rrg.html"),
-                                  ("pairs", "Spread Lab", "advisor_pairs.html"),
-                                  ("studies", "Research Library", "advisor_studies.html"),
-                                  ("intake", "Test an Idea", "advisor_intake.html"),
-                                  ("query", "Ask the Data", "advisor_query.html"),
-                                  ("method", "The Method", "advisor_method.html")])
+def chrome(active, title, body, sub="", asof=None):
+    items = [("daily", "Daily Note", "advisor_daily.html"),
+             ("factors", "Factors", "advisor_factors.html"),
+             ("credit", "Credit Lens", "advisor_credit.html"),
+             ("stretch", "Stretch History", "advisor_stretch.html"),
+             ("compass", "Sector Compass", "advisor_sectors.html"),
+             ("rrg", "RRG", "advisor_rrg.html"),
+             ("pairs", "Spread Lab", "advisor_pairs.html"),
+             ("studies", "Research Library", "advisor_studies.html"),
+             ("intake", "Test an Idea", "advisor_intake.html"),
+             ("query", "Ask the Data", "advisor_query.html"),
+             ("method", "The Method", "advisor_method.html")]
+    if not DAILY_NOTES:
+        items = [it for it in items if it[0] != "daily"]
+    nav = "".join(f'<a href="{h}"{" class=on" if a==active else ""}>{t}</a>' for a, t, h in items)
+    stamp = asof or ASOF
     html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style></head><body>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style>
+<script>__ORD_JS__</script></head><body>
 <div class="top"><div class="in"><a href="advisor_sectors.html" class="brand" style="text-decoration:none">Alpha<span class="aq">Query</span> <span style="font-weight:500;color:#AEBBCE;font-size:13px">for Advisors</span></a>
+<input type="checkbox" id="navtog" class="navtog" aria-label="Open the menu">
+<label for="navtog" class="navbtn"><span class="bars" aria-hidden="true"></span> Menu</label>
+<span class="asof">As of {stamp}</span>
 <div class="nav">{nav}</div></div></div>
 <div class="wrap">{body}
-<div class="foot"><b id="foot-name">AlphaQuery Intelligence</b><span id="foot-prepared"></span> · Research for financial professionals. <b>Educational content — not investment advice</b>,
-not a recommendation, and not an offer to buy or sell any security. Historical and probability-based analysis; past performance does not
-guarantee future results. Figures are illustrative of the product format and refresh from live data in the delivered service. Updated {updated}.</div>
+<div class="foot"><b id="foot-name">AlphaQuery Intelligence</b><span id="foot-prepared"></span> · Research for financial professionals. <b>Educational market context — not investment advice</b>,
+not a recommendation, and not an offer to buy or sell any security. Figures describe published prices and the current reading; they are not a forecast and not a model portfolio. Past performance does not
+guarantee future results. As of {stamp}.</div>
 </div>__TENANT_SCRIPT__</body></html>"""
-    return html.replace("__TENANT_SCRIPT__", "<script>" + TENANT_JS + "</script>")
+    return html.replace("__ORD_JS__", ORD_JS).replace("__TENANT_SCRIPT__", "<script>" + TENANT_JS + "</script>")
 
 # ── HOME — a living, branded market read (leads with today's real numbers) ────
 _HP = mh.get("participation") or {}
@@ -223,19 +257,19 @@ else:
 # adaptive one-line market call
 if d200 is not None and d200 > 0 and _hbword == "thinning":
     _home_h1 = "The trend holds — but breadth is thinning."
-    _home_p  = (f"The S&amp;P is still <b>{d200s}</b> above its 200-day, yet fewer names are carrying it "
+    _home_p  = (f"The S&amp;P is still <b>{d200_rel}</b> its 200-day, yet fewer names are carrying it "
                 f"(<b>{_hb21s}</b> above the 21-day vs <b>{_hb200s}</b> above the 200-day). The quieter risk is "
                 f"concentration — the ten largest are <b>{c10s}</b> of the index. Stay invested; lean toward the "
                 f"broader, lagging parts of the market.")
 elif d200 is not None and d200 > 0:
     _home_h1 = "Healthy tape. The real risk is concentration."
-    _home_p  = (f"The primary trend is <b>constructive</b> (<b>{d200s}</b> above the 200-day) with breadth "
+    _home_p  = (f"The primary trend is <b>constructive</b> (<b>{d200_rel}</b> the 200-day) with breadth "
                 f"<b>{_hbword}</b> (<b>{_hb21s}</b> above the 21-day). The live risk isn't the tape — it's that the "
                 f"ten largest companies now make up <b>{c10s}</b> of the S&amp;P. Own the market, but diversify "
                 f"away from the crowded top.")
 elif d200 is not None and d200 < 0:
     _home_h1 = "The primary trend has broken."
-    _home_p  = (f"The S&amp;P sits <b>{d200s_neg}</b> its 200-day and breadth is weak (<b>{_hb21s}</b> above the "
+    _home_p  = (f"The S&amp;P sits <b>{d200_rel}</b> its 200-day and breadth is weak (<b>{_hb21s}</b> above the "
                 f"21-day). A backdrop that rewards raising quality, trimming beta, and patience over hero trades.")
 else:
     _home_h1 = "A market in the balance."
@@ -244,6 +278,10 @@ else:
 _home_lo = ", ".join(f'{r["name"]}' for r in _sec_lo[:3]) or "Nothing deeply oversold"
 _home_hi = ", ".join(f'{r["name"]}' for r in _sec_hi[:3]) or "Nothing at an extreme"
 _ne_s = str(ne) if ne is not None else "—"
+_daily_card = (
+    '<a class="step" href="advisor_daily.html" style="text-decoration:none;color:inherit"><h4>Daily Note →</h4>'
+    '<p>A few minutes of the tape in your own voice each morning — your clients <i>hear</i> you, not just read you.</p></a>'
+    if DAILY_NOTES else "")
 
 home_body = f"""
 <div class="hero">
@@ -284,7 +322,7 @@ home_body = f"""
   <div class="how">
     <a class="step" href="advisor_stretch.html" style="text-decoration:none;color:inherit"><h4>Stretch History →</h4><p>Chart any name&rsquo;s distance from trend over five years — and what history says tends to follow from here.</p></a>
     <a class="step" href="advisor_factors.html" style="text-decoration:none;color:inherit"><h4>Factors →</h4><p>The Cross-Asset &amp; Factor Weekly — which tilts earned their keep, what was a genuinely big move, and how the year is stacking up.</p></a>
-    <a class="step" href="advisor_daily.html" style="text-decoration:none;color:inherit"><h4>Daily Note →</h4><p>A few minutes of the tape in your own voice each morning — your clients <i>hear</i> you, not just read you.</p></a>
+    {_daily_card}
     <a class="step" href="advisor_studies.html" style="text-decoration:none;color:inherit"><h4>Research Library →</h4><p>{n_studies}+ probability-based event studies — &ldquo;when this happens, here&rsquo;s what historically follows.&rdquo;</p></a>
   </div>
 </div>
@@ -426,14 +464,25 @@ METHOD_CSS = f"""<style>
     encoding="utf-8")
 print("Saved: advisor_method.html")
 
-# ── MARKET PULSE (sample) ────────────────────────────────────────────────────
+# ── MARKET PULSE (client one-pager) ──────────────────────────────────────────
 top = sb.get("top") or {}
 topname = top.get("code", "—")
+if above:
+    _pulse_lead = "The tape is healthy — the real risk is concentration, not the trend."
+    _pulse_one = ("The primary uptrend is intact and participation is reasonably broad. The quieter risk is how much of "
+                  "&ldquo;the index&rdquo; a few mega-caps now represent. Stay invested, but be deliberate about diversifying away from crowded-winner dominance.")
+elif above is False:
+    _pulse_lead = "The primary trend has broken."
+    _pulse_one = ("The S&amp;P is below its 200-day and breadth is not confirming a healthy advance. "
+                  "That backdrop rewards raising quality, trimming beta, and patience over hero trades.")
+else:
+    _pulse_lead = "The trend reading is unavailable this build."
+    _pulse_one = "Index-trend data did not load, so this one-pager does not characterize the tape."
 pulse_body = f"""
 <div class="sec" style="margin-top:8px">
-  <div class="kick">Sample deliverable</div>
+  <div class="kick">Client one-pager</div>
   <h2 style="margin-top:4px">Market Pulse — the weekly one-pager</h2>
-  <div class="sub">This is the format your clients would receive, co-branded to your firm. In the live service every figure refreshes automatically; the reads below illustrate the structure.</div>
+  <div class="sub">A one-page market read for clients, co-branded to your firm. The figures below are the current reading — educational market context, not a sample of a future product.</div>
 </div>
 <div class="brief">
   <div class="mast">
@@ -442,10 +491,10 @@ pulse_body = f"""
   </div>
   <div class="body">
         <div class="bsec"><div class="h">The one thing this week</div>
-      <div class="lead">The tape is healthy — the real risk is concentration, not the trend.</div>
-      <p>The primary uptrend is intact and participation is reasonably broad. The quieter risk is how much of "the index" a few mega-caps now represent. Our stance: stay invested, but be deliberate about diversifying away from crowded-winner dominance.</p></div>
+      <div class="lead">{_pulse_lead}</div>
+      <p>{_pulse_one}</p></div>
     <div class="bsec"><div class="h">The tape — participation &amp; trend</div>
-      <p>Breadth is the share of stocks holding above their long-term trend — <b>{part_s}% of large-caps are above their 200-day</b>, and the S&amp;P sits <b>{d200s}</b> its own. A constructive, moderately-broad backdrop.</p></div>
+      <p>Breadth is the share of stocks holding above their long-term trend — <b>{part_s}% of large-caps are above their 200-day</b>, and the S&amp;P sits <b>{d200_rel or "—"}</b> its own 200-day.</p></div>
     <div class="bsec"><div class="h">The concentration story</div>
       <p>The ten largest companies now make up <b>{c10s} of the S&amp;P 500</b> — a level seen only a few times in the last 35 years, and well above the ~20–27% norm. That's not automatically bearish, but it raises the stakes of owning "the index." We address it with deliberate diversification. <a href="advisor_studies.html">See the concentration studies →</a></p></div>
     <div class="bsec"><div class="h">Sector rotation</div>
@@ -479,10 +528,10 @@ if above is None:
     g_reg = gauge("amber", "Regime", "—", "Index-trend data unavailable this build.")
 elif above:
     g_reg = gauge("green", "Regime", "Constructive",
-                  f"The S&amp;P 500 sits <b>{('+%.1f%%' % d200) if d200 is not None else 'above'}</b> its 200-day average — the primary uptrend is intact. Argues against getting defensive on fear alone.")
+                  f"The S&amp;P 500 sits <b>{ma_phrase(d200) if d200 is not None else 'above'}</b> its 200-day average — the primary uptrend is intact. Argues against getting defensive on fear alone.")
 else:
     g_reg = gauge("red", "Regime", "Defensive",
-                  f"The S&amp;P 500 is <b>{('%.1f%%' % d200) if d200 is not None else 'below'}</b> its 200-day average — the primary trend has broken. A reason to raise quality and reduce beta.")
+                  f"The S&amp;P 500 is <b>{ma_phrase(d200) if d200 is not None else 'below'}</b> its 200-day average — the primary trend has broken. A reason to raise quality and reduce beta.")
 # Extension
 ne = mh.get("n_extremes", n_ext); lo = mh.get("n_ext_lo", 0); hi = mh.get("n_ext_hi", 0)
 tilt = ("more <b>down-stretched</b> (potential mean-reversion) than euphoric" if lo >= hi
@@ -558,7 +607,7 @@ if _bc_spy and _bc_qqq:
         _broad_note = "A <b>mixed</b> picture — one index broadening, the other narrowing. Worth watching which way both resolve."
     def _bstat(label, bc):
         return (f'<div class="stat" style="border-top:3px solid {bc["col"]}">'
-                f'<div class="n" style="color:{bc["col"]}">{bc["pct"]}th &middot; {bc["call"]}</div>'
+                f'<div class="n" style="color:{bc["col"]}">{ordinal(bc["pct"])} &middot; {bc["call"]}</div>'
                 f'<div class="l"><b>{label}</b> · cap vs equal-weight — {bc["detail"]}</div></div>')
     _broaden_block = (f'<div class="sec" style="margin-top:14px"><div class="kick" style="color:{GOLD}">Is the concentration broadening?</div>'
         f'<h2 style="font-size:18px;margin-top:2px">Cap-weight vs equal-weight &mdash; the tell</h2>'
@@ -743,13 +792,13 @@ function renderSnap(t,ma){const box=document.getElementById('stfwd');if(!box)ret
   const pct=m.cur_pct;let bk=null,lab='';
   if(pct<=10){bk=pct<=1?'lo1':pct<=5?'lo5':'lo10';lab=bk==='lo1'?'bottom 1%':bk==='lo5'?'bottom 5%':'bottom 10%';}
   else if(pct>=90){bk=pct>=99?'hi99':pct>=95?'hi95':'hi90';lab=bk==='hi99'?'top 1%':bk==='hi95'?'top 5%':'top 10%';}
-  if(!bk){box.innerHTML='<div class="stfwd"><div class="stfh">Snapback study</div><div class="stfn2">'+t+' is at the <b>'+Math.round(pct)+'th percentile</b> of its own '+ma+'-day stretch — <b>within its normal range</b>, not a statistical extreme. The forward study activates when a name reaches the top or bottom decile of its own history.</div></div>';return;}
+  if(!bk){box.innerHTML='<div class="stfwd"><div class="stfh">Snapback study</div><div class="stfn2">'+t+' is at the <b>'+Math.round(pct)+aqOrd(pct)+' percentile</b> of its own '+ma+'-day stretch — <b>within its normal range</b>, not a statistical extreme. The forward study activates when a name reaches the top or bottom decile of its own history.</div></div>';return;}
   const b=m.buckets[bk],base=m.base||{},n=(b.f21&&b.f21.n)||0;
   const rows=[['f5','5-day'],['f10','10-day'],['f21','21-day']].map(k=>{const o=b[k[0]];if(!o||o.med==null||!o.n)return '';const bo=base[k[0]]||{};
     return '<tr><td>'+k[1]+'</td><td class="'+(o.med>=0?'p':'n')+'">'+(o.med>=0?'+':'')+o.med+'%</td><td>'+o.win+'%</td><td class="dim">'+(o.p25>=0?'+':'')+o.p25+'% … '+(o.p75>=0?'+':'')+o.p75+'%</td><td class="dim">'+(bo.med!=null?(bo.med>=0?'+':'')+bo.med+'% · '+bo.win+'%':'—')+'</td></tr>';}).join('');
   if(!rows){box.innerHTML='';return;}
   box.innerHTML='<div class="stfwd"><div class="stfh">Snapback — what followed when '+t+' was this stretched on its '+ma+'-day</div>'
-    +'<div class="stfn2">Now at the <b>'+Math.round(pct)+'th percentile</b> ('+lab+') of its five-year '+ma+'-day stretch. Across every prior day at that extreme (n='+n+'), here’s the forward distribution:</div>'
+    +'<div class="stfn2">Now at the <b>'+Math.round(pct)+aqOrd(pct)+' percentile</b> ('+lab+') of its five-year '+ma+'-day stretch. Across every prior day at that extreme (n='+n+'), here’s the forward distribution:</div>'
     +'<table class="stft"><thead><tr><th>Forward</th><th>Median</th><th>Win rate</th><th>25–75% range</th><th>vs base</th></tr></thead><tbody>'+rows+'</tbody></table>'
     +'<div class="stfn">Conditioned on this name’s own '+ma+'-day distance reaching the '+lab+' of its history. Base = its all-history average over the same horizon. Educational context, not a forecast — past performance does not guarantee future results.</div></div>';}
 </script>"""
@@ -918,11 +967,18 @@ try:
                .replace("body{", ".plab{")
                .replace("a{color:#0052CC", ".plab a{color:#0052CC"))
     _pbody = '<div class="plab">' + _plab[_pb0:_pb1] + "</div>"
+    # The lab's own header ("Data through …") is above aq-stats and is not copied.
+    # Pull that date into the shared as-of chip so Spread Lab matches the other pages.
+    _pairs_asof = None
+    _mark = "Data through "
+    _at = _plab.find(_mark)
+    if _at >= 0:
+        _pairs_asof = _plab[_at + len(_mark):].split("·")[0].split("<")[0].strip() or None
     _PLOTLY_CDN = '<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>'
     # replace ONLY the chrome's first </head> — the lab body can contain the literal
     # "</head>" inside a JS string (e.g. printChart's document.write), and a global
     # replace would inject a stray </script> there and break the whole lab script.
-    _pairs_html = chrome("pairs", "Spread Lab — AlphaQuery for Advisors", _pbody).replace(
+    _pairs_html = chrome("pairs", "Spread Lab — AlphaQuery for Advisors", _pbody, asof=_pairs_asof).replace(
         "</head>", _PLOTLY_CDN + _pstyle + "</head>", 1)
     (WEB / "advisor_pairs.html").write_text(_pairs_html, encoding="utf-8")
     print("Saved: advisor_pairs.html (Pairs / Spread Lab re-homed)")
@@ -940,7 +996,7 @@ def _pill(r, tone):
     col = {"add": "#1B7A43", "trim": "#B22222"}[tone]
     fwd = (f'{r["fwd_med"]:+.1f}% / {r["fwd_win"]:.0f}%' if r.get("fwd_med") is not None else "—")
     return (f'<div class="scitem" onclick="scPanel(\'{r["t"]}\')" title="see the rolling-return profile"><div class="sctop"><b>{r["t"]}</b> <span class="scn">{r["name"]}</span>'
-            f'<span class="scpct" style="color:{col}">{int(r["pct"])}th pctile</span><span class="scarrow">↗</span></div>'
+            f'<span class="scpct" style="color:{col}">{ordinal(int(r["pct"]))} pctile</span><span class="scarrow">↗</span></div>'
             f'<div class="scbot">1-week {_w1ret(r)} · vs 200-day <b>{r["d200"]:+.1f}%</b> · 21-day forward from here <b>{fwd}</b></div></div>')
 adds_html = "".join(_pill(r, "add") for r in sc.get("adds", [])) or '<div class="scnone">Nothing washed-out enough to flag right now.</div>'
 trims_html = "".join(_pill(r, "trim") for r in sc.get("trims", [])) or '<div class="scnone">Nothing stretched enough to flag right now.</div>'
@@ -948,7 +1004,7 @@ def _secchip(r):
     p = int(r["pct"])
     c = "green" if p <= 25 else ("red" if p >= 75 else "amber")
     return (f'<div class="sechip {c}" onclick="scPanel(\'{r["t"]}\')" title="see the rolling-return profile">'
-            f'<div class="st">{r["t"]}</div><div class="sp">{p}<span>th</span></div><div class="snm">{r["name"]}</div>'
+            f'<div class="st">{r["t"]}</div><div class="sp">{p}<span>{ordinal_suffix(p)}</span></div><div class="snm">{r["name"]}</div>'
             f'<div class="sr">1w {_w1ret(r)}</div></div>')
 sectors_strip = "".join(_secchip(r) for r in sc.get("sectors", []))
 _rot = sc.get("rotation", {})
@@ -980,7 +1036,7 @@ def _ratiochip(r):
     p = int(r["pct"]); c = "green" if p <= 25 else ("red" if p >= 75 else "amber")
     d = r.get("d200"); dtxt = (f'{"+" if (d or 0) >= 0 else ""}{d}%' if d is not None else "—")
     return (f'<div class="sechip {c}" onclick="scPanel(\'{r["t"]}\')" title="spread stretch · click for the profile">'
-            f'<div class="st" style="font-size:11.5px">{r["t"]}</div><div class="sp">{p}<span>th</span></div>'
+            f'<div class="st" style="font-size:11.5px">{r["t"]}</div><div class="sp">{p}<span>{ordinal_suffix(p)}</span></div>'
             f'<div class="snm">{r["name"]}</div><div class="sr">vs 200d {dtxt}</div></div>')
 ratios_strip = "".join(_ratiochip(r) for r in sc.get("ratios", [])) or '<div class="scnone">No spreads computed this build.</div>'
 # rolling-return data for the click-to-expand panel (dedup by ticker across every list)
@@ -1166,7 +1222,7 @@ function scPanel(t){
       +(d.chart?'<button class="cvbtn">▤ Open price + peer-RSI chart</button>':'')+'</div>';
   }
   document.getElementById('scmTitle').innerHTML='<b>'+t+'</b> &nbsp;'+d.name;
-  document.getElementById('scmSub').innerHTML='Rolling return by horizon &nbsp;·&nbsp; '+d.pct+'th-pctile stretch &nbsp;·&nbsp; vs 200-day '+(d.d200>=0?'+':'')+d.d200+'%';
+  document.getElementById('scmSub').innerHTML='Rolling return by horizon &nbsp;·&nbsp; '+d.pct+aqOrd(d.pct)+'-pctile stretch &nbsp;·&nbsp; vs 200-day '+(d.d200>=0?'+':'')+d.d200+'%';
   document.getElementById('scmBody').innerHTML=bars+rrgHtml+rsiHtml;
   document.getElementById('scmodal').style.display='flex';
 }
@@ -1481,7 +1537,7 @@ def _btrow_stretch(r, i):
     dc  = "#1B7A43" if r["d200"] >= 0 else "#B22222"
     return (f'<tr onclick="scPanel(\'{r["t"]}\')"><td class="rk">{i}</td>'
             f'<td class="inst"><b>{r["t"]}</b> <span>{r["name"]}</span></td>'
-            f'<td>{int(r["pct"])}<span class="th">th</span></td>'
+            f'<td>{int(r["pct"])}<span class="th">{ordinal_suffix(int(r["pct"]))}</span></td>'
             f'<td style="color:{dc};font-weight:700">{r["d200"]:+.1f}%</td>'
             f'<td style="color:{fc};font-weight:700">{fwd}</td><td>{win}</td></tr>')
 def _btable_stretch(rows, empty):
@@ -1783,18 +1839,22 @@ def _ep_html(e, open_=False):
             f'<div class="dnbody">{audio}{chart}{tx}</div></details>')
 if _EPS:
     _library = '<div class="dnlib">' + "".join(_ep_html(e, open_=(i == 0)) for i, e in enumerate(_EPS)) + '</div>'
+    _daily_sub = ("A few minutes on the tape. Open a note for its <b>audio</b>, the <b>transcript</b>, "
+                  "and any <b>chart</b>. Newest first, and the latest note is open.")
 else:
-    _library = ('<div class="dnempty"><b>No notes recorded yet.</b><br>Record a few minutes of market thoughts and '
-                'they appear here for your clients — in your own voice.<br>'
-                '<a class="cta" href="advisor_record.html" style="margin-top:14px;display:inline-block">⏺ Open the recorder</a></div>')
+    # No recording on file. Say so plainly. Do not invent a note, and do not link the operator recorder.
+    _library = ('<div class="dnempty"><b>The next note publishes with the morning research.</b><br>'
+                'When a recording is on file it shows here, newest first, with the audio and any transcript or chart. '
+                'Nothing is on file yet.</div>')
+    _daily_sub = "Notes appear here after they are recorded and the morning research build publishes them. Nothing is on file yet."
 daily_body = f"""
 <div class="sec" style="margin-top:8px">
   <div class="kick">Your market voice · daily</div>
   <h2 style="margin-top:4px">The Daily Note</h2>
-  <div class="sub">A few minutes on the tape each morning — in your own voice. Open any note for its <b>audio</b>, the full <b>transcript</b>, and any <b>chart</b> that goes with it. Newest first. As of {sc.get('asof', updated)}.</div>
+  <div class="sub">{_daily_sub}</div>
 </div>
 {_library}
-<div class="discl">Educational market commentary — <b>not investment advice</b>, not a recommendation, and not an offer to buy or sell any security. Recorded and published by the advisor. <a href="advisor_record.html" style="color:{GOLD};font-weight:700">⏺ Record today's note</a></div>
+<div class="discl">Educational market commentary — <b>not investment advice</b>, not a recommendation, and not an offer to buy or sell any security.</div>
 """
 DAILY_CSS = """<style>
 .dnlib{display:flex;flex-direction:column;gap:10px;margin-top:12px}
@@ -1955,6 +2015,14 @@ RECORD_CSS = """<style>
 .recmsg code,.rechelp code,.rec code{background:#F4EFE4;padding:1px 5px;border-radius:4px;font-size:11.5px}
 .rechelp{font-size:12px;color:#8A7C63;line-height:1.7;border-top:1px solid #EFE7D6;padding-top:12px;margin-top:6px}
 </style>"""
+# Daily Note pipeline (operator, not the public page):
+# 1. Open advisor_record.html on this machine, or on the site while signed in as the desk.
+#    web/desk_gate.js lists that URL as an internal page, so anonymous visitors and firm
+#    logins do not get it. The public Daily Note never links here.
+# 2. Save YYYY-MM-DD__title.wav into web/audio/. Optional: a .txt transcript with the same
+#    base name, and up to five charts (base.png, or base-1.png … base-5.png).
+# 3. python advisor.py — the next research deploy publishes advisor_daily.html.
+# Do not invent a note. With no audio files, Daily Note stays off the nav.
 (WEB / "advisor_record.html").write_text(
     chrome("record", "Record the Daily Note — AlphaQuery for Advisors", record_body).replace("</head>", RECORD_CSS + "</head>"),
     encoding="utf-8")
@@ -1971,16 +2039,14 @@ if _xaw_fp.exists():
     _xaw_issue = _mi.group(1) if _mi else None
     _xaw_asof = _ma.group(1) if _ma else None
 _xaw_meta = (f"Issue {_xaw_issue} · week ending {_xaw_asof}" if _xaw_issue and _xaw_asof else "Refreshes weekly")
-# full branded research-note PDF — drop the weekly AQI-RN…XAW-NN PDF into web/ and this auto-links the latest issue
-def _xaw_num(_p):
-    _m = _re_xaw.search(r"XAW-(\d+)", _p.name)
-    return int(_m.group(1)) if _m else 0
-_xaw_pdfs = sorted(WEB.glob("AQI-RN-*XAW-*.pdf"), key=_xaw_num)
-_xaw_pdf = _xaw_pdfs[-1].name if _xaw_pdfs else None
-_xaw_pdf_issue = _xaw_num(_xaw_pdfs[-1]) if _xaw_pdfs else None
+# The PDF must be THIS issue. The note's issue is the ISO week (AQI-RN-YYYY-XAW-NN).
+# Linking the highest XAW number on disk advertised an older note under the current header.
+_xaw_year = xaw_year(_xaw_asof)
+_xaw_pdf = xaw_pdf_for_issue(
+    [p.name for p in WEB.glob("AQI-RN-*XAW-*.pdf")], _xaw_issue, _xaw_year) if _xaw_issue else None
 _xaw_notebtn = (f'<a href="{_xaw_pdf}" target="_blank" rel="noopener" style="display:inline-block;'
                 f'padding:8px 16px;background:{NAVY};color:#fff;border-radius:8px;text-decoration:none;'
-                f'font-size:12.5px;font-weight:700">&#128196; Read the full Issue {_xaw_pdf_issue} note (PDF) &rarr;</a>'
+                f'font-size:12.5px;font-weight:700">&#128196; Read the full Issue {_xaw_issue} note (PDF) &rarr;</a>'
                 if _xaw_pdf else "")
 
 # ── Factor Leadership dashboard (RS lines · RRG · momentum + base-rate scorecard) ──
