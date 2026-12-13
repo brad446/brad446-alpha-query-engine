@@ -25,6 +25,12 @@ export const DESK_PAGES = [
   "risk_report",
 ];
 
+// Operator page. Not a book and not an advisor research page: the Daily Note
+// recorder documents the local publish steps. Desk session only.
+export const INTERNAL_PAGES = [
+  "advisor_record",
+];
+
 // Exact files under /data/. plans, zone/, and a few desk-repair names are matched below.
 export const DESK_DATA_FILES = [
   "option_positions.json",
@@ -49,6 +55,7 @@ export const DESK_DATA_FILES = [
 
 const DESK_PAGE_SET = new Set(DESK_PAGES);
 const DESK_DATA_SET = new Set(DESK_DATA_FILES);
+const INTERNAL_SET = new Set(INTERNAL_PAGES);
 
 // Public price-series proxy. Any signed-in session (firm, master, or free-look), not anonymous.
 export const SESSION_PATHS = new Set(["/__series", "/__px"]);
@@ -107,6 +114,12 @@ export function isDeskPath(pathname) {
   return isDeskPage(pathname) || isDeskData(pathname);
 }
 
+export function isInternalPage(pathname) {
+  const p = normPath(pathname).toLowerCase();
+  if (p.split("/").length !== 2) return false;
+  return INTERNAL_SET.has(pageStem(p));
+}
+
 // Same rule as /api/brief. session is the cookie payload {u}. deskUsers is env.DESK_USERS.
 // Advisor firm logins and the free-look code are not the desk.
 export function isDeskUser(session, deskUsers) {
@@ -121,7 +134,7 @@ export function accessFor(pathname) {
   const p = normPath(pathname).toLowerCase();
   if (p === "/robots.txt") return "public";
   if (SESSION_PATHS.has(p)) return "session";
-  if (isDeskPath(p)) return "desk";
+  if (isDeskPath(p) || isInternalPage(p)) return "desk";
   return "public";
 }
 

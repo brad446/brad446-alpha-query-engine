@@ -203,7 +203,8 @@ footer b{color:var(--ink)}
 const D=__DATA__;
 const ord=n=>{const t=n%100;if(t>=11&&t<=13)return n+'th';
  return n+({1:'st',2:'nd',3:'rd'}[n%10]||'th');};
-const code=`AQI-RN-2026-XAW-${String(D.issue).padStart(2,'0')}`;
+const yr=(String(D.asof).match(/(?:19|20)\d{2}/)||['2026'])[0];
+const code=`AQI-RN-${yr}-XAW-${String(D.issue).padStart(2,'0')}`;
 document.getElementById('mh-code').textContent=code+' · week ending '+D.asof;
 document.getElementById('ft-code').textContent=code;
 
