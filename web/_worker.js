@@ -3,6 +3,8 @@ import { accessFor, isDeskPage, isDeskUser as deskUser, isHomePath, isSoft404, n
 import { scoreStudy } from "./study_panel.js"; // regime table, holdout, BH — port of study_stats.py
 // AlphaQuery Advisor — MULTI-TENANT access gate. Cloudflare Pages advanced-mode Worker.
 // Research and Advisor pages stay public. A firm session only adds its branding.
+// advisor_record.html is the exception: an operator tool, desk session only
+// (desk_gate.js INTERNAL_PAGES). A rebuild cannot publish it back into the open.
 // Live and model books (positions, fills, P&L, risk, deploy plans) require the desk
 // session — the same check as /api/brief (master, or a username in DESK_USERS).
 // The path list is web/desk_gate.js, so a nightly rebuild cannot republish those files
