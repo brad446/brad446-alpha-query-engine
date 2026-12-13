@@ -55,3 +55,6 @@ live/.flex*
 
 # local design mockups on live account data (never deployed)
 mockups/
+
+# agent loop state (dead ends). Not a ledger.
+.harness/
