@@ -1,5 +1,9 @@
 # AlphaQuery / AQI — project handbook
 
+@AGENTS.md
+
+Harness, verification loop, and hard boundaries are in AGENTS.md (imported above for Claude Code). This file is the domain handbook. Do not duplicate those rules here.
+
 Brad's research + trading system: a public/gated **research site** and an internal **trading terminal**, both fed by
 Python pipelines in this folder.
 

@@ -1,0 +1,4 @@
+# Offline imports for harness/verify.py (pm_margin and order_stage tests).
+# Not the research or terminal deploy set.
+pandas>=2.2
+ib_async>=2.0
