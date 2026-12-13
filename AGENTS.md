@@ -9,7 +9,7 @@ Coding-agent map for this repo. Domain rules, vehicles, and history stay in [CLA
 | Architecture | `CLAUDE.md`, `vehicle.py` (LIVE vs frozen DEMO), `web/_worker.js`, `web/desk_gate.js` |
 | Calculations | `tw_model.py` (truth test, Brier size), `study_stats.py`, `book_numbers.py` (the only headline P&L), `pm_margin.py`, `allocation/engine.py` |
 | Pipelines | `run_daily.bat`, `morning_refresh.ps1`, `hourly_update.ps1` (research), `pnl15.ps1` (live P&L and the terminal), `integrity_check.py` (desk schedule; reads the live book, so the fast command leaves it alone) |
-| Tests | `tests_study_stats.py`, `tests_pm_margin.py`, `tests_order_stage.py`, `tests_ibkr_compare.py`, `tests_flash_public.py`, `tests_desk_gate.mjs`, `allocation/tests/test_policy.py`, `harness/test_core.py`, `harness/test_loop.py` |
+| Tests | `tests_study_stats.py`, `tests_pm_margin.py`, `tests_order_stage.py`, `tests_ibkr_compare.py`, `tests_flash_public.py`, `tests_advisor_idea_lab.py`, `tests_desk_gate.mjs`, `allocation/tests/test_policy.py`, `harness/test_core.py`, `harness/test_loop.py` |
 | Verify | `python harness/verify.py` (`scripts/verify.sh` on Unix). Same command in `.github/workflows/verify.yml`. |
 | Loop state | `.harness/state.json` (gitignored). Machine: `harness/state.py`. File graph: `harness/map.json`. |
 

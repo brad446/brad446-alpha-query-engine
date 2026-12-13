@@ -475,7 +475,7 @@ _RESEARCH_NAV = [
         ("semi_top5.html",     "🚀 Top-5 Days · Semis & Memory"),
         ("best_trades.html",   "🎛 Best Trades"),
         ("advisor_stretch.html", "📈 Stretch History"),
-        ("advisor_query.html",   "❓ Ask the Data")]),
+        ("advisor_idea_lab.html", "🧪 Idea Lab")]),
     ("TRADING IDEAS", None, [
         ("sector_compass.html","🧭 Sector Compass"),
         ("trigger_portal.html","⚡ Trigger Portal"),
