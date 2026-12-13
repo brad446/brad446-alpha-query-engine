@@ -1,7 +1,7 @@
 """
 intake_run.py - the AQ Advisor IDEA INTAKE processor (Brad 2026-09-27).
 
-Advisors submit ideas on advisor_intake.html; the Cloudflare worker stores them in the Advisor D1 table `intake`.
+Advisors save ideas from Idea Lab (advisor_idea_lab.html; the old advisor_intake.html URL redirects there). The Cloudflare worker stores them in the Advisor D1 table `intake`.
 This script pulls the pending ones, runs the SAME truth test we run on our own research, and writes a brief back to
 the row - private to the submitting firm, published automatically (Brad's choice).
 

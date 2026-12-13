@@ -153,6 +153,10 @@ BODY = r"""
 
 JS = r"""
 (() => {
+// Advisor Idea Lab sets this true. The desk Query Machine leaves it false:
+// send-to-desk, Kelly/Brier size, and option structures stay on this page only.
+const ADVISOR = false;
+const ordN = n => { n = Math.round(+n); const a = Math.abs(n) % 100; const suf = (a >= 11 && a <= 13) ? 'th' : ({1:'st',2:'nd',3:'rd'}[a % 10] || 'th'); return n + suf; };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let PU = null;                                   // calendar spreads (2026-10-21): values are POINTS in the spread's quote ($/bbl, ¢/bu ...), not %
@@ -170,9 +174,17 @@ const SIDES = {ma_dist:['above','below'], ma_cross:['above','below'], move:['up'
 const SIDEL = {period_high:{up:'new high', down:'new low'}, drought:{down:'down day', up:'up day', either:'move either way'}};
 const REFS = {period:[['prior',"vs the prior period's close"],['open',"vs the period's own open"]], period_high:[['none','any close'],['back','closes back below the old high (above the old low)']], drought:[['reach','the day the run reaches N'],['break','the first big day after N+']]};
 const FLBL = {n:'N', pct:'size', side:'', days:'days', k:'count', max:'max (optional)', gain:'min YTD gain %'};
-const EXAMPLES = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
+const EX_ADVISOR = ['What happens to SPY over the next 21 sessions after it closes below its 200-day moving average?',
+  'What happens to QQQ over the next 10 sessions after it falls 3% or more in one day?',
+  'What happens to IWM over the next 5 sessions after it gaps down 1% or more?',
+  'SPY returns over the first 10 days of November',
+  'QQQ closes at least -2% on the last trading day of the month',
+  'What happens to GLD over the next 21 sessions after it closes above its 50-day moving average?',
+  'TLT falls 2% or more in a day while below its 200-day moving average'];
+const EX_DESK = ['Silver futures (SI=F) fell at least 5% in a day while already below its 65-day MA',
   'QQQ closes at a new all-time high on a Friday', 'QQQ makes a new all-time high during a calendar month and closes the month lower', 'SPY consecutive sessions without a -2% down day', 'QQQ closes at least -3% on the last trading day of the month', 'SPY returns over the first 10 days of November during a mid-term election year', 'SPY gaps down 2% while above its 200-day MA',
-  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'RB=F printed a weekly hammer', 'TSLA bullish outside reversal month', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ is down at least 1.3% after 3 hours of trading - the rest of the session and days forward', 'SMH is lower by at least -1.5% through 3pm and at least -3.5% below the session high', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'QQQ has a week in Q3 or Q4 that takes back at least 20% of its YTD gains', 'AMAT gapped higher at least 3% but closed below the gap, still positive on the day', 'NVDA 3 down closes in a row while above its 50-day MA', 'Hedge 3,000 shares of SPCX into earnings - which upside calls or call structures to sell?', 'Crude Dec26/Mar27 spread (CLZ26-H27) falls at least $1.00 over 5 sessions', 'HOZ26-H27 heating oil spread is 10 cents above its 21-day MA', 'Any large cap that gaps down at least 3% on its earnings day and closes up at least 3%'];
+  'ZB 30-yr bond futures traded down 30/32 only to reverse and finish +14/32', 'Crude (CL=F) rises 5% in a day', 'MTUM/SPYV has fallen at least 5% over 10 sessions', 'QQQ has 2 down days of at least 1.5% in a rolling 5 day window, non consecutive', 'RSP/QQQ rallied 5% or more in a calendar week', 'RB=F printed a weekly hammer', 'TSLA bullish outside reversal month', 'IHI 10-day peer RSI at the 98th percentile or higher', 'SMH 4-day return in its bottom 3% while above its 200-day MA', 'QQQ is down at least 1.3% after 3 hours of trading - the rest of the session and days forward', 'SMH is lower by at least -1.5% through 3pm and at least -3.5% below the session high', 'QQQ gaps up at least 1% but not above 1.5% - open print to the close', 'QQQ has a week in Q3 or Q4 that takes back at least 20% of its YTD gains', 'AMAT gapped higher at least 3% but closed below the gap, still positive on the day', 'NVDA 3 down closes in a row while above its 50-day MA', 'Hedge 3,000 shares of SPCX into earnings - which upside calls or call structures to sell?', 'Crude Dec26/Mar27 spread (CLZ26-H27) falls at least $1.00 over 5 sessions', 'HOZ26-H27 heating oil spread is 10 cents above its 21-day MA',   'Any large cap that gaps down at least 3% on its earnings day and closes up at least 3%'];
+const EXAMPLES = ADVISOR ? EX_ADVISOR : EX_DESK;
 let R = null, CHW = 0, CHH = 21, busy = false;
 
 async function post(path, body){
@@ -250,7 +262,10 @@ async function run(body){
     if(j.mode !== 'intraday') IR = null;
     if(j.parsed && j.parsed.ticker) fillEditor(j.parsed, j.reader, j.parsed.notes);
     if(j.error){ $('res').innerHTML = ''; showErr(j.error); return; }
-    if(j.mode === 'hedge'){ showHedge(j); return; }
+    if(j.mode === 'hedge'){
+      if(ADVISOR){ $('res').innerHTML = '<div class="panel"><h2>Not on Idea Lab</h2><div class="note">Option structures and hedges are not part of this page. Ask what the price did after the event, or send the question to the analyst below.</div></div>'; return; }
+      showHedge(j); return;
+    }
     if(j.mode === 'intraday'){ R = null; HG = null; PR = null; IR = j; $('edPanel').hidden = true; renderIntraday(); return; }
     if(j.mode === 'pooled'){ R = null; HG = null; PR = j; fillEditor(j.spec, j.reader, j.spec.notes); $('tk').value = 'EARN400'; renderPooled(); return; }
     R = j; MO = (j.spec.conditions || []).some(c => (c.kind === 'period' || c.kind === 'period_high' || c.kind === 'candle') && c.per !== 'week' && c.per !== 'day'); fillEditor(j.spec, j.reader, j.spec.notes);
@@ -561,9 +576,12 @@ function renderIntraday(){
   h += `<div class="panel"><h2>Every signal day (most recent first${j.events.length >= 80 ? ', latest 80' : ''})</h2><div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th>Session</th><th>At ${esc(s.at)}</th><th>vs session high</th><th>Rest of day</th><th>Low after</th><th>+1d</th><th>+5d</th><th>+10d</th></tr></thead><tbody>` +
     j.events.map(e => `<tr><td>${esc(e.d)}</td><td class="${cl(e.mv)}">${f(e.mv)}</td><td class="neg">${f(e.off_hi)}</td><td class="${cl(e.rest)}"><b>${f(e.rest)}</b></td><td class="neg">${f(e.lo)}</td><td class="${cl(e.f1)}">${f(e.f1)}</td><td class="${cl(e.f5)}">${f(e.f5)}</td><td class="${cl(e.f10)}">${f(e.f10)}</td></tr>`).join('') +
     `</tbody></table></div><div class="note">${esc(j.base_note)}</div></div>`;
-  h += `<div class="bact"><button type="button" id="imk">Create trading brief</button><button type="button" class="sec" id="irpt">Full report (PDF)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF</span></div>`;
+  h += ADVISOR
+    ? `<div class="bact"><button type="button" id="irpt">Full report (PDF)</button><span class="meta">the study, ready to save as a PDF</span></div>`
+    : `<div class="bact"><button type="button" id="imk">Create trading brief</button><button type="button" class="sec" id="irpt">Full report (PDF)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF</span></div>`;
   $('res').innerHTML = h;
-  $('imk').onclick = makeIntradayBrief; $('irpt').onclick = printReport;
+  if($('imk')) $('imk').onclick = makeIntradayBrief;
+  $('irpt').onclick = printReport;
   $('iGo').onclick = () => run({intraday: {ticker: $('iTk').value.trim().toUpperCase(), at: $('iAt').value, side: $('iSd').value, pct: Number($('iPc').value) || 0, ref: $('iRf').value, start: $('iSt').value || null, offhi: $('iOh').value === '' ? null : Number($('iOh').value), offlo: $('iOl').value === '' ? null : Number($('iOl').value)}});
   if(window.Plotly){
     const P = j.paths, tr = P.ev.map(e => ({x: P.x, y: e.y, type: 'scatter', mode: 'lines', line: {color: 'rgba(178,34,34,.14)', width: 1}, hoverinfo: 'text', text: P.x.map((x, k) => `${e.d} ${x}: ${e.y[k] == null ? '' : e.y[k].toFixed(2)}%`), showlegend: false}));
@@ -586,6 +604,7 @@ function pickIntraday(){
   return best;
 }
 function makeIntradayBrief(){
+  if(ADVISOR) return;
   const j = IR, s = j.spec, pk = pickIntraday(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
   const x = pk.x, h = pk.h, long = x.lean === 'up', dir = (x.lean === 'up' || x.lean === 'down') ? (long ? 'long' : 'short') : 'none', passes = false;
   const win = long ? x.up : 100 - x.up, base = long ? x.bup : 100 - x.bup;
@@ -837,6 +856,7 @@ function structuresHtml(){
     <div class="note">${esc(Z.caveat)}</div></div>`;
 }
 function wireStructures(){
+  if(ADVISOR) return;
   const s = $('qsExp'); if(s) s.onchange = () => run({spec: R.spec, structures: {expiry: s.value}});
   const b = $('qsBtn'); if(b) b.onclick = () => run({spec: R.spec, structures: {h: R.spec.featured || (pickHorizon() || {}).h || 21}});
 }
@@ -899,7 +919,7 @@ function render(){
       <div id="rchart" class="chart" style="height:320px" role="img" aria-label="Run length over time"></div></div>`; }
   else if(R.rolling){ const rr = R.rolling, u = rr.unit === 'pts' ? ' pts' : '%';
     h += `<div class="panel"><h2>${rr.label ? esc(rr.label) + ' history' : 'Rolling ' + rr.n + '-session ' + (rr.unit === 'pts' ? 'change' : 'return')}</h2>
-      <div class="meta">${rr.per ? 'Last completed ' + rr.per + ' (' + esc(rr.now_date) + ')' : 'Today'} <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b>${rr.per && rr.to_date != null ? ' &middot; ' + rr.per + ' in progress so far ' + (rr.to_date > 0 ? '+' : '') + rr.to_date + u : ''} &middot; <b>${rr.pctile}th</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
+      <div class="meta">${rr.per ? 'Last completed ' + rr.per + ' (' + esc(rr.now_date) + ')' : 'Today'} <b class="${cl(rr.now)}">${rr.now > 0 ? '+' : ''}${rr.now}${u}</b>${rr.per && rr.to_date != null ? ' &middot; ' + rr.per + ' in progress so far ' + (rr.to_date > 0 ? '+' : '') + rr.to_date + u : ''} &middot; <b>${ordN(rr.pctile)}</b> percentile of its own history &middot; threshold ${rr.thr > 0 ? '+' : ''}${rr.thr}${u}
         (${rr.side === 'down' ? 'at or below' : 'at or above'}) on ${rr.hit_share}% of ${rr.per ? rr.per + 's (' + rr.count + ')' : 'days'} &middot; 5th / 95th pct ${rr.p5}${u} / ${rr.p95}${u} &middot; range ${rr.min}${u} to ${rr.max}${u}</div>
       <div id="rchart" class="chart" style="height:340px" role="img" aria-label="Rolling return history"></div></div>`; }
   h += `<div class="panel"><h2>Forward paths</h2><div class="ctl"><span class="lbl">Horizon</span>${H.filter(k => k <= R.paths.len).map(k => `<button type="button" data-h="${k}" class="${k === CHH ? 'on' : ''}">${HL(k)}</button>`).join('')}</div>
@@ -913,11 +933,16 @@ function render(){
     epsAll.map(epRow).join('') + `</tbody></table></div></div>`;   // the measured table replaces it when episodes carry measurements
   h += `<div class="panel screenonly"><h2>Most recent episodes</h2><div class="tw"><table><thead><tr><th>Start</th><th>Days</th><th>Close</th>${H.map(k => `<th>${HL(k)}</th>`).join('')}</tr></thead><tbody>` +
     eps.map(e => `<tr><td>${esc(e.start)}</td><td>${e.days}</td><td>${e.close}</td>${H.map(k => `<td class="${cl(e.fwd[k])}">${pct(e.fwd[k], 1)}</td>`).join('')}</tr>`).join('') + `</tbody></table></div></div>`;
-  h += `<div class="bact"><button type="button" id="mk">Create trading brief</button>${R.kind === 'single' && !(R.structures && !R.structures.error) ? '<button type="button" class="sec" id="qsBtn">Option structures</button>' : ''}<button type="button" class="sec" id="rpt">Full report (PDF)</button><button type="button" class="sec" id="rv">Study Review (client)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF &middot; or a reporter-style review for clients, no desk content</span></div>`;
+  const _deskBtns = `<div class="bact"><button type="button" id="mk">Create trading brief</button>${R.kind === 'single' && !(R.structures && !R.structures.error) ? '<button type="button" class="sec" id="qsBtn">Option structures</button>' : ''}<button type="button" class="sec" id="rpt">Full report (PDF)</button><button type="button" class="sec" id="rv">Study Review (client)</button><span class="meta">the brief plus every table and chart, ready to save as a PDF &middot; or a reporter-style review for clients, no desk content</span></div>`;
+  const _advBtns = `<div class="bact"><button type="button" class="sec" id="rpt">Full report (PDF)</button><button type="button" id="rv">Client PDF</button><span class="meta">The client PDF is a reporter-style review of how unusual this was and what followed. No size, no option structure, and no recommendation.</span></div>`;
+  h += ADVISOR ? _advBtns : _deskBtns;
   $('res').innerHTML = h;
   $('res').querySelectorAll('tr.rw').forEach(r => r.onclick = () => { CHW = +r.dataset.w; $('res').querySelectorAll('tr.rw').forEach(x => x.classList.toggle('on', x === r)); drawChart('chart', CHH, CHW); });
   $('res').querySelectorAll('.ctl button[data-h]').forEach(b => b.onclick = () => { CHH = +b.dataset.h; $('res').querySelectorAll('.ctl button[data-h]').forEach(x => x.classList.toggle('on', x === b)); drawChart('chart', CHH, CHW); });
-  $('mk').onclick = makeBrief; $('rpt').onclick = printReport; $('rv').onclick = makeReview; wireStructures();
+  if($('mk')) $('mk').onclick = makeBrief;
+  if($('rpt')) $('rpt').onclick = printReport;
+  if($('rv')) $('rv').onclick = makeReview;
+  if(!ADVISOR) wireStructures();
   $('res').querySelectorAll('button.fw').forEach(x => x.onclick = ev => { ev.stopPropagation(); focusWindow(+x.dataset.fw); });
   if($('unf')) $('unf').onclick = unfocus;
   if($('pool')) $('pool').onclick = () => run({spec: Object.assign({}, R.spec, {ticker: 'EARN400'})});
@@ -994,6 +1019,7 @@ function pickHorizon(){
   return best;
 }
 function makeBrief(){
+  if(ADVISOR) return;
   const pk = pickHorizon(); if(!pk){ showErr('Not enough history to build a brief.'); return; }
   const h = pk.h, x = pk.x;
   // Brad 2026-10-14 (DELL): 'if it doesnt pass the test, then no trade'. The honest check decides the direction.

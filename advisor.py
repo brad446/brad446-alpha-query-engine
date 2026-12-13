@@ -215,8 +215,7 @@ def chrome(active, title, body, sub="", asof=None):
              ("rrg", "RRG", "advisor_rrg.html"),
              ("pairs", "Spread Lab", "advisor_pairs.html"),
              ("studies", "Research Library", "advisor_studies.html"),
-             ("intake", "Test an Idea", "advisor_intake.html"),
-             ("query", "Ask the Data", "advisor_query.html"),
+             ("lab", "Idea Lab", "advisor_idea_lab.html"),
              ("method", "The Method", "advisor_method.html")]
     if not DAILY_NOTES:
         items = [it for it in items if it[0] != "daily"]
@@ -2549,24 +2548,16 @@ window.addEventListener('load',()=>rgAnalogInline('advAnChart','path'));
     print(f"Saved: advisor_analog.html (data through {AN['data_through']}, {_nm}/{_ns} legs match the 1990 shock)")
 
 
-# ── TEST AN IDEA (2026-09-27): advisors put ideas into the research engine (web/_worker.js /api/intake -> intake_run.py) ──
-#    Research only; briefs are private to the submitting firm; never an avenue for AQI trading.
-from advisor_intake_page import INTAKE_BODY
-(WEB / "advisor_intake.html").write_text(chrome("intake", "Test an Idea — AlphaQuery for Advisors", INTAKE_BODY), encoding="utf-8")
-print("Saved: advisor_intake.html")
-
-# ── ASK THE DATA (2026-10-09): the research Query Lab, for advisors (worker /api/query; computed live, nothing stored) ──
-#    Same engine and component as the internal TESTING > Query Lab (query_lab.py), with client wording. Research only.
-import query_lab as _QL
-_aq_text = {"sigLabel": "Condition met today", "on": "Yes", "off": "No", "sigDays": "qualifying days", "sigCol": "Every qualifying day",
-            "sigDaysCap": "Qualifying days", "key": "aqa_query_recent",
-            "foot": "Educational research, not investment advice or a recommendation to buy or sell any security. Past results do not guarantee future results."}
-_aq_body = ('<div class="hero"><div class="kick">Ask the data</div><h1>Ask a question. Get the history.</h1>'
-            '<p>Write a question about how far a stock, ETF or ratio has moved from its moving average, in plain English. '
-            'We pull the full price history and show what happened next, counted in <b>episodes</b> (not days), next to the '
-            'normal baseline. Thin samples are flagged, not hidden.</p></div>' + _QL.component(_aq_text))
-(WEB / "advisor_query.html").write_text(chrome("query", "Ask the Data — AlphaQuery for Advisors", _aq_body), encoding="utf-8")
-print("Saved: advisor_query.html")
+# ── IDEA LAB: advisor edition of the Query Machine. The old intake and query URLs redirect here.
+#    Desk features (send to desk, Kelly/Brier, option structures) stay on query_machine.html only.
+from advisor_idea_lab import REDIRECT_HTML, REDIRECTS, idea_lab_body, idea_lab_css
+(WEB / "advisor_idea_lab.html").write_text(
+    chrome("lab", "Idea Lab — AlphaQuery for Advisors", idea_lab_body()).replace("</head>", idea_lab_css() + "</head>", 1),
+    encoding="utf-8")
+(WEB / "advisor_intake.html").write_text(REDIRECT_HTML, encoding="utf-8")
+(WEB / "advisor_query.html").write_text(REDIRECT_HTML, encoding="utf-8")
+(WEB / "_redirects").write_text(REDIRECTS, encoding="utf-8")
+print("Saved: advisor_idea_lab.html (advisor_intake.html and advisor_query.html redirect)")
 
 (WEB / "advisor.html").write_text(chrome("home", "AlphaQuery for Advisors", home_body), encoding="utf-8")
 (WEB / "advisor_pulse.html").write_text(chrome("pulse", "Market Pulse — AlphaQuery for Advisors", pulse_body), encoding="utf-8")
