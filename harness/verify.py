@@ -25,6 +25,7 @@ COMMANDS = (
     ("flash_public", [sys.executable, "tests_flash_public.py"]),
     ("advisor_format", [sys.executable, "tests_advisor_format.py"]),
     ("advisor_idea_lab", [sys.executable, "tests_advisor_idea_lab.py"]),
+    ("advisor_editorial", [sys.executable, "tests_advisor_editorial.py"]),
     ("ibkr_compare", [sys.executable, "tests_ibkr_compare.py"]),
     ("order_stage", [sys.executable, "tests_order_stage.py"]),
     ("pm_margin", [sys.executable, "tests_pm_margin.py"]),

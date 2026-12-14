@@ -14,19 +14,16 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, str(Path(__file__).parent))
 from export_dashboard import _fmt_stamp, _fmt_date
 from advisor_format import ORD_JS, ma_phrase, ordinal, ordinal_suffix, signed_pct, xaw_pdf_for_issue, xaw_year
+from advisor_editorial import (
+    EDITORIAL_CSS, daily_page_body, home_card, jump_card, load_editorials, publish_articles,
+)
 import pandas as pd
 
 WEB = Path(__file__).parent / "web"
-# A note is on file only when web/audio/ holds a recording. An empty folder is not a page in the nav.
-_NOTE_EXT = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".aac"}
-
-def _daily_notes_on_file():
-    folder = WEB / "audio"
-    if not folder.is_dir():
-        return False
-    return any(p.is_file() and p.suffix.lower() in _NOTE_EXT for p in folder.iterdir())
-
-DAILY_NOTES = _daily_notes_on_file()
+# A Daily Note is on file only when editorials/ holds one. See editorials/README.md.
+# An empty folder is not a page in the nav. The recorder does not publish this page.
+_EDITORIALS = load_editorials()
+DAILY_NOTES = bool(_EDITORIALS)
 NAVY, CREAM, GOLD, INK = "#0E2340", "#FAF7F0", "#B8935A", "#1A1508"
 updated = _fmt_stamp()
 
@@ -277,10 +274,8 @@ else:
 _home_lo = ", ".join(f'{r["name"]}' for r in _sec_lo[:3]) or "Nothing deeply oversold"
 _home_hi = ", ".join(f'{r["name"]}' for r in _sec_hi[:3]) or "Nothing at an extreme"
 _ne_s = str(ne) if ne is not None else "—"
-_daily_card = (
-    '<a class="step" href="advisor_daily.html" style="text-decoration:none;color:inherit"><h4>Daily Note →</h4>'
-    '<p>A few minutes of the tape in your own voice each morning — your clients <i>hear</i> you, not just read you.</p></a>'
-    if DAILY_NOTES else "")
+_daily_card = jump_card(_EDITORIALS)
+_home_note = home_card(_EDITORIALS)
 
 home_body = f"""
 <div class="hero">
@@ -289,6 +284,7 @@ home_body = f"""
   <p>{_home_p}</p>
 </div>
 
+{_home_note}
 <div class="sec" style="margin-top:26px">
   <h2 style="font-size:20px">Today&rsquo;s vital signs</h2>
   <div class="sub">The four readings that frame every client conversation right now — live, not last quarter&rsquo;s.</div>
@@ -1757,135 +1753,20 @@ rrg_body = rrg_body + SCMODAL_HTML + SCPANEL_JS
 print("Saved: advisor_rrg.html")
 
 # ═══════════════════════════════════════════════════════════════════════════
-#  THE DAILY NOTE — advisor audio briefings (record in-browser → publish as static audio)
+#  THE DAILY NOTE — editorials in editorials/<ID>/ (see editorials/README.md)
 # ═══════════════════════════════════════════════════════════════════════════
-import re as _re, wave as _wave
-from datetime import date as _date
-AUDIO_DIR = WEB / "audio"; AUDIO_DIR.mkdir(exist_ok=True)
-_AUDIO_EXT = (".wav", ".mp3", ".m4a", ".ogg", ".webm", ".aac")
-_WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-_MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-def _daydate(d):
-    try:
-        y, m, da = map(int, d.split("-")); dt = _date(y, m, da)
-        return f"{_WD[dt.weekday()]} · {_MO[m-1]} {da}, {y}"
-    except Exception:
-        return d or ""
-def _wav_dur(p):
-    try:
-        with _wave.open(str(p), "rb") as w:
-            return w.getnframes() / float(w.getframerate() or 1)
-    except Exception:
-        return None
-def _fmt_dur(sec):
-    if not sec: return ""
-    m, s = divmod(int(round(sec)), 60); return f"{m}:{s:02d}"
-_TXT_EXT = (".txt", ".md", ".vtt")                       # transcript sidecar (same base name as the audio)
-_IMG_EXT = (".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif")   # chart sidecar
-def _sidecars(stem):
-    """Transcript + up to 5 chart images sharing the audio's base name.
-    Charts: <base>.<ext> and/or <base>-1.<ext> … <base>-5.<ext> (png/jpg/svg/webp/gif)."""
-    tx = None
-    for ext in _TXT_EXT:
-        f = AUDIO_DIR / (stem + ext)
-        if f.exists():
-            try: tx = f.read_text(encoding="utf-8").strip() or None
-            except Exception: tx = None
-            break
-    charts, seen = [], set()
-    for key in [stem] + [f"{stem}-{n}" for n in range(1, 10)]:   # unnumbered first, then -1..-9
-        for ext in _IMG_EXT:
-            f = AUDIO_DIR / (key + ext)
-            if f.exists() and f.name not in seen:
-                seen.add(f.name); charts.append(f"audio/{f.name}"); break
-    return tx, charts[:5]
-def _scan_audio():
-    eps = []
-    for p in sorted(AUDIO_DIR.glob("*")):
-        if p.suffix.lower() not in _AUDIO_EXT: continue
-        m = _re.match(r"(\d{4}-\d{2}-\d{2})(?:__(.+))?$", p.stem)
-        if m:
-            d = m.group(1); title = (m.group(2) or "").strip()
-        else:
-            d = None; title = p.stem.replace("-", " ")
-        dur = _wav_dur(p) if p.suffix.lower() == ".wav" else None
-        tx, charts = _sidecars(p.stem)
-        eps.append(dict(file=f"audio/{p.name}", date=d, title=title or (_daydate(d) if d else p.name),
-                        dur=_fmt_dur(dur), mb=p.stat().st_size / 1048576.0, transcript=tx, charts=charts))
-    eps.sort(key=lambda e: (e["date"] or "0000-00-00", e["file"]), reverse=True)
-    return eps
-_EPS = _scan_audio()
-def _transcript_html(tx):
-    paras = [p.strip() for p in _re.split(r"\n\s*\n", tx) if p.strip()]
-    body = "".join("<p>" + _html.escape(p).replace("\n", "<br>") + "</p>" for p in paras)
-    return f'<div class="dntx"><div class="dntxh">📄 Transcript</div>{body}</div>'
-def _ep_html(e, open_=False):
-    meta = " · ".join(x for x in [e["dur"], f"{e['mb']:.1f} MB"] if x)
-    title = _html.escape(e["title"]); dd = _daydate(e["date"]) or ""
-    nch = len(e["charts"])
-    badges = "🎧" + (" 📄" if e["transcript"] else "") + ((" 📈" + (f"×{nch}" if nch > 1 else "")) if nch else "")
-    audio = f'<audio class="dnaudio" controls preload="none" src="{e["file"]}"></audio>'
-    if nch:
-        imgs = "".join(f'<img loading="lazy" src="{c}" alt="{title} chart {i+1}">' for i, c in enumerate(e["charts"]))
-        chart = f'<div class="dnchart"><div class="dntxh">📈 {"Charts" if nch > 1 else "Chart"}</div>{imgs}</div>'
-    else:
-        chart = ""
-    tx = _transcript_html(e["transcript"]) if e["transcript"] else ""
-    return (f'<details class="dnote"{" open" if open_ else ""}>'
-            f'<summary><span class="dnd">{dd}</span><span class="dnt">{title}</span>'
-            f'<span class="dnbadge" title="audio{" · transcript" if e["transcript"] else ""}{f" · {nch} chart(s)" if nch else ""}">{badges}</span>'
-            f'<span class="dndur">{meta}</span></summary>'
-            f'<div class="dnbody">{audio}{chart}{tx}</div></details>')
-if _EPS:
-    _library = '<div class="dnlib">' + "".join(_ep_html(e, open_=(i == 0)) for i, e in enumerate(_EPS)) + '</div>'
-    _daily_sub = ("A few minutes on the tape. Open a note for its <b>audio</b>, the <b>transcript</b>, "
-                  "and any <b>chart</b>. Newest first, and the latest note is open.")
-else:
-    # No recording on file. Say so plainly. Do not invent a note, and do not link the operator recorder.
-    _library = ('<div class="dnempty"><b>The next note publishes with the morning research.</b><br>'
-                'When a recording is on file it shows here, newest first, with the audio and any transcript or chart. '
-                'Nothing is on file yet.</div>')
-    _daily_sub = "Notes appear here after they are recorded and the morning research build publishes them. Nothing is on file yet."
-daily_body = f"""
-<div class="sec" style="margin-top:8px">
-  <div class="kick">Your market voice · daily</div>
-  <h2 style="margin-top:4px">The Daily Note</h2>
-  <div class="sub">{_daily_sub}</div>
-</div>
-{_library}
-<div class="discl">Educational market commentary — <b>not investment advice</b>, not a recommendation, and not an offer to buy or sell any security.</div>
-"""
-DAILY_CSS = """<style>
-.dnlib{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.dnote{background:#fff;border:1px solid #E6DDCB;border-radius:12px;overflow:hidden}
-.dnote[open]{border-color:#B8935A;box-shadow:0 3px 14px rgba(14,35,64,.07)}
-.dnote>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;padding:14px 16px}
-.dnote>summary::-webkit-details-marker{display:none}
-.dnote>summary::before{content:"▸";color:#B8935A;font-weight:800}
-.dnote[open]>summary::before{content:"▾"}
-.dnd{font-size:11px;font-weight:800;color:#B8935A;text-transform:uppercase;letter-spacing:.04em;flex:0 0 auto}
-.dnt{font-size:15px;font-weight:800;color:#0E2340}
-.dnbadge{font-size:12px;letter-spacing:2px}
-.dndur{margin-left:auto;font-size:11px;color:#8A7C63;font-variant-numeric:tabular-nums;flex:0 0 auto}
-.dnbody{padding:2px 16px 16px;border-top:1px solid #F1EADC}
-.dnaudio{width:100%;height:42px;display:block;border-radius:8px;margin-top:14px}
-.dntxh{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#8A7C63;margin-bottom:6px}
-.dnchart{margin-top:14px} .dnchart img{width:100%;height:auto;display:block;border:1px solid #EFE7D6;border-radius:10px;background:#FAF7F0}
-.dnchart img+img{margin-top:10px}
-.dntx{margin-top:14px;background:#FAF7F0;border:1px solid #EFE7D6;border-radius:10px;padding:12px 15px}
-.dntx p{font-size:13.5px;line-height:1.7;color:#2C1A0A;margin:0 0 9px} .dntx p:last-child{margin-bottom:0}
-.dnempty{background:#fff;border:1px dashed #C8A97A;border-radius:14px;padding:30px 24px;text-align:center;color:#5C4A38;font-size:14px;line-height:1.8}
-</style>"""
+# With no note on file the nav hides this page and the body says so. Do not invent a note.
 (WEB / "advisor_daily.html").write_text(
-    chrome("daily", "The Daily Note — AlphaQuery for Advisors", daily_body).replace("</head>", DAILY_CSS + "</head>"),
+    chrome("daily", "The Daily Note — AlphaQuery for Advisors", daily_page_body(_EDITORIALS)).replace("</head>", EDITORIAL_CSS + "</head>"),
     encoding="utf-8")
+publish_articles(WEB, chrome, _EDITORIALS)
 
 # ── the private recorder (captures WAV in-browser via Web Audio; saves to the local audio folder) ──
 record_body = r"""
 <div class="sec" style="margin-top:8px">
   <div class="kick">Advisor tool · private</div>
   <h2 style="margin-top:4px">Record the Daily Note</h2>
-  <div class="sub">Audio is captured in your browser and saved to your own machine — <b>nothing is uploaded from this page</b>. Record your market thoughts, preview, then save the file into your project's <code>web/audio/</code> folder and publish.</div>
+  <div class="sub">Audio stays on this machine — <b>nothing is uploaded from this page</b>. This recorder does not publish the Daily Note. A note is an editorial in <code>editorials/</code> (see <code>editorials/README.md</code>).</div>
 </div>
 <div class="rec">
   <div class="recfield"><label for="rTitle">Title</label><input id="rTitle" placeholder="e.g. Fed day and the concentration tape"></div>
@@ -1903,7 +1784,7 @@ record_body = r"""
     <button id="rReset" class="rbtn ghost" disabled>↺ Re-record</button>
   </div>
   <div id="rMsg" class="recmsg"></div>
-  <div class="rechelp"><b>Then publish:</b> Save writes the recording (and, if you typed one, a matching <code>.txt</code> transcript) into <code>web/audio/</code> as <code>YYYY-MM-DD__title.wav</code>. <b>To add charts (up to 5):</b> drop images with the <b>same base name</b> into <code>web/audio/</code> — one chart as <code>YYYY-MM-DD__title.png</code>, or several as <code>…__title-1.png</code>, <code>…__title-2.png</code> … <code>-5</code> (also .jpg / .svg). Then run <code>python advisor.py</code> and deploy. Audio, transcript and charts all appear together in that note's dropdown.</div>
+  <div class="rechelp"><b>This recorder does not publish the Daily Note.</b> Save keeps a recording on your machine. The note itself is an editorial: a folder in <code>editorials/</code> with <code>note.md</code>, the PDF, and the exhibit images. Then run <code>python advisor.py</code>. See <code>editorials/README.md</code>.</div>
 </div>
 <script>
 (function(){
@@ -1981,12 +1862,12 @@ record_body = r"""
         var fh=await dirHandle.getFileHandle(name,{create:true});
         var w=await fh.createWritable(); await w.write(wavBlob); await w.close();
         if(txBlob){ var tfh=await dirHandle.getFileHandle(txName,{create:true}); var tw=await tfh.createWritable(); await tw.write(txBlob); await tw.close(); }
-        $('rMsg').innerHTML='Saved <b>'+name+'</b>'+(txBlob?' + transcript':'')+' to your folder. To add charts (up to 5), drop <code>'+pngName+'</code> — or <code>'+pngName.replace(/\.png$/,'-1.png')+'</code>, <code>-2.png</code>… — in the same folder. Then run <code>python advisor.py</code> and deploy.';
+        $('rMsg').innerHTML='Saved <b>'+name+'</b> on this machine. This recording is not the Daily Note. Add the editorial under <code>editorials/</code> (see editorials/README.md), then run <code>python advisor.py</code>.';
         return;
       }catch(e){ if(e&&e.name==='AbortError'){ $('rMsg').textContent='Save cancelled.'; return; } }
     }
     dl(wavBlob,name); if(txBlob) dl(txBlob,txName);
-    $('rMsg').innerHTML='Downloaded <b>'+name+'</b>'+(txBlob?' + transcript':'')+' — move into <code>web/audio/</code>. To add charts (up to 5), drop <code>'+pngName+'</code> — or <code>'+pngName.replace(/\.png$/,'-1.png')+'</code>, <code>-2.png</code>… — there too. Then run <code>python advisor.py</code> and deploy.';
+    $('rMsg').innerHTML='Downloaded <b>'+name+'</b>. This recording is not the Daily Note. Add the editorial under <code>editorials/</code> (see editorials/README.md), then run <code>python advisor.py</code>.';
   }
   function reset(){ wavBlob=null; $('rPrev').style.display='none'; $('rSave').disabled=true; $('rReset').disabled=true; $('rTimer').textContent='0:00'; $('rMsg').textContent=''; }
   $('rRec').onclick=start; $('rStop').onclick=stop; $('rSave').onclick=save; $('rReset').onclick=reset;
@@ -2014,18 +1895,14 @@ RECORD_CSS = """<style>
 .recmsg code,.rechelp code,.rec code{background:#F4EFE4;padding:1px 5px;border-radius:4px;font-size:11.5px}
 .rechelp{font-size:12px;color:#8A7C63;line-height:1.7;border-top:1px solid #EFE7D6;padding-top:12px;margin-top:6px}
 </style>"""
-# Daily Note pipeline (operator, not the public page):
-# 1. Open advisor_record.html on this machine, or on the site while signed in as the desk.
-#    web/desk_gate.js lists that URL as an internal page, so anonymous visitors and firm
-#    logins do not get it. The public Daily Note never links here.
-# 2. Save YYYY-MM-DD__title.wav into web/audio/. Optional: a .txt transcript with the same
-#    base name, and up to five charts (base.png, or base-1.png … base-5.png).
-# 3. python advisor.py — the next research deploy publishes advisor_daily.html.
-# Do not invent a note. With no audio files, Daily Note stays off the nav.
+# The public Daily Note is editorials/<ID>/ (editorials/README.md), published above.
+# This recorder is the operator page. web/desk_gate.js lists advisor_record.html as an
+# internal page, so anonymous visitors and firm logins do not get it. The public note
+# does not link here. A saved recording is not a note. Do not invent one.
 (WEB / "advisor_record.html").write_text(
     chrome("record", "Record the Daily Note — AlphaQuery for Advisors", record_body).replace("</head>", RECORD_CSS + "</head>"),
     encoding="utf-8")
-print(f"Saved: advisor_daily.html ({len(_EPS)} note{'' if len(_EPS)==1 else 's'}), advisor_record.html")
+print(f"Saved: advisor_daily.html ({len(_EDITORIALS)} note{'' if len(_EDITORIALS)==1 else 's'}), advisor_record.html")
 
 # ── Factors — Cross-Asset & Factor Weekly (wraps the standalone XAW research note) ──
 import re as _re_xaw

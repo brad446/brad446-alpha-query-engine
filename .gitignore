@@ -28,6 +28,7 @@ web_analog/
 studies/
 _archive_breadth/
 *.pdf
+!editorials/**/*.pdf
 *.csv
 *.parquet
 *.xlsx
