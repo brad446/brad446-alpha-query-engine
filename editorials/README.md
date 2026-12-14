@@ -16,7 +16,7 @@ Articles are ordinary advisor pages: public, with a firm's branding when that fi
 
 1. Make a folder whose name is the ID, for example `editorials/AQI-ED-2026-NEXT-01/`.
 2. Add `note.md`. The front matter is required. The body is markdown, or HTML if you set `format: html`.
-3. Put the PDF in that folder and name it in `pdf:`.
+3. Put the PDF in that folder and name it in `pdf:`. Editorial PDFs are tracked; the repo's other `*.pdf` files stay ignored.
 4. Put exhibit images in that folder. In the body, use `<img src="exhibit-1.png">` (the file name only, next to `note.md`). Keep the source line under each exhibit as `<p class="src">`.
 5. Run `python advisor.py`. The research deploy publishes the pages. This repo's harness does not deploy.
 
