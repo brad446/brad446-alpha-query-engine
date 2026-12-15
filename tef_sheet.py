@@ -72,6 +72,16 @@ def build(root=HERE, today=None, close=False, prices=None):
     strat, S = MD.strategy_cards("strategy_dash_live" if close else "strategy_dash", UNUSUAL, "hold_sessions")
     if close and not str(S.get("asof") or "").startswith(today):     # an old intraday run is not today's close read
         strat = []
+    if close:                                                        # futures are priced from IBKR only (Brad 2026-12-15): unusual_moves --live
+        fs = (_load(root / "backtest/live/unusual_moves.json", {}) or {}).get("fut_src") or {}   # records which futures IBKR priced today
+        keep = []
+        for t in strat:
+            miss = [l for l in t["sym"].split("/") if l.endswith("=F") and fs.get(l) != "IBKR"]
+            if miss:
+                off.append({"sym": t["sym"], "why": "No IBKR price today for " + ", ".join(miss) + " (TWS down or no bar). Futures are priced from IBKR only, so it cannot be priced for the close."})
+            else:
+                keep.append(t)
+        strat = keep
     cands += strat
 
     by_sym = {}
@@ -137,7 +147,7 @@ def _html(sheet):
     out.append(f"<table style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr>{th}</tr>{''.join(rows)}</table>" if rows else "<p>No trades today.</p>")
     if sheet["off_sheet"]:
         out.append("<p><b>Not on the sheet</b></p><ul>" + "".join(f"<li>{e(o['sym'])}: {e(o['why'])}</li>" for o in sheet["off_sheet"]) + "</ul>")
-    if s.get("mode") == "close": out.append("<p>Priced on intraday prices (Yahoo 1-minute, delayed) for entry at the close. Re-check the price before the order.</p>")
+    if s.get("mode") == "close": out.append("<p>Priced on intraday prices for entry at the close: futures from IBKR, stocks and ETFs from IBKR or Yahoo (delayed). Re-check the price before the order.</p>")
     out.append("<p style='color:#666'>Research levels, not orders. Nothing is transmitted. Full columns in the attached CSV.</p>")
     return "".join(out)
 

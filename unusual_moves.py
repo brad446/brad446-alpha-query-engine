@@ -95,6 +95,7 @@ def cluster_of(t, x):
 # today's forming bar from Yahoo (straight, not the IBKR store, which holds settled sessions only), appended to every series that stops at the
 # previous session; ratios rebuilt from their legs' live prices; today's open appended for the gap lens. A reading, not a close.
 LIVE_AT = None
+FUT_SRC = {}                                     # live mode: futures symbol -> 'IBKR' or 'none' (saved as fut_src for tef_sheet.py)
 if A.live:
     import datetime as _dt
     _today = pd.Timestamp(_dt.date.today())
@@ -158,6 +159,14 @@ if A.live:
             print("  TWS not listening - Yahoo only")
     except Exception as e:
         print(f"  IBKR live read failed ({e}) - Yahoo only")
+    # FUTURES ARE IBKR ONLY (Brad 2026-12-15: "we need to implement IBKR for all futures"): a future with no IBKR bar for today gets no
+    # today bar at all, never Yahoo's delayed read; tef_sheet.py keeps such a trade off the close sheet.
+    for z in syms:
+        if z.endswith("=F"):
+            if SRC_OF.get(z) != "IBKR":
+                LC.pop(z, None); LO.pop(z, None)
+            FUT_SRC[z] = "IBKR" if SRC_OF.get(z) == "IBKR" else "none"
+    if FUT_SRC: print(f"  LIVE futures: IBKR {sum(v == 'IBKR' for v in FUT_SRC.values())} of {len(FUT_SRC)} (no Yahoo fallback)")
     try:
         from synthetic_symbols import SYNTHETIC as _SY
         for nm, spec in _SY.items():                      # synthetic baskets (SMHEW, AIRISK): today's move = the members' move, equal weight
@@ -391,7 +400,7 @@ out = {"asof": str(ASOF.date()), "built": pd.Timestamp.now().strftime("%Y-%m-%d 
                  "opening gap (open vs prior close; stocks, ETFs, indexes), 4- and 5-session returns, and consecutive closes (the current run's length vs every completed "
                  "run on the same side since 2023, 40+ runs). Tiers 10% / 2.5% / 1% each tail. Vol multiple = move / (sd of the previous 63 daily moves x sqrt of the span). A screen: no size, no trade."}
 LIVE_DIR = BASE / "backtest" / "live"; LIVE_DIR.mkdir(exist_ok=True)
-if A.live: out["live_at"] = LIVE_AT
+if A.live: out["live_at"] = LIVE_AT; out["fut_src"] = FUT_SRC
 if not A.live: (BASE / "web/data/unusual_moves.json").write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
 (LIVE_DIR if A.live else BASE / "backtest") .joinpath("unusual_episodes.json").write_text(json.dumps({"asof": str(ASOF.date()), "eps": EPS}, separators=(",", ":")), encoding="utf-8")   # each flag's past tail days: [date, fwd 1..21 sessions]
 print(f"unusual_moves {ASOF.date()}: {len(stale)} stale, {len(rows)} flags, {len(suspects)} data suspects")

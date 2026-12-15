@@ -109,14 +109,17 @@ def main():
 
         # the 3:31 CLOSE sheet (Brad 2026-12-15): Flash ideas re-priced on the intraday price; Unusual Moves only from today's --live run
         (root / "live/account.json").write_text(json.dumps({"nlv": NAV}), encoding="utf-8")
-        w(root / "backtest/strategy_dash_live/trades.json", {"rows": [strat("HHH", "long")]})
-        w(root / "backtest/strategy_dash_live/ladder.json", {"rows": ladder_rows("HHH", 50.0)})
+        w(root / "backtest/strategy_dash_live/trades.json", {"rows": [strat("HHH", "long"), strat("JJ=F", "short"), strat("KK=F/LLL", "long")]})
+        w(root / "backtest/strategy_dash_live/ladder.json", {"rows": ladder_rows("HHH", 50.0) + ladder_rows("JJ=F", 50.0) + ladder_rows("KK=F/LLL", 50.0)})
+        w(root / "backtest/live/unusual_moves.json", {"fut_src": {"JJ=F": "IBKR", "KK=F": "none"}})   # futures are IBKR only: KK=F had no IBKR bar
         w(root / "backtest/strategy_dash_live/summary.json", {"rows": [{"asof": f"{TODAY} prices at 15:20 ET", "built": "15:24"}]})
         cs = tef_sheet.build(root, TODAY, close=True, prices={"AAA": {"last": 110.0, "at": "15:20"}, "DDD": {"last": 31.0, "at": "15:20"}, "CCC": {"last": 80.0, "at": "15:20"}})
         aaa = next(t for t in cs["trades"] if t["sym"] == "AAA")
         check(aaa["ref_px"] == 110.0 and aaa["t1"] == 114.4 and aaa["l2"] == 103.4, "close sheet ladders are rebuilt off the intraday price", aaa)
         check("EEE" not in [t["sym"] for t in cs["trades"]] and "HHH" in [t["sym"] for t in cs["trades"]], "close sheet reads the --live Unusual Moves run, not the morning one", [t["sym"] for t in cs["trades"]])
         check(any(o["sym"] == "GGG" and "intraday price" in o["why"] for o in cs["off_sheet"]), "a Flash idea with no intraday price is left off the close sheet", cs["off_sheet"])
+        check("JJ=F" in [t["sym"] for t in cs["trades"]] and any(o["sym"] == "KK=F/LLL" and "IBKR" in o["why"] for o in cs["off_sheet"]),
+              "close sheet keeps a future priced by IBKR and leaves off one IBKR did not price", ([t["sym"] for t in cs["trades"]], cs["off_sheet"]))
         check(cs["status"]["mode"] == "close" and cs["status"]["stale"] == [], "close sheet status", cs["status"])
         tef_sheet.write(root, cs)
         em = json.loads((root / "tef/email.json").read_text(encoding="utf-8"))
