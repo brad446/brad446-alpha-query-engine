@@ -59,3 +59,6 @@ mockups/
 
 # agent loop state (dead ends). Not a ledger.
 .harness/
+
+# TEF trade sheet: share counts on live NAV give the account value back; this repo is public (2026-12-15)
+tef/

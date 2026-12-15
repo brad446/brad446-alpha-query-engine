@@ -29,6 +29,7 @@ COMMANDS = (
     ("ibkr_compare", [sys.executable, "tests_ibkr_compare.py"]),
     ("order_stage", [sys.executable, "tests_order_stage.py"]),
     ("pm_margin", [sys.executable, "tests_pm_margin.py"]),
+    ("tef_sheet", [sys.executable, "tests_tef_sheet.py"]),
     ("allocation", [sys.executable, "-m", "unittest", "discover", "-s", "allocation/tests", "-q"]),
     ("desk_gate", ["node", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "tests_desk_gate.mjs"]),
 )

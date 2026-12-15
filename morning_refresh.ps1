@@ -41,6 +41,9 @@ if (Test-Path $live) { Move-Item -Force $live $adv }
 # Unusual Moves Strategy (Brad 2026-11-13: "yes make it daily"): tests every flag, TEF gate, 20/30/30/20 P/L -> backtest/strategy_dash (uploaded at 07:15 by the Claude task unusual-strategy-daily)
 & C:\Python314\python.exe run_step.py 8 unusual_strategy.py *>> $log
 "-- unusual_strategy.py exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
+# TEF trade sheet (Brad 2026-12-15: "go back to the original ... 20/30/30/20 rules"; "Go with one sheet"): the ONE daily list of trades, each with its 20/30/30/20 ladder -> tef/ (private, git-ignored)
+& C:\Python314\python.exe run_step.py 3 tef_sheet.py *>> $log
+"-- tef_sheet.py exit $LASTEXITCODE" | Out-File -Append -Encoding utf8 $log
 # Weekly Unusual Moves (Brad 2026-11-15: "yes run it, ledger only"): Saturdays only, the completed week -> web/data/weekly_unusual.json -> idea ledger
 if ((Get-Date).DayOfWeek -eq 'Saturday') {
     & C:\Python314\python.exe run_step.py 15 weekly_strategy.py *>> $log

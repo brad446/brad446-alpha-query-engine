@@ -1,10 +1,11 @@
 {
   "architecture": ["CLAUDE.md", "vehicle.py", "web/_worker.js", "web/desk_gate.js"],
-  "calculations": ["tw_model.py", "study_stats.py", "book_numbers.py", "pm_margin.py", "allocation/engine.py"],
+  "calculations": ["tw_model.py", "study_stats.py", "book_numbers.py", "pm_margin.py", "allocation/engine.py", "tef_sheet.py"],
   "pipelines": ["run_daily.bat", "morning_refresh.ps1", "hourly_update.ps1", "pnl15.ps1", "integrity_check.py"],
   "tests": [
     "tests_study_stats.py",
     "tests_pm_margin.py",
+    "tests_tef_sheet.py",
     "tests_order_stage.py",
     "tests_ibkr_compare.py",
     "tests_flash_public.py",
