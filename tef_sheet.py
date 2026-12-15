@@ -1,7 +1,10 @@
 """tef_sheet.py - ONE daily TEF trade sheet with the 20/30/30/20 ladder (Brad 2026-12-15: "I think we have been creating too many outputs.
 Can we go back to the original, which we produced trades via the 20/30/30/20 rules?" ... "Go with one sheet").
 
-    python tef_sheet.py        writes tef/sheet.json, tef/<date>.json, tef/<date>.csv, tef/<date>.md and prints one summary line of JSON
+    python tef_sheet.py          morning sheet on the prior close -> tef/sheet.json, tef/<date>.{json,csv,md,html}, tef/email.json
+    python tef_sheet.py --close  CLOSE sheet (Brad 2026-12-15: 'sends the update at 3:31 est each day' to trade at the close): Flash ideas
+                                 re-priced on the latest 1-minute price, Unusual Moves read from the --live run (backtest/strategy_dash_live),
+                                 every ladder rebuilt off that price -> tef/<date>_close.*, tef/sheet.json, tef/email.json. Run by tef_close.ps1.
 
 This is the June-October way of working (the TEF model book): every trade on one list, each with its size and the full house exit ladder.
 No new study and no new signal. It reads the two daily idea sources that already exist and already carry the ladder:
@@ -17,10 +20,11 @@ Rules applied here, and only here:
 Not on the sheet: the Weekly model (ledger-only), intraday reads, watch-tier ideas, screens and research pages. Nothing is transmitted.
 """
 import csv
+import html
 import io
 import json
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -44,8 +48,8 @@ def _has_ladder(t):
     return all(t.get(k) is not None for k in LADDER_KEYS) and bool(t.get("exit_date"))
 
 
-def build(root=HERE, today=None):
-    """Return the sheet as a dict. Reads only files under root."""
+def build(root=HERE, today=None, close=False, prices=None):
+    """Return the sheet as a dict. Reads only files under root. close=True: the 3:31 sheet; prices = {sym: {"last", "at"}} (morning_desk.intraday)."""
     root = Path(root)
     today = today or date.today().isoformat()
     MD.ROOT = root                                                   # build_trade / strategy_cards read their inputs from MD.ROOT
@@ -53,12 +57,21 @@ def build(root=HERE, today=None):
     P = _load(root / "candidates/primary_ideas.json", {}) or {}
     cands, off = [], []
 
+    prices = prices or {}
     if nav > 0:
         for r in [x for x in P.get("ideas", []) if x.get("tier") == "trade"]:
+            if close:                                                # the close sheet: size and ladder off the latest price, not the prior close
+                q = prices.get(r["sym"])
+                if not q:
+                    off.append({"sym": r["sym"], "why": "No intraday price in the last 20 minutes, so it cannot be priced for the close."})
+                    continue
+                r = {**r, "px": q["last"], "asof": f"{today} {q.get('at', '')}".strip()}
             row, _, _ = MD.build_trade(r, nav)
             row["source"] = FLASH
             cands.append(row)
-    strat, S = MD.strategy_cards("strategy_dash", UNUSUAL, "hold_sessions")
+    strat, S = MD.strategy_cards("strategy_dash_live" if close else "strategy_dash", UNUSUAL, "hold_sessions")
+    if close and not str(S.get("asof") or "").startswith(today):     # an old intraday run is not today's close read
+        strat = []
     cands += strat
 
     by_sym = {}
@@ -84,14 +97,49 @@ def build(root=HERE, today=None):
     trades.sort(key=lambda t: (t["over_cap"], -(t.get("edge") or 0)))
 
     risk = sum(t.get("loss_usd") or 0 for t in trades)
-    status = {"date": today, "built_at": datetime.now().strftime("%Y-%m-%d %H:%M"), "trades_n": len(trades), "off_n": len(off),
+    status = {"date": today, "mode": "close" if close else "morning", "built_at": datetime.now().strftime("%Y-%m-%d %H:%M"), "trades_n": len(trades), "off_n": len(off),
               "nav_ok": nav > 0, "flash_asof": P.get("asof"), "unusual_asof": S.get("asof"),
               "risk_usd": round(risk), "risk_pct_nav": round(risk / nav * 100, 2) if nav else None,
               "over_cap_n": sum(t["over_cap"] for t in trades)}
-    if nav <= 0:
-        status["warning"] = "The account value is missing, so Flash ideas are not sized and are left off."
+    prev_bd = _prev_bday(today)
+    need = ((FLASH, P.get("asof"), prev_bd), (UNUSUAL, S.get("asof"), today if close else prev_bd))
+    stale = [f"{name} dated {d or 'missing'}" for name, d, want in need if str(d or "")[:10] < want]
+    status["stale"] = stale
+    warn = []
+    if nav <= 0: warn.append("The account value is missing, so Flash ideas are not sized and are left off.")
+    if stale: warn.append("Stale input: " + "; ".join(stale) + f" (expected {prev_bd} or later). The morning build may not have finished.")
+    if warn: status["warning"] = " ".join(warn)
     return {"status": status, "trades": trades, "off_sheet": off,
             "rules": "Takes sell 20%, 30%, 30% and 20%. L1 sells 20%. L2 sells the rest. If no rung has fired by the exit date, close the balance."}
+
+
+def _prev_bday(today):
+    d = date.fromisoformat(today) - timedelta(days=1)
+    while d.weekday() >= 5: d -= timedelta(days=1)
+    return d.isoformat()
+
+
+def _html(sheet):
+    """The email body (Brad 2026-12-15: 'Email it to me'). One table row per trade, the ladder in one line each."""
+    s, e = sheet["status"], lambda v: html.escape("" if v is None else str(v))
+    head = ["Trade", "Source", "Size", "Takes (sell 20/30/30/20%)", "L1 (20%) / L2 (rest)", "Exit", "Loss at both stops"]
+    th = "".join(f"<th style='border:1px solid #999;padding:4px;background:#eee'>{h}</th>" for h in head)
+    rows = []
+    for t in sheet["trades"]:
+        red = " style='background:#fde2e2'" if t["over_cap"] else ""
+        cells = [f"<b>{e(t['sym'])} {e(t['side'])}</b><br>{e(t.get('action'))}", e(t["source"]), f"{e(t.get('size_pct'))}% NAV",
+                 f"{e(t['t1'])} / {e(t['t2'])} / {e(t['t3'])} / {e(t['t4'])}", f"{e(t['l1'])} / {e(t['l2'])}", e(t["exit_date"]),
+                 (f"${t['loss_usd']:,} ({e(t.get('loss_pct_nav'))}%)" if t.get("loss_usd") is not None else "") + (" OVER 2% CAP" if t["over_cap"] else "")]
+        rows.append(f"<tr{red}>" + "".join(f"<td style='border:1px solid #999;padding:4px;vertical-align:top'>{c}</td>" for c in cells) + "</tr>")
+    out = [f"<h2>TEF {'CLOSE ' if s.get('mode') == 'close' else ''}trade sheet {e(s['date'])}</h2>"]
+    if s.get("warning"): out.append(f"<p style='color:#b00'><b>{e(s['warning'])}</b></p>")
+    out.append(f"<p>{s['trades_n']} trades. Loss if every trade hits both stops: ${s['risk_usd']:,}" + (f" ({s['risk_pct_nav']}% of NAV)" if s["risk_pct_nav"] is not None else "") + f".<br>{e(sheet['rules'])}</p>")
+    out.append(f"<table style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr>{th}</tr>{''.join(rows)}</table>" if rows else "<p>No trades today.</p>")
+    if sheet["off_sheet"]:
+        out.append("<p><b>Not on the sheet</b></p><ul>" + "".join(f"<li>{e(o['sym'])}: {e(o['why'])}</li>" for o in sheet["off_sheet"]) + "</ul>")
+    if s.get("mode") == "close": out.append("<p>Priced on intraday prices (Yahoo 1-minute, delayed) for entry at the close. Re-check the price before the order.</p>")
+    out.append("<p style='color:#666'>Research levels, not orders. Nothing is transmitted. Full columns in the attached CSV.</p>")
+    return "".join(out)
 
 
 def _csv_row(t):
@@ -121,7 +169,7 @@ def _md(sheet):
 def write(root, sheet):
     out = Path(root) / "tef"
     out.mkdir(exist_ok=True)
-    d = sheet["status"]["date"]
+    d = sheet["status"]["date"] + ("_close" if sheet["status"].get("mode") == "close" else "")
     txt = json.dumps(sheet, indent=1, default=str)
     (out / "sheet.json").write_text(txt, encoding="utf-8")
     (out / f"{d}.json").write_text(txt, encoding="utf-8")
@@ -132,15 +180,25 @@ def write(root, sheet):
         wr.writerow(_csv_row(t))
     (out / f"{d}.csv").write_text(buf.getvalue(), encoding="utf-8")
     (out / f"{d}.md").write_text(_md(sheet), encoding="utf-8")
+    (out / f"{d}.html").write_text(_html(sheet), encoding="utf-8")
+    s = sheet["status"]
+    subj = ("TEF CLOSE sheet " if s.get("mode") == "close" else "TEF trade sheet ") + f"{s['date']}: {s['trades_n']} trade{'s' if s['trades_n'] != 1 else ''}" + (f", {s['over_cap_n']} over the 2% cap" if s["over_cap_n"] else "") + (" - CHECK: stale or missing inputs" if s.get("warning") else "")
+    (out / "email.json").write_text(json.dumps({"date": s["date"], "mode": s.get("mode"), "subject": subj, "html_file": str((out / f"{d}.html").resolve()), "csv_file": str((out / f"{d}.csv").resolve()),
+                                                "send": True}, indent=1), encoding="utf-8")
     return out
 
 
 def main():
-    sheet = build()
+    close = "--close" in sys.argv
+    prices = {}
+    if close:
+        P = _load(HERE / "candidates/primary_ideas.json", {}) or {}
+        prices = MD.intraday(sorted({x["sym"] for x in P.get("ideas", []) if x.get("tier") == "trade"}))
+    sheet = build(close=close, prices=prices)
     out = write(HERE, sheet)
     s = sheet["status"]
     push = f"TEF sheet {s['date']}: {s['trades_n']} trades" + (f", {s['over_cap_n']} over the 2% cap" if s["over_cap_n"] else "") + "."
-    print(json.dumps({"file": str(out / "sheet.json"), "csv": str(out / f"{s['date']}.csv"), "push": push, **s}, default=str))
+    print(json.dumps({"file": str(out / "sheet.json"), "csv": str(out / (s["date"] + ("_close" if s.get("mode") == "close" else "") + ".csv")), "push": push, **s}, default=str))
     return 0
 
 

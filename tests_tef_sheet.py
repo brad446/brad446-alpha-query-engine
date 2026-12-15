@@ -92,10 +92,38 @@ def main():
         check(len(rows) == 4, "CSV has one row per trade", len(rows))
         check((root / "tef" / "sheet.json").is_file() and (root / "tef" / f"{TODAY}.md").is_file(), "sheet.json and the dated text sheet are written", list((root / "tef").iterdir()))
 
+        em = json.loads((root / "tef" / "email.json").read_text(encoding="utf-8"))
+        check(em["subject"].startswith(f"TEF trade sheet {TODAY}: 3 trades, 1 over the 2% cap") and Path(em["html_file"]).is_file() and Path(em["csv_file"]).is_file(),
+              "email.json names the subject, the HTML body and the CSV", em)
+        body = Path(em["html_file"]).read_text(encoding="utf-8")
+        check("AAA long" in body and "OVER 2% CAP" in body and "Not on the sheet" in body, "the email body lists trades, the cap flag and what was left off", body[:300])
+        check(sheet["status"]["stale"] == [], "inputs dated the prior session are not stale", sheet["status"]["stale"])
+        late = tef_sheet.build(root, "2026-12-17")
+        check(len(late["status"]["stale"]) == 2 and "CHECK" in (tef_sheet.write(root, late) and json.loads((root / "tef/email.json").read_text())["subject"]),
+              "two-day-old inputs are flagged stale in the status and the subject", late["status"])
+
         (root / "live/account.json").write_text(json.dumps({"nlv": 0}), encoding="utf-8")
         empty = tef_sheet.build(root, TODAY)
         check(empty["status"]["nav_ok"] is False and all(t["source"] != "Flash primary ideas" for t in empty["trades"]),
               "with no account value, Flash ideas are not sized onto the sheet", empty["status"])
+
+        # the 3:31 CLOSE sheet (Brad 2026-12-15): Flash ideas re-priced on the intraday price; Unusual Moves only from today's --live run
+        (root / "live/account.json").write_text(json.dumps({"nlv": NAV}), encoding="utf-8")
+        w(root / "backtest/strategy_dash_live/trades.json", {"rows": [strat("HHH", "long")]})
+        w(root / "backtest/strategy_dash_live/ladder.json", {"rows": ladder_rows("HHH", 50.0)})
+        w(root / "backtest/strategy_dash_live/summary.json", {"rows": [{"asof": f"{TODAY} prices at 15:20 ET", "built": "15:24"}]})
+        cs = tef_sheet.build(root, TODAY, close=True, prices={"AAA": {"last": 110.0, "at": "15:20"}, "DDD": {"last": 31.0, "at": "15:20"}, "CCC": {"last": 80.0, "at": "15:20"}})
+        aaa = next(t for t in cs["trades"] if t["sym"] == "AAA")
+        check(aaa["ref_px"] == 110.0 and aaa["t1"] == 114.4 and aaa["l2"] == 103.4, "close sheet ladders are rebuilt off the intraday price", aaa)
+        check("EEE" not in [t["sym"] for t in cs["trades"]] and "HHH" in [t["sym"] for t in cs["trades"]], "close sheet reads the --live Unusual Moves run, not the morning one", [t["sym"] for t in cs["trades"]])
+        check(any(o["sym"] == "GGG" and "intraday price" in o["why"] for o in cs["off_sheet"]), "a Flash idea with no intraday price is left off the close sheet", cs["off_sheet"])
+        check(cs["status"]["mode"] == "close" and cs["status"]["stale"] == [], "close sheet status", cs["status"])
+        tef_sheet.write(root, cs)
+        em = json.loads((root / "tef/email.json").read_text(encoding="utf-8"))
+        check(em["mode"] == "close" and em["subject"].startswith(f"TEF CLOSE sheet {TODAY}") and em["csv_file"].endswith(f"{TODAY}_close.csv"), "close email hand-off", em)
+        w(root / "backtest/strategy_dash_live/summary.json", {"rows": [{"asof": "2026-12-14 prices at 15:20 ET"}]})
+        old = tef_sheet.build(root, TODAY, close=True, prices={"AAA": {"last": 110.0, "at": "15:20"}})
+        check("HHH" not in [t["sym"] for t in old["trades"]] and old["status"]["stale"], "yesterday's intraday run is stale on today's close sheet", old["status"])
     print("tests_tef_sheet: all checks passed")
 
 
