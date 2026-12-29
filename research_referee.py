@@ -23,7 +23,6 @@ import argparse, hashlib, json, math, sqlite3, sys, bisect
 from datetime import datetime, date
 from pathlib import Path
 import numpy as np, pandas as pd
-from scipy.stats import binomtest
 BASE = Path(__file__).resolve().parent; DB = BASE / "ledger" / "research.db"; CACHE = BASE / "cache" / "referee_px.pkl"
 ALPHA, W0, SPLIT, GAP, EDGE_MIN, PLACEBO_GAP = 0.10, 0.05, "2015-01-01", 10, 5.0, 3.0
 FUNDS15 = ["QQQ", "SPY", "IWM", "MDY", "RSP", "QQQE", "IWD", "IWF", "SMH", "MTUM", "VLUE", "EWY", "SPHB", "XLP", "XLE"]
@@ -204,6 +203,11 @@ def cond_mask(df, c):
     if c.get("lag"): m = np.r_[False, m[:-1]]
     return m
 
+def _binom_greater(k, n):
+    """One-sided binomial p. Imported only when a hypothesis is graded, so the offline tests can load this module."""
+    from scipy.stats import binomtest
+    return binomtest(k, n, 0.5, alternative="greater").pvalue
+
 def evaluate(spec, PX, placebo_seed=7, library=None):
     H = sorted(set([spec["horizon"]] + spec.get("horizons", []))); sg = 1 if spec["thesis"] == "long" else -1
     rng = np.random.default_rng(placebo_seed); res = {h: {"is": {}, "oos": {}, "pl": {}} for h in H}; n_ev = 0; per_inst = {}
@@ -233,7 +237,7 @@ def evaluate(spec, PX, placebo_seed=7, library=None):
         for key in ("is", "oos", "pl"):
             wv = [np.mean(v) for v in res[h][key].values()]; n = len(wv); k = int(sum(x > 0 for x in wv))
             row[key] = {"weeks": n, "hit": round(k / n * 100, 1) if n else None, "edge": round(k / n * 100 - 50, 1) if n else None,
-                        "p": binomtest(k, n, 0.5, alternative="greater").pvalue if n else 1.0, "med": round(float(np.median(wv)) * 100, 3) if n else None}
+                        "p": _binom_greater(k, n) if n else 1.0, "med": round(float(np.median(wv)) * 100, 3) if n else None}
         out[h] = row
     return {"by_h": out, "events": n_ev, "per_inst": {k: v for k, v in sorted(per_inst.items(), key=lambda z: -z[1])[:20]}}
 
