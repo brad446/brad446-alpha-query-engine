@@ -3,6 +3,7 @@
     python idea_ledger.py              log tonight's ideas (all feeds in idea_feeds.FEEDS), then score every idea that has matured
     python idea_ledger.py --score      score only
     python idea_ledger.py --summary    print the per-protocol record so far
+    python idea_ledger.py --forward    append realized outcomes for ideas on or after the forward-start date only
 
 Store: ledger/ideas.db (SQLite, local; kept out of web/ because Testing 15 / Best Trades are desk research).
   ideas(idea_id PK, asof, logged_at, protocol, feed, sym, px_sym, dir, horizon, win, base, n, med, px_feed, signal, extra)
@@ -36,8 +37,104 @@ def db():
     CREATE TABLE IF NOT EXISTS outcomes(idea_id TEXT, h INTEGER, entry_date TEXT, entry_px REAL, exit_date TEXT, exit_px REAL, ret REAL, hit INTEGER,
         PRIMARY KEY(idea_id, h));
     CREATE INDEX IF NOT EXISTS ix_ideas_asof ON ideas(asof); CREATE INDEX IF NOT EXISTS ix_ideas_proto ON ideas(protocol);
+    CREATE TABLE IF NOT EXISTS outcome_log(
+        idea_id TEXT NOT NULL, horizon INTEGER NOT NULL, logged_at TEXT NOT NULL,
+        realized_ret REAL NOT NULL, hit INTEGER NOT NULL, claimed_win REAL,
+        vs_claimed REAL, entry_date TEXT, exit_date TEXT,
+        PRIMARY KEY(idea_id, horizon));
+    CREATE TABLE IF NOT EXISTS outcome_log_meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
     """)
     return c
+
+
+def forward_start(c, today=None):
+    """The first asof date the forward log will score. Set once, never moved backward."""
+    row = c.execute("SELECT v FROM outcome_log_meta WHERE k='forward_start'").fetchone()
+    if row:
+        return row[0]
+    start = today or datetime.now().strftime("%Y-%m-%d")
+    c.execute("INSERT INTO outcome_log_meta(k, v) VALUES ('forward_start', ?)", (start,))
+    c.commit()
+    return start
+
+
+def append_outcome(c, idea_id, horizon, realized_ret, claimed_win=None, entry_date=None, exit_date=None, logged_at=None):
+    """Append one realized outcome. A second write for the same idea and horizon is ignored.
+
+    hit is 1 when the realized return, already signed in the idea's favour, is above zero.
+    vs_claimed is hit*100 minus the idea's claimed win rate, in points. Nothing is updated or deleted.
+    """
+    hit = int(float(realized_ret) > 0)
+    vs = None if claimed_win is None else round(hit * 100.0 - float(claimed_win), 4)
+    cur = c.execute(
+        "INSERT OR IGNORE INTO outcome_log(idea_id, horizon, logged_at, realized_ret, hit, claimed_win, vs_claimed, entry_date, exit_date) "
+        "VALUES (?,?,?,?,?,?,?,?,?)",
+        (idea_id, int(horizon), logged_at or datetime.now().strftime("%Y-%m-%d %H:%M"),
+         round(float(realized_ret), 4), hit, claimed_win, vs, entry_date, exit_date))
+    return cur.rowcount
+
+
+def log_forward(c, prices=None, today=None):
+    """Score ideas whose asof is on or after the forward-start date, once the horizon has printed.
+
+    Ideas logged before that date are left unscored. Past outcomes are not filled in.
+    `prices` maps px_sym -> a pandas Close series. When omitted, prices are fetched.
+    """
+    start = forward_start(c, today=today)
+    rows = c.execute(
+        """SELECT i.idea_id, i.asof, i.px_sym, i.dir, i.horizon, i.win FROM ideas i
+           WHERE i.asof >= ? AND NOT EXISTS (
+             SELECT 1 FROM outcome_log o WHERE o.idea_id = i.idea_id AND o.horizon = i.horizon)""",
+        (start,)).fetchall()
+    if not rows:
+        return 0, 0, start
+    if prices is None:
+        prices = _forward_prices(rows)
+    import pandas as pd
+    done = unpriced = 0
+    for iid, asof, psym, direction, hz, claimed in rows:
+        legs = str(psym).split("/")
+        if any(l not in prices for l in legs):
+            unpriced += 1
+            continue
+        s = prices[legs[0]] if len(legs) == 1 else (prices[legs[0]] / prices[legs[1]]).dropna()
+        s = s[~s.index.duplicated()]
+        on = s.index[s.index <= pd.Timestamp(asof)]
+        if not len(on):
+            unpriced += 1
+            continue
+        i0 = s.index.get_loc(on[-1])
+        h = int(hz)
+        if i0 + h >= len(s):
+            continue
+        e_px = float(s.iloc[i0]); x_px = float(s.iloc[i0 + h])
+        ret = (x_px / e_px - 1.0) * 100.0 * (1 if direction == "long" else -1)
+        done += append_outcome(c, iid, h, ret, claimed_win=claimed,
+                               entry_date=str(s.index[i0].date()), exit_date=str(s.index[i0 + h].date()))
+    c.commit()
+    return done, unpriced, start
+
+
+def _forward_prices(rows):
+    import yfinance as yf
+    import ibkr_yf  # noqa
+    legs = sorted({l for r in rows for l in str(r[2]).split("/")})
+    start = (datetime.strptime(min(r[1] for r in rows), "%Y-%m-%d") - timedelta(days=10)).strftime("%Y-%m-%d")
+    px = {}
+    for k in range(0, len(legs), 60):
+        chunk = legs[k:k + 60]
+        try:
+            df = yf.download(chunk, start=start, auto_adjust=True, progress=False, group_by="ticker", threads=True)
+        except Exception:
+            continue
+        for t in chunk:
+            try:
+                s = (df[t]["Close"] if len(chunk) > 1 else df["Close"]).squeeze().dropna()
+                if len(s):
+                    px[t] = s
+            except Exception:
+                pass
+    return px
 
 
 def log(c):
@@ -131,7 +228,10 @@ def summary(c, quiet=False):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     c = db()
-    if "--summary" not in sys.argv:
+    if "--forward" in sys.argv:
+        done, unpriced, start = log_forward(c)
+        print(f"idea_ledger: forward log from {start}: appended {done} outcomes; {unpriced} idea(s) could not be priced yet")
+    elif "--summary" not in sys.argv:
         if "--score" not in sys.argv:
             added = log(c)
             sup = -sum(v for k, v in added.items() if k.endswith("superseded"))

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "SEEN - aq-116 Buy the dip: NDX 7% and SPX 5% off their 25-session highs -> long NDX",
+    "universe": "^NDX",
+    "thesis": "long",
+    "horizon": 5,
+    "horizons": [10, 21, 63, 100],
+    "conditions": [
+      {"kind": "off_high", "n": 25, "pct": 7},
+      {"kind": "off_high", "n": 25, "pct": 5, "on": "^GSPC"}
+    ],
+    "rationale": "aq-116 BUY THE DIP. Joint trigger, both known at the close: NDX close is at least 7% below the highest NDX high of the last 25 sessions, and SPX close is at least 5% below the highest SPX high of the last 25 sessions. Entry is that close. The study counted overlapping events inside the 25-day window and reported 76-91% win rates from 1996; those counts are not the test. Primary horizon 5 sessions, the study's own highest win-rate window. Already seen, so this cannot be promoted on the backtest.",
+    "author": "grok (research re-test) 2026-12-29",
+    "seen": true,
+    "feed": false,
+    "source": "aq-116"
+  },
+  {
+    "name": "SEEN - aq-087 XLG/IJR ratio 10% below its 90-session high -> long the ratio",
+    "universe": "XLG/IJR",
+    "thesis": "long",
+    "horizon": 130,
+    "horizons": [21, 63],
+    "conditions": [
+      {"kind": "off_high", "n": 90, "pct": 10}
+    ],
+    "rationale": "aq-087. The XLG/IJR close ratio is at least 10% below its own 90-session rolling maximum, known at the close. Thesis is long the ratio for 130 sessions, the study's hold. The study reported 15 non-overlapping events and a 73.3% win rate from 2005. Already seen, so this cannot be promoted on the backtest.",
+    "author": "grok (research re-test) 2026-12-29",
+    "seen": true,
+    "feed": false,
+    "source": "aq-087"
+  },
+  {
+    "name": "SEEN - aq-030 JNK 200-day closing high while SPY and QQQ are not -> long SPY",
+    "universe": "SPY",
+    "thesis": "long",
+    "horizon": 60,
+    "horizons": [5, 20, 50],
+    "conditions": [
+      {"kind": "new_high", "n": 200, "on": "JNK"},
+      {"kind": "not_new_high", "n": 200, "on": "SPY"},
+      {"kind": "not_new_high", "n": 200, "on": "QQQ"}
+    ],
+    "rationale": "aq-030. JNK close is above every JNK close of the prior 200 sessions, while SPY and QQQ closes are not above their own prior 200-session closing highs. All three are known at the close. Long SPY, primary horizon 60 sessions, the study's headline (29 non-overlapping events, 75% win rate, sample from 2016). Already seen, so this cannot be promoted on the backtest.",
+    "author": "grok (research re-test) 2026-12-29",
+    "seen": true,
+    "feed": false,
+    "source": "aq-030"
+  },
+  {
+    "name": "SEEN - aq-031 NDX snapback: 65-day MA freeze then reclaim -> long NDX",
+    "universe": "^NDX",
+    "thesis": "long",
+    "horizon": 126,
+    "horizons": [10, 63, 252],
+    "conditions": [
+      {"kind": "ma_snap", "n": 65, "freeze": 6, "breakout": 3, "within": 10}
+    ],
+    "rationale": "aq-031 NDX Snapback. Causal rule matching the study's anatomy: within the prior 10 sessions the NDX close was at least 6% below its 65-day average, and today's close is the first close at least 3% above that average. Entry is the signal close. The study's later instruction to buy a 2-3% dip over the next 5-14 days is not used: that price is not known on the signal day. Primary horizon 126 sessions (about 6 months). The study reported 12 events in 30 years and 71.4% at 6-12 months. Already seen, so this cannot be promoted on the backtest.",
+    "author": "grok (research re-test) 2026-12-29",
+    "seen": true,
+    "feed": false,
+    "source": "aq-031"
+  }
+]
