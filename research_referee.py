@@ -28,16 +28,51 @@ BASE = Path(__file__).resolve().parent; DB = BASE / "ledger" / "research.db"; CA
 ALPHA, W0, SPLIT, GAP, EDGE_MIN, PLACEBO_GAP = 0.10, 0.05, "2015-01-01", 10, 5.0, 3.0
 FUNDS15 = ["QQQ", "SPY", "IWM", "MDY", "RSP", "QQQE", "IWD", "IWF", "SMH", "MTUM", "VLUE", "EWY", "SPHB", "XLP", "XLE"]
 SECTORS = ["XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"]
-KINDS = {"move", "ret_rank", "ma_dist", "new_high", "new_low", "gap", "close_open", "ytd_giveback", "weekday", "month"}
+KINDS = {"move", "ret_rank", "ma_dist", "new_high", "new_low", "gap", "close_open", "ytd_giveback", "weekday", "month",
+         "off_high", "not_new_high", "ma_snap"}
+
+def _ticker_ok(sym):
+    s = sym.strip()
+    if not s or len(s) > 16: return False
+    return all(ch.isalnum() or ch in "^.=-" for ch in s)
 
 def universe(name):
     if name == "funds15": return FUNDS15, False
     if name == "sectors": return SECTORS, False
+    if "/" in name and "," not in name:
+        a, b = [x.strip() for x in name.split("/", 1)]
+        if _ticker_ok(a) and _ticker_ok(b): return [name], False
+        raise SystemExit(f"unknown universe {name}")
+    if "," not in name and _ticker_ok(name) and name not in ("stocks250", "etfs75"):
+        return [name], False
     U = json.loads((BASE / "web" / "data" / "rangeclose_universe.json").read_text(encoding="utf-8"))
     if name == "stocks250": return [t for t, _ in U["stocks"]], True
     if name == "etfs75": return [t for t, _ in U["etfs"]], False
     if "," in name: return [x.strip().upper() for x in name.split(",")], False
     raise SystemExit(f"unknown universe {name}")
+
+def needed_tickers(spec):
+    """Price series the harness must load: the traded names, ratio legs, and any condition `on`."""
+    tick, surv = universe(spec["universe"])
+    need = []
+    for t in tick:
+        if "/" in t:
+            a, b = t.split("/", 1)
+            need.extend([a, b])
+        else:
+            need.append(t)
+    for c in spec.get("conditions") or []:
+        on = c.get("on")
+        if on:
+            if "/" in str(on):
+                a, b = str(on).split("/", 1)
+                need.extend([a, b])
+            else:
+                need.append(str(on))
+    out = []
+    for t in need:
+        if t not in out: out.append(t)
+    return out, tick, surv
 
 def load_px(tickers):
     import yfinance as yf
@@ -51,7 +86,7 @@ def load_px(tickers):
     if need:
         if stale: have = {"_built": key}; need = list(tickers)
         for k in range(0, len(need), 60):
-            df = yf.download(need[k:k + 60], start="1998-01-01", auto_adjust=True, progress=False, group_by="ticker", threads=True)
+            df = yf.download(need[k:k + 60], start="1995-01-01", auto_adjust=True, progress=False, group_by="ticker", threads=True)
             for t in need[k:k + 60]:
                 try: x = df[t] if isinstance(df.columns, pd.MultiIndex) else df
                 except KeyError: continue
@@ -61,6 +96,46 @@ def load_px(tickers):
                 if len(x) > 300: have[t] = x
         pd.to_pickle(have, CACHE)
     return {t: have[t] for t in tickers if t in have}
+
+def ratio_frame(a, b):
+    """A/B on shared sessions. High/Low/Open follow the close ratio: a ratio has no separate session high."""
+    left = a[["Close"]].rename(columns={"Close": "Close_a"})
+    right = b[["Close"]].rename(columns={"Close": "Close_b"})
+    j = left.join(right, how="inner").dropna()
+    c = j["Close_a"] / j["Close_b"]
+    return pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c})
+
+def trade_frames(tick, raw):
+    out = {}
+    for t in tick:
+        if "/" in t:
+            a, b = t.split("/", 1)
+            if a in raw and b in raw:
+                fr = ratio_frame(raw[a], raw[b])
+                if len(fr) > 300: out[t] = fr
+        elif t in raw:
+            out[t] = raw[t]
+    return out
+
+def signal_mask(df, spec, library):
+    """AND of every condition. A condition with `on` is judged on that series and aligned by date."""
+    sig = np.ones(len(df), bool)
+    for c in spec["conditions"]:
+        on = c.get("on")
+        if not on:
+            sig &= cond_mask(df, c)
+            continue
+        if "/" in str(on):
+            a, b = str(on).split("/", 1)
+            src = ratio_frame(library[a], library[b])
+        else:
+            if on not in library:
+                raise SystemExit(f"condition series {on} was not loaded")
+            src = library[on]
+        m = pd.Series(cond_mask(src, c), index=src.index)
+        aligned = m.reindex(df.index).fillna(False).astype(bool).values
+        sig &= aligned
+    return sig
 
 # ───────── conditions (same meanings as the Query Machine's) ─────────
 def causal_rank(v):
@@ -103,16 +178,38 @@ def cond_mask(df, c):
             m[b] = (cl[a] - cl[b]) / (cl[a] - y0) * 100 >= c.get("pct", 20)
     elif k == "weekday": m = np.isin(d.weekday + 1, c["days"])
     elif k == "month": m = np.isin(d.month, c["days"])
+    elif k == "off_high":
+        # Drawdown from the rolling n-session high, known at today's close.
+        # Uses the session high when the frame has one; a ratio frame's high is its close.
+        hi = df["High"].values if "High" in df.columns else cl
+        peak = pd.Series(hi).rolling(int(c["n"]), min_periods=int(c["n"])).max().values
+        m = cl <= peak * (1.0 - float(c["pct"]) / 100.0)
+    elif k == "not_new_high":
+        prev = pd.Series(cl).shift(1).rolling(int(c["n"])).max().values
+        m = cl <= prev
+    elif k == "ma_snap":
+        # First close back to at least `breakout`% above the n-day average, after
+        # the close was at least `freeze`% below that average within the prior
+        # `within` sessions. Every input is known at today's close.
+        n = int(c["n"]); within = int(c.get("within", 10))
+        ma = pd.Series(cl).rolling(n).mean().values
+        dist = (cl / ma - 1.0) * 100.0
+        brk = float(c.get("breakout", 3)); frz = float(c.get("freeze", 6))
+        m = np.zeros(N, bool)
+        for i in range(n + within, N):
+            if np.isnan(dist[i]) or np.isnan(dist[i - 1]): continue
+            if dist[i] >= brk and dist[i - 1] < brk and np.nanmin(dist[i - within:i]) <= -frz:
+                m[i] = True
     m = np.nan_to_num(m.astype(float)).astype(bool)
     if c.get("lag"): m = np.r_[False, m[:-1]]
     return m
 
-def evaluate(spec, PX, placebo_seed=7):
+def evaluate(spec, PX, placebo_seed=7, library=None):
     H = sorted(set([spec["horizon"]] + spec.get("horizons", []))); sg = 1 if spec["thesis"] == "long" else -1
     rng = np.random.default_rng(placebo_seed); res = {h: {"is": {}, "oos": {}, "pl": {}} for h in H}; n_ev = 0; per_inst = {}
+    lib = PX if library is None else library
     for t, df in PX.items():
-        sig = np.ones(len(df), bool)
-        for c in spec["conditions"]: sig &= cond_mask(df, c)
+        sig = signal_mask(df, spec, lib)
         cl = df["Close"].values; d = df.index; N = len(cl); ev, last = [], -10 ** 9
         for i in np.where(sig)[0]:
             if i - last > GAP: ev.append(i)
@@ -177,8 +274,8 @@ def register(path):
 def run():
     con = db(); todo = con.execute("SELECT id, spec, seen FROM hypotheses WHERE status='registered' ORDER BY created, id").fetchall()
     for hid, sj, seen in todo:
-        s = json.loads(sj); tick, surv = universe(s["universe"]); PX = load_px(tick)
-        R = evaluate(s, PX); h = s["horizon"]; prim = R["by_h"][h]; o, i_, pl = prim["oos"], prim["is"], prim["pl"]
+        s = json.loads(sj); need, tick, surv = needed_tickers(s); raw = load_px(need); PX = trade_frames(tick, raw)
+        R = evaluate(s, PX, library=raw); h = s["horizon"]; prim = R["by_h"][h]; o, i_, pl = prim["oos"], prim["is"], prim["pl"]
         ok_shape = o["edge"] is not None and o["edge"] >= EDGE_MIN and (i_["edge"] or 0) > 0 and (pl["hit"] is None or pl["hit"] <= o["hit"] - PLACEBO_GAP)
         if seen:
             verdict = "SEEN-PASS" if ok_shape and o["p"] < ALPHA else "SEEN-FAIL"; alpha = None; disc = 0
@@ -188,6 +285,8 @@ def run():
             discs = [k + 1 for k, (dsc,) in enumerate(prior) if dsc]                      # LORD++ times (1-based, in test order) of earlier discoveries
             alpha = lord_alpha(t, discs); disc = int(o["p"] <= alpha and ok_shape); verdict = "PROMOTE" if disc else "REJECT"
         R["survivorship"] = surv; R["n_instruments"] = len(PX)
+        # Report-only. Computed after the verdict inputs; never read by the decision.
+        R["episodes"] = episode_report(s, PX, raw)
         con.execute("INSERT INTO tests (id, run_at, p, alpha, discovery, verdict, metrics) VALUES (?,?,?,?,?,?,?)",
                     (hid, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), o["p"], alpha, disc, verdict, json.dumps(R, default=float)))
         con.execute("UPDATE hypotheses SET status=? WHERE id=?", (verdict, hid)); con.commit()
@@ -209,12 +308,14 @@ def board():
 def live():
     con = db(); rows = con.execute("SELECT id, spec, status, created FROM hypotheses WHERE status IN ('PROMOTE','SEEN-PASS')").fetchall(); feed = []; asof = None
     for hid, sj, st, cr in rows:
-        s = json.loads(sj); tick, surv = universe(s["universe"]); PX = load_px(tick)
+        s = json.loads(sj)
+        if s.get("feed") is False:
+            continue
+        need, tick, surv = needed_tickers(s); raw = load_px(need); PX = trade_frames(tick, raw)
         mj = con.execute("SELECT metrics FROM tests WHERE id=? ORDER BY t DESC LIMIT 1", (hid,)).fetchone()
         oos = ((json.loads(mj[0]).get("by_h") or {}).get(str(s["horizon"])) or {}).get("oos", {}) if mj else {}
         for t, df in PX.items():
-            sig = np.ones(len(df), bool)
-            for c in s["conditions"]: sig &= cond_mask(df, c)
+            sig = signal_mask(df, s, raw)
             asof = max(asof or "", str(df.index[-1].date()))
             if sig[-1] and not (len(sig) > 1 and sig[-GAP - 1:-1].any()):
                 feed.append({"id": hid, "name": s["name"], "status": st, "ticker": t, "date": str(df.index[-1].date()), "thesis": s["thesis"], "horizon": s["horizon"],
@@ -223,6 +324,145 @@ def live():
     (BASE / "web" / "data" / "referee_live.json").write_text(json.dumps({"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "asof": asof, "signals": feed}, indent=1, default=float), encoding="utf-8")
     print(f"referee live: {len(feed)} signal(s) firing on the last session: " + ", ".join(f"{x['ticker']} ({x['id']} {x['thesis']})" for x in feed))
 
+def _pctile(xs, q):
+    if not xs: return None
+    a = sorted(xs); k = (len(a) - 1) * q; lo = int(math.floor(k)); hi = int(math.ceil(k))
+    if lo == hi: return a[lo]
+    return a[lo] * (hi - k) + a[hi] * (k - lo)
+
+def _episode_starts(idxs, gap=GAP):
+    """Referee episodes: a new start only after `gap` sessions with the signal off.
+
+    `last` advances on every signal day, not only on the day that was kept.
+    """
+    kept, last = [], -10 ** 9
+    for i in idxs:
+        if i - last > gap:
+            kept.append(i)
+        last = i
+    return kept
+
+def _space(idxs, horizon):
+    """Keep an episode only when its forward window does not overlap the previous kept one."""
+    kept, last = [], None
+    for i in idxs:
+        if last is None or i - last > horizon:
+            kept.append(i); last = i
+    return kept
+
+def _seg_stats(rets, base):
+    n = len(rets); bn = len(base)
+    hit = (sum(1 for r in rets if r > 0) / n * 100.0) if n else None
+    bhit = (sum(1 for r in base if r > 0) / bn * 100.0) if bn else None
+    return {
+        "n": n,
+        "hit": None if hit is None else round(hit, 1),
+        "base_n": bn,
+        "base_hit": None if bhit is None else round(bhit, 1),
+        "edge": None if hit is None or bhit is None else round(hit - bhit, 1),
+        "mean": None if not rets else round(float(np.mean(rets)) * 100, 3),
+        "median": None if not rets else round(float(np.median(rets)) * 100, 3),
+        "p10": None if not rets else round(_pctile(rets, 0.10) * 100, 3),
+        "worst": None if not rets else round(min(rets) * 100, 3),
+        "base_mean": None if not base else round(float(np.mean(base)) * 100, 3),
+        "base_median": None if not base else round(float(np.median(base)) * 100, 3),
+    }
+
+def episode_report(spec, PX, library):
+    """Non-overlapping episode stats, base rate, left tail, CRPS skill, PIT. Report-only."""
+    import dist_score as DS
+    h = int(spec["horizon"]); sg = 1 if spec["thesis"] == "long" else -1
+    pooled = {"is": [], "oos": [], "all": []}
+    base_pool = {"is": [], "oos": [], "all": []}
+    crps_events, crps_base = [], []
+    per = {}
+    gap10 = 0
+    for t, df in PX.items():
+        sig = signal_mask(df, spec, library)
+        cl = df["Close"].values; d = df.index; N = len(cl)
+        raw_idx = list(np.where(sig)[0])
+        episodes = _episode_starts(raw_idx, GAP)
+        gap10 += len(episodes)
+        kept = _space(episodes, h)            # forward windows do not overlap
+        rh = np.full(N, np.nan); rh[:N - h] = sg * (cl[h:] / cl[:N - h] - 1)
+        ev = []
+        for i in kept:
+            if i + h >= N or np.isnan(rh[i]): continue
+            seg = "oos" if str(d[i].date()) >= SPLIT else "is"
+            rec = (str(d[i].date()), float(rh[i]))
+            pooled[seg].append(rec); pooled["all"].append(rec)
+            ev.append((i, float(rh[i])))
+        base = []
+        for i in range(N):
+            if i + h >= N or np.isnan(rh[i]): continue
+            # rh is already thesis-signed
+            seg = "oos" if str(d[i].date()) >= SPLIT else "is"
+            base_pool[seg].append(float(rh[i])); base_pool["all"].append(float(rh[i]))
+            base.append((i, float(rh[i])))
+        per[t] = {"gap10": len(episodes), "nonoverlap": len(ev)}
+        crps_events.extend(ev)
+        # Walk-forward is per instrument: a later name must not borrow an earlier name's history
+        # through a pooled index. Score each name, then pool the CRPS values.
+        scored = DS.walk_forward_scores(ev, base, h)
+        per[t]["dist"] = scored
+    # Pool CRPS by re-scoring is wrong across names. Aggregate the per-name scores instead.
+    sig_c, base_c, pits_n, pit_means = [], [], 0, []
+    n_scored = n_skipped = 0
+    for t, row in per.items():
+        ds = row["dist"]
+        n_scored += ds["n_scored"]; n_skipped += ds["n_skipped"]
+        if ds["crps_signal"] is not None:
+            sig_c.append((ds["crps_signal"], ds["n_scored"]))
+            base_c.append((ds["crps_base"], ds["n_scored"]))
+        if ds["pit"]["n"]:
+            pit_means.append((ds["pit"]["mean"], ds["pit"]["n"], ds["pit"]["ks"], ds["pit"]["tail_low"], ds["pit"]["tail_high"]))
+    def _wavg(pairs):
+        tw = sum(w for _, w in pairs)
+        return None if not tw else sum(v * w for v, w in pairs) / tw
+    ms, mb = _wavg(sig_c), _wavg(base_c)
+    skill = None if ms is None or not mb else round(1.0 - ms / mb, 4)
+    pit_n = sum(n for _, n, _, _, _ in pit_means)
+    pit = {
+        "n": pit_n,
+        "mean": None if not pit_n else round(sum(m * n for m, n, _, _, _ in pit_means) / pit_n, 4),
+        "ks": None if not pit_n else round(sum(k * n for _, n, k, _, _ in pit_means if k is not None) / pit_n, 4),
+        "tail_low": None if not pit_n else round(sum(a * n for _, n, _, a, _ in pit_means) / pit_n, 4),
+        "tail_high": None if not pit_n else round(sum(b * n for _, n, _, _, b in pit_means) / pit_n, 4),
+    }
+    pit["calibrated"] = bool(pit_n >= 20 and pit["ks"] is not None and pit["mean"] is not None
+                             and pit["ks"] <= 1.36 / math.sqrt(pit_n) and 0.40 <= pit["mean"] <= 0.60)
+    out = {"horizon": h, "gap10_events": gap10, "nonoverlap": {}, "per_inst": per, "report_only": True,
+           "dist": {"n_scored": n_scored, "n_skipped": n_skipped,
+                    "crps_signal": None if ms is None else round(ms, 6),
+                    "crps_base": None if mb is None else round(mb, 6),
+                    "crps_skill": skill, "pit": pit, "report_only": True}}
+    for seg in ("is", "oos", "all"):
+        out["nonoverlap"][seg] = _seg_stats([r for _, r in pooled[seg]], base_pool[seg])
+    return out
+
+def diagnose():
+    """Recompute report-only diagnostics for every tested hypothesis. Does not change a verdict."""
+    con = db()
+    rows = con.execute("SELECT id, spec, status FROM hypotheses ORDER BY id").fetchall()
+    report = {"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Report-only. Verdicts are unchanged.", "rows": []}
+    for hid, sj, st in rows:
+        s = json.loads(sj)
+        try:
+            need, tick, surv = needed_tickers(s)
+            raw = load_px(need); PX = trade_frames(tick, raw)
+            ep = episode_report(s, PX, raw)
+        except SystemExit as e:
+            ep = {"error": str(e)}
+        except FileNotFoundError as e:
+            ep = {"error": str(e)}
+        report["rows"].append({"id": hid, "name": s["name"], "status": st, "horizon": s["horizon"],
+                               "seen": bool(s.get("seen")), "episodes": ep})
+        print(f"  diagnosed {hid} {st}")
+    out = BASE / "referee" / "reports" / "distribution.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
+    print(f"wrote {out}")
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["register", "run", "board", "live"]); ap.add_argument("path", nargs="?"); a = ap.parse_args()
-    {"register": lambda: register(a.path), "run": run, "board": board, "live": live}[a.cmd]()
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["register", "run", "board", "live", "diagnose"]); ap.add_argument("path", nargs="?"); a = ap.parse_args()
+    {"register": lambda: register(a.path), "run": run, "board": board, "live": live, "diagnose": diagnose}[a.cmd]()
