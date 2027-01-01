@@ -359,6 +359,18 @@ def run(dry=False):
                "peerrsi": (datetime.fromtimestamp((D / "backtest" / "compass_lookbook.json").stat().st_mtime).strftime("%Y-%m-%d %H:%M") if (D / "backtest" / "compass_lookbook.json").exists() else ""),
                "referee": src_date("referee_live")}
     px = Px(); log = []; L["skips"] = {}
+    _RG = None
+    try:
+        import regime_gate as _RG
+        _gate = _RG.entry_reading(fetch=True)          # flag OFF -> multiplier 1.0, no size change
+    except Exception as e:
+        _gate = {"enabled": False, "ok": False, "multiplier": 1.0, "warning": str(e)}
+        print(f"regime_gate WARNING: overlay unavailable ({e}) - multiplier 1.0")
+    if _gate.get("warning"):
+        log.append(f"  regime_gate: {_gate['warning']} - stretch entries ungated (multiplier 1.0)")
+    elif _gate.get("enabled"):
+        log.append(f"  regime_gate: {_gate.get('date')} AR2 {_gate.get('ar2')} pct {_gate.get('ar2_pct')} "
+                   f"multiplier {_gate.get('multiplier')} ({_gate.get('state')})")
     def order(bk, p, action, legtxt, pnl=None):
         L["orders"].append({"ts": NOW, "book": bk, "id": p["id"], "sym": p["sym"], "dir": p["dir"], "action": action, "detail": legtxt,
                             "pnl": None if pnl is None else round(pnl)})
@@ -420,6 +432,10 @@ def run(dry=False):
             skips = []
             sizing = "brier" if bk.endswith("_brier") else ("blend" if bk.endswith("_blend") else "kelly")
             model = bk.rsplit("_", 1)[0] if sizing != "kelly" else bk; twin = sizing != "kelly"
+            stretch_book = model == "stretch"
+            cap = GROSS_MAX
+            if stretch_book and _RG is not None:
+                cap = _RG.gross_cap(GROSS_MAX, _gate)
             cands = I.get(model, []) if model != "bt" else []
             if model == "bt":
                 for r in bt_rows:
@@ -469,7 +485,7 @@ def run(dry=False):
                     if not per or per <= 0: skips.append(f"{x['sym']}: undefined risk on {s['name']}"); continue
                     qty = int(budget // (per * 100))
                     if qty < 1: skips.append(f"{x['sym']}: 1 contract risks ${per*100:,.0f} > budget ${budget:,.0f}"); continue
-                    if g + qty * per * 100 / NAV0 > GROSS_MAX: skips.append(f"{x['sym']}: book full (gross cap)"); continue
+                    if g + qty * per * 100 / NAV0 > cap: skips.append(f"{x['sym']}: book full (gross cap)"); continue
                     for l in legs: l["qty"] = qty
                     p = {"id": f"{bk}_{x['sym']}_{x['dir']}_{TODAY}", "sym": x["sym"], "dir": x["dir"], "kind": "option", "und": r["tk"], "exp": exp,
                          "struct": s["name"], "legs": legs, "risk": round(qty * per * 100, 2), "notional": round(qty * per * 100, 2),
@@ -491,9 +507,17 @@ def run(dry=False):
                 else:
                     q, f = kelly_q(x["win"], x["n"], x["med"])
                     if q <= 0: skips.append(f"{x['sym']}: Kelly f {f:+.3f} <= 0 (win {x['win']:.0f}% n{x['n']} med {x['med']:+.2f}%)"); continue
+                q_ungated, regime_m = q, 1.0
+                if stretch_book and _RG is not None:
+                    try:
+                        q, cap, _meta = _RG.scale_stretch_entry(q, GROSS_MAX, _gate)
+                        q_ungated, regime_m = _meta["q_ungated"], _meta["regime_multiplier"]
+                    except Exception as e:
+                        print(f"regime_gate WARNING: stretch scale failed ({e}) - multiplier 1.0")
+                        q, cap, q_ungated, regime_m = q_ungated, GROSS_MAX, q_ungated, 1.0
                 legs_sym = x["sym"].split("/")
                 add_g = q * len(legs_sym)
-                if g + add_g > GROSS_MAX: skips.append(f"{x['sym']}: book full (gross {g*100:.0f}% + {add_g*100:.1f}% > 100%)"); continue
+                if g + add_g > cap: skips.append(f"{x['sym']}: book full (gross {g*100:.0f}% + {add_g*100:.1f}% > {cap*100:.0f}%)"); continue
                 v, why = px.live(x["sym"])
                 if v is None: skips.append(f"{x['sym']}: {why}"); continue
                 vs = v if isinstance(v, list) else [v]
@@ -505,11 +529,13 @@ def run(dry=False):
                 p = {"id": f"{bk}_{x['sym']}_{x['dir']}_{TODAY}", "sym": x["sym"], "dir": x["dir"], "kind": "ratio" if len(legs) == 2 else ("future" if x["sym"].endswith("=F") else "equity"),
                      "legs": legs, "notional": round(q * NAV0, 2), "entry_ts": NOW, "h": x["h"], "due": exit_due(TODAY, x["h"]),
                      "win": x["win"], "n": x["n"], "med": x["med"], "kelly_f": round(f, 3), "q": round(q, 4), "sizing": "fixed 5%/leg (evidence book)" if x.get("fixed_q") else sizing, "why": x["why"], **({"ref_id": x["ref_id"]} if x.get("ref_id") else {}),
+                     **({"blend": round(q_ungated, 4), "q_ungated": round(q_ungated, 4), "regime_multiplier": regime_m} if stretch_book else {}),
                      **({"stop_px": x["stop_px"], "tgt_px": x["tgt_px"]} if x.get("stop_px") else {})}
                 if not dry: B["positions"].append(p); g += add_g; held.add(key)
                 p["px_ts"] = f"{px.last_ts:%Y-%m-%d %H:%M}"
                 order(bk, p, "enter", ", ".join(f"{'bought' if l['side'] > 0 else 'sold'} {l['qty']:.2f} {l['sym']} @ {l['entry']:.4g}" for l in legs) + f" (IBKR print {px.last_ts:%H:%M})")
-                log.append(f"  [{bk}] ENTER {x['dir']} {x['sym']} q {q*100:.1f}% (f {f:.3f}) h{x['h']}")
+                log.append(f"  [{bk}] ENTER {x['dir']} {x['sym']} q {q*100:.1f}% (f {f:.3f}) h{x['h']}"
+                           + (f" blend {q_ungated*100:.1f}% regime_multiplier {regime_m:.2f}" if stretch_book else ""))
             L["skips"][bk] = skips[:60]
             B["curve"].append({"t": NOW, "equity": round(book_equity(B), 2), "open": len(B["positions"]), "gross": round(g * 100, 1)})
     finally:
