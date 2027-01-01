@@ -307,6 +307,10 @@ D1 binding survives); `bt_refresh.ps1` and `midday_advisor.ps1` do it correctly.
   NO new ideas (open paper positions run off their exits); integrity no longer expects their files; out of nav, research home, Name Report;
   protocols status 'Retired'; the old pages carry a retirement banner. NOT retired: STORM Book (storm_book.py, separate scanner portfolio).
   bt_rules.PAUSED_FEEDS still lists 'STORM 50' (harmless).
+- **REGIME-GATE SIZING OVERLAY (default OFF)**: `regime_gate.py` + `regime_gate.json`. Graded AR2 multiplier on the 10-asset cross-asset panel
+  (window 63, start 0.70, full 0.95, floor 0.25, hysteresis re-entry 0.60 / +0.25 per day). Applied only to NEW Auto Zone Stretch Model entries:
+  scales the sized weight after the house/blend size and scales `GROSS_MAX`. Open positions, stretch signal logic, and the long/short mix are
+  unchanged. Flag `enabled` defaults false. Missing or stale cross-asset data -> multiplier 1.0 and a logged warning. Tests: `python tests_regime_gate.py`.
 - Upload = Claude scheduled task `confluence-dashboard-refresh` (08:15 Tue-Sat; desktop app must be open): uploads latest_*, repoints the
   two datasets, deletes the old blobs; asof is stamped in each dataset's updated.by.
 - KNOWN BUG (flagged, not fixed): testing_hub.py's Reversal Band bucket reads `win_abs`/`med_abs`, but reversal_band.json has win_up/cont_dn/med

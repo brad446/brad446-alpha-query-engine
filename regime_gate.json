@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "window": 63,
+  "min_obs_frac": 0.70,
+  "smooth_span": 0,
+  "pct_min_periods": 252,
+  "start_pct": 0.70,
+  "full_pct": 0.95,
+  "floor": 0.25,
+  "hysteresis": true,
+  "reentry_pct": 0.60,
+  "max_step_up": 0.25
+}
