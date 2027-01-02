@@ -25,6 +25,11 @@ WEB = Path(__file__).parent / "web"
 _EDITORIALS = load_editorials()
 DAILY_NOTES = bool(_EDITORIALS)
 NAVY, CREAM, GOLD, INK = "#0E2340", "#FAF7F0", "#B8935A", "#1A1508"
+# Gold and muted labels on cream failed 4.5:1. These keep the look and pass.
+LABEL, MUTED = "#7A5A28", "#5C5346"
+# Owner fills these. Do not invent a price or a contact address.
+TODO_CONTACT_EMAIL = "TODO_CONTACT_EMAIL"
+TODO_FOUNDING_PRICE = "TODO_FOUNDING_FIRM_PRICE"
 updated = _fmt_stamp()
 
 # live bits
@@ -81,7 +86,7 @@ try:
 except Exception:
     _man = {}
 _pdfs = sorted(os.path.basename(p) for p in glob.glob(str(WEB / "studies" / "*.pdf")))
-n_studies = len(_pdfs)
+n_studies = max(len(_pdfs), len(_man) if isinstance(_man, dict) else 0)
 
 CSS = f"""
 *{{box-sizing:border-box;margin:0;padding:0}}
@@ -101,12 +106,12 @@ a{{color:{NAVY};text-decoration:none}} a:hover{{text-decoration:underline}}
 .hero{{padding:46px 0 30px;border-bottom:1px solid #E6DDCB}}
 .hero h1{{font-size:40px;line-height:1.12;font-weight:800;letter-spacing:-.5px;max-width:16ch}}
 .hero p{{font-size:17px;color:#4A4030;margin-top:14px;max-width:60ch}}
-.kick{{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:{GOLD}}}
+.kick{{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:{LABEL}}}
 .cta{{display:inline-block;margin-top:22px;background:{NAVY};color:#fff;font-weight:700;font-size:14px;padding:12px 22px;border-radius:7px}}
 .cta:hover{{background:#16325c;text-decoration:none}} .cta.g{{background:{GOLD};color:{INK};margin-left:8px}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin:30px 0}}
 .card{{background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:22px}}
-.card .t{{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:{GOLD}}}
+.card .t{{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:{LABEL}}}
 .card h3{{font-size:19px;font-weight:800;margin:5px 0 8px}}
 .card p{{font-size:14px;color:#4A4030}}
 .card .lk{{display:inline-block;margin-top:12px;font-weight:700;font-size:13.5px;color:{NAVY}}}
@@ -120,16 +125,16 @@ a{{color:{NAVY};text-decoration:none}} a:hover{{text-decoration:underline}}
 .step{{background:#fff;border:1px solid #E6DDCB;border-radius:10px;padding:18px}}
 .step .num{{width:28px;height:28px;border-radius:50%;background:{NAVY};color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}}
 .step h4{{font-size:15px;font-weight:800;margin:10px 0 4px}} .step p{{font-size:13px;color:#4A4030}}
-.foot{{border-top:1px solid #E6DDCB;margin-top:44px;padding:22px 0;color:#8A7C63;font-size:12px;line-height:1.7}}
+.foot{{border-top:1px solid #E6DDCB;margin-top:44px;padding:22px 0;color:{MUTED};font-size:12px;line-height:1.7}}
 .discl{{background:#F3ECDD;border-left:3px solid {GOLD};border-radius:0 8px 8px 0;padding:12px 16px;font-size:12px;color:#6A5F4A;margin-top:16px}}
 /* brief */
 .brief{{background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:0;overflow:hidden}}
 .brief .mast{{background:{NAVY};color:#fff;padding:20px 26px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px}}
-.brief .mast .co{{border:1px dashed #7C8AA0;color:#AEBBCE;font-size:11px;padding:8px 14px;border-radius:6px}}
+.brief .mast .co{{border:1px dashed #7C8AA0;color:#AEBBCE;font-size:12px;padding:8px 14px;border-radius:6px}}
 .brief .mast h2{{font-size:24px;font-weight:800;color:#fff}} .brief .mast .d{{color:{GOLD};font-size:13px;font-weight:700}}
 .brief .body{{padding:24px 26px}}
 .bsec{{padding:16px 0;border-bottom:1px solid #EFE7D6}} .bsec:last-child{{border-bottom:none}}
-.bsec .h{{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:{GOLD};margin-bottom:5px}}
+.bsec .h{{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:{LABEL};margin-bottom:5px}}
 .bsec .lead{{font-size:16px;font-weight:700;color:{INK};margin-bottom:4px}}
 .bsec p{{font-size:14px;color:#4A4030}}
 /* gauges */
@@ -145,7 +150,7 @@ a{{color:{NAVY};text-decoration:none}} a:hover{{text-decoration:underline}}
   .navbtn{{display:inline-flex}}
   .asof{{order:3;flex:1 0 100%;margin:2px 0 0}}
   .nav{{display:none;order:4;flex:1 0 100%;flex-direction:column;gap:0;margin:0;padding:4px 0 6px;border-top:1px solid #23406b}}
-  .nav a{{display:block;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}}
+  .nav a,.nav summary{{display:block;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}}
   .navtog:checked ~ .nav{{display:flex}}
   .navtog:focus-visible + .navbtn{{outline:2px solid {GOLD};outline-offset:2px}}
 }}
@@ -172,8 +177,36 @@ a{{color:{NAVY};text-decoration:none}} a:hover{{text-decoration:underline}}
 }}
 .phead{{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:16px}}
 .phead .pf{{font-size:20px;font-weight:800;color:{NAVY}}}
-.phead .pmeta{{font-size:11px;color:#6A5F4A;text-align:right;line-height:1.5}}
-.pfoot{{border-top:1px solid #E6DDCB;margin-top:18px;padding-top:10px;font-size:9.5px;color:#8A7C63;line-height:1.5}}
+.phead .pmeta{{font-size:12px;color:#6A5F4A;text-align:right;line-height:1.5}}
+.pfoot{{border-top:1px solid #E6DDCB;margin-top:18px;padding-top:10px;font-size:12px;color:{MUTED};line-height:1.5}}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{{outline:2px solid {NAVY};outline-offset:2px}}
+.nav a:focus-visible,.nav summary:focus-visible,.navbtn:focus-visible,.brand:focus-visible{{outline:2px solid {GOLD};outline-offset:2px}}
+.navdrop{{position:relative}}
+.navdrop summary{{list-style:none;cursor:pointer;color:#D7DEE8;font-size:13.5px;font-weight:600}}
+.navdrop summary::-webkit-details-marker{{display:none}}
+.navdrop[open] summary,.navdrop summary:hover{{color:#fff}}
+.navdrop .drop{{display:flex;flex-direction:column;gap:2px;position:absolute;top:calc(100% + 8px);left:0;min-width:200px;background:#122c4f;border:1px solid #23406b;border-radius:8px;padding:8px;z-index:20}}
+.navdrop .drop a{{display:block;padding:8px 10px;border-radius:6px}}
+.navdrop .drop a:hover{{background:#0E2340;text-decoration:none}}
+.navcta{{background:{GOLD};color:{INK}!important;border-radius:7px;padding:7px 12px}}
+.navlogin{{border:1px solid #7C8AA0;border-radius:7px;padding:7px 12px}}
+.table-scroll{{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}}
+.table-scroll table th:first-child,.table-scroll table td:first-child{{position:sticky;left:0;background:#fff;z-index:1}}
+.scrollhint{{display:none;font-size:12px;color:{MUTED};margin:0 0 8px}}
+.hero.land h1{{max-width:22ch}}
+.todo{{background:#F3ECDD;border:1px dashed {LABEL};border-radius:8px;padding:12px 14px;font-size:14px;color:{INK}}}
+.faq details{{background:#fff;border:1px solid #E6DDCB;border-radius:10px;padding:12px 16px;margin:0 0 10px}}
+.faq summary{{cursor:pointer;font-weight:700;color:{NAVY}}}
+.faq p{{margin-top:8px;color:#4A4030}}
+@media(max-width:820px){{
+  .navdrop .drop{{position:static;border:none;background:transparent;padding:0 0 6px 10px;min-width:0}}
+  .navcta,.navlogin{{display:block;width:100%;text-align:center;margin:8px 0 0;box-sizing:border-box}}
+}}
+@media(max-width:720px){{
+  .scrollhint{{display:block}}
+  .wrap{{padding-left:16px;padding-right:16px}}
+  body{{overflow-x:hidden}}
+}}
 """
 
 # Applies per-firm branding at runtime from window.__TENANT (injected by web/_worker.js).
@@ -203,29 +236,84 @@ TENANT_JS = r"""
 })();
 """
 
-def chrome(active, title, body, sub="", asof=None):
-    items = [("daily", "Daily Note", "advisor_daily.html"),
-             ("factors", "Factors", "advisor_factors.html"),
-             ("credit", "Credit Lens", "advisor_credit.html"),
-             ("stretch", "Stretch History", "advisor_stretch.html"),
-             ("compass", "Sector Compass", "advisor_sectors.html"),
-             ("rrg", "RRG", "advisor_rrg.html"),
-             ("pairs", "Spread Lab", "advisor_pairs.html"),
-             ("studies", "Research Library", "advisor_studies.html"),
-             ("lab", "Idea Lab", "advisor_idea_lab.html"),
-             ("method", "The Method", "advisor_method.html")]
+def _scope_tables(body):
+    """Give every header cell a scope so a screen reader can name the column."""
+    import re
+    return re.sub(r"<th(?![^>]*\bscope=)", '<th scope="col"', body)
+
+
+def chrome(active, title, body, sub="", asof=None, marketing=False):
+    groups = [
+        ("today", "Today", "advisor_today.html", None),
+        ("markets", "Markets", None, [
+            ("factors", "Factor Weekly", "advisor_factors.html"),
+            ("credit", "Credit Lens", "advisor_credit.html"),
+            ("compass", "Sector Compass", "advisor_sectors.html"),
+            ("rrg", "RRG", "advisor_rrg.html"),
+            ("board", "The Board", "advisor_board.html"),
+            ("stretch", "Stretch History", "advisor_stretch.html"),
+        ]),
+        ("research", "Research", None, [
+            ("daily", "Daily Note", "advisor_daily.html"),
+            ("studies", "Research Library", "advisor_studies.html"),
+            ("analog", "Oil Shock Analog", "advisor_analog.html"),
+        ]),
+        ("tools", "Tools", None, [
+            ("lab", "Idea Lab", "advisor_idea_lab.html"),
+            ("pairs", "Spread Lab", "advisor_pairs.html"),
+        ]),
+        ("method", "Method", "advisor_method.html", None),
+    ]
     if not DAILY_NOTES:
-        items = [it for it in items if it[0] != "daily"]
-    nav = "".join(f'<a href="{h}"{" class=on" if a==active else ""}>{t}</a>' for a, t, h in items)
+        groups = [
+            (key, label, href, None if kids is None else [k for k in kids if k[0] != "daily"])
+            for key, label, href, kids in groups
+        ]
+    child_keys = {kid[0] for _, _, _, kids in groups if kids for kid in kids}
+    nav_bits = []
+    for key, label, href, kids in groups:
+        on = active == key or active in ({k[0] for k in kids} if kids else set())
+        if kids:
+            links = "".join(
+                f'<a href="{h}"{" class=on" if a == active else ""}>{t}</a>' for a, t, h in kids
+            )
+            nav_bits.append(
+                f'<details class="navdrop{" on" if on else ""}"><summary>{label}</summary>'
+                f'<div class="drop">{links}</div></details>'
+            )
+        else:
+            nav_bits.append(f'<a href="{href}"{" class=on" if on else ""}>{label}</a>')
+    nav_bits.append('<a class="navlogin" href="/__gate?next=/advisor_today.html">Advisor login</a>')
+    nav_bits.append('<a class="navcta" href="advisor.html#request">Request access</a>')
+    nav = "".join(nav_bits)
     stamp = asof or ASOF
+    robots = "index, follow" if marketing else "noindex, nofollow, noarchive"
+    desc = ("Institutional-grade market research, in language you can take into a client meeting."
+            if marketing else
+            "AlphaQuery for Advisors — market research for financial professionals.")
+    body = _scope_tables(body)
     html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+<meta name="description" content="{desc}">
+<meta name="robots" content="{robots}">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="og-advisors.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{desc}">
+<meta name="twitter:image" content="og-advisors.png">
+<style>{CSS}</style>
 <script>__ORD_JS__</script></head><body>
-<div class="top"><div class="in"><a href="advisor_sectors.html" class="brand" style="text-decoration:none">Alpha<span class="aq">Query</span> <span style="font-weight:500;color:#AEBBCE;font-size:13px">for Advisors</span></a>
+<div class="top"><div class="in"><a href="advisor.html" class="brand" style="text-decoration:none">Alpha<span class="aq">Query</span> <span style="font-weight:500;color:#AEBBCE;font-size:13px">for Advisors</span></a>
 <input type="checkbox" id="navtog" class="navtog" aria-label="Open the menu">
 <label for="navtog" class="navbtn"><span class="bars" aria-hidden="true"></span> Menu</label>
 <span class="asof">As of {stamp}</span>
-<div class="nav">{nav}</div></div></div>
+<nav class="nav" aria-label="Advisors">{nav}</nav></div></div>
 <div class="wrap">{body}
 <div class="foot"><b id="foot-name">AlphaQuery Intelligence</b><span id="foot-prepared"></span> · Research for financial professionals. <b>Educational market context — not investment advice</b>,
 not a recommendation, and not an offer to buy or sell any security. Figures describe published prices and the current reading; they are not a forecast and not a model portfolio. Past performance does not
@@ -306,7 +394,7 @@ home_body = f"""
     <div class="card" style="border-top:3px solid {NAVY}"><div class="t" style="color:{NAVY}">Factor rotation · this week</div><h3>The Factor Weekly</h3>
       <p>Which style factors led and lagged across the full cross-asset sleeve — sized in each line&rsquo;s own volatility, not just raw returns.</p>
       <a class="lk" href="advisor_factors.html">Open the Factor Weekly →</a></div>
-    <div class="card" style="border-top:3px solid {GOLD}"><div class="t" style="color:{GOLD}">The 60-second read</div><h3>The Board</h3>
+    <div class="card" style="border-top:3px solid {GOLD}"><div class="t" style="color:{LABEL}">The 60-second read</div><h3>The Board</h3>
       <p>Adds vs trims and the full sub-sector rotation map on one screen — the check before any client call.</p>
       <a class="lk" href="advisor_board.html">Open The Board →</a></div>
   </div>
@@ -323,11 +411,100 @@ home_body = f"""
 </div>
 
 <div class="sec">
-  <h2>And when a client asks something specific — <span style="color:var(--accent)">it becomes your research.</span></h2>
+  <h2>And when a client asks something specific — <span style="color:{LABEL}">it becomes your research.</span></h2>
   <div class="sub">Send us the question — gold, small-caps, whatever they&rsquo;re worried about — and it comes back as a probability-based study with <b>your firm&rsquo;s name on it</b>, usually within a day. That&rsquo;s the part no big shop offers an advisor.</div>
 </div>
 """
 
+
+# Sample research PDF: reuse a file the build already publishes. Prefer the
+# current Factor Weekly note; fall back to the Daily Note PDF.
+def _sample_pdf_href():
+    names = [p.name for p in WEB.glob("AQI-RN-*XAW-*.pdf")]
+    issue = None
+    asof = None
+    note = WEB / "advisor_factors_note.html"
+    if note.exists():
+        import re as _re_sample
+        text = note.read_text(encoding="utf-8")
+        mi = _re_sample.search(r'"issue":\s*(\d+)', text)
+        ma = _re_sample.search(r'"asof":\s*"([^"]+)"', text)
+        issue = mi.group(1) if mi else None
+        asof = ma.group(1) if ma else None
+    pdf = xaw_pdf_for_issue(names, issue, xaw_year(asof)) if issue else None
+    if pdf:
+        return pdf, f"Factor Weekly issue {issue}"
+    if _EDITORIALS and _EDITORIALS[0].pdf:
+        note0 = _EDITORIALS[0]
+        return f"editorials/{note0.id}/{note0.pdf}", note0.title
+    if names:
+        return sorted(names)[-1], "Factor Weekly"
+    return "advisor_studies.html", "Research Library"
+
+
+def landing_body():
+    _sample_href, _sample_label = _sample_pdf_href()
+    return f"""
+<div class="hero land">
+  <div class="kick">AlphaQuery for Advisors</div>
+  <h1>Institutional-grade market research, in language you can take into a client meeting.</h1>
+  <p>Daily notes, sector maps, and the Factor Weekly — written so an advisor can walk a client through the tape without a research desk in the room.</p>
+  <a class="cta" href="#request">Request a demo</a>
+  <a class="cta g" href="advisor_today.html">See sample research</a>
+</div>
+
+<div class="sec">
+  <h2>Three reads advisors open first</h2>
+  <div class="sub">Each one is a published research page. Open it, then decide whether the format belongs in your client work.</div>
+  <div class="grid">
+    <div class="card"><div class="t">Daily Note</div><h3>The morning editorial</h3>
+      <p>A short written note on the tape, with exhibits and a PDF when one is on file.</p>
+      <a class="lk" href="advisor_daily.html">Open the Daily Note →</a></div>
+    <div class="card"><div class="t">Sector Compass</div><h3>Where the map is stretched</h3>
+      <p>Sectors, sub-industries, and themes against their own stretch range — the map for a diversification conversation.</p>
+      <a class="lk" href="advisor_sectors.html">Open the Sector Compass →</a></div>
+    <div class="card"><div class="t">Factor Weekly</div><h3>Which tilts led this week</h3>
+      <p>Cross-asset and factor leadership, relative strength, and the weekly grid.</p>
+      <a class="lk" href="advisor_factors.html">Open the Factor Weekly →</a></div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>Sample research</h2>
+  <div class="sub">A published PDF from the current research set. It is the product format, not a performance record.</div>
+  <p><a class="cta" href="{_sample_href}" target="_blank" rel="noopener">Download {_sample_label} (PDF) →</a></p>
+</div>
+
+<div class="sec" id="founding">
+  <h2>Founding firm access</h2>
+  <div class="sub">Early firms help shape the delivered service. Pricing is not published on this page.</div>
+  <div class="todo"><b>TODO — owner fills this in.</b> Founding-firm price: <code>{TODO_FOUNDING_PRICE}</code>. Do not publish a number until the owner replaces this placeholder.</div>
+</div>
+
+<div class="sec faq">
+  <h2>Questions advisors ask</h2>
+  <details open><summary>Who is this for?</summary><p>Financial professionals who need a market read they can take into a client meeting. It is educational research, not a model portfolio and not investment advice.</p></details>
+  <details><summary>What do I get?</summary><p>The Daily Note, Sector Compass, Factor Weekly, Credit Lens, Stretch History, Idea Lab, and the rest of the Advisors desk. A firm login adds the firm’s name to the pages.</p></details>
+  <details><summary>Can I see the research before a demo?</summary><p>Yes. The sample pages and the sample PDF on this site are the same format the delivered service uses.</p></details>
+  <details><summary>Is this investment advice?</summary><p>No. Figures describe published prices and the current reading. They are not a forecast, not a recommendation, and not an offer to buy or sell any security.</p></details>
+  <details><summary>How does a firm sign in?</summary><p>Use <a href="/__gate?next=/advisor_today.html">Advisor login</a> with the access code issued to the firm.</p></details>
+</div>
+
+<div class="sec" id="request">
+  <h2>Request a demo</h2>
+  <div class="sub">Tell us the firm name and what you want to see. The contact address is a placeholder until the owner fills it in.</div>
+  <div class="todo" style="margin-bottom:14px"><b>TODO — owner fills this in.</b> Contact email: <code>{TODO_CONTACT_EMAIL}</code>.</div>
+  <form class="card" action="mailto:{TODO_CONTACT_EMAIL}" method="get">
+    <p style="margin-bottom:10px"><label for="rq-firm">Firm</label><br>
+      <input id="rq-firm" name="firm" style="width:100%;padding:10px;border:1px solid #D8CBAF;border-radius:8px;font:inherit"></p>
+    <p style="margin-bottom:10px"><label for="rq-name">Your name</label><br>
+      <input id="rq-name" name="name" style="width:100%;padding:10px;border:1px solid #D8CBAF;border-radius:8px;font:inherit"></p>
+    <p style="margin-bottom:10px"><label for="rq-note">What should the demo cover?</label><br>
+      <textarea id="rq-note" name="body" rows="4" style="width:100%;padding:10px;border:1px solid #D8CBAF;border-radius:8px;font:inherit"></textarea></p>
+    <button class="cta" type="submit" style="border:0;cursor:pointer">Request a demo</button>
+  </form>
+</div>
+"""
 
 # ── THE METHOD — advisor-facing philosophy + per-instrument thinking ──────────
 def _belief(n, head, body):
@@ -433,19 +610,19 @@ METHOD_CSS = f"""<style>
 .mbelief p{{font-size:14.5px;color:#4A4030;line-height:1.6}}
 .mins{{background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:20px 24px;margin-bottom:16px}}
 .mih{{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid #EFE7D6;padding-bottom:12px;margin-bottom:14px}}
-.mtag{{font-size:10.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#fff;background:{NAVY};padding:4px 10px;border-radius:20px;white-space:nowrap}}
+.mtag{{font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#fff;background:{NAVY};padding:4px 10px;border-radius:20px;white-space:nowrap}}
 .mih h3{{font-size:18px;font-weight:800;letter-spacing:-.3px;color:{INK}}}
 .migrid{{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px}}
 @media(max-width:640px){{.migrid{{grid-template-columns:1fr}}}}
-.mil{{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{GOLD};margin-bottom:3px}}
+.mil{{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{LABEL};margin-bottom:3px}}
 .migrid p{{font-size:14px;color:#4A4030;line-height:1.55}}
 .miuse{{margin-top:16px;background:#F3ECDD;border-radius:8px;padding:12px 16px;font-size:14.5px;color:#2C1A0A;line-height:1.55;font-style:italic}}
-.miuse span{{display:block;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8A7C63;margin-bottom:4px}}
+.miuse span{{display:block;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#5C5346;margin-bottom:4px}}
 .mflow{{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:6px}}
 .mfstep{{background:#fff;border:1px solid #E6DDCB;border-top:4px solid #ccc;border-radius:10px;padding:16px 18px}}
-.mfk{{font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8A7C63}}
+.mfk{{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#5C5346}}
 .mfstep h4{{font-size:18px;font-weight:800;margin:3px 0 6px;color:{NAVY}}}
-.mfstep p{{font-size:13px;color:#4A4030;line-height:1.5}} .mfstep p span{{display:block;margin-top:7px;font-size:11px;color:#8A7C63;font-weight:600}}
+.mfstep p{{font-size:13px;color:#4A4030;line-height:1.5}} .mfstep p span{{display:block;margin-top:7px;font-size:12px;color:#5C5346;font-weight:600}}
 .mflownote{{margin-top:16px;background:{NAVY};color:#fff;border-radius:10px;padding:16px 20px;font-size:15px;line-height:1.55}}
 .mflownote b{{color:{GOLD}}}
 .mdont{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}}
@@ -604,7 +781,7 @@ if _bc_spy and _bc_qqq:
         return (f'<div class="stat" style="border-top:3px solid {bc["col"]}">'
                 f'<div class="n" style="color:{bc["col"]}">{ordinal(bc["pct"])} &middot; {bc["call"]}</div>'
                 f'<div class="l"><b>{label}</b> · cap vs equal-weight — {bc["detail"]}</div></div>')
-    _broaden_block = (f'<div class="sec" style="margin-top:14px"><div class="kick" style="color:{GOLD}">Is the concentration broadening?</div>'
+    _broaden_block = (f'<div class="sec" style="margin-top:14px"><div class="kick" style="color:{LABEL}">Is the concentration broadening?</div>'
         f'<h2 style="font-size:18px;margin-top:2px">Cap-weight vs equal-weight &mdash; the tell</h2>'
         f'<div class="sub">The cleanest read on whether the mega-caps are still carrying the market, or the average stock is catching up. When a cap-weighted index lags its equal-weighted twin, breadth is improving under the surface. (Percentile = where the ratio sits in its own history; call = the past-month direction.)</div>'
         f'<div class="rowline" style="margin-top:6px">{_bstat("S&amp;P 500", _bc_spy)}{_bstat("Nasdaq 100", _bc_qqq)}</div>'
@@ -630,7 +807,7 @@ stretch_body = f"""
 <div id="stwrap"><div class="stload">Loading the stretch dataset&hellip;</div></div>
 """
 STRETCH_CSS = """<style>
-.stload{color:#8A7C63;padding:26px;text-align:center}
+.stload{color:#5C5346;padding:26px;text-align:center}
 .stsearch{position:relative;margin:6px 0 18px}
 #stq{width:100%;padding:11px 15px;border:1px solid #D8CBAF;border-radius:9px;font-size:15px;outline:none;background:#fff}
 #stq:focus{border-color:#0E2340}
@@ -648,29 +825,29 @@ STRETCH_CSS = """<style>
 .stz{font-weight:800;font-variant-numeric:tabular-nums}
 .stcard{background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:18px 20px;margin-top:18px}
 .sthd{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:10px}
-.sttk{font-size:24px;font-weight:800;color:#0E2340} .stsub2{font-size:12.5px;color:#8A7C63}
-.stmatabs{display:flex;gap:5px} .stmatab{font-size:11.5px;font-weight:700;padding:6px 11px;border:1px solid #D8CBAF;background:#fff;color:#6A5F4A;border-radius:7px;cursor:pointer}
+.sttk{font-size:24px;font-weight:800;color:#0E2340} .stsub2{font-size:12.5px;color:#5C5346}
+.stmatabs{display:flex;gap:5px} .stmatab{font-size:12px;font-weight:700;padding:6px 11px;border:1px solid #D8CBAF;background:#fff;color:#6A5F4A;border-radius:7px;cursor:pointer}
 .stmatab.on{background:#0E2340;color:#fff;border-color:#0E2340}
 .stsvg{width:100%;height:auto;background:#FCFAF4;border:1px solid #EFE7D6;border-radius:8px}
-.staxl{font-size:9px;fill:#8A7C63} .stcur{font-size:14px;margin-top:8px;color:#4A4030}
+.staxl{font-size:12px;fill:#5C5346} .stcur{font-size:14px;margin-top:8px;color:#4A4030}
 .stfwd{margin-top:16px;border-top:1px solid #EFE7D6;padding-top:14px}
-.stfh{font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#B8935A;margin-bottom:8px}
-.stft{width:100%;border-collapse:collapse;font-size:13.5px} .stft th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:#8A7C63;padding:4px 8px;border-bottom:1px solid #EFE7D6}
-.stft td{padding:7px 8px;border-bottom:1px solid #F3ECDD;font-variant-numeric:tabular-nums} .stft td.p{color:#1B7A43;font-weight:700} .stft td.n{color:#B22222;font-weight:700} .stft td.dim{color:#8A7C63}
-.stfn{font-size:11px;color:#8A7C63;margin-top:8px;line-height:1.5} .stnone{color:#8A7C63;padding:14px}
+.stfh{font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#7A5A28;margin-bottom:8px}
+.stft{width:100%;border-collapse:collapse;font-size:13.5px} .stft th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:#5C5346;padding:4px 8px;border-bottom:1px solid #EFE7D6}
+.stft td{padding:7px 8px;border-bottom:1px solid #F3ECDD;font-variant-numeric:tabular-nums} .stft td.p{color:#1B7A43;font-weight:700} .stft td.n{color:#B22222;font-weight:700} .stft td.dim{color:#5C5346}
+.stfn{font-size:12px;color:#5C5346;margin-top:8px;line-height:1.5} .stnone{color:#5C5346;padding:14px}
 .stchips{display:flex;gap:8px;align-items:center;margin:0 0 16px;flex-wrap:wrap} .stchip{font-size:12px;font-weight:700;padding:6px 14px;border:1px solid #D8CBAF;background:#fff;color:#6A5F4A;border-radius:18px;cursor:pointer} .stchip.on{background:#0E2340;color:#fff;border-color:#0E2340}
-.stsell{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8A7C63} .stsel{font-size:13px;font-weight:700;color:#0E2340;background:#fff;border:1px solid #D8CBAF;border-radius:9px;padding:8px 12px;cursor:pointer;min-width:210px} .stsel:focus{outline:none;border-color:#B8935A}
-.stglos{font-size:11.5px;color:#8A7C63;margin-top:12px;padding:0 2px;line-height:1.5}
+.stsell{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#5C5346} .stsel{font-size:13px;font-weight:700;color:#0E2340;background:#fff;border:1px solid #D8CBAF;border-radius:9px;padding:8px 12px;cursor:pointer;min-width:210px} .stsel:focus{outline:none;border-color:#B8935A}
+.stglos{font-size:12px;color:#5C5346;margin-top:12px;padding:0 2px;line-height:1.5}
 .stfn2{font-size:13px;color:#4A4030;margin-bottom:10px;line-height:1.5}
 .sthcard{border:1px solid #E6DBC3;background:linear-gradient(180deg,#FCFAF4,#F7F1E4);border-radius:12px;padding:14px 16px;margin:0 0 18px}
-.sthch{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#0E2340;margin-bottom:9px}
+.sthch{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#0E2340;margin-bottom:9px}
 .sthinw{display:flex;gap:8px;flex-wrap:wrap}
 #sthin{flex:1;min-width:220px;font-size:13.5px;padding:9px 12px;border:1px solid #D8CBAF;border-radius:8px;background:#fff;color:#0E2340}
 #sthin:focus{outline:none;border-color:#B8935A;box-shadow:0 0 0 2px rgba(184,147,90,.18)}
 .sthbtn{font-size:12.5px;font-weight:700;padding:9px 18px;border:none;border-radius:8px;background:#0E2340;color:#fff;cursor:pointer} .sthbtn:hover{background:#163156}
 .sthold td:first-child,.sthold th:first-child{padding-left:2px}
 tr.sthrow{cursor:pointer} tr.sthrow:hover td{background:#FBF6EA}
-.stharr{color:#B8935A;font-weight:800;text-align:right;width:18px} tr.sthmiss td{color:#8A7C63}
+.stharr{color:#B8935A;font-weight:800;text-align:right;width:18px} tr.sthmiss td{color:#5C5346}
 </style>"""
 STRETCH_JS = r"""<script>
 let D=null,CURMA='65',_curT=null,GRP='All';
@@ -717,7 +894,7 @@ function lookupSym(sym){
   if(!sym)return;
   if(D.hist[sym]&&D.snap[sym]){_sugMsg('');openName(sym);return;}
   const err=t=>'<span class="stsg" style="cursor:default;background:#FBEAEA;color:#B22222;border-color:#E7C4C4">'+t+'</span>';
-  _sugMsg('<span class="stsg" style="cursor:default;background:#F3ECDD;color:#8A7C63">Fetching '+sym+'…</span>');
+  _sugMsg('<span class="stsg" style="cursor:default;background:#F3ECDD;color:#5C5346">Fetching '+sym+'…</span>');
   fetch('/__series?t='+encodeURIComponent(sym)).then(r=>r.json().then(j=>({ok:r.ok,j:j}))).then(res=>{
     const j=res.j;
     if(!res.ok||!j||!j.close||!j.close.length){_sugMsg(err('No data for '+sym+(j&&j.error?' — '+j.error:'')));return;}
@@ -776,7 +953,7 @@ function drawStretch(t,ma){const s=(D.hist[t]||{})['d'+ma]||[],W=D.weeks,v=s.fil
   const hl=(yv,col,dash)=>({type:'line',xref:'paper',x0:0,x1:1,yref:'y',y0:yv,y1:yv,line:{color:col,width:1,dash:dash}});
   Plotly.react('stchart',traces,{height:400,margin:{l:56,r:46,t:12,b:34},paper_bgcolor:'#fff',plot_bgcolor:'#FCFAF4',font:{color:'#4A4030',family:'Inter,-apple-system,sans-serif'},hovermode:'x unified',
     xaxis:{gridcolor:'#EFE7D6',showspikes:true,spikecolor:'#B8935A',spikethickness:1,spikedash:'dot',spikemode:'across'},
-    yaxis:{title:{text:'Distance from '+ma+'-day trend (%)',font:{size:11,color:'#8A7C63'}},ticksuffix:'%',gridcolor:'#EFE7D6',zerolinecolor:'#D4B896'},
+    yaxis:{title:{text:'Distance from '+ma+'-day trend (%)',font:{size:11,color:'#5C5346'}},ticksuffix:'%',gridcolor:'#EFE7D6',zerolinecolor:'#D4B896'},
     shapes:[hl(0,'#B9AE95','solid'),hl(mean,'#B8935A','dash'),hl(up,'#B22222','dot'),hl(dn,'#1B7A43','dot')],
     annotations:[{xref:'paper',x:1,y:up,text:'+2σ',showarrow:false,font:{size:10,color:'#B22222'},xanchor:'left'},{xref:'paper',x:1,y:mean,text:'avg',showarrow:false,font:{size:10,color:'#B8935A'},xanchor:'left'},{xref:'paper',x:1,y:dn,text:'−2σ',showarrow:false,font:{size:10,color:'#1B7A43'},xanchor:'left'}]},
     {displayModeBar:false,responsive:true});
@@ -911,20 +1088,20 @@ STUDIES_CSS = f"""<style>
 #q{{flex:1;min-width:200px;padding:9px 13px;border:1px solid #D8CBAF;border-radius:8px;font-size:14px;outline:none;background:#fff}}
 #q:focus{{border-color:{NAVY}}}
 .chips{{display:flex;flex-wrap:wrap;gap:6px}}
-.chip{{font-size:11.5px;font-weight:700;padding:6px 12px;border:1px solid #D8CBAF;background:#fff;color:#6A5F4A;border-radius:20px;cursor:pointer}}
+.chip{{font-size:12px;font-weight:700;padding:6px 12px;border:1px solid #D8CBAF;background:#fff;color:#6A5F4A;border-radius:20px;cursor:pointer}}
 .chip.on{{background:{NAVY};color:#fff;border-color:{NAVY}}}
 .sgrid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}}
 .scard{{background:#fff;border:1px solid #E6DDCB;border-top:3px solid {NAVY};border-radius:10px;padding:15px 16px;color:{INK}}}
 .scard:hover{{box-shadow:0 6px 16px rgba(14,35,64,.10);text-decoration:none}}
-.scard .t{{font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{GOLD}}}
+.scard .t{{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:{LABEL}}}
 .scard h3{{font-size:15px;font-weight:800;margin:3px 0 2px;line-height:1.3}}
-.scard .sd{{font-size:11px;color:#8A7C63;margin-bottom:6px}}
+.scard .sd{{font-size:12px;color:#5C5346;margin-bottom:6px}}
 .scard p{{font-size:12.5px;color:#4A4030;line-height:1.5}}
-.scard .snew{{display:inline-block;margin-left:7px;font-size:8.5px;font-weight:900;letter-spacing:.4px;color:#fff;background:{GOLD};padding:1.5px 6px;border-radius:9px;vertical-align:middle}}
-.none{{color:#8A7C63;padding:16px;text-align:center}}
+.scard .snew{{display:inline-block;margin-left:7px;font-size:12px;font-weight:900;letter-spacing:.4px;color:#fff;background:{GOLD};padding:1.5px 6px;border-radius:9px;vertical-align:middle}}
+.none{{color:#5C5346;padding:16px;text-align:center}}
 /* Latest research band */
 .lsec{{margin:6px 0 26px;padding:18px 20px 20px;background:linear-gradient(180deg,#FFFDF8,#F6EFE0);border:1px solid #EADFC6;border-radius:14px}}
-.lkick{{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:{GOLD}}}
+.lkick{{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:{LABEL}}}
 .lh{{font-size:23px;font-weight:800;letter-spacing:-.3px;margin:3px 0 2px;color:{NAVY}}}
 .lsub{{font-size:13.5px;color:#6A5F4A;max-width:64ch;margin-bottom:14px}}
 .lgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}}
@@ -933,13 +1110,13 @@ STUDIES_CSS = f"""<style>
 .lcard.new{{border-left-color:#2E7D5B}}
 .lcard:hover{{box-shadow:0 8px 20px rgba(14,35,64,.13);text-decoration:none;transform:translateY(-1px)}}
 .lhead{{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}}
-.lbadge{{font-size:9px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:{NAVY};padding:2px 8px;border-radius:10px}}
+.lbadge{{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:{NAVY};padding:2px 8px;border-radius:10px}}
 .lbadge.feat{{background:{GOLD}}} .lbadge.new{{background:#2E7D5B}}
-.lmeta{{font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#8A7C63}}
+.lmeta{{font-size:12px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#5C5346}}
 .lcard h3{{font-size:16px;font-weight:800;line-height:1.28;margin:0 0 5px}}
 .lcard p{{font-size:12.5px;color:#4A4030;line-height:1.5;margin:0 0 10px;flex:1}}
-.lopen{{font-size:11.5px;font-weight:800;color:{NAVY}}}
-.lcard.feat .lopen{{color:{GOLD}}}
+.lopen{{font-size:12px;font-weight:800;color:{NAVY}}}
+.lcard.feat .lopen{{color:{LABEL}}}
 </style>"""
 studies_html = chrome("studies", "Studies Library — AlphaQuery for Advisors", studies_body).replace("</head>", STUDIES_CSS + "</head>")
 (WEB / "advisor_studies.html").write_text(studies_html, encoding="utf-8")
@@ -1031,7 +1208,7 @@ def _ratiochip(r):
     p = int(r["pct"]); c = "green" if p <= 25 else ("red" if p >= 75 else "amber")
     d = r.get("d200"); dtxt = (f'{"+" if (d or 0) >= 0 else ""}{d}%' if d is not None else "—")
     return (f'<div class="sechip {c}" onclick="scPanel(\'{r["t"]}\')" title="spread stretch · click for the profile">'
-            f'<div class="st" style="font-size:11.5px">{r["t"]}</div><div class="sp">{p}<span>{ordinal_suffix(p)}</span></div>'
+            f'<div class="st" style="font-size:12px">{r["t"]}</div><div class="sp">{p}<span>{ordinal_suffix(p)}</span></div>'
             f'<div class="snm">{r["name"]}</div><div class="sr">vs 200d {dtxt}</div></div>')
 ratios_strip = "".join(_ratiochip(r) for r in sc.get("ratios", [])) or '<div class="scnone">No spreads computed this build.</div>'
 # rolling-return data for the click-to-expand panel (dedup by ticker across every list)
@@ -1092,7 +1269,7 @@ compass_body = f"""
     <div class="sectorbar">{themes_strip}</div>
   </div>
   <div class="sctabpanel" data-panel="rotation">
-    <div class="sub">Every sub-industry &amp; theme on the 4 / 13 / 26-week cycles at once, sorted into quadrants — <b style="color:#1B7A43">Leading</b>, <b style="color:#2D6A9F">Improving</b> (early rotation in), <b style="color:#C88A00">Weakening</b> (leaders rolling over), <b style="color:#B22222">Lagging</b>. Read a row left-to-right to see a move accelerate or fade.</div>
+    <div class="sub">Every sub-industry &amp; theme on the 4 / 13 / 26-week cycles at once, sorted into quadrants — <b style="color:#1B7A43">Leading</b>, <b style="color:#2D6A9F">Improving</b> (early rotation in), <b style="color:#8A6400">Weakening</b> (leaders rolling over), <b style="color:#B22222">Lagging</b>. Read a row left-to-right to see a move accelerate or fade.</div>
     <div class="rotgrid" style="margin-top:12px">
       {_quadcard('leading')}
       {_quadcard('improving')}
@@ -1102,9 +1279,9 @@ compass_body = f"""
   </div>
   <div class="sctabpanel" data-panel="rsi" style="display:none">
     <div class="sub">RSI of each name&rsquo;s <b>relative-strength line</b> vs a leave-one-out peer basket — high = overbought vs the group, low = oversold. The percentile bar is the sharper extreme gauge. Click any tile for the 10 / 21 / 65-day reads.</div>
-    <h3 style="font-size:14px;margin-top:14px">The 11 sectors <span style="font-weight:500;color:#8A7C63">· cap-weighted peer basket</span></h3>
+    <h3 style="font-size:14px;margin-top:14px">The 11 sectors <span style="font-weight:500;color:#5C5346">· cap-weighted peer basket</span></h3>
     <div class="rsgrid">{rsi_sectors_html}</div>
-    <h3 style="font-size:14px;margin-top:18px">Sub-industries &amp; themes <span style="font-weight:500;color:#8A7C63">· equal-weighted peer basket</span></h3>
+    <h3 style="font-size:14px;margin-top:18px">Sub-industries &amp; themes <span style="font-weight:500;color:#5C5346">· equal-weighted peer basket</span></h3>
     <div class="rsgrid">{rsi_subs_html}</div>
   </div>
   <div class="sctabpanel" data-panel="ratios" style="display:none">
@@ -1150,7 +1327,7 @@ function rrgSVG(tail,t){
   s+='<text x="'+(PX+4)+'" y="'+(B-5)+'" class="rrgq" fill="#B22222">Lagging</text>';
   s+='<text x="'+(PX+4)+'" y="'+(PY+11)+'" class="rrgq" fill="#2D6A9F">Improving</text>';
   let d='';tail.forEach((p,i)=>{d+=(i?'L':'M')+f(sx(p[0]))+' '+f(sy(p[1]))+' ';});
-  s+='<path d="'+d+'" fill="none" stroke="#8A7C63" stroke-width="1.6" opacity=".5"/>';
+  s+='<path d="'+d+'" fill="none" stroke="#5C5346" stroke-width="1.6" opacity=".5"/>';
   tail.forEach((p,i)=>{const hd=i===tail.length-1,r=hd?5:1.8+i*0.7;
     s+='<circle cx="'+f(sx(p[0]))+'" cy="'+f(sy(p[1]))+'" r="'+f(r)+'" fill="'+(hd?'#1a2233':'#B7AD95')+'"'+(hd?' stroke="#fff" stroke-width="1.5"':'')+'/>';});
   const h=tail[tail.length-1],hx=sx(h[0]),right=hx>R-40;
@@ -1321,33 +1498,33 @@ SCPANEL_JS = "<script>\nconst SCRR=" + _RR_JSON + ";\n" + _PANEL_CODE + "\n</scr
 PANEL_XCSS = """<style>
 .rrrow.clk{cursor:pointer;border-radius:6px;transition:background .12s}
 .rrrow.clk:hover{background:#F1EBDD}
-.rrmag{color:#B8935A;font-weight:800;margin-left:5px;font-size:11px}
-.rrhint{font-size:10.5px;color:#8A7C63;margin-top:9px;font-style:italic}
+.rrmag{color:#B8935A;font-weight:800;margin-left:5px;font-size:12px}
+.rrhint{font-size:12px;color:#5C5346;margin-top:9px;font-style:italic}
 .bcback{border:1px solid #D8CBB2;background:#fff;color:#5C4A38;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px}
 .bcback:hover{background:#F4EFE4}
 .bcttl{font-size:14.5px;font-weight:800;color:#0E2340;margin-bottom:6px}
-.bcttl .bcsub{font-size:11px;font-weight:600;color:#8A7C63}
+.bcttl .bcsub{font-size:12px;font-weight:600;color:#5C5346}
 .bcsvg{width:100%;height:auto;display:block;margin:4px 0}
-.bcax{font-size:9px;font-weight:700;fill:#8A7C63}
+.bcax{font-size:12px;font-weight:700;fill:#5C5346}
 .bccur{font-size:13px;color:#5C4A38;margin:8px 0 2px}
 .bccur .pos{color:#1B7A43}.bccur .neg{color:#B22222}
 .rsgwrap{margin-top:16px;border-top:1px solid #EFE7D6;padding-top:12px}
-.rscap0{font-size:10.5px;color:#6A5F4A;line-height:1.5;margin:4px 0 10px}
+.rscap0{font-size:12px;color:#6A5F4A;line-height:1.5;margin:4px 0 10px}
 .rsrow{display:flex;align-items:center;gap:9px;margin:7px 0}
-.rslab{flex:0 0 52px;font-size:11px;color:#6A5F4A;font-weight:700;text-align:right}
+.rslab{flex:0 0 52px;font-size:12px;color:#6A5F4A;font-weight:700;text-align:right}
 .rsv{flex:0 0 30px;font-size:16px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 .rspbar{flex:1;position:relative;height:8px;background:#F0E9DB;border-radius:5px;overflow:hidden}
 .rspfill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
-.rspct{flex:0 0 46px;font-size:11px;font-weight:700;color:#5C4A38;text-align:right;font-variant-numeric:tabular-nums}
-.rsflag{flex:0 0 auto;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:10px}
+.rspct{flex:0 0 46px;font-size:12px;font-weight:700;color:#5C4A38;text-align:right;font-variant-numeric:tabular-nums}
+.rsflag{flex:0 0 auto;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:10px}
 .rsflag.hi{background:#F6E4E4;color:#B22222}.rsflag.lo{background:#E4F2E9;color:#1B7A43}
 .cvbtn{margin-top:12px;border:none;background:#0E2340;color:#fff;border-radius:8px;padding:8px 15px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
 .cvbtn:hover{background:#16345a}
 .cvsvg{width:100%;height:auto;display:block;margin:4px 0}
-.cvlab{font-size:9px;font-weight:800;fill:#8A7C63}
-.cvval{font-size:11px;font-weight:800}
+.cvlab{font-size:12px;font-weight:800;fill:#5C5346}
+.cvval{font-size:12px;font-weight:800}
 .rrghz{display:flex;gap:6px;margin:6px 0 4px}
-.rhz{border:1px solid #D8CBB2;background:#fff;color:#6A5F4A;border-radius:7px;padding:4px 11px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit}
+.rhz{border:1px solid #D8CBB2;background:#fff;color:#6A5F4A;border-radius:7px;padding:4px 11px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
 .rhz.on{background:#0E2340;color:#fff;border-color:#0E2340}
 </style>"""
 compass_body = compass_body + SCMODAL_HTML + SCPANEL_JS
@@ -1360,56 +1537,56 @@ COMPASS_CSS = f"""<style>
 .scitem:hover{{background:#FAF6EE}}
 .sctop{{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}} .scn{{color:#6A5F4A;font-size:12px}}
 .scpct{{margin-left:auto;font-weight:700;font-size:12px}} .scbot{{font-size:12px;color:#5C4A38;margin-top:2px}}
-.scarrow{{color:#B7ADE0;font-weight:800;font-size:12px;margin-left:6px}} .scitem:hover .scarrow{{color:{GOLD}}}
-.scnone{{color:#8A7C63;font-size:13px;padding:6px 0}}
+.scarrow{{color:{NAVY};font-weight:800;font-size:12px;margin-left:6px}} .scitem:hover .scarrow{{color:{GOLD}}}
+.scnone{{color:#5C5346;font-size:13px;padding:6px 0}}
 .sectorbar{{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}}
 .sechip{{background:#fff;border:1px solid #E6DDCB;border-radius:9px;padding:10px 6px;text-align:center;border-top:4px solid #ccc;cursor:pointer;transition:box-shadow .12s,transform .12s}}
 .sechip:hover{{box-shadow:0 6px 16px rgba(14,35,64,.12);transform:translateY(-2px)}}
 .sechip.green{{border-top-color:#1B7A43}} .sechip.amber{{border-top-color:#C88A00}} .sechip.red{{border-top-color:#B22222}}
-.sechip .st{{font-weight:800;font-size:14px}} .sechip .sp{{font-size:18px;font-weight:800;color:{NAVY}}} .sechip .sp span{{font-size:9px;color:#8A7C63}}
-.sechip .snm{{font-size:9.5px;color:#6A5F4A;line-height:1.2;margin-top:2px}}
-.sechip .sr{{font-size:10px;color:#8A7C63;margin-top:4px;padding-top:4px;border-top:1px solid #F0E9DA}} .sechip .sr b{{font-weight:800}}
+.sechip .st{{font-weight:800;font-size:14px}} .sechip .sp{{font-size:18px;font-weight:800;color:{NAVY}}} .sechip .sp span{{font-size:12px;color:#5C5346}}
+.sechip .snm{{font-size:12px;color:#6A5F4A;line-height:1.2;margin-top:2px}}
+.sechip .sr{{font-size:12px;color:#5C5346;margin-top:4px;padding-top:4px;border-top:1px solid #F0E9DA}} .sechip .sr b{{font-weight:800}}
 #scmodal{{display:none;position:fixed;inset:0;background:rgba(14,35,64,.55);z-index:200;align-items:center;justify-content:center;padding:20px}}
 .scmcard{{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px 24px 18px;box-shadow:0 24px 70px rgba(0,0,0,.35);max-height:90vh;overflow:auto}}
 .rrgwrap{{margin-top:16px;border-top:1px solid #EFE7D6;padding-top:12px}}
 .rrgttl{{font-size:12px;font-weight:800;color:{NAVY};letter-spacing:.02em;display:flex;align-items:center;gap:8px}}
-.rrgtag{{color:#fff;font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase}}
+.rrgtag{{color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase}}
 .rrgsvg{{width:100%;height:auto;display:block;margin:8px 0 2px}}
-.rrgq{{font-size:9px;font-weight:800;letter-spacing:.03em;opacity:.85}}
-.rrghd{{font-size:11px;font-weight:800;fill:#1a2233}}
-.rrgax{{font-size:8.5px;font-weight:700;fill:#8A7C63}}
-.rrgcap{{font-size:10.5px;color:#6A5F4A;line-height:1.5;margin-top:4px}}
+.rrgq{{font-size:12px;font-weight:800;letter-spacing:.03em;opacity:.85}}
+.rrghd{{font-size:12px;font-weight:800;fill:#1a2233}}
+.rrgax{{font-size:12px;font-weight:700;fill:#5C5346}}
+.rrgcap{{font-size:12px;color:#6A5F4A;line-height:1.5;margin-top:4px}}
 .scmhd{{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}}
 .scmhd h3{{font-size:19px;font-weight:800;color:{NAVY};line-height:1.2}} .scmhd h3 b{{color:{GOLD}}}
-.scmx{{border:none;background:none;font-size:26px;line-height:1;color:#8A7C63;cursor:pointer;padding:0}}
-.scmsub{{font-size:11.5px;color:#6A5F4A;margin:2px 0 14px}}
+.scmx{{border:none;background:none;font-size:26px;line-height:1;color:#5C5346;cursor:pointer;padding:0}}
+.scmsub{{font-size:12px;color:#6A5F4A;margin:2px 0 14px}}
 .rrrow{{display:flex;align-items:center;gap:11px;margin:8px 0}}
-.rrlab{{flex:0 0 54px;font-size:11px;color:#6A5F4A;font-weight:700;text-align:right}}
+.rrlab{{flex:0 0 54px;font-size:12px;color:#6A5F4A;font-weight:700;text-align:right}}
 .rrbar{{flex:1;position:relative;height:17px;background:#F4F1EA;border-radius:4px}}
 .rrmid{{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#D8CBAF}}
 .rrfill{{position:absolute;top:2px;bottom:2px;border-radius:3px}}
 .rrfill.pos{{background:#1B7A43}} .rrfill.neg{{background:#B22222}}
 .rrval{{flex:0 0 56px;font-size:12.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}}
 .rrval.pos{{color:#1B7A43}} .rrval.neg{{color:#B22222}}
-.scmfoot{{font-size:10.5px;color:#8A7C63;line-height:1.5;margin-top:14px;border-top:1px solid #EFE7D6;padding-top:10px}}
+.scmfoot{{font-size:12px;color:#5C5346;line-height:1.5;margin-top:14px;border-top:1px solid #EFE7D6;padding-top:10px}}
 .rotgrid{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
 @media(max-width:640px){{.rotgrid{{grid-template-columns:1fr}}}}
 .quad{{background:#fff;border:1px solid #E6DDCB;border-radius:11px;padding:14px 16px}}
-.qh{{font-size:13.5px;font-weight:800}} .qs{{font-size:11px;color:#8A7C63;margin:1px 0 8px}}
-.qhdr{{display:grid;grid-template-columns:1fr 46px 46px 46px;gap:4px;font-size:9px;font-weight:800;color:#A2957C;text-transform:uppercase;text-align:right;padding:0 2px 4px;border-bottom:1px solid #EFE7D6}}
+.qh{{font-size:13.5px;font-weight:800}} .qs{{font-size:12px;color:#5C5346;margin:1px 0 8px}}
+.qhdr{{display:grid;grid-template-columns:1fr 46px 46px 46px;gap:4px;font-size:12px;font-weight:800;color:{MUTED};text-transform:uppercase;text-align:right;padding:0 2px 4px;border-bottom:1px solid #EFE7D6}}
 .rotm{{display:grid;grid-template-columns:1fr 46px 46px 46px;gap:4px;align-items:baseline;padding:6px 2px;border-bottom:1px solid #F3ECDD;cursor:pointer}}
 .rotm:hover{{background:#FAF6EE}} .rotm:last-child{{border-bottom:none}}
-.rmnm{{grid-column:1;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}} .rmnm b{{color:{NAVY}}} .rmnm span{{color:#6A5F4A;font-size:11px}}
+.rmnm{{grid-column:1;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}} .rmnm b{{color:{NAVY}}} .rmnm span{{color:#6A5F4A;font-size:12px}}
 .rmcyc{{grid-column:2 / 5;display:grid;grid-template-columns:46px 46px 46px;gap:4px}}
-.cyv{{font-size:11px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}}
+.cyv{{font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}}
 .rsgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}}
 .rstile{{background:#fff;border:1px solid #E6DDCB;border-radius:10px;padding:9px 11px;cursor:pointer;transition:box-shadow .12s,transform .12s}}
 .rstile:hover{{box-shadow:0 6px 16px rgba(14,35,64,.12);transform:translateY(-2px)}}
-.rstt{{font-size:9.5px;color:#6A5F4A;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-bottom:5px}} .rstt b{{color:{NAVY};font-size:12px}}
+.rstt{{font-size:12px;color:#6A5F4A;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-bottom:5px}} .rstt b{{color:{NAVY};font-size:12px}}
 .rstb{{display:flex;align-items:center;gap:7px}}
 .rsval{{flex:0 0 auto;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}}
 .rspb{{flex:1;position:relative;height:7px;background:#F0E9DB;border-radius:5px;overflow:hidden}} .rspb span{{position:absolute;left:0;top:0;bottom:0;border-radius:5px}}
-.rspp{{flex:0 0 auto;font-size:11px;font-weight:800;color:#5C4A38;font-variant-numeric:tabular-nums}} .rspp i{{font-style:normal;font-size:8px;color:#8A7C63;font-weight:700}}
+.rspp{{flex:0 0 auto;font-size:12px;font-weight:800;color:#5C4A38;font-variant-numeric:tabular-nums}} .rspp i{{font-style:normal;font-size:12px;color:#5C5346;font-weight:700}}
 </style>"""
 (WEB / "advisor_sectors.html").write_text(
     chrome("compass", "Sector Compass — AlphaQuery for Advisors", compass_body).replace("</head>", COMPASS_CSS + PANEL_XCSS + "</head>"),
@@ -1538,7 +1715,8 @@ def _btrow_stretch(r, i):
 def _btable_stretch(rows, empty):
     if not rows: return f'<div class="bempty">{empty}</div>'
     body = "".join(_btrow_stretch(r, i) for i, r in enumerate(rows, 1))
-    return ('<div class="btwrap"><table class="bt"><thead><tr><th>#</th>'
+    return ('<p class="scrollhint">Swipe sideways to see every column.</p>'
+            '<div class="btwrap"><table class="bt"><thead><tr><th>#</th>'
             '<th class="lft">Sector / sub-industry</th><th>Stretch</th><th>vs 200-day</th>'
             f'<th>21d fwd</th><th>Win</th></tr></thead><tbody>{body}</tbody></table></div>')
 def _cyc_td(v):
@@ -1553,7 +1731,8 @@ def _btrow_rot(r, i):
 def _btable_rot(rows, empty):
     if not rows: return f'<div class="bempty">{empty}</div>'
     body = "".join(_btrow_rot(r, i) for i, r in enumerate(rows, 1))
-    return ('<div class="btwrap"><table class="bt"><thead><tr><th>#</th>'
+    return ('<p class="scrollhint">Swipe sideways to see every column.</p>'
+            '<div class="btwrap"><table class="bt"><thead><tr><th>#</th>'
             '<th class="lft">Name</th><th>4-wk</th><th>13-wk</th><th>26-wk</th>'
             f'</tr></thead><tbody>{body}</tbody></table></div>')
 
@@ -1636,68 +1815,73 @@ BOARD_CSS = f"""<style>
 .bt2{{font-size:12.5px;line-height:1.6;color:#C4D0E0}} .bt2 b{{color:#fff}}
 .begrid{{display:flex;flex-wrap:wrap;gap:1px;background:#E6DDCB;border:1px solid #E6DDCB;border-radius:10px;overflow:hidden;margin-bottom:20px}}
 .becell{{flex:1 1 130px;background:#fff;padding:11px 14px}}
-.beh{{font-size:9.5px;color:#8A7C63;text-transform:uppercase;letter-spacing:.4px;font-weight:700}}
+.beh{{font-size:12px;color:#5C5346;text-transform:uppercase;letter-spacing:.4px;font-weight:700}}
 .bev{{font-size:21px;font-weight:800;color:{NAVY};font-variant-numeric:tabular-nums;margin-top:2px}}
-.bes{{font-size:9.5px;color:#8A7C63;margin-top:1px}}
+.bes{{font-size:12px;color:#5C5346;margin-top:1px}}
 .bsec{{margin:6px 0 20px}}
-.bkick{{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:{GOLD}}}
+.bkick{{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:{LABEL}}}
 .bsec h2{{font-size:20px;font-weight:800;color:{NAVY};margin:2px 0 4px}}
 .bsub{{font-size:12.5px;color:#5C4A38;line-height:1.6;max-width:720px}}
-.bevkey{{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 4px;font-size:11px;font-weight:700;color:#5C4A38}}
+.bevkey{{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 4px;font-size:12px;font-weight:700;color:#5C4A38}}
 .bevkey span{{display:flex;align-items:center;gap:5px}} .bevkey i{{width:11px;height:11px;border-radius:3px;display:inline-block}}
 .bevwrap{{background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:10px 8px;overflow-x:auto}}
-.bevsvg{{width:100%;min-width:560px;height:auto;display:block}}
+.bevsvg{{width:100%;max-width:100%;height:auto;display:block}}
+@media(max-width:720px){{.bevwrap{{overflow-x:auto}}.bevsvg{{min-width:520px}}}}
 .bevtoggle{{display:flex;gap:7px;margin:6px 0 8px;flex-wrap:wrap}}
 .bevtg{{border:1px solid #C9BFA6;background:#fff;color:#5C4A38;border-radius:8px;padding:6px 13px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}}
-.bevtg span{{font-weight:500;color:#8A7C63;font-size:10.5px}}
+.bevtg span{{font-weight:500;color:#5C5346;font-size:12px}}
 .bevtg.on{{background:{NAVY};color:#fff;border-color:{NAVY}}} .bevtg.on span{{color:#AEBBCE}}
 .bevpane.hidden{{display:none}}
 .bevq{{font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.5}}
-.bevlab{{font-size:9.5px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:2.4px;stroke-linejoin:round}}
-.bevax{{font-size:10px;font-weight:700;fill:#8A7C63}}
-.bevpt{{cursor:pointer}} .bevpt:hover .bevlab{{font-size:11px}} .bevpt:hover circle:nth-child(2){{r:6}}
+.bevlab{{font-size:12px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:2.4px;stroke-linejoin:round}}
+.bevax{{font-size:12px;font-weight:700;fill:#5C5346}}
+.bevpt{{cursor:pointer}} .bevpt:hover .bevlab{{font-size:12px}} .bevpt:hover circle:nth-child(2){{r:6}}
 .blanes{{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}}
+.blanes,.blane{{min-width:0;max-width:100%}}
+.btwrap{{width:100%}}
 .blh{{border-left:4px solid #ccc;padding:2px 0 2px 10px;margin-bottom:8px}}
 .blh .bln{{font-size:14.5px;font-weight:800;display:block;line-height:1.2}}
-.blh .bld{{font-size:11px;color:#8A7C63}}
+.blh .bld{{font-size:12px;color:#5C5346}}
 .blh.green{{border-color:#1B7A43}} .blh.green .bln{{color:#1B7A43}}
 .blh.red{{border-color:#B22222}} .blh.red .bln{{color:#B22222}}
 .blh.blue{{border-color:#2D6A9F}} .blh.blue .bln{{color:#2D6A9F}}
-.blh.amber{{border-color:#C88A00}} .blh.amber .bln{{color:#C88A00}}
-.blh.grey{{border-color:#8A7C63}} .blh.grey .bln{{color:#6A5F4A}}
-.btwrap{{overflow-x:auto;border:1px solid #E6DDCB;border-radius:9px}}
+.blh.amber{{border-color:#C88A00}} .blh.amber .bln{{color:#8A6400}}
+.blh.grey{{border-color:#5C5346}} .blh.grey .bln{{color:#6A5F4A}}
+.btwrap{{overflow-x:auto;border:1px solid #E6DDCB;border-radius:9px;max-width:100%}}
+.btwrap table td.inst{{position:sticky;left:0;background:#fff;z-index:1}}
+.btwrap table th.lft{{position:sticky;left:0;background:{NAVY};color:#D7E0EC;z-index:1}}
 table.bt{{width:100%;border-collapse:collapse;font-size:12px;background:#fff}}
-table.bt th{{background:{NAVY};color:#D7E0EC;padding:7px 8px;font-size:9.5px;font-weight:700;text-align:right;white-space:nowrap}}
+table.bt th{{background:{NAVY};color:#D7E0EC;padding:7px 8px;font-size:12px;font-weight:700;text-align:right;white-space:nowrap}}
 table.bt th.lft{{text-align:left}}
 table.bt td{{padding:7px 8px;text-align:right;border-top:1px solid #F1EADC;font-variant-numeric:tabular-nums;white-space:nowrap}}
 table.bt tr{{cursor:pointer;transition:background .1s}} table.bt tbody tr:hover{{background:#FAF6EE}}
-.bt .rk{{color:#A2957C;font-weight:700}}
-.bt .inst{{text-align:left}} .bt .inst b{{color:{NAVY}}} .bt .inst span{{color:#6A5F4A;font-size:11px}}
-.bt .th{{font-size:9px;color:#A2957C}}
-.bempty{{background:#fff;border:1px dashed #D8CBB2;border-radius:9px;padding:14px;color:#8A7C63;font-size:12px;text-align:center}}
+.bt .rk{{color:{MUTED};font-weight:700}}
+.bt .inst{{text-align:left}} .bt .inst b{{color:{NAVY}}} .bt .inst span{{color:#6A5F4A;font-size:12px}}
+.bt .th{{font-size:12px;color:{MUTED}}}
+.bempty{{background:#fff;border:1px dashed #D8CBB2;border-radius:9px;padding:14px;color:#5C5346;font-size:12px;text-align:center}}
 @media(max-width:720px){{.blanes{{grid-template-columns:1fr}}}}
 /* shared click-panel styles reused from Compass */
 #scmodal{{display:none;position:fixed;inset:0;background:rgba(14,35,64,.55);z-index:200;align-items:center;justify-content:center;padding:20px}}
 .scmcard{{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px 24px 18px;box-shadow:0 24px 70px rgba(0,0,0,.35);max-height:90vh;overflow:auto}}
 .scmhd{{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}}
 .scmhd h3{{font-size:19px;font-weight:800;color:{NAVY};line-height:1.2}} .scmhd h3 b{{color:{GOLD}}}
-.scmx{{border:none;background:none;font-size:26px;line-height:1;color:#8A7C63;cursor:pointer;padding:0}}
-.scmsub{{font-size:11.5px;color:#6A5F4A;margin:2px 0 14px}}
+.scmx{{border:none;background:none;font-size:26px;line-height:1;color:#5C5346;cursor:pointer;padding:0}}
+.scmsub{{font-size:12px;color:#6A5F4A;margin:2px 0 14px}}
 .rrrow{{display:flex;align-items:center;gap:11px;margin:8px 0}}
-.rrlab{{flex:0 0 54px;font-size:11px;color:#6A5F4A;font-weight:700;text-align:right}}
+.rrlab{{flex:0 0 54px;font-size:12px;color:#6A5F4A;font-weight:700;text-align:right}}
 .rrbar{{flex:1;position:relative;height:17px;background:#F4F1EA;border-radius:4px}}
 .rrmid{{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#C7BCA3}}
 .rrfill{{position:absolute;top:0;bottom:0;border-radius:3px}} .rrfill.pos{{background:#1B7A43}} .rrfill.neg{{background:#B22222}}
-.rrval{{flex:0 0 52px;font-size:11.5px;font-weight:800;text-align:left}} .rrval.pos{{color:#1B7A43}} .rrval.neg{{color:#B22222}}
-.scmfoot{{font-size:10px;color:#8A7C63;margin-top:14px;line-height:1.5;border-top:1px solid #EFE7D6;padding-top:10px}}
+.rrval{{flex:0 0 52px;font-size:12px;font-weight:800;text-align:left}} .rrval.pos{{color:#1B7A43}} .rrval.neg{{color:#B22222}}
+.scmfoot{{font-size:12px;color:#5C5346;margin-top:14px;line-height:1.5;border-top:1px solid #EFE7D6;padding-top:10px}}
 .rrgwrap{{margin-top:16px;border-top:1px solid #EFE7D6;padding-top:12px}}
 .rrgttl{{font-size:12px;font-weight:800;color:{NAVY};letter-spacing:.02em;display:flex;align-items:center;gap:8px}}
-.rrgtag{{color:#fff;font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase}}
+.rrgtag{{color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase}}
 .rrgsvg{{width:100%;height:auto;display:block;margin:8px 0 2px}}
-.rrgq{{font-size:9px;font-weight:800;letter-spacing:.03em;opacity:.85}}
-.rrghd{{font-size:11px;font-weight:800;fill:#1a2233}}
-.rrgax{{font-size:8.5px;font-weight:700;fill:#8A7C63}}
-.rrgcap{{font-size:10.5px;color:#6A5F4A;line-height:1.5;margin-top:4px}}
+.rrgq{{font-size:12px;font-weight:800;letter-spacing:.03em;opacity:.85}}
+.rrghd{{font-size:12px;font-weight:800;fill:#1a2233}}
+.rrgax{{font-size:12px;font-weight:700;fill:#5C5346}}
+.rrgcap{{font-size:12px;color:#6A5F4A;line-height:1.5;margin-top:4px}}
 </style>"""
 (WEB / "advisor_board.html").write_text(
     chrome("board", "The Board — AlphaQuery for Advisors", board_body).replace("</head>", BOARD_CSS + PANEL_XCSS + "</head>"),
@@ -1714,9 +1898,9 @@ _bevkey = ('<div class="bevkey"><span><i style="background:#1B7A43"></i>Leading<
            '<span><i style="background:#B22222"></i>Lagging</span></div>')
 rrg_body = f"""
 <div class="bsec" style="border-bottom:none;padding-bottom:4px">
-  <div class="bkick" style="color:{GOLD}">The rotation map · fast reference</div>
+  <div class="bkick" style="color:{LABEL}">The rotation map · fast reference</div>
   <h2 style="margin:2px 0 2px">Relative Rotation Graph</h2>
-  <div class="bsub">Where everything sits versus the S&amp;P 500 on one graph — <b>right</b> of center is outperforming SPY, <b>above</b> center means that lead is accelerating. Four quadrants: <b style="color:#1B7A43">Leading</b> (out front), <b style="color:#2D6A9F">Improving</b> (the early rotation-in), <b style="color:#C88A00">Weakening</b> (crowded leaders rolling over), <b style="color:#B22222">Lagging</b>. Toggle the horizon — <b>Sprint</b> / <b>Tactical</b> / <b>2-Quarter</b> / <b>5-Quarter</b> — and <b>click any dot</b> for its full profile. As of {sc.get('asof', updated)}.</div>
+  <div class="bsub">Where everything sits versus the S&amp;P 500 on one graph — <b>right</b> of center is outperforming SPY, <b>above</b> center means that lead is accelerating. Four quadrants: <b style="color:#1B7A43">Leading</b> (out front), <b style="color:#2D6A9F">Improving</b> (the early rotation-in), <b style="color:#8A6400">Weakening</b> (crowded leaders rolling over), <b style="color:#B22222">Lagging</b>. Toggle the horizon — <b>Sprint</b> / <b>Tactical</b> / <b>2-Quarter</b> / <b>5-Quarter</b> — and <b>click any dot</b> for its full profile. As of {sc.get('asof', updated)}.</div>
 </div>
 <div class="bsec">
   <div class="bkick">S&amp;P sectors · relative rotation vs SPY</div>
@@ -1879,7 +2063,7 @@ RECORD_CSS = """<style>
 .recfield{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .recfield.col{flex-direction:column;align-items:stretch;gap:6px}
 .recfield label{flex:0 0 46px;font-size:12px;font-weight:800;color:#5C4A38}
-.recfield.col label{flex:none} .ropt{font-weight:500;color:#A08A6A;font-size:11px}
+.recfield.col label{flex:none} .ropt{font-weight:500;color:#A08A6A;font-size:12px}
 .recfield input{flex:1;border:1px solid #D8CBB2;border-radius:8px;padding:9px 11px;font-size:14px;font-family:inherit;color:#1A1508;background:#fff}
 .recfield textarea{border:1px solid #D8CBB2;border-radius:8px;padding:9px 11px;font-size:13.5px;font-family:inherit;color:#1A1508;background:#fff;resize:vertical;line-height:1.6}
 .recbar{display:flex;align-items:center;gap:12px;margin:14px 0}
@@ -1892,17 +2076,24 @@ RECORD_CSS = """<style>
 .rlevel{flex:1;height:8px;background:#F0E9DB;border-radius:5px;overflow:hidden;max-width:180px}
 .rlevel i{display:block;height:100%;width:0;background:#B8935A;transition:width .06s}
 .recmsg{font-size:13px;color:#5C4A38;margin:8px 0;min-height:20px}
-.recmsg code,.rechelp code,.rec code{background:#F4EFE4;padding:1px 5px;border-radius:4px;font-size:11.5px}
-.rechelp{font-size:12px;color:#8A7C63;line-height:1.7;border-top:1px solid #EFE7D6;padding-top:12px;margin-top:6px}
+.recmsg code,.rechelp code,.rec code{background:#F4EFE4;padding:1px 5px;border-radius:4px;font-size:12px}
+.rechelp{font-size:12px;color:#5C5346;line-height:1.7;border-top:1px solid #EFE7D6;padding-top:12px;margin-top:6px}
 </style>"""
 # The public Daily Note is editorials/<ID>/ (editorials/README.md), published above.
 # This recorder is the operator page. web/desk_gate.js lists advisor_record.html as an
 # internal page, so anonymous visitors and firm logins do not get it. The public note
 # does not link here. A saved recording is not a note. Do not invent one.
-(WEB / "advisor_record.html").write_text(
+# The recorder stays off the public site. A leftover file from an older build
+# is removed so the next deploy cannot publish it.
+_record_pub = WEB / "advisor_record.html"
+if _record_pub.exists():
+    _record_pub.unlink()
+_priv = Path(__file__).parent / "advisor_private"
+_priv.mkdir(exist_ok=True)
+(_priv / "advisor_record.html").write_text(
     chrome("record", "Record the Daily Note — AlphaQuery for Advisors", record_body).replace("</head>", RECORD_CSS + "</head>"),
     encoding="utf-8")
-print(f"Saved: advisor_daily.html ({len(_EDITORIALS)} note{'' if len(_EDITORIALS)==1 else 's'}), advisor_record.html")
+print(f"Saved: advisor_daily.html ({len(_EDITORIALS)} note{'' if len(_EDITORIALS)==1 else 's'}); recorder kept in advisor_private/")
 
 # ── Factors — Cross-Asset & Factor Weekly (wraps the standalone XAW research note) ──
 import re as _re_xaw
@@ -1931,7 +2122,7 @@ FL = json.loads(_fl_fp.read_text(encoding="utf-8")) if _fl_fp.exists() else None
 _PLOTLY_FL = '<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>'
 LEAD_CSS = """<style>
 .fltab{width:100%;border-collapse:collapse;font-size:13.5px}
-.fltab th{text-align:right;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#8A7C63;padding:0 10px 8px;border-bottom:1px solid #E6DDCB;white-space:nowrap}
+.fltab th{text-align:right;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#5C5346;padding:0 10px 8px;border-bottom:1px solid #E6DDCB;white-space:nowrap}
 .fltab th:first-child,.fltab td:first-child{text-align:left}
 .leadtab th:nth-child(2),.leadtab td:nth-child(2){text-align:left}
 .fltab td{padding:8px 10px;border-bottom:1px solid #F0E9DB}
@@ -1957,8 +2148,8 @@ LEAD_CSS = """<style>
 .fmbrand{font-size:12px;font-weight:800;letter-spacing:.5px;color:#0E2340;text-transform:uppercase}
 .fmtitle{font-size:20px;font-weight:800;margin-top:3px;color:#1A1508}
 .fmact{display:flex;gap:8px;align-items:center}
-.fmx{background:none;border:none;font-size:24px;color:#8A7C63;cursor:pointer;line-height:1;padding:0 2px}
-.fmfoot{font-size:10.5px;color:#8A7C63;margin-top:12px;border-top:1px solid #E6DDCB;padding-top:8px;line-height:1.5}
+.fmx{background:none;border:none;font-size:24px;color:#5C5346;cursor:pointer;line-height:1;padding:0 2px}
+.fmfoot{font-size:12px;color:#5C5346;margin-top:12px;border-top:1px solid #E6DDCB;padding-top:8px;line-height:1.5}
 @media print{
   body.fprint .top,body.fprint .foot{display:none!important}
   body.fprint .wrap>*:not(.fmov){display:none!important}
@@ -1972,32 +2163,32 @@ LEAD_CSS = """<style>
 if FL:
     _QCOL = {"Leading": "#1B7A43", "Improving": "#2D6A9F", "Weakening": "#C88A00", "Lagging": "#B22222"}
     def _qchip(q):
-        return (f'<span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:10.5px;'
-                f'font-weight:700;color:#fff;background:{_QCOL.get(q,"#8A7C63")}">{q}</span>')
+        return (f'<span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;'
+                f'font-weight:700;color:#fff;background:{_QCOL.get(q,"#5C5346")}">{q}</span>')
     def _mcol(v):
         if v is None:
-            return '<td style="text-align:right;color:#8A7C63">&mdash;</td>'
-        c = "#1B7A43" if v > 0 else "#B22222" if v < 0 else "#8A7C63"
+            return '<td style="text-align:right;color:#5C5346">&mdash;</td>'
+        c = "#1B7A43" if v > 0 else "#B22222" if v < 0 else "#5C5346"
         return (f'<td style="text-align:right;color:{c};font-weight:600;font-variant-numeric:tabular-nums">'
                 f'{"+" if v>0 else ""}{v:.1f}%</td>')
     _srows = ""
     for _r in FL["lead"]:
         _b = FL["base"].get(_r["t"], {})
         if _b.get("med") is not None:
-            _m = _b["med"]; _mc = "#1B7A43" if _m > 0 else "#B22222" if _m < 0 else "#8A7C63"
+            _m = _b["med"]; _mc = "#1B7A43" if _m > 0 else "#B22222" if _m < 0 else "#5C5346"
             _br = f'<b style="color:{_mc}">{"+" if _m>0 else ""}{_m:.1f}%</b> median &middot; {_b["pos"]}% beat &middot; n={_b["n"]}'
         else:
-            _br = f'<span style="color:#8A7C63">n={_b.get("n",0)} &mdash; too thin</span>'
+            _br = f'<span style="color:#5C5346">n={_b.get("n",0)} &mdash; too thin</span>'
         _srows += (f'<tr><td class="fclick" style="font-weight:600" onclick="openFactor(\'{_r["t"]}\')">{_r["n"]}</td><td>{_qchip(_r["quad"])}</td>'
                    f'{_mcol(_r["m3"])}{_mcol(_r["m6"])}{_mcol(_r["m12"])}'
                    f'<td style="text-align:right;font-size:12px;color:#4A4030">{_br}</td></tr>')
     _P = FL.get("perf", [])
     def _pheat(v, mx):
         if v is None:
-            return '<td style="text-align:right;color:#8A7C63">&mdash;</td>'
+            return '<td style="text-align:right;color:#5C5346">&mdash;</td>'
         a = min(0.82, abs(v) / (mx or 1))
         bg = f"rgba(27,122,67,{a:.2f})" if v > 0 else f"rgba(178,34,34,{a:.2f})" if v < 0 else "transparent"
-        tc = "#fff" if a > 0.5 else "#33312d"
+        tc = "#fff" if a > 0.72 else "#1A1508"
         return (f'<td style="text-align:right;background:{bg};color:{tc};font-weight:600;'
                 f'font-variant-numeric:tabular-nums">{"+" if v>0 else ""}{v:.1f}%</td>')
     def _ptable(weeks, rankwk, minw):
@@ -2007,16 +2198,17 @@ if FL:
                        + "".join(_pheat(r.get(k), mx[k]) for k, _ in cols) + '</tr>'
                        for r in sorted(_P, key=lambda r: -(r.get(f"w{rankwk}") if r.get(f"w{rankwk}") is not None else -999)))
         heads = "".join(f'<th>{lbl}</th>' for _, lbl in cols)
-        return (f'<div style="overflow-x:auto"><table class="fltab" style="min-width:{minw}px">'
+        return (f'<p class="scrollhint">Swipe sideways to see every horizon. The factor name stays put.</p>'
+                f'<div class="table-scroll"><table class="fltab" style="min-width:{minw}px">'
                 f'<thead><tr><th>Factor</th>{heads}</tr></thead><tbody>{rows}</tbody></table></div>')
     perf_html = f"""
 <div class="sec" style="margin-top:8px">
   <div class="kick">Performance scan &middot; total return</div>
   <h2>Factor performance across horizons</h2>
   <div class="sub">Total return over each window &mdash; warmer = stronger. The fast read before the leadership detail below.</div>
-  <div style="font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8A7C63;margin:4px 0 6px">Short &middot; 1&ndash;12 weeks</div>
+  <div style="font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#5C5346;margin:4px 0 6px">Short &middot; 1&ndash;12 weeks</div>
   {_ptable([1, 4, 6, 8, 12], 12, 520)}
-  <div style="font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8A7C63;margin:22px 0 6px">Long &middot; 26&ndash;104 weeks</div>
+  <div style="font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#5C5346;margin:22px 0 6px">Long &middot; 26&ndash;104 weeks</div>
   {_ptable([26, 39, 52, 65, 78, 104], 52, 640)}
 </div>
 """
@@ -2026,7 +2218,8 @@ if FL:
   <h2>Who&rsquo;s actually leading &mdash; and which way it&rsquo;s rotating</h2>
   <div class="sub">Relative strength (each factor vs the S&amp;P 500), the direction it&rsquo;s rotating, and what that
     state has historically meant for the <b>next quarter</b>. Trend and rotation carry information a single week doesn&rsquo;t. As of {FL['asof']}. <b>Click any factor</b> for its return chart.</div>
-  <div style="overflow-x:auto"><table class="fltab leadtab" style="min-width:660px">
+  <p class="scrollhint">Swipe sideways to see every column. The factor name stays put.</p>
+  <div class="table-scroll"><table class="fltab leadtab" style="min-width:660px">
     <thead><tr><th>Factor</th><th>Trend</th><th>3M</th><th>6M</th><th>12M rel. S&amp;P</th><th>Next quarter, when here (base rate)</th></tr></thead>
     <tbody>{_srows}</tbody></table></div>
   <div class="discl" style="margin-top:12px">Base rate = every prior time this factor sat in its current rotation quadrant, the
@@ -2040,9 +2233,9 @@ if FL:
   <div class="sub">Each line is a factor&rsquo;s total return <b>relative to the benchmark</b>, rebased to 100 at the window
     start &mdash; rising = leading, falling = lagging. Switch the benchmark to Equal-Weight to strip the mega-cap distortion. Click a name in the legend to isolate it.</div>
   <div class="flctl">
-    <span style="font-size:11px;color:#8A7C63;font-weight:700">BENCHMARK</span>
+    <span style="font-size:12px;color:#5C5346;font-weight:700">BENCHMARK</span>
     <div class="g"><button class="flbtn rsb on" onclick="rsBench('SPY',this)">vs S&amp;P 500</button><button class="flbtn rsb" onclick="rsBench('RSP',this)">vs Equal-Weight</button></div>
-    <span style="font-size:11px;color:#8A7C63;font-weight:700;margin-left:8px">WINDOW</span>
+    <span style="font-size:12px;color:#5C5346;font-weight:700;margin-left:8px">WINDOW</span>
     <div class="g"><button class="flbtn rsr" onclick="rsRange('1W',this)">1W</button><button class="flbtn rsr" onclick="rsRange('4W',this)">4W</button><button class="flbtn rsr" onclick="rsRange('8W',this)">8W</button><button class="flbtn rsr on" onclick="rsRange('15M',this)">15M</button><button class="flbtn rsr" onclick="rsRange('3Y',this)">3Y</button><button class="flbtn rsr" onclick="rsRange('5Y',this)">5Y</button></div>
   </div>
   <div class="flchart"><div id="rschart" style="width:100%;height:420px"></div></div>
@@ -2054,7 +2247,7 @@ if FL:
   <h2>Where each factor sits in its cycle</h2>
   <div class="sub">Relative strength (x) against the momentum of that strength (y), with a 26-week tail.
     <b style="color:#1B7A43">Leading</b> stays strong, <b style="color:#2D6A9F">Improving</b> is rotating in,
-    <b style="color:#C88A00">Weakening</b> is rolling over, <b style="color:#B22222">Lagging</b> is out of favor. The tail is the path; the dot is now.</div>
+    <b style="color:#8A6400">Weakening</b> is rolling over, <b style="color:#B22222">Lagging</b> is out of favor. The tail is the path; the dot is now.</div>
   <div class="flchart"><div id="rrgchart" style="width:100%;height:460px"></div></div>
 </div>
 """
@@ -2076,7 +2269,7 @@ function rsDraw(){
   Plotly.react('rschart',traces,{margin:{l:46,r:14,t:8,b:30},paper_bgcolor:'#fff',plot_bgcolor:'#FCFAF4',
     font:{color:'#4A4030',family:'Inter,-apple-system,sans-serif'},hovermode:'closest',
     xaxis:{gridcolor:'#EFE7D6',showspikes:true,spikecolor:'#B8935A',spikethickness:1,spikedash:'dot',spikemode:'across'},
-    yaxis:{title:{text:'Relative strength (rebased 100)',font:{size:11,color:'#8A7C63'}},gridcolor:'#EFE7D6',zerolinecolor:'#D4B896'},
+    yaxis:{title:{text:'Relative strength (rebased 100)',font:{size:11,color:'#5C5346'}},gridcolor:'#EFE7D6',zerolinecolor:'#D4B896'},
     legend:{orientation:'h',font:{size:11},y:-0.12},
     shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:100,y1:100,line:{color:'#B9AE95',width:1,dash:'dot'}}]},
     {displayModeBar:false,responsive:true});
@@ -2086,7 +2279,7 @@ function rrgDraw(){
   const R=FL.rrg; let xs=[],ys=[]; R.forEach(f=>{xs=xs.concat(f.x);ys=ys.concat(f.y);}); xs.push(100);ys.push(100);
   const pad=a=>{const mn=Math.min.apply(null,a),mx=Math.max.apply(null,a),m=Math.max(1.2,(mx-mn)*0.14);return [mn-m,mx+m];};
   const xr=pad(xs),yr=pad(ys),tr=[];
-  R.forEach(f=>{const c=QC[f.quad]||'#8A7C63',L=f.x.length-1;
+  R.forEach(f=>{const c=QC[f.quad]||'#5C5346',L=f.x.length-1;
     tr.push({x:f.x,y:f.y,mode:'lines',line:{color:c,width:1.3},opacity:0.4,hoverinfo:'skip',showlegend:false});
     tr.push({x:[f.x[L]],y:[f.y[L]],mode:'markers+text',marker:{color:c,size:11,line:{color:'#fff',width:1.2}},
       text:[f.n],textposition:'top center',textfont:{size:10,color:'#4A4030'},
@@ -2100,8 +2293,8 @@ function rrgDraw(){
     lb(xr[0],yr[0],'left','bottom','LAGGING','#B22222'),lb(xr[0],yr[1],'left','top','IMPROVING','#2D6A9F')];
   Plotly.react('rrgchart',tr,{margin:{l:44,r:14,t:8,b:36},paper_bgcolor:'#fff',plot_bgcolor:'#FCFAF4',
     font:{color:'#4A4030',family:'Inter,-apple-system,sans-serif'},
-    xaxis:{title:{text:'RS-Ratio \\u00b7 relative strength vs S&P \\u2192',font:{size:11,color:'#8A7C63'}},range:xr,gridcolor:'#EFE7D6'},
-    yaxis:{title:{text:'Momentum of relative strength \\u2191',font:{size:11,color:'#8A7C63'}},range:yr,gridcolor:'#EFE7D6'},
+    xaxis:{title:{text:'RS-Ratio \\u00b7 relative strength vs S&P \\u2192',font:{size:11,color:'#5C5346'}},range:xr,gridcolor:'#EFE7D6'},
+    yaxis:{title:{text:'Momentum of relative strength \\u2191',font:{size:11,color:'#5C5346'}},range:yr,gridcolor:'#EFE7D6'},
     shapes,annotations:ann},{displayModeBar:false,responsive:true});
 }
 // one-click per-symbol total-return chart (+ branded print)
@@ -2122,10 +2315,10 @@ function fDraw(){
   document.getElementById('fmStat').innerHTML='<b style="color:'+(lf>=0?'#1B7A43':'#B22222')+'">'+(lf>=0?'+':'')+lf.toFixed(1)+'%</b> total return over the window \\u00b7 S&amp;P 500 '+(lsp>=0?'+':'')+lsp.toFixed(1)+'% \\u00b7 excess '+((lf-lsp)>=0?'+':'')+(lf-lsp).toFixed(1)+'%';
   Plotly.react('fmChart',[
     {x,y:yf,name:FNAME[FSYM]||FSYM,mode:'lines',line:{width:2,color:c},hovertemplate:'%{y:.1f}%<extra>'+(FNAME[FSYM]||FSYM)+'</extra>'},
-    {x,y:ys,name:'S&P 500',mode:'lines',line:{width:1.3,color:'#8A7C63',dash:'dot'},hovertemplate:'%{y:.1f}%<extra>S&P 500</extra>'}
+    {x,y:ys,name:'S&P 500',mode:'lines',line:{width:1.3,color:'#5C5346',dash:'dot'},hovertemplate:'%{y:.1f}%<extra>S&P 500</extra>'}
   ],{margin:{l:52,r:16,t:8,b:30},paper_bgcolor:'#fff',plot_bgcolor:'#FCFAF4',
     font:{color:'#4A4030',family:'Inter,-apple-system,sans-serif'},hovermode:'x unified',
-    xaxis:{gridcolor:'#EFE7D6'},yaxis:{title:{text:'Total return (%)',font:{size:11,color:'#8A7C63'}},ticksuffix:'%',gridcolor:'#EFE7D6',zerolinecolor:'#D4B896'},
+    xaxis:{gridcolor:'#EFE7D6'},yaxis:{title:{text:'Total return (%)',font:{size:11,color:'#5C5346'}},ticksuffix:'%',gridcolor:'#EFE7D6',zerolinecolor:'#D4B896'},
     legend:{orientation:'h',y:-0.14,font:{size:11}},
     shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:0,y1:0,line:{color:'#B9AE95',width:1}}]},
     {displayModeBar:false,responsive:true});
@@ -2148,7 +2341,7 @@ else:
 factors_body = f"""
 <div class="phead">
   <div><div class="kick">Factor &amp; Cross-Asset</div>
-    <div class="pf">The Factor Weekly</div></div>
+    <h1 class="pf">The Factor Weekly</h1></div>
   <div class="pmeta">{_xaw_meta}<br>Friday close · USD total return{('<div style="margin-top:9px">'+_xaw_notebtn+'</div>') if _xaw_notebtn else ''}</div>
 </div>
 <p style="font-size:14.5px;color:#4A4030;max-width:70ch;margin:0 0 14px">
@@ -2188,7 +2381,7 @@ factors_body = f"""
       <div class="fmact"><button class="flbtn" onclick="fPrint()">Print</button><button class="fmx" onclick="fClose()">&times;</button></div>
     </div>
     <div class="flctl" style="margin-top:12px">
-      <span style="font-size:11px;color:#8A7C63;font-weight:700">PERIOD</span>
+      <span style="font-size:12px;color:#5C5346;font-weight:700">PERIOD</span>
       <div class="g"><button class="flbtn fper" onclick="fPer(13,this)">13w</button><button class="flbtn fper" onclick="fPer(26,this)">26w</button><button class="flbtn fper on" onclick="fPer(52,this)">52w</button><button class="flbtn fper" onclick="fPer(104,this)">104w</button><button class="flbtn fper" onclick="fPer(260,this)">5Y</button></div>
     </div>
     <div id="fmStat" style="font-size:13.5px;margin:10px 0 2px;color:#4A4030"></div>
@@ -2217,22 +2410,22 @@ if HC:
     def _schip(s):
         col = "#B22222" if s >= 0.75 else ("#C88A00" if s >= 0.35 else "#1B7A43")
         lbl = "elevated" if s >= 0.75 else ("building" if s >= 0.35 else "calm")
-        return f'<span style="display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:800;color:#fff;background:{col}">{s:+.2f} · {lbl}</span>'
+        return f'<span style="display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:800;color:#fff;background:{col}">{s:+.2f} · {lbl}</span>'
     _latest_cds = {}
     for r in HC.get("cds", []):
         _latest_cds[r["name"]] = r
     _rows = ""
     for c in HC["composite"]:
         p = _P[c["tk"]]; cd = _latest_cds.get(c["tk"])
-        _rows += (f'<tr><td style="font-weight:700">{p["name"]} <span style="color:#8A7C63;font-weight:600">{c["tk"]}</span></td><td>{_schip(c["score"])}</td>'
+        _rows += (f'<tr><td style="font-weight:700">{p["name"]} <span style="color:#5C5346;font-weight:600">{c["tk"]}</span></td><td>{_schip(c["score"])}</td>'
                   f'<td>{p["spread_bp"]:.0f} bp</td><td>{p["dd"] if p["dd"] is not None else "&mdash;"}</td><td>{(str(p["skew"]) + " pts") if p["skew"] is not None else "&mdash;"}</td>'
                   f'<td style="color:{"#B22222" if (p["capex_ocf"] or 0) > 1 else "#2A2418"};font-weight:{700 if (p["capex_ocf"] or 0) > 1 else 500}">{(f"{p["capex_ocf"]:.2f}" if p["capex_ocf"] is not None else "&mdash;")}</td>'
                   f'<td style="color:{"#B22222" if (p["fcf_ttm"] or 0) < 0 else "#2A2418"}">{_b(p["fcf_ttm"], True)}</td><td>{_b(p["net_debt"])}</td>'
                   f'<td>{(str(p["int_cov"]) + "x") if p["int_cov"] else "&mdash;"}</td>'
-                  f'<td>{(f"{cd["bp"]:.0f} bp <span style=\"color:#8A7C63;font-size:11px\">{cd["date"][5:]}</span>") if cd else "<span style=\"color:#8A7C63\">not yet logged</span>"}</td></tr>')
+                  f'<td>{(f"{cd["bp"]:.0f} bp <span style=\"color:#5C5346;font-size:12px\">{cd["date"][5:]}</span>") if cd else "<span style=\"color:#5C5346\">not yet logged</span>"}</td></tr>')
     _bank = _latest_cds.get("BANKS")
     _cds_rows = "".join(f'<tr><td>{r["date"]}</td><td style="font-weight:700">{r["name"]}</td><td>{r["tenor"]}</td><td>{r["bp"]:.0f} bp</td><td style="color:#6A5F4A">{r.get("src","")}</td></tr>'
-                        for r in sorted(HC.get("cds", []), key=lambda r: (r["date"], r["name"]), reverse=True)) or '<tr><td colspan="5" style="color:#8A7C63">No reported levels logged yet.</td></tr>'
+                        for r in sorted(HC.get("cds", []), key=lambda r: (r["date"], r["name"]), reverse=True)) or '<tr><td colspan="5" style="color:#5C5346">No reported levels logged yet.</td></tr>'
     _CREDIT_JS = r"""
 <script>
 const HC=__HC__; const NCOL={MSFT:'#2D6A9F',AMZN:'#C88A00',GOOGL:'#1B7A43',META:'#7B4FA6',ORCL:'#B22222'};
@@ -2258,8 +2451,8 @@ function drawFund(t){FSEL=t;document.querySelectorAll('.cfn').forEach(b=>b.class
     Object.assign({},LAY,{barmode:'group',xaxis:Object.assign({},LAY.xaxis,{type:'category'}),yaxis:Object.assign({},LAY.yaxis,{ticksuffix:'B',tickprefix:'$'})}),{displayModeBar:false,responsive:true});
   document.getElementById('c_fund_t').textContent=p.name+' — quarterly, $B · capex/OCF ttm '+(p.capex_ocf!=null?p.capex_ocf.toFixed(2):'—')+' · interest coverage '+(p.int_cov?p.int_cov+'x':'—');}
 function drawCDS(){const by={};HC.cds.forEach(r=>{(by[r.name]=by[r.name]||[]).push(r);});const tr=[];
-  Object.keys(by).forEach(n=>{const rs=by[n].sort((a,b)=>a.date<b.date?-1:1);tr.push({x:rs.map(r=>r.date),y:rs.map(r=>r.bp),name:n,mode:rs.length>1?'lines+markers':'markers',marker:{size:9,color:NCOL[n]||'#8A7C63'},line:{color:NCOL[n]||'#8A7C63',width:2}});});
-  if(!tr.length){document.getElementById('c_cds').innerHTML='<div style="padding:30px;color:#8A7C63;font-size:13px">No reported levels yet — add the first with <code>cds_add.py</code>.</div>';return;}
+  Object.keys(by).forEach(n=>{const rs=by[n].sort((a,b)=>a.date<b.date?-1:1);tr.push({x:rs.map(r=>r.date),y:rs.map(r=>r.bp),name:n,mode:rs.length>1?'lines+markers':'markers',marker:{size:9,color:NCOL[n]||'#5C5346'},line:{color:NCOL[n]||'#5C5346',width:2}});});
+  if(!tr.length){document.getElementById('c_cds').innerHTML='<div style="padding:30px;color:#5C5346;font-size:13px">No reported levels yet — add the first with <code>cds_add.py</code>.</div>';return;}
   Plotly.newPlot('c_cds',tr,Object.assign({},LAY,{yaxis:Object.assign({},LAY.yaxis,{ticksuffix:' bp',rangemode:'tozero'})}),{displayModeBar:false,responsive:true});}
 function drawCtx(){const c=HC.ctx;
   Plotly.newPlot('c_div',[{x:c.d,y:c.hyper_rs,name:'Hyperscalers (eq-wt) vs S&P',mode:'lines',line:{color:'#B22222',width:2.4}},{x:c.d,y:c.banks_rs,name:'Financials (XLF) vs S&P',mode:'lines',line:{color:'#2D6A9F',width:2}}],
@@ -2269,11 +2462,11 @@ function drawCtx(){const c=HC.ctx;
     Object.assign({},LAY,{yaxis:Object.assign({},LAY.yaxis,{title:'rebased 100'}),yaxis2:{overlaying:'y',side:'right',ticksuffix:' bp',showgrid:false,rangemode:'tozero'}}),{displayModeBar:false,responsive:true});}
 </script>"""
     _CREDIT_CSS = """<style>
-.cex,.cfn{font:inherit;font-size:11.5px;font-weight:700;padding:4px 11px;border:1px solid #E6DDCB;background:#fff;color:#6A5F4A;border-radius:8px;cursor:pointer;margin-right:4px}
+.cex,.cfn{font:inherit;font-size:12px;font-weight:700;padding:4px 11px;border:1px solid #E6DDCB;background:#fff;color:#6A5F4A;border-radius:8px;cursor:pointer;margin-right:4px}
 .cex.on,.cfn.on{background:#1F2A3A;color:#fff;border-color:#1F2A3A}
 .ctot{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 18px}
 .ctot .c{background:#fff;border:1px solid #E6DDCB;border-radius:10px;padding:10px 16px;min-width:150px}
-.ctot .v{font-size:22px;font-weight:800;color:#1F2A3A}.ctot .l{font-size:11.5px;color:#8A7C63;margin-top:2px}
+.ctot .v{font-size:22px;font-weight:800;color:#1F2A3A}.ctot .l{font-size:12px;color:#5C5346;margin-top:2px}
 .cchart{width:100%;height:340px;background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:8px}
 </style>"""
     _n = HC["names"]
@@ -2363,11 +2556,11 @@ if AN:
     _aft = "".join(f'<tr><td style="text-align:left">{r["h"].replace("+", "")} later</td><td>{r["cl"]:+d}%</td><td>{r["y10"]:+d} bp</td><td>{r["y2"]:+d} bp</td><td><b>{r["s2_10"]:+d} bp</b></td><td><b>{r["s2_30"]:+d} bp</b></td></tr>' for r in AN["after"])
     _drift = _rec["weekly"]["s2_10"] - _now["weekly"]["s2_10"]
     _ANALOG_CSS = """<style>
-.ctot{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 18px}.ctot .c{background:#fff;border:1px solid #E6DDCB;border-radius:10px;padding:10px 16px;min-width:150px}.ctot .v{font-size:22px;font-weight:800;color:#1F2A3A}.ctot .l{font-size:11.5px;color:#8A7C63;margin-top:2px;line-height:1.4}
+.ctot{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 18px}.ctot .c{background:#fff;border:1px solid #E6DDCB;border-radius:10px;padding:10px 16px;min-width:150px}.ctot .v{font-size:22px;font-weight:800;color:#1F2A3A}.ctot .l{font-size:12px;color:#5C5346;margin-top:2px;line-height:1.4}
 .anv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.anv button{font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border:1px solid #E6DDCB;background:#fff;color:#6A5F4A;border-radius:8px;cursor:pointer}
 .anv button.on{background:#1F2A3A;color:#fff;border-color:#1F2A3A}
 .anchart{width:100%;height:500px;box-sizing:border-box;overflow:hidden;background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:8px}
-.anp{display:inline-block;font-size:11px;font-weight:800;border-radius:9px;padding:2px 9px}.anp.ok{background:#1B7A431A;color:#1B7A43}.anp.no{background:#C0392B1A;color:#C0392B}
+.anp{display:inline-block;font-size:12px;font-weight:800;border-radius:9px;padding:2px 9px}.anp.ok{background:#1B7A431A;color:#1B7A43}.anp.no{background:#C0392B1A;color:#C0392B}
 .anrow{cursor:pointer}.anrow:hover td{background:#FBF7EE}
 .ancap{font-size:12.5px;color:#6A5F4A;margin:8px 2px 0;max-width:80ch;line-height:1.55}
 .anles{background:#1F2A3A;color:#EDE6D6;border-radius:12px;padding:16px 20px;margin:18px 0 6px;font-size:14.5px;line-height:1.6}.anles b{color:#fff}
@@ -2436,6 +2629,10 @@ from advisor_idea_lab import REDIRECT_HTML, REDIRECTS, idea_lab_body, idea_lab_c
 (WEB / "_redirects").write_text(REDIRECTS, encoding="utf-8")
 print("Saved: advisor_idea_lab.html (advisor_intake.html and advisor_query.html redirect)")
 
-(WEB / "advisor.html").write_text(chrome("home", "AlphaQuery for Advisors", home_body), encoding="utf-8")
+(WEB / "advisor_today.html").write_text(chrome("today", "Today — AlphaQuery for Advisors", home_body), encoding="utf-8")
+(WEB / "advisor.html").write_text(
+    chrome("landing", "AlphaQuery for Advisors", landing_body(), marketing=True), encoding="utf-8")
 (WEB / "advisor_pulse.html").write_text(chrome("pulse", "Market Pulse — AlphaQuery for Advisors", pulse_body), encoding="utf-8")
-print("Saved: advisor.html, advisor_board.html, advisor_pulse.html")
+from advisor_brand import publish_brand
+publish_brand(WEB)
+print("Saved: advisor.html, advisor_today.html, advisor_board.html, advisor_pulse.html")

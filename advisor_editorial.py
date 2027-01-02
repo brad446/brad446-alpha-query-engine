@@ -347,9 +347,9 @@ EDITORIAL_CSS = """<style>
 .ed{max-width:42rem;margin:8px auto 0;color:#1D2230}
 .ed p,.ed li{font-family:"Palatino Linotype",Palatino,"Iowan Old Style",Georgia,"Liberation Serif","DejaVu Serif",serif}
 .edback{font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px}
-.edback a{color:#B8935A;text-decoration:none}
+.edback a{color:#7A5A28;text-decoration:none}
 .edback a:hover{text-decoration:underline}
-.edmast{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-top:1px solid #0E2340;border-bottom:2px solid #0E2340;padding:10px 0;font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0E2340}
+.edmast{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-top:1px solid #0E2340;border-bottom:2px solid #0E2340;padding:10px 0;font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0E2340}
 .ed h1{font-family:"Palatino Linotype",Palatino,Georgia,"Liberation Serif","DejaVu Serif",serif;font-size:40px;line-height:1.12;font-weight:800;letter-spacing:-.3px;color:#14213D;margin:18px 0 12px}
 .deck{font-family:"Palatino Linotype",Palatino,Georgia,"Liberation Serif","DejaVu Serif",serif;font-size:18.5px;line-height:1.45;font-style:italic;color:#4A5060;margin:0 0 14px}
 .edtools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:13px;color:#6A5F4A;margin:0 0 22px}
@@ -376,8 +376,8 @@ EDITORIAL_CSS = """<style>
 .ednote{font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:12.5px;line-height:1.55;color:#7A7F8A;border-top:1px solid #E6DDCB;margin-top:28px;padding-top:12px}
 .edlist{display:flex;flex-direction:column;gap:12px}
 .edix{display:block;background:#fff;border:1px solid #E6DDCB;border-radius:12px;padding:16px 18px;color:inherit;text-decoration:none}
-.edix:hover{border-color:#B8935A;text-decoration:none}
-.edixm{font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#B8935A}
+.edix:hover{border-color:#7A5A28;text-decoration:none}
+.edixm{font-family:"Inter",-apple-system,Segoe UI,sans-serif;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A28}
 .edix h3{font-size:20px;line-height:1.25;margin:6px 0;color:#0E2340}
 .edix p{font-size:15px;color:#4A4030;margin:0;line-height:1.5}
 .edixgo{display:inline-block;margin-top:10px;font-weight:800;font-size:13.5px;color:#0E2340}
@@ -394,7 +394,7 @@ EDITORIAL_CSS = """<style>
   .ed td:first-child{background:#0E2340;color:#fff}
   .ed td:first-child b{color:#fff}
   .ed td:first-child .pathnote{color:#E4D2B0}
-  .ed td:nth-child(2)::before{content:"What it looks like";display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#B8935A;margin-bottom:4px}
-  .ed td:nth-child(3)::before{content:"What you'd see first";display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#B8935A;margin-bottom:4px}
+  .ed td:nth-child(2)::before{content:"What it looks like";display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7A5A28;margin-bottom:4px}
+  .ed td:nth-child(3)::before{content:"What you'd see first";display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7A5A28;margin-bottom:4px}
 }
 </style>"""

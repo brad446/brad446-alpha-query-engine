@@ -155,7 +155,7 @@ INTAKE_BODY = r"""
   function load(){
     fetch("/api/intake", {credentials:"same-origin"}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); }).then(function(res){
       var L = $("ti-list");
-      if(!res.ok){ L.innerHTML = '<div class="ti-empty">' + esc(res.j.error || "Could not load your ideas.") + '</div>'; return; }
+      if(!res.ok){ L.innerHTML = '<div class="ti-empty">' + esc(res.j.error || "Could not load your ideas.") + (res.j.error === "Please sign in." ? ' <a href="/__gate?next=/advisor_idea_lab.html">Advisor login</a>' : '') + '</div>'; return; }
       var items = res.j.items || [];
       if(!items.length){ L.innerHTML = '<div class="ti-empty">Nothing yet. Submit an idea and it will appear here with its status.</div>'; return; }
       L.innerHTML = items.map(function(it){

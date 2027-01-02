@@ -11,6 +11,19 @@
 // are not the desk.
 
 export const ROBOTS_TAG = "noindex, nofollow, noarchive";
+export const ROBOTS_INDEX = "index, follow";
+
+// Public marketing pages only. Product, client, and desk pages stay noindexed.
+export function isMarketingPath(pathname) {
+  const p = normPath(pathname).toLowerCase();
+  return p === "/advisor" || p === "/advisor.html"
+    || p === "/favicon.ico" || p === "/favicon.svg" || p === "/favicon.png"
+    || p === "/og-advisors.png";
+}
+
+export function robotsTagFor(pathname) {
+  return isMarketingPath(pathname) ? ROBOTS_INDEX : ROBOTS_TAG;
+}
 
 // Site-root HTML the book generators write. Stem only, with or without .html.
 export const DESK_PAGES = [
