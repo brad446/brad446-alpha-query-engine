@@ -493,6 +493,7 @@ def landing_body():
   <h2>Request a demo</h2>
   <div class="sub">Tell us the firm name and what you want to see. The form opens a message to <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</div>
   <form class="card" action="mailto:{CONTACT_EMAIL}" method="get">
+    <input type="hidden" name="subject" value="AlphaQuery for Advisors demo request">
     <p style="margin-bottom:10px"><label for="rq-firm">Firm</label><br>
       <input id="rq-firm" name="firm" style="width:100%;padding:10px;border:1px solid #D8CBAF;border-radius:8px;font:inherit"></p>
     <p style="margin-bottom:10px"><label for="rq-name">Your name</label><br>
@@ -501,6 +502,8 @@ def landing_body():
       <textarea id="rq-note" name="body" rows="4" style="width:100%;padding:10px;border:1px solid #D8CBAF;border-radius:8px;font:inherit"></textarea></p>
     <button class="cta" type="submit" style="border:0;cursor:pointer">Request a demo</button>
   </form>
+  <noscript><p class="sub" style="margin-top:12px">If the form does not open a complete message, write to <a href="mailto:{CONTACT_EMAIL}?subject=AlphaQuery%20for%20Advisors%20demo%20request">{CONTACT_EMAIL}</a> and include the firm name, your name, and what the demo should cover.</p></noscript>
+  <script src="advisor_demo_form.js"></script>
 </div>
 """
 
@@ -2628,6 +2631,7 @@ from advisor_idea_lab import REDIRECT_HTML, REDIRECTS, idea_lab_body, idea_lab_c
 print("Saved: advisor_idea_lab.html (advisor_intake.html and advisor_query.html redirect)")
 
 (WEB / "advisor_today.html").write_text(chrome("today", "Today — AlphaQuery for Advisors", home_body), encoding="utf-8")
+(WEB / "advisor_demo_form.js").write_bytes((Path(__file__).parent / "advisor_demo_form.js").read_bytes())
 (WEB / "advisor.html").write_text(
     chrome("landing", "AlphaQuery for Advisors", landing_body(), marketing=True), encoding="utf-8")
 (WEB / "advisor_pulse.html").write_text(chrome("pulse", "Market Pulse — AlphaQuery for Advisors", pulse_body), encoding="utf-8")

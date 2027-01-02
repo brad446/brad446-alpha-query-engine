@@ -100,6 +100,72 @@ def test_worker_indexes_only_the_marketing_pages():
            'url.pathname === "/__gate"' in worker and "GET" in worker
 
 
+def test_demo_form_mailto_keeps_firm_name_and_question_spacing():
+    """GET mailto drops firm/name and turns spaces into plus signs. The landing
+    script must build one encoded body that survives a decode."""
+    import subprocess
+
+    src = _src("advisor.py")
+    landing = src.split("def landing_body", 1)[-1][:12000]
+    assert "advisor_demo_form.js" in src
+    assert '<script src="advisor_demo_form.js"></script>' in landing
+    assert "write_bytes" in src and "advisor_demo_form.js" in src
+    assert 'id="rq-firm"' in landing and 'id="rq-name"' in landing and 'id="rq-note"' in landing
+    js = ROOT / "advisor_demo_form.js"
+    assert js.is_file(), "advisor_demo_form.js missing"
+    firm = "North Peak Advisors"
+    name = "Alex Chen"
+    note = "Example demo\nCover the Sector Compass and Factor Weekly."
+    runner = r"""
+const fs = require("fs");
+const vm = require("vm");
+const src = fs.readFileSync("advisor_demo_form.js", "utf8");
+const sandbox = {
+  window: {},
+  document: { querySelectorAll: function () { return []; } },
+  encodeURIComponent: encodeURIComponent,
+  decodeURIComponent: decodeURIComponent,
+};
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(src, sandbox);
+const build = sandbox.window.aqDemoMailto || sandbox.aqDemoMailto;
+if (typeof build !== "function") {
+  console.error("aqDemoMailto is not exported");
+  process.exit(2);
+}
+const href = build(
+  "mailto:info@alphaquery.net",
+  process.argv[1],
+  process.argv[2],
+  process.argv[3]
+);
+process.stdout.write(href);
+"""
+    ran = subprocess.run(
+        ["node", "-e", runner, firm, name, note],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert ran.returncode == 0, ran.stderr or ran.stdout
+    href = ran.stdout
+    assert href.startswith("mailto:info@alphaquery.net?"), href
+    assert "+" not in href.split("?", 1)[1], href
+    from urllib.parse import parse_qs, urlparse, unquote
+    parsed = urlparse(href)
+    qs = parse_qs(parsed.query, keep_blank_values=True)
+    assert "firm" not in qs and "name" not in qs, qs
+    subject = unquote(qs["subject"][0])
+    body = unquote(qs["body"][0])
+    assert subject == "AlphaQuery for Advisors demo request", subject
+    assert firm in body, body
+    assert name in body, body
+    assert "Example demo" in body, body
+    assert "Example+demo" not in body, body
+    assert "Cover the Sector Compass and Factor Weekly." in body, body
+    assert "\n" in body.replace("\r\n", "\n"), repr(body)
+    # Recipient stays the owner contact.
+    assert "mailto:{CONTACT_EMAIL}" in landing or "mailto:info@alphaquery.net" in landing
+
 if __name__ == "__main__":
     test_landing_is_the_public_entry_and_uses_the_owner_contact()
     test_chrome_nav_logo_login_and_a11y()
@@ -107,4 +173,5 @@ if __name__ == "__main__":
     test_visible_bugs_stay_fixed_in_the_generators()
     test_contrast_type_focus_tables_and_mobile_hints()
     test_worker_indexes_only_the_marketing_pages()
+    test_demo_form_mailto_keeps_firm_name_and_question_spacing()
     print("tests_advisor_marketing: ok")
