@@ -27,9 +27,8 @@ DAILY_NOTES = bool(_EDITORIALS)
 NAVY, CREAM, GOLD, INK = "#0E2340", "#FAF7F0", "#B8935A", "#1A1508"
 # Gold and muted labels on cream failed 4.5:1. These keep the look and pass.
 LABEL, MUTED = "#7A5A28", "#5C5346"
-# Owner fills these. Do not invent a price or a contact address.
-TODO_CONTACT_EMAIL = "TODO_CONTACT_EMAIL"
-TODO_FOUNDING_PRICE = "TODO_FOUNDING_FIRM_PRICE"
+# Owner-supplied contact. No published price.
+CONTACT_EMAIL = "info@alphaquery.net"
 updated = _fmt_stamp()
 
 # live bits
@@ -478,7 +477,7 @@ def landing_body():
 <div class="sec" id="founding">
   <h2>Founding firm access</h2>
   <div class="sub">Early firms help shape the delivered service. Pricing is not published on this page.</div>
-  <div class="todo"><b>TODO — owner fills this in.</b> Founding-firm price: <code>{TODO_FOUNDING_PRICE}</code>. Do not publish a number until the owner replaces this placeholder.</div>
+  <p><a class="cta" href="#request">Contact us for founding-firm terms</a></p>
 </div>
 
 <div class="sec faq">
@@ -492,9 +491,8 @@ def landing_body():
 
 <div class="sec" id="request">
   <h2>Request a demo</h2>
-  <div class="sub">Tell us the firm name and what you want to see. The contact address is a placeholder until the owner fills it in.</div>
-  <div class="todo" style="margin-bottom:14px"><b>TODO — owner fills this in.</b> Contact email: <code>{TODO_CONTACT_EMAIL}</code>.</div>
-  <form class="card" action="mailto:{TODO_CONTACT_EMAIL}" method="get">
+  <div class="sub">Tell us the firm name and what you want to see. The form opens a message to <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</div>
+  <form class="card" action="mailto:{CONTACT_EMAIL}" method="get">
     <p style="margin-bottom:10px"><label for="rq-firm">Firm</label><br>
       <input id="rq-firm" name="firm" style="width:100%;padding:10px;border:1px solid #D8CBAF;border-radius:8px;font:inherit"></p>
     <p style="margin-bottom:10px"><label for="rq-name">Your name</label><br>

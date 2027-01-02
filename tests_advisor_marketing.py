@@ -13,20 +13,24 @@ def _src(name: str) -> str:
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-def test_landing_is_the_public_entry_and_leaves_owner_todos():
+def test_landing_is_the_public_entry_and_uses_the_owner_contact():
     src = _src("advisor.py")
     assert "Institutional-grade market research, in language you can take into a client meeting." in src
     assert "Request a demo" in src
     assert "See sample research" in src
     assert "Daily Note" in src and "Sector Compass" in src and "Factor Weekly" in src
-    assert "TODO" in src
     assert "founding" in src.lower()
     assert "advisor.html" in src
-    # No invented price or contact. The owner fills these.
-    assert "$" not in src.split("FOUNDING", 1)[-1][:800] if "FOUNDING" in src else True
+    assert "TODO_CONTACT_EMAIL" not in src
+    assert "TODO_FOUNDING_FIRM_PRICE" not in src
     landing = src.split("def landing_body", 1)[-1][:12000] if "def landing_body" in src else src
-    assert "TODO" in landing
-    assert "mailto:" in landing or "TODO_CONTACT_EMAIL" in src
+    assert "TODO" not in landing
+    assert 'CONTACT_EMAIL = "info@alphaquery.net"' in src
+    assert "mailto:{CONTACT_EMAIL}" in landing
+    assert "Contact us for founding-firm terms" in landing
+    assert 'href="#request"' in landing or "href='#request'" in landing
+    # No published price.
+    assert "$" not in landing.split("Founding firm", 1)[-1][:600]
 
 
 def test_chrome_nav_logo_login_and_a11y():
@@ -97,7 +101,7 @@ def test_worker_indexes_only_the_marketing_pages():
 
 
 if __name__ == "__main__":
-    test_landing_is_the_public_entry_and_leaves_owner_todos()
+    test_landing_is_the_public_entry_and_uses_the_owner_contact()
     test_chrome_nav_logo_login_and_a11y()
     test_recorder_is_not_written_into_the_public_web_folder()
     test_visible_bugs_stay_fixed_in_the_generators()
