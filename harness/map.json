@@ -12,6 +12,7 @@
     "tests_ibkr_compare.py",
     "tests_flash_public.py",
     "tests_advisor_format.py",
+    "tests_advisor_front.py",
     "tests_advisor_idea_lab.py",
     "tests_advisor_editorial.py",
     "tests_desk_gate.mjs",

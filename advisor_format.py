@@ -72,3 +72,11 @@ def xaw_pdf_for_issue(names, issue, year):
         return None
     hits.sort()
     return hits[0][1]
+
+
+def breadth_phrase(above21, above200, direction: str) -> str:
+    """Breadth in one word for a sentence: "weak" only when under half the names hold
+    both their 21-day and 200-day averages; otherwise the direction already on the page."""
+    if above21 is not None and above200 is not None and above21 < 50 and above200 < 50:
+        return "weak"
+    return direction
