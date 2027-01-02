@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<title>AlphaQuery for Advisors</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Market research for advisory firms. Turn client questions into clear, tested, co-branded studies.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--navy:#0E2340;--deep:#0a1a31;--cream:#FAF7F0;--sand:#EFE7D6;--gold:#B8935A;--ink:#1A1508;--soft:#564d3d;--pale:#c9d4e5;--accent:#1F6F78}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{color-scheme:light;margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 Inter,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,4.3vw,52px);line-height:1.05;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.02em;font-weight:800;text-wrap:balance;max-width:22ch}
+h3{font-size:20px;line-height:1.25;font-weight:700}
+a{color:inherit}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.draft{background:var(--gold);color:#14100a;font-size:14px;font-weight:600;padding:8px max(5vw,16px);text-align:center}
+.dark{background:var(--navy);color:var(--cream)}
+header .in{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap}header{padding:18px max(5vw,16px)}
+.logo{font-size:20px;font-weight:800;text-decoration:none;margin-right:auto}.logo b{color:#d3b07a}.logo span{font-weight:500;font-size:15px;color:var(--pale)}
+nav{display:flex;gap:24px}nav a,.sign{font-size:15px;font-weight:500;text-decoration:none;padding:10px 0}nav a:hover,.sign:hover{text-decoration:underline;text-underline-offset:5px}
+.btn{display:inline-block;background:var(--gold);color:#14100a;border:0;border-radius:6px;font:700 16px/1.2 Inter,sans-serif;padding:15px 22px;text-decoration:none;cursor:pointer}.btn:hover{background:#caa56c}
+.hero{padding-top:clamp(28px,4vw,56px)}.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,5vw,72px);align-items:center}
+.lede{font-size:18px;color:var(--pale);margin:22px 0 28px;max-width:46ch}
+.cta{display:flex;gap:12px 24px;flex-wrap:wrap;align-items:center}.cta a:not(.btn){font-weight:600;text-underline-offset:5px;padding:12px 0}
+.try{margin-top:36px;padding-top:24px;border-top:1px solid #2c4568}.try label,.try legend{font-size:14px;color:var(--pale);font-weight:500}
+.try input[type=text]{display:block;width:100%;max-width:360px;margin-top:6px;background:var(--deep);color:var(--cream);border:1px solid #46618a;border-radius:6px;font:16px Inter,sans-serif;padding:12px 14px}
+.row{display:flex;gap:16px 32px;flex-wrap:wrap;margin-top:16px}fieldset{border:0;padding:0;margin:0}
+.sw{display:flex;gap:6px}.sw label{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}.sw i{width:28px;height:28px;border-radius:50%;border:2px solid var(--navy);outline:2px solid #46618a}.sw input:checked+i{outline:3px solid var(--cream)}
+.sw input,.seg input{position:absolute;opacity:0;width:1px;height:1px}.sw label:focus-within,.seg label:focus-within{outline:2px solid var(--gold);outline-offset:1px;border-radius:6px}
+.seg{display:flex;margin-top:4px;border:1px solid #46618a;border-radius:6px;overflow:hidden;width:max-content}.seg span{display:block;padding:10px 14px;font-size:15px;color:var(--cream);cursor:pointer}.seg input:checked+span{background:var(--cream);color:var(--navy);font-weight:600}
+.doc{background:#fff;color:var(--ink);border-radius:3px;box-shadow:0 2px 0 #d9d2c2,0 28px 60px rgba(0,0,0,.42);overflow:hidden}
+.dtop{background:var(--accent);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(18px,3vw,30px);font-size:14px}.dtop b{font-size:18px;overflow-wrap:anywhere}
+.dbody{padding:clamp(20px,3vw,30px)}.dbody h2{font-size:clamp(22px,2.3vw,28px);max-width:none;letter-spacing:-.015em}.dbody p{font-size:15px;margin-top:10px;color:#3c3629}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0 20px;border-block:1px solid #ddd5c3;padding:14px 0}.two strong{display:block;font-size:34px;line-height:1.1;letter-spacing:-.03em}.two div:first-child strong{color:var(--accent)}.two span{font-size:14px;color:var(--soft);line-height:1.4;display:block;margin-top:4px}
+.ct{font-weight:600;font-size:15px}.chart{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:clamp(2px,.5vw,6px);margin-top:10px}
+.c{text-align:center;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}.u,.n{display:flex;flex-direction:column;align-items:stretch}.u{height:122px;justify-content:flex-end}.n{height:62px;border-top:1px solid var(--ink)}.c i{display:block;background:var(--accent)}.n i{background:#b9ab90}
+.dfoot{font-size:13px;color:var(--soft);line-height:1.45;border-top:1px solid #ddd5c3;padding-top:12px;margin-top:14px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:44px}.steps div{padding:0 32px 0 0;position:relative}.steps div::before{content:"";display:block;height:3px;background:var(--gold);margin:0 -32px 24px 0}.steps div:last-child{padding-right:0}.steps div:last-child::before{margin-right:0}.steps div::after{content:"";position:absolute;top:-6px;left:0;width:15px;height:15px;border-radius:50%;background:var(--navy)}
+.steps p,.list p,.pk p{color:var(--soft);margin-top:10px}
+.sand{background:var(--sand)}.list{margin-top:36px}.list div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);gap:8px 32px;padding:22px 0;border-top:1px solid #c9bda3;align-items:baseline}.list h3{font-size:24px;letter-spacing:-.01em}.list p{margin:0;color:var(--ink)}.list small{font-size:15px;color:var(--soft)}
+.trust{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px clamp(32px,6vw,88px)}.trust dl{margin:0}.trust dt{font-weight:700;font-size:18px}.trust dd{margin:6px 0 24px;color:var(--pale)}.trust .big{font-size:18px;color:var(--pale);margin-top:20px;max-width:42ch}
+.pk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:40px;background:#fff;border:1px solid #ddd2ba}.pk>div{padding:30px 28px}.pk>div+div{border-left:1px solid #ddd2ba}.pk h3{font-size:24px}.pk ul{margin:20px 0 0;padding:0;list-style:none}.pk li{padding:10px 0;border-top:1px solid #ebe3d2;font-size:15px}
+.ask{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:32px 64px}.book .btn{font-size:18px;padding:18px 30px}.ask .note{font-size:14px;margin-top:10px}.ask p{color:var(--soft);margin-top:18px;font-size:18px;max-width:40ch}
+footer{background:var(--deep);color:var(--pale);font-size:14px;padding:44px max(5vw,16px)}footer p{max-width:90ch;margin-top:14px}footer .logo{color:var(--cream)}
+@media(max-width:940px){.hero .in,.trust{grid-template-columns:minmax(0,1fr)}nav{order:3;width:100%;overflow-x:auto}nav a{flex:none}}
+@media(max-width:700px){.steps,.pk{grid-template-columns:minmax(0,1fr)}.steps{gap:36px}.steps div{padding:0}.steps div::before{margin-right:0}.pk>div+div{border-left:0;border-top:1px solid #ddd2ba}.list div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.c em{display:none}header .btn{padding:12px 14px;font-size:15px}.dtop span{text-align:right}}
+.c em{font-style:normal}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+{{DRAFT_BAR}}
+<header class="dark"><div class="in">
+<a class="logo" href="#top">Alpha<b>Query</b> <span>for Advisors</span></a>
+<nav aria-label="Main"><a href="#how">How it works</a><a href="#inside">Platform</a><a href="#standards">Our standards</a><a href="#packages">Packages</a></nav>
+<a class="sign" href="/__gate?next=/advisor_today.html">Client sign-in</a>
+<a class="btn" href="{{BOOKING_URL}}">Book a walkthrough</a>
+</div></header>
+<main id="top">
+<section class="band dark hero"><div class="in">
+<div>
+<h1>Answer your clients’ market questions with evidence, under your firm’s name.</h1>
+<p class="lede">AlphaQuery tests a question against decades of market history and turns the answer into a clear, co-branded study you can use in your next client conversation.</p>
+<div class="cta"><a class="btn" href="{{BOOKING_URL}}">Book a walkthrough</a><a href="#how">See how it works</a></div>
+<div class="try">
+<label for="firm">See it with your firm’s name<input type="text" id="firm" maxlength="40" value="Harbor Ridge Wealth" autocomplete="organization"></label>
+<div class="row">
+<fieldset><legend>Firm color</legend><div class="sw" id="sw"></div></fieldset>
+<fieldset><legend>Branding</legend><div class="seg"><label><input type="radio" name="mode" id="m-co" value="co" checked><span>Co-branded</span></label><label><input type="radio" name="mode" id="m-wl" value="wl"><span>White-label</span></label></div></fieldset>
+</div></div>
+</div>
+<article class="doc" aria-label="Sample study">
+<div class="dtop"><b id="dfirm">Harbor Ridge Wealth</b><span id="dpow">Research by AlphaQuery</span></div>
+<div class="dbody">
+<h2>When oil and bond yields rise together, what have stocks done?</h2>
+<p>On average they still gained, but far less than usual. Since 1953 this has happened 15 times.</p>
+<div class="two"><div><strong>+1.4%</strong><span>S&amp;P 500, annualized, in the 68 months oil and yields rose together</span></div><div><strong>+8.4%</strong><span>S&amp;P 500, annualized, in all other months</span></div></div>
+<div class="ct">S&amp;P 500 in the 12 months after each episode, %</div>
+<div class="chart" id="chart" role="img" aria-label="Twelve-month S&P 500 return after each of 15 episodes: ten were positive and five negative, from plus 27 to minus 12 percent."></div>
+<div class="dfoot">By starting year. Ten of 15 were higher a year later; five were lower. Fifteen episodes is a small sample. “Rising together” means oil up 15% or more and the 10-year yield up 0.40 points or more over six months. Sources: FRED, S&amp;P 500 via Yahoo; AlphaQuery note OIL10-02, September 11, 2026. Index history, not a forecast or investment advice. <span id="dname">Harbor Ridge Wealth</span> is a sample firm name.</div>
+</div></article>
+</div></section>
+
+<section class="band" id="how"><div class="in">
+<h2>From a client’s question to something you can send</h2>
+<div class="steps">
+<div><h3>You bring the question</h3><p>“Should I worry about oil?” “Is the market too concentrated?” Ask it in plain English, the way your client did.</p></div>
+<div><h3>We test it against history</h3><p>We find each time it happened, measure what followed, and compare that with an ordinary period. You see how many cases the answer rests on.</p></div>
+<div><h3>You share a finished study</h3><p>It arrives with your name, logo and color, written for a client to read, and ready for your firm’s compliance review.</p></div>
+</div></div></section>
+
+<section class="band sand" id="inside"><div class="in">
+<h2>One place for the week’s client conversations</h2>
+<div class="list" id="list"></div>
+</div></section>
+
+<section class="band dark" id="standards"><div class="in trust">
+<div><h2>Research you can defend when a client pushes back</h2><p class="big">Sometimes the honest answer is that history shows no edge. When that’s what we find, that’s what the study says.</p></div>
+<dl>
+<dt>The sample size is on the page</dt><dd>If a finding rests on six cases, the study says six.</dd>
+<dt>Every result has a comparison</dt><dd>A 60% win rate means little if an ordinary month wins 60% of the time, so we show both.</dd>
+<dt>The misses stay in</dt><dd>You see the cases that went the other way, as in the sample above.</dd>
+<dt>Your questions stay out of our trading</dt><dd>AlphaQuery also trades its own capital. Questions firms submit are kept separate from that desk, and our trading positions and results are never part of this service.</dd>
+</dl>
+</div></section>
+
+<section class="band" id="packages"><div class="in">
+<h2>Choose how much of it carries your name</h2>
+<div class="pk" id="pk"></div>
+</div></section>
+
+<section class="band sand" id="walkthrough"><div class="in ask">
+<div><h2>Bring a question a client asked you this month</h2><p>We’ll work through it with you live, so you can judge the research on something you care about.</p></div>
+<div class="book"><a class="btn" href="{{BOOKING_URL}}">Pick a time</a>{{BOOKING_NOTE}}</div></div></section>
+</main>
+<footer><div class="in"><a class="logo" href="#top">Alpha<b>Query</b> <span>for Advisors</span></a>
+<p>For financial professionals. AlphaQuery research is educational market context. It is not investment advice, a recommendation, or an offer to buy or sell any security. Historical results describe the past and do not guarantee future returns. Firms are responsible for reviewing material before sharing it with clients.</p>
+<p>AlphaQuery trades for its own account and may hold positions in securities or markets discussed in its research.</p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const eps=[[74,11],[79,25],[87,-10],[94,26],[96,27],[99,-9],['02',-10],['04',4],['06',18],['09',14],[11,-3],[17,15],[18,8],[21,-12],[22,11]];
+$('chart').innerHTML=eps.map(([y,v])=>{const b=`<i style="height:${Math.abs(v)*3.5}px"></i>`,t=`<em>${v>0?'+':'−'}${Math.abs(v)}</em>`;return `<div class="c"><div class="u">${v>0?t+b:''}</div><div class="n">${v<0?b+t:''}</div>${y}</div>`}).join('');
+const cols=[['#1F6F78','Teal'],['#7A2E3A','Burgundy'],['#2F4A8A','Blue'],['#3A3A3A','Charcoal']];
+$('sw').innerHTML=cols.map(([c,n],i)=>`<label title="${n}"><input type="radio" name="col" id="col-${i}" value="${c}" aria-label="${n}" ${i?'':'checked'}><i style="background:${c}"></i></label>`).join('');
+$('list').innerHTML=[
+['Today','Know what changed before the first call.','Market trend, breadth and concentration on one screen'],
+['Markets','See what’s leading, lagging or unusually stretched.','Sectors, factors, credit and relative rotation'],
+['Research','Find a study on the topic your client raised.','A searchable library, from oil shocks to index concentration'],
+['Ask a question','Test an idea yourself, in plain English.','What happened before, how often, and compared with what'],
+['Client materials','Send something that looks like your firm made it.','Weekly one-page market read and custom studies']
+].map(([a,b,c])=>`<div><h3>${a}</h3><p>${b}</p><small>${c}</small></div>`).join('');
+$('pk').innerHTML=[
+['Research','For your own preparation',['Daily market read','All market tools','Full study library','Plain-English idea testing']],
+['Co-branded','For sharing with clients',['Everything in Research','Your name, logo and color, with AlphaQuery credited','Weekly client one-pager','Studies formatted for clients']],
+['White-label','For firms with their own research voice',['Everything in Co-branded','Your brand only','Custom studies on your clients’ questions']]
+].map(([a,b,l])=>`<div><h3>${a}</h3><p>${b}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+const paint=()=>{const n=$('firm').value.trim()||'Your firm';$('dfirm').textContent=n;$('dname').textContent=n;document.documentElement.style.setProperty('--accent',document.querySelector('[name=col]:checked').value);$('dpow').textContent=$('m-wl').checked?'Market research':'Research by AlphaQuery'};
+document.querySelector('.try').addEventListener('input',paint);document.querySelector('.try').addEventListener('change',paint);paint();
+}
+</script>
+</body></html>

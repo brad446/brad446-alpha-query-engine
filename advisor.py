@@ -13,7 +13,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, str(Path(__file__).parent))
 from export_dashboard import _fmt_stamp, _fmt_date
-from advisor_format import ORD_JS, ma_phrase, ordinal, ordinal_suffix, signed_pct, xaw_pdf_for_issue, xaw_year
+from advisor_format import ORD_JS, breadth_phrase, ma_phrase, ordinal, ordinal_suffix, signed_pct, xaw_pdf_for_issue, xaw_year
 from advisor_editorial import (
     EDITORIAL_CSS, daily_page_body, home_card, jump_card, load_editorials, publish_articles,
 )
@@ -352,8 +352,8 @@ elif d200 is not None and d200 > 0:
                 f"away from the crowded top.")
 elif d200 is not None and d200 < 0:
     _home_h1 = "The primary trend has broken."
-    _home_p  = (f"The S&amp;P sits <b>{d200_rel}</b> its 200-day and breadth is weak (<b>{_hb21s}</b> above the "
-                f"21-day). A backdrop that rewards raising quality, trimming beta, and patience over hero trades.")
+    _home_p  = (f"The S&amp;P sits <b>{d200_rel}</b> its 200-day and breadth is {breadth_phrase(_hb21, _hb200, _hbword)} (<b>{_hb21s}</b> above the "
+                f"21-day, <b>{_hb200s}</b> above the 200-day). A backdrop that rewards raising quality, trimming beta, and patience over hero trades.")
 else:
     _home_h1 = "A market in the balance."
     _home_p  = (f"The S&amp;P is right at its 200-day with mixed participation (<b>{_hb21s}</b> above the 21-day). "
@@ -2634,3 +2634,8 @@ print("Saved: advisor_idea_lab.html (advisor_intake.html and advisor_query.html 
 from advisor_brand import publish_brand
 publish_brand(WEB)
 print("Saved: advisor.html, advisor_today.html, advisor_board.html, advisor_pulse.html")
+
+# Public front page. Held until a booking link is set and the disclosures are approved.
+import advisor_front
+print("Saved: " + advisor_front.PAGE if advisor_front.build(WEB) else
+      "Held: " + advisor_front.PAGE + " (needs BOOKING_URL and DISCLOSURES_APPROVED in advisor_front.py)")
