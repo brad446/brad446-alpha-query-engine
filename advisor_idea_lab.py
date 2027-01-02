@@ -106,7 +106,7 @@ FIRM_JS = r"""
   function load(){
     var L = $('il-list'); if(!L) return;
     fetch('/api/intake', {credentials:'same-origin'}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, status:r.status, j:j}; }); }).then(function(res){
-      if(res.status === 401){ L.innerHTML = '<div class="il-meta">Sign in with your firm code to see ideas saved for your firm.</div>'; return; }
+      if(res.status === 401){ L.innerHTML = '<div class="il-meta">Sign in with your firm code to see ideas saved for your firm. <a href="/__gate?next=/advisor_idea_lab.html">Advisor login</a></div>'; return; }
       if(!res.ok){ L.innerHTML = '<div class="il-msg err">' + esc(res.j.error || 'Could not load your ideas.') + '</div>'; return; }
       var items = res.j.items || [];
       if(!items.length){ L.innerHTML = '<div class="il-meta">Nothing saved yet. Run a question, then save it, or ask the analyst.</div>'; return; }

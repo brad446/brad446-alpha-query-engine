@@ -2,7 +2,7 @@
 //   node tests_desk_gate.mjs
 import assert from "node:assert/strict";
 import {
-  accessFor, isDeskPath, isDeskPage, isDeskData, isDeskUser, isHomePath, isInternalPage, isSoft404, normPath, rateLimit,
+  accessFor, isDeskPath, isDeskPage, isDeskData, isDeskUser, isHomePath, isInternalPage, isSoft404, isMarketingPath, robotsTagFor, normPath, rateLimit,
   ASK_LIMIT, ASK_WINDOW_MS, SERIES_LIMIT, GATE_LIMIT,
 } from "./web/desk_gate.js";
 
@@ -82,6 +82,11 @@ assert.equal(accessFor("/Advisor_Record.HTML"), "desk");
 assert.equal(isInternalPage("/advisor_record.html"), true);
 assert.equal(isDeskPage("/advisor_record.html"), false);
 assert.equal(accessFor("/advisor.html"), "public");
+assert.equal(isMarketingPath("/advisor"), true);
+assert.equal(isMarketingPath("/advisor.html"), true);
+assert.equal(isMarketingPath("/advisor_factors.html"), false);
+assert.equal(robotsTagFor("/advisor"), "index, follow");
+assert.equal(robotsTagFor("/advisor_today.html"), "noindex, nofollow, noarchive");
 assert.equal(accessFor("/__series"), "session");
 assert.equal(accessFor("/__px"), "session");
 assert.equal(accessFor("/__series?t=SPY"), "session");

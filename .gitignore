@@ -59,3 +59,7 @@ mockups/
 
 # agent loop state (dead ends). Not a ledger.
 .harness/
+
+# operator recorder — not part of the public site
+advisor_private/
+advisor_brand/

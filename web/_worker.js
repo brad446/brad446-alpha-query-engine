@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";      // Name Report question reader (qcParseClaude)
-import { accessFor, isDeskPage, isDeskUser as deskUser, isHomePath, isSoft404, normPath, rateLimit, ROBOTS_TAG, ASK_WINDOW_MS, ASK_LIMIT, SERIES_LIMIT, GATE_LIMIT, ASK_MAX_BODY } from "./desk_gate.js";
+import { accessFor, isDeskPage, isDeskUser as deskUser, isHomePath, isSoft404, isMarketingPath, robotsTagFor, normPath, rateLimit, ROBOTS_TAG, ROBOTS_INDEX, ASK_WINDOW_MS, ASK_LIMIT, SERIES_LIMIT, GATE_LIMIT, ASK_MAX_BODY } from "./desk_gate.js";
 import { scoreStudy } from "./study_panel.js"; // regime table, holdout, BH — port of study_stats.py
 // AlphaQuery Advisor — MULTI-TENANT access gate. Cloudflare Pages advanced-mode Worker.
 // Research and Advisor pages stay public. A firm session only adds its branding.
@@ -9,7 +9,8 @@ import { scoreStudy } from "./study_panel.js"; // regime table, holdout, BH — 
 // session — the same check as /api/brief (master, or a username in DESK_USERS).
 // The path list is web/desk_gate.js, so a nightly rebuild cannot republish those files
 // just by rewriting the HTML. /__series requires any signed-in session. /api/ask stays
-// public and is rate-limited. Unknown paths return 404. Every response is noindex.
+// public and is rate-limited. Unknown paths return 404. Product, client, and desk
+// responses stay noindex. The public Advisors landing (/advisor) may be indexed.
 //
 // Each advisor firm ("client") gets its own username + password and its own branding.
 // Credentials live in a D1 database (binding: CLIENTS_DB), table `clients`:
@@ -23,7 +24,7 @@ import { scoreStudy } from "./study_panel.js"; // regime table, holdout, BH — 
 
 const COOKIE = "aqr_sess";
 const MAXAGE = 604800;            // 7 days
-const HOME = "/advisor_sectors.html";   // firms land on the Sector Compass after login
+const HOME = "/advisor_today.html";   // firms land on Today after login
 const PBKDF2_ITERS = 100000;
 const PBKDF2_LEN = 32;
 // One-time browser setup key: lets /__admin?setup=<this> reach the "Manage firms" form
@@ -2786,11 +2787,12 @@ async function readJsonLimited(request){
 }
 
 class RobotsInject {
-  element(el){ el.append('<meta name="robots" content="noindex, nofollow, noarchive">', { html: true }); }
+  constructor(tag){ this.tag = tag || ROBOTS_TAG; }
+  element(el){ el.append('<meta name="robots" content="' + this.tag + '">', { html: true }); }
 }
-function stamp(res, nostore){
+function stamp(res, nostore, robotsTag){
   const h = new Headers(res.headers);
-  h.set("x-robots-tag", ROBOTS_TAG);
+  h.set("x-robots-tag", robotsTag || ROBOTS_TAG);
   if(nostore){ h.set("cache-control", "private, no-store"); h.set("cdn-cache-control", "no-store"); h.set("vary", "cookie"); }
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
@@ -2799,7 +2801,18 @@ function notFound(){
   return new Response(html, { status: 404, headers: { "content-type":"text/html; charset=utf-8", "cache-control":"no-store", "x-robots-tag": ROBOTS_TAG } });
 }
 function robotsTxt(){
-  return new Response("User-agent: *\nDisallow: /\n", { status: 200, headers: { "content-type":"text/plain; charset=utf-8", "cache-control":"public, max-age=3600", "x-robots-tag": ROBOTS_TAG } });
+  const body = [
+    "User-agent: *",
+    "Allow: /advisor",
+    "Allow: /advisor.html",
+    "Allow: /favicon.ico",
+    "Allow: /favicon.svg",
+    "Allow: /favicon.png",
+    "Allow: /og-advisors.png",
+    "Disallow: /",
+    "",
+  ].join("\n");
+  return new Response(body, { status: 200, headers: { "content-type":"text/plain; charset=utf-8", "cache-control":"public, max-age=3600", "x-robots-tag": ROBOTS_INDEX } });
 }
 let PROBE = null;
 async function fallbackProbe(env, origin){
@@ -2824,10 +2837,10 @@ async function readHead(res, n){
   } finally { try { await reader.cancel(); } catch(e){} }
   return head.slice(0, n);
 }
-function decorateHtml(res, client){
+function decorateHtml(res, client, robotsTag){
   const ct = res.headers.get("content-type") || "";
   if(!ct.includes("text/html")) return res;
-  let rw = new HTMLRewriter().on("head", new RobotsInject());
+  let rw = new HTMLRewriter().on("head", new RobotsInject(robotsTag));
   if(client) rw = rw.on("head", new HeadInject(brandSnippet(client)));
   return rw.transform(res);
 }
@@ -2836,7 +2849,7 @@ export default {
   async fetch(request, env){
     const res = await handleFetch(request, env);
     const h = new Headers(res.headers);
-    if(!h.has("x-robots-tag")) h.set("x-robots-tag", ROBOTS_TAG);
+    if(!h.has("x-robots-tag")) h.set("x-robots-tag", robotsTagFor(new URL(request.url).pathname));
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
   }
 };
@@ -2854,6 +2867,12 @@ async function handleFetch(request, env){
     const legacyTo = legacyAdvisor[url.pathname.toLowerCase()];
     if(legacyTo){
       return new Response(null, { status:301, headers:{ location: legacyTo, "cache-control":"public, max-age=3600", "x-robots-tag": ROBOTS_TAG } });
+    }
+
+    // ---- login page -------------------------------------------------------
+    if(request.method === "GET" && url.pathname === "/__gate"){
+      const next = safeNext((url.searchParams.get("next") || HOME).toString());
+      return gatePage("", next);
     }
 
     // ---- login submission -------------------------------------------------
@@ -3275,7 +3294,8 @@ async function serveAsset(request, env, url, client, nostore){
     if(probe.status === 200 && (len == null || len === probe.len)) head = await readHead(res.clone(), probe.head.length);
     if(isSoft404(path, res.status, len, head, probe)) return notFound();
   }
-  let out = decorateHtml(stamp(res, nostore), client);
+  const robotsTag = robotsTagFor(path);
+  let out = decorateHtml(stamp(res, nostore, robotsTag), client, robotsTag);
   if(request.method === "HEAD") return new Response(null, { status: out.status, headers: out.headers });
   return out;
 }
